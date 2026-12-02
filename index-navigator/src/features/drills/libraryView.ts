@@ -1,0 +1,408 @@
+import {
+  deriveChannelLabelFromUrl,
+  extractGoogleDriveFileId,
+  extractYouTubeMeta,
+  getDrillVideoMeta,
+  resolveDrillMediaUrl,
+  sanitizeExternalHttpUrl
+} from '../../shared/utils/media.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
+import { renderBulletListHtml } from '../session-builder/bulletEditor.ts';
+import {
+  doesDrillMatchCreator,
+  hasVisibleDrillContent,
+  hydrateVimeoThumbCards,
+  renderDrillCreatorTagHtml,
+  renderDrillExtraLinksHtml,
+  renderDrillVideoThumbHtml
+} from './curriculumAnalytics.ts';
+
+export function openEnlargedDiagramModalView(
+  titleOrDrillObj: string | Record<string, any>,
+  imgUrl?: string,
+  coachingPoints?: string,
+  extraMeta?: Record<string, any>
+): void {
+  const modal = document.getElementById('enlargedDiagramModal');
+  const titleEl = document.getElementById('enlargedDiagramTitle');
+  const stageEl = document.getElementById('enlargedDiagramMediaStage');
+  const ptsWrap = document.getElementById('enlargedDiagramPointsWrap');
+  const ptsText = document.getElementById('enlargedDiagramPointsText');
+  if (!modal || !stageEl) return;
+
+  const isObjArg = Boolean(titleOrDrillObj && typeof titleOrDrillObj === 'object');
+  const obj = isObjArg ? (titleOrDrillObj as Record<string, any>) : null;
+  const title = obj ? obj.title || 'Drill' : (titleOrDrillObj as string);
+  const rawGifUrl = obj ? obj.gifUrl || '' : imgUrl || '';
+  const rawPoints = obj ? obj.coachingPoints || '' : coachingPoints || '';
+  const meta = obj ? obj : extraMeta || {};
+  const ytMeta = extractYouTubeMeta(meta.youtubeUrl || '');
+  const creatorTagHtml = renderDrillCreatorTagHtml(meta);
+  const extraLinksHtml = renderDrillExtraLinksHtml(meta.extraLinks || '');
+
+  if (titleEl) titleEl.textContent = title || 'Drill';
+
+  const driveId = extractGoogleDriveFileId(rawGifUrl);
+  const resolvedSrc = resolveDrillMediaUrl(rawGifUrl);
+  const mediaBlocks: string[] = [];
+
+  if (ytMeta) {
+    mediaBlocks.push(
+      '<div class="drill-yt-embed-wrap" style="margin:0;">' +
+        '<iframe src="' +
+        escapeHtml(ytMeta.embedUrl) +
+        '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="' +
+        escapeHtml(title || 'Drill Video') +
+        '"></iframe>' +
+      '</div>'
+    );
+  }
+  if (driveId) {
+    mediaBlocks.push(
+      '<div style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;">' +
+        '<iframe src="https://drive.google.com/file/d/' +
+        escapeHtml(driveId) +
+        '/preview" allow="autoplay; fullscreen" style="width:100%;height:420px;border:0;border-radius:8px;background:#ffffff;"></iframe>' +
+        '<a href="https://drive.google.com/file/d/' +
+        escapeHtml(driveId) +
+        '/view" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open Full Size in Google Drive &rarr;</a>' +
+      '</div>'
+    );
+  } else if (resolvedSrc) {
+    mediaBlocks.push(
+      '<div class="gif-preview-wrap" style="width:100%;border:none;margin:0;cursor:default;">' +
+        '<img id="enlargedDiagramImg" src="' +
+        escapeHtml(resolvedSrc) +
+        '" data-raw-path="' +
+        escapeHtml(rawGifUrl || '') +
+        '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="Enlarged Drill GIF" style="max-width:100%;max-height:66vh;width:auto;height:auto;object-fit:contain;border-radius:8px;display:block;margin:0 auto;" />' +
+      '</div>'
+    );
+  }
+  if (creatorTagHtml || extraLinksHtml) {
+    mediaBlocks.push('<div style="width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' + creatorTagHtml + extraLinksHtml + '</div>');
+  }
+
+  stageEl.innerHTML =
+    mediaBlocks.length > 0
+      ? '<div style="width:100%;display:flex;flex-direction:column;gap:10px;">' + mediaBlocks.join('') + '</div>'
+      : '<div style="padding:24px;color:#64748b;font-size:0.84rem;">No GIF or YouTube video attached for this drill.</div>';
+
+  if (ptsWrap && ptsText) {
+    if (rawPoints && rawPoints.trim()) {
+      ptsText.innerHTML = renderBulletListHtml(rawPoints) || escapeHtml(rawPoints);
+      ptsWrap.style.display = 'block';
+    } else {
+      ptsWrap.style.display = 'none';
+    }
+  }
+  modal.classList.add('open');
+}
+
+export function renderDrillLibraryView(ctx: {
+  isClubAdmin: boolean;
+  userLibraryAccess: { drills: boolean; videos: boolean };
+  drillLibrary: Array<Record<string, any>>;
+  activeDrillCreatorFilter: { name?: string; url?: string } | null;
+  setActiveDrillCreatorFilter: (val: { name?: string; url?: string } | null) => void;
+  drillVisibleLimit: number;
+  setDrillVisibleLimit: (val: number) => void;
+  openAdminDrillMetadataModal: (drillItem: Record<string, any> | null) => void;
+  openDrillVideoInModal: (item: Record<string, any>, opts?: Record<string, any>) => void;
+  appendDrillToCurrentSession: (d: Record<string, any>, opts?: Record<string, any>) => boolean;
+  switchTab: (tabKey: string) => void;
+  showToast: (msg: string) => void;
+}): void {
+  const grid = document.getElementById('drillLibraryGrid');
+  const headingEl = document.getElementById('drillLibraryHeading');
+  const creatorBannerEl = document.getElementById('drillCreatorPageBanner');
+  const searchEl = document.getElementById('drillSearchInput') as HTMLInputElement | null;
+  const catEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
+  const subCatEl = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
+  const tagEl = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
+  const addNewBtn = document.getElementById('adminAddNewDrillBtn');
+  if (addNewBtn) addNewBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
+  const bulkImportBtn = document.getElementById('adminBulkImportDrillsBtn');
+  if (bulkImportBtn) bulkImportBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
+  if (!grid) return;
+
+  if (!ctx.userLibraryAccess.drills) {
+    grid.innerHTML = '';
+    if (creatorBannerEl) creatorBannerEl.style.display = 'none';
+    return;
+  }
+
+  const validDrills = ctx.drillLibrary.filter(hasVisibleDrillContent);
+  const creatorFilter = ctx.activeDrillCreatorFilter;
+  const isCreatorView = Boolean(creatorFilter && (creatorFilter.name || creatorFilter.url));
+  const creatorScopedDrills = isCreatorView && creatorFilter ? validDrills.filter(d => doesDrillMatchCreator(d, creatorFilter)) : validDrills;
+
+  if (headingEl) {
+    headingEl.textContent = isCreatorView && creatorFilter ? (creatorFilter.name || 'Creator') + ' — Drills' : 'Drill Library';
+  }
+
+  if (creatorBannerEl) {
+    if (isCreatorView && creatorFilter) {
+      const creatorLabel = creatorFilter.name || deriveChannelLabelFromUrl(creatorFilter.url) || 'Creator';
+      const matchedUrl =
+        creatorFilter.url || (creatorScopedDrills.find(d => sanitizeExternalHttpUrl(d.channelUrl || ''))?.channelUrl || '');
+      const safeChannelUrl = sanitizeExternalHttpUrl(matchedUrl);
+      creatorBannerEl.style.display = 'block';
+      creatorBannerEl.innerHTML =
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">' +
+            '<button type="button" id="clearDrillCreatorPageBtn" class="btn btn-outline btn-sm">&larr; All Drills</button>' +
+            '<div>' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+                '<h3 style="margin:0;font-size:1.05rem;font-weight:900;color:#0A2647;">' + escapeHtml(creatorLabel) + '</h3>' +
+                '<span class="badge badge-navy">' + creatorScopedDrills.length + ' ' + (creatorScopedDrills.length === 1 ? 'Drill' : 'Drills') + '</span>' +
+              '</div>' +
+              '<div style="font-size:0.74rem;color:#475569;margin-top:2px;">Showing all drills in your library from this creator.</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+            (safeChannelUrl
+              ? '<a href="' + escapeHtml(safeChannelUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Visit Channel &rarr;</a>'
+              : '') +
+            (ctx.isClubAdmin
+              ? '<button type="button" id="creatorPageAddDrillBtn" class="btn btn-emerald btn-sm">+ Add Drill for ' + escapeHtml(creatorLabel) + '</button>'
+              : '') +
+          '</div>' +
+        '</div>';
+
+      const backBtn = document.getElementById('clearDrillCreatorPageBtn');
+      if (backBtn) {
+        backBtn.onclick = () => {
+          ctx.setActiveDrillCreatorFilter(null);
+          ctx.setDrillVisibleLimit(24);
+          renderDrillLibraryView({ ...ctx, activeDrillCreatorFilter: null, drillVisibleLimit: 24 });
+        };
+      }
+      const addForCreatorBtn = document.getElementById('creatorPageAddDrillBtn');
+      if (addForCreatorBtn) {
+        addForCreatorBtn.onclick = () => {
+          ctx.openAdminDrillMetadataModal(null);
+          const chNameInput = document.getElementById('modalDrillChannelNameInput') as HTMLInputElement | null;
+          const chUrlInput = document.getElementById('modalDrillChannelUrlInput') as HTMLInputElement | null;
+          if (chNameInput) chNameInput.value = creatorLabel;
+          if (chUrlInput && safeChannelUrl) chUrlInput.value = safeChannelUrl;
+        };
+      }
+    } else {
+      creatorBannerEl.style.display = 'none';
+      creatorBannerEl.innerHTML = '';
+    }
+  }
+
+  const selectedCat = catEl ? catEl.value : 'ALL';
+  const selectedSubCat = subCatEl ? subCatEl.value : 'ALL';
+  const selectedTag = tagEl ? tagEl.value : 'ALL';
+
+  if (catEl) {
+    const categories = Array.from(new Set(creatorScopedDrills.map(d => d.category).filter(Boolean))).sort();
+    catEl.innerHTML =
+      '<option value="ALL">All Categories (' +
+      creatorScopedDrills.length +
+      ')</option>' +
+      categories
+        .map(c => {
+          const count = creatorScopedDrills.filter(d => (d.category || '').toLowerCase() === String(c).toLowerCase()).length;
+          return '<option value="' + escapeHtml(c) + '"' + (c === selectedCat ? ' selected' : '') + '>' + escapeHtml(c) + ' (' + count + ')</option>';
+        })
+        .join('');
+  }
+
+  const scopedByCat =
+    selectedCat === 'ALL'
+      ? creatorScopedDrills
+      : creatorScopedDrills.filter(d => (d.category || '').toLowerCase() === selectedCat.toLowerCase());
+
+  if (subCatEl) {
+    const subCategories = Array.from(new Set(scopedByCat.map(d => d.subCategory).filter(Boolean))).sort();
+    subCatEl.innerHTML =
+      '<option value="ALL">All Sub-Categories</option>' +
+      subCategories
+        .map(sc => '<option value="' + escapeHtml(sc) + '"' + (sc === selectedSubCat ? ' selected' : '') + '>' + escapeHtml(sc) + '</option>')
+        .join('');
+  }
+
+  const scopedBySub =
+    selectedSubCat === 'ALL'
+      ? scopedByCat
+      : scopedByCat.filter(d => (d.subCategory || '').toLowerCase() === selectedSubCat.toLowerCase());
+
+  if (tagEl) {
+    const allTags = Array.from(new Set(scopedBySub.flatMap(d => (Array.isArray(d.tags) ? d.tags : [])).filter(Boolean))).sort();
+    tagEl.innerHTML =
+      '<option value="ALL">All Tags</option>' +
+      allTags.map(t => '<option value="' + escapeHtml(t) + '"' + (t === selectedTag ? ' selected' : '') + '>#' + escapeHtml(t) + '</option>').join('');
+  }
+
+  const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+  const cat = catEl ? catEl.value : 'ALL';
+  const subCat = subCatEl ? subCatEl.value : 'ALL';
+  const tagVal = tagEl ? tagEl.value : 'ALL';
+
+  const filtered = creatorScopedDrills.filter(d => {
+    if (cat !== 'ALL' && (d.category || '').toLowerCase() !== cat.toLowerCase()) return false;
+    if (subCat !== 'ALL' && (d.subCategory || '').toLowerCase() !== subCat.toLowerCase()) return false;
+    if (tagVal !== 'ALL') {
+      const dTags = Array.isArray(d.tags) ? d.tags.map((t: string) => t.toLowerCase()) : [];
+      if (!dTags.includes(tagVal.toLowerCase())) return false;
+    }
+    if (!query) return true;
+    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.channelUrl, d.extraLinks, ...(Array.isArray(d.tags) ? d.tags : [])]
+      .join(' ')
+      .toLowerCase()
+      .includes(query);
+  });
+
+  const displayedDrills = filtered.slice(0, ctx.drillVisibleLimit);
+
+  grid.innerHTML =
+    filtered.length === 0
+      ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">No drills match your filter.</div>'
+      : displayedDrills
+          .map((d, idx) => {
+            const resolvedGif = resolveDrillMediaUrl(d.gifUrl);
+            const vMeta = getDrillVideoMeta(d);
+            const creatorTagHtml = renderDrillCreatorTagHtml(d);
+            const extraLinksHtml = renderDrillExtraLinksHtml(d.extraLinks);
+            const tagsHtml = (Array.isArray(d.tags) ? d.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
+            return (
+              '<div class="lib-card">' +
+                '<div class="lib-card-body">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
+                      '<span class="badge badge-navy">' + escapeHtml(d.category || 'Technical') + '</span>' +
+                      (d.subCategory ? '<span class="badge badge-amber">' + escapeHtml(d.subCategory) + '</span>' : '') +
+                      (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + '</span>' : '') +
+                      creatorTagHtml +
+                    '</div>' +
+                    '<span style="font-size:0.74rem;font-weight:800;color:#64748b;">' + (d.duration || 15) + ' min</span>' +
+                  '</div>' +
+                  '<h3 style="margin:0 0 8px;font-size:0.95rem;font-weight:900;color:#0A2647;">' + escapeHtml(d.title) + '</h3>' +
+                  (vMeta ? renderDrillVideoThumbHtml(d, 'data-drill-vid-idx="' + idx + '"') : '') +
+                  (resolvedGif
+                    ? '<div class="gif-preview-wrap enlarge-drill-gif-btn" data-drill-idx="' + idx + '" title="Click to enlarge GIF">' +
+                        '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img">' +
+                        '<span class="gif-enlarge-hint">&#128269; Click to Enlarge</span>' +
+                      '</div>'
+                    : '') +
+                  extraLinksHtml +
+                  (d.coachingPoints
+                    ? '<div style="margin-bottom:8px;">' + renderBulletListHtml(d.coachingPoints, { boxClass: 'readonly-bullet-box cp-accent' }) + '</div>'
+                    : '') +
+                  (tagsHtml ? '<div>' + tagsHtml + '</div>' : '') +
+                '</div>' +
+                '<div class="lib-card-footer">' +
+                  '<button type="button" class="btn btn-primary btn-sm add-drill-to-session-btn" data-drill-idx="' + idx + '">+ Add to Session</button>' +
+                  '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+                    (ctx.isClubAdmin
+                      ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '">&#127991; Edit Drill &amp; Links</button>'
+                      : '') +
+                    (vMeta
+                      ? '<button type="button" class="btn btn-emerald btn-sm watch-drill-video-btn" data-drill-vid-idx="' + idx + '">&#9654; Watch Video</button>'
+                      : '') +
+                    (resolvedGif
+                      ? '<button type="button" class="btn btn-outline btn-sm enlarge-drill-gif-btn" data-drill-idx="' + idx + '">Enlarge</button>'
+                      : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('') +
+        (filtered.length > displayedDrills.length
+          ? '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 8px;">' +
+              '<span style="font-size:0.78rem;font-weight:700;color:#64748b;">Showing ' + displayedDrills.length + ' of ' + filtered.length + ' drills</span>' +
+              '<button type="button" id="showMoreDrillsBtn" class="btn btn-outline btn-sm">Show 24 More</button>' +
+            '</div>'
+          : '');
+
+  const showMoreDrillsBtn = document.getElementById('showMoreDrillsBtn');
+  if (showMoreDrillsBtn) {
+    showMoreDrillsBtn.onclick = () => {
+      const nextLimit = ctx.drillVisibleLimit + 24;
+      ctx.setDrillVisibleLimit(nextLimit);
+      renderDrillLibraryView({ ...ctx, drillVisibleLimit: nextLimit });
+    };
+  }
+
+  hydrateVimeoThumbCards(grid);
+
+  const hoverPopover = document.getElementById('drillHoverZoomPopover');
+  const hoverTitleEl = document.getElementById('drillHoverZoomTitle');
+  const hoverImgEl = document.getElementById('drillHoverZoomImg') as HTMLImageElement | null;
+  const hideHoverZoom = () => {
+    if (hoverPopover) hoverPopover.classList.remove('visible');
+  };
+  const positionHoverZoom = (evt: MouseEvent) => {
+    if (!hoverPopover || !hoverPopover.classList.contains('visible')) return;
+    const pad = 16;
+    const rect = hoverPopover.getBoundingClientRect();
+    const popW = rect.width || 460;
+    const popH = rect.height || 360;
+    let left = evt.clientX + 20;
+    if (left + popW > window.innerWidth - pad) {
+      left = evt.clientX - popW - 20;
+    }
+    left = Math.max(pad, Math.min(left, window.innerWidth - popW - pad));
+    let top = evt.clientY - Math.round(popH / 2);
+    top = Math.max(pad, Math.min(top, window.innerHeight - popH - pad));
+    hoverPopover.style.left = left + 'px';
+    hoverPopover.style.top = top + 'px';
+  };
+
+  grid.querySelectorAll('.gif-preview-wrap.enlarge-drill-gif-btn').forEach(node => {
+    const el = node as HTMLElement;
+    el.addEventListener('mouseenter', evt => {
+      if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+      const img = el.querySelector('img');
+      const d = filtered[parseInt(el.getAttribute('data-drill-idx') || '0', 10)];
+      if (!hoverPopover || !hoverImgEl || !img || !img.src) return;
+      if (hoverTitleEl) hoverTitleEl.textContent = (d && d.title) || 'Drill Diagram';
+      hoverImgEl.src = img.currentSrc || img.src;
+      hoverPopover.classList.add('visible');
+      positionHoverZoom(evt as MouseEvent);
+    });
+    el.addEventListener('mousemove', evt => positionHoverZoom(evt as MouseEvent));
+    el.addEventListener('mouseleave', hideHoverZoom);
+  });
+
+  grid.querySelectorAll('.drill-video-thumb-card[data-drill-vid-idx], .watch-drill-video-btn[data-drill-vid-idx]').forEach(node => {
+    const el = node as HTMLElement;
+    el.onclick = () => {
+      hideHoverZoom();
+      const d = filtered[parseInt(el.getAttribute('data-drill-vid-idx') || '0', 10)];
+      if (d) ctx.openDrillVideoInModal(d, { previewOnly: true });
+    };
+  });
+
+  grid.querySelectorAll('.enlarge-drill-gif-btn').forEach(node => {
+    const el = node as HTMLElement;
+    el.onclick = () => {
+      hideHoverZoom();
+      const d = filtered[parseInt(el.getAttribute('data-drill-idx') || '0', 10)];
+      if (d) openEnlargedDiagramModalView(d);
+    };
+  });
+  grid.querySelectorAll('.edit-lib-drill-tags-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      if (!ctx.isClubAdmin) return;
+      const d = filtered[parseInt(btn.getAttribute('data-drill-idx') || '0', 10)];
+      if (d) ctx.openAdminDrillMetadataModal(d);
+    };
+  });
+  grid.querySelectorAll('.add-drill-to-session-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const d = filtered[parseInt(btn.getAttribute('data-drill-idx') || '0', 10)];
+      if (d && ctx.appendDrillToCurrentSession(d)) {
+        ctx.switchTab('builder');
+        ctx.showToast('Added "' + d.title + '" to Session Builder!');
+      }
+    };
+  });
+}

@@ -1,0 +1,618 @@
+import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
+import {
+  extractVimeoMeta,
+  formatPlaybackTime,
+  getDrillVideoMeta,
+  isDirectVideoFile,
+  isEmbeddableVideoSource,
+  isVimeoSourceUrl,
+  normalizeVideoEmbedUrl
+} from '../../shared/utils/media.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
+import { renderDrillCreatorTagHtml } from '../drills/curriculumAnalytics.ts';
+
+export const SVG_ICON_PLAY =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
+export const SVG_ICON_PAUSE =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>';
+export const SVG_ICON_CENTER_PLAY =
+  '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
+export const SVG_ICON_REWIND_10 =
+  '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.2" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.4" font-weight="800" font-family="system-ui,sans-serif">10</text></svg>';
+export const SVG_ICON_VOL_HIGH =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>';
+export const SVG_ICON_VOL_LOW =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+export const SVG_ICON_VOL_MUTE =
+  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+export const SVG_ICON_FULLSCREEN_ENTER =
+  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+export const SVG_ICON_FULLSCREEN_EXIT =
+  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+
+export interface VimeoPlayerState {
+  active: boolean;
+  paused: boolean;
+  currentTime: number;
+  duration: number;
+  volume: number;
+  muted: boolean;
+  isScrubbing: boolean;
+  volPopoverOpen: boolean;
+  hideTimer: ReturnType<typeof setTimeout> | null;
+}
+
+export const activeVimeoPlayerState: VimeoPlayerState = {
+  active: false,
+  paused: false,
+  currentTime: 0,
+  duration: 0,
+  volume: 1,
+  muted: false,
+  isScrubbing: false,
+  volPopoverOpen: false,
+  hideTimer: null
+};
+
+export function postVimeoPlayerCommand(method: string, value?: unknown): void {
+  const iframe = document.getElementById('afcVimeoEmbedIframe') as HTMLIFrameElement | null;
+  if (!iframe || !iframe.contentWindow) return;
+  const payload = value !== undefined ? { method, value } : { method };
+  try {
+    iframe.contentWindow.postMessage(JSON.stringify(payload), 'https://player.vimeo.com');
+  } catch {
+    // ignore cross-origin frame post errors
+  }
+}
+
+export function revealVimeoControls(delayMs = 2400): void {
+  const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
+  if (!playerFrame || !activeVimeoPlayerState.active) return;
+  playerFrame.classList.add('controls-visible');
+  if (activeVimeoPlayerState.hideTimer) {
+    clearTimeout(activeVimeoPlayerState.hideTimer);
+    activeVimeoPlayerState.hideTimer = null;
+  }
+  if (!activeVimeoPlayerState.paused && !activeVimeoPlayerState.isScrubbing && !activeVimeoPlayerState.volPopoverOpen) {
+    activeVimeoPlayerState.hideTimer = setTimeout(() => {
+      const pf = document.getElementById('embeddedVideoPlayerFrame');
+      if (pf && !activeVimeoPlayerState.paused && !activeVimeoPlayerState.isScrubbing && !activeVimeoPlayerState.volPopoverOpen) {
+        pf.classList.remove('controls-visible');
+      }
+    }, delayMs);
+  }
+}
+
+export function setVimeoVolumePopoverOpen(isOpen: boolean): void {
+  activeVimeoPlayerState.volPopoverOpen = Boolean(isOpen);
+  const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
+  const popoverEl = document.getElementById('vimeoVolumePopover');
+  if (popoverEl) popoverEl.classList.toggle('open', activeVimeoPlayerState.volPopoverOpen);
+  if (playerFrame) playerFrame.classList.toggle('vol-open', activeVimeoPlayerState.volPopoverOpen);
+  if (activeVimeoPlayerState.volPopoverOpen) {
+    revealVimeoControls(4000);
+  } else {
+    revealVimeoControls(2200);
+  }
+}
+
+export function syncVimeoControlsUi(): void {
+  const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
+  const playBtn = document.getElementById('vimeoCtrlPlayPauseBtn');
+  const scrubEl = document.getElementById('vimeoCtrlScrubInput') as HTMLInputElement | null;
+  const scrubFill = document.getElementById('vimeoScrubFill');
+  const scrubThumb = document.getElementById('vimeoScrubThumb');
+  const timeEl = document.getElementById('vimeoCtrlTimeReadout');
+  const volBtn = document.getElementById('vimeoCtrlVolBtn');
+  const volMuteMini = document.getElementById('vimeoVolMuteMiniBtn');
+  const volPctEl = document.getElementById('vimeoVolPctReadout');
+  const volEl = document.getElementById('vimeoCtrlVolumeInput') as HTMLInputElement | null;
+  const fsBtn = document.getElementById('vimeoCtrlFullscreenBtn');
+
+  const isPaused = Boolean(activeVimeoPlayerState.paused);
+  if (playerFrame) {
+    playerFrame.classList.toggle('is-paused', isPaused);
+    playerFrame.classList.toggle('is-scrubbing', Boolean(activeVimeoPlayerState.isScrubbing));
+  }
+  if (playBtn) {
+    playBtn.innerHTML = isPaused ? SVG_ICON_PLAY : SVG_ICON_PAUSE;
+    playBtn.setAttribute('aria-label', isPaused ? 'Play' : 'Pause');
+    playBtn.setAttribute('title', isPaused ? 'Play' : 'Pause');
+  }
+
+  const dur = Math.max(0, Number(activeVimeoPlayerState.duration) || 0);
+  const cur = Math.min(dur || 999999, Math.max(0, Number(activeVimeoPlayerState.currentTime) || 0));
+  const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+
+  if (scrubEl && !activeVimeoPlayerState.isScrubbing) {
+    scrubEl.max = dur > 0 ? String(Math.floor(dur * 10) / 10) : '100';
+    scrubEl.value = dur > 0 ? String(cur) : '0';
+    scrubEl.disabled = dur <= 0;
+  }
+  if (scrubFill) scrubFill.style.width = pct + '%';
+  if (scrubThumb) scrubThumb.style.left = pct + '%';
+  if (timeEl) {
+    timeEl.textContent = formatPlaybackTime(cur) + ' / ' + (dur > 0 ? formatPlaybackTime(dur) : '--:--');
+  }
+
+  const effectiveVol = activeVimeoPlayerState.muted ? 0 : activeVimeoPlayerState.volume;
+  const volIcon =
+    activeVimeoPlayerState.muted || effectiveVol <= 0.01
+      ? SVG_ICON_VOL_MUTE
+      : effectiveVol < 0.5
+        ? SVG_ICON_VOL_LOW
+        : SVG_ICON_VOL_HIGH;
+  if (volBtn) volBtn.innerHTML = volIcon;
+  if (volMuteMini) volMuteMini.innerHTML = volIcon;
+  if (volPctEl) volPctEl.textContent = Math.round(effectiveVol * 100) + '%';
+  if (volEl) volEl.value = String(Math.round(effectiveVol * 100));
+  if (fsBtn) {
+    const isFs = Boolean(document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame');
+    fsBtn.innerHTML = isFs ? SVG_ICON_FULLSCREEN_EXIT : SVG_ICON_FULLSCREEN_ENTER;
+  }
+}
+
+export function teardownActiveVimeoPlayer(): void {
+  if (activeVimeoPlayerState.hideTimer) {
+    clearTimeout(activeVimeoPlayerState.hideTimer);
+    activeVimeoPlayerState.hideTimer = null;
+  }
+  activeVimeoPlayerState.active = false;
+  activeVimeoPlayerState.paused = false;
+  activeVimeoPlayerState.currentTime = 0;
+  activeVimeoPlayerState.duration = 0;
+  activeVimeoPlayerState.isScrubbing = false;
+  activeVimeoPlayerState.volPopoverOpen = false;
+  const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
+  if (playerFrame) {
+    playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing');
+  }
+  const controlsBar = document.getElementById('embeddedVideoControlsBar');
+  if (controlsBar) {
+    controlsBar.style.display = 'none';
+    controlsBar.innerHTML = '';
+  }
+  if (document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame') {
+    try {
+      void document.exitFullscreen();
+    } catch {
+      // ignore fullscreen exit error
+    }
+  }
+}
+
+export function initVimeoGlobalListeners(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const win = window as unknown as Record<string, unknown>;
+
+  if (!win.__afcVimeoGlobalHooksBound) {
+    win.__afcVimeoGlobalHooksBound = true;
+    document.addEventListener('click', e => {
+      if (!activeVimeoPlayerState.active || !activeVimeoPlayerState.volPopoverOpen) return;
+      const anchor = document.getElementById('vimeoVolAnchor');
+      if (anchor && !anchor.contains(e.target as Node)) {
+        setVimeoVolumePopoverOpen(false);
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (activeVimeoPlayerState.active) {
+        syncVimeoControlsUi();
+        revealVimeoControls(2400);
+      }
+    });
+  }
+
+  if (!win.__afcVimeoMessageListenerBound) {
+    win.__afcVimeoMessageListenerBound = true;
+    window.addEventListener('message', event => {
+      if (!activeVimeoPlayerState.active) return;
+      if (!event || !event.origin || !/^https:\/\/([a-z0-9-]+\.)?vimeo\.com$/i.test(event.origin)) return;
+      let data: any = event.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== 'object') return;
+
+      if (data.event === 'ready') {
+        postVimeoPlayerCommand('addEventListener', 'play');
+        postVimeoPlayerCommand('addEventListener', 'pause');
+        postVimeoPlayerCommand('addEventListener', 'ended');
+        postVimeoPlayerCommand('addEventListener', 'timeupdate');
+        postVimeoPlayerCommand('addEventListener', 'volumechange');
+        postVimeoPlayerCommand('getDuration');
+        postVimeoPlayerCommand('getVolume');
+        postVimeoPlayerCommand('getPaused');
+      } else if (data.event === 'play') {
+        activeVimeoPlayerState.paused = false;
+        if (data.data && data.data.duration) activeVimeoPlayerState.duration = data.data.duration;
+        syncVimeoControlsUi();
+        revealVimeoControls(2200);
+      } else if (data.event === 'pause') {
+        activeVimeoPlayerState.paused = true;
+        syncVimeoControlsUi();
+      } else if (data.event === 'ended') {
+        activeVimeoPlayerState.paused = true;
+        if (activeVimeoPlayerState.duration > 0) activeVimeoPlayerState.currentTime = activeVimeoPlayerState.duration;
+        syncVimeoControlsUi();
+      } else if (data.event === 'timeupdate' && data.data) {
+        if (!activeVimeoPlayerState.isScrubbing) {
+          activeVimeoPlayerState.currentTime = Number(data.data.seconds) || 0;
+        }
+        if (data.data.duration) activeVimeoPlayerState.duration = Number(data.data.duration) || 0;
+        syncVimeoControlsUi();
+      } else if (data.event === 'volumechange' && data.data) {
+        const v = Number(data.data.volume);
+        if (!Number.isNaN(v)) {
+          activeVimeoPlayerState.volume = v;
+          activeVimeoPlayerState.muted = v <= 0.001;
+        }
+        syncVimeoControlsUi();
+      } else if (data.method === 'getDuration' && data.value !== undefined) {
+        activeVimeoPlayerState.duration = Number(data.value) || 0;
+        syncVimeoControlsUi();
+      } else if (data.method === 'getPaused' && data.value !== undefined) {
+        activeVimeoPlayerState.paused = Boolean(data.value);
+        syncVimeoControlsUi();
+      } else if (data.method === 'getVolume' && data.value !== undefined) {
+        const v = Number(data.value);
+        if (!Number.isNaN(v)) {
+          activeVimeoPlayerState.volume = v;
+          activeVimeoPlayerState.muted = v <= 0.001;
+        }
+        syncVimeoControlsUi();
+      }
+    });
+  }
+}
+
+initVimeoGlobalListeners();
+
+export function getWatchedFilmHistoryKey(teamName: string): string {
+  return 'afc_recent_watched_films_' + getTeamDocSlug(teamName || 'club');
+}
+
+export function loadRecentWatchedFilms(teamName: string): Array<Record<string, any>> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(getWatchedFilmHistoryKey(teamName)) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveWatchedFilmInHistory(teamName: string, item: Record<string, any> | null | undefined): boolean {
+  if (!item || (!item.title && !item.url)) return false;
+  const key = getWatchedFilmHistoryKey(teamName);
+  const list = loadRecentWatchedFilms(teamName);
+  const entryTitle = String(item.title || 'Film Clip').trim();
+  const entryUrl = String(item.url || '').trim();
+  const filtered = list.filter(x => {
+    if (!x) return false;
+    if (entryUrl && x.url) return String(x.url).trim() !== entryUrl;
+    return String(x.title || '').trim().toLowerCase() !== entryTitle.toLowerCase();
+  });
+  filtered.unshift({
+    title: entryTitle,
+    category: item.category || 'Team Talk Film',
+    subCategory: item.subCategory || '',
+    cue: item.cue || '',
+    url: entryUrl,
+    tags: Array.isArray(item.tags) ? item.tags.slice(0, 6) : [],
+    watchedAt: Date.now()
+  });
+  try {
+    localStorage.setItem(key, JSON.stringify(filtered.slice(0, 14)));
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
+export function getFilmDedupeKey(item: Record<string, any> | null | undefined): string {
+  if (!item) return '';
+  const u = String(item.url || '').trim();
+  const t = String(item.title || '').trim().toLowerCase();
+  return u || t;
+}
+
+export function removeWatchedFilmFromHistory(teamName: string, item: Record<string, any> | null | undefined): boolean {
+  if (!item) return false;
+  const targetUrl = String(item.url || '').trim();
+  const targetTitle = String(item.title || '').trim().toLowerCase();
+  const key = getWatchedFilmHistoryKey(teamName);
+  const list = loadRecentWatchedFilms(teamName);
+  let removed = false;
+  const next = list.filter(x => {
+    if (!x) return false;
+    const xUrl = String(x.url || '').trim();
+    const xTitle = String(x.title || '').trim().toLowerCase();
+    const isMatch = targetUrl && xUrl ? xUrl === targetUrl : xTitle === targetTitle;
+    if (isMatch) {
+      removed = true;
+      return false;
+    }
+    return true;
+  });
+  if (removed) {
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return removed;
+}
+
+export function openVideoModalViewer(
+  item: Record<string, any> | null | undefined,
+  options?: { previewOnly?: boolean; onRecordHistory?: (item: Record<string, any>) => void }
+): void {
+  const modal = document.getElementById('embeddedVideoModal');
+  const stage = document.getElementById('embeddedVideoStage');
+  const controlsBar = document.getElementById('embeddedVideoControlsBar');
+  const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
+  const titleEl = document.getElementById('embeddedVideoTitle');
+  const badgesEl = document.getElementById('embeddedVideoBadges');
+  const tagsEl = document.getElementById('embeddedVideoTags');
+  if (!item || !modal || !stage) return;
+
+  if (!(options && options.previewOnly) && options && typeof options.onRecordHistory === 'function') {
+    options.onRecordHistory(item);
+  }
+  teardownActiveVimeoPlayer();
+
+  const vMeta = getDrillVideoMeta(item);
+  if (titleEl) titleEl.textContent = item.title || 'Training Video';
+  if (badgesEl) {
+    badgesEl.innerHTML =
+      '<span class="badge badge-navy">' + escapeHtml(item.category || 'Film Clip') + '</span>' +
+      (item.subCategory ? '<span class="badge badge-amber">' + escapeHtml(item.subCategory) + '</span>' : '') +
+      (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + '</span>' : '') +
+      renderDrillCreatorTagHtml(item);
+  }
+  if (tagsEl) {
+    const tagChipsHtml = (Array.isArray(item.tags) ? item.tags : [])
+      .map(t => '<span class="tag-chip">#' + escapeHtml(t) + '</span>')
+      .join('');
+    tagsEl.innerHTML = tagChipsHtml;
+  }
+  const rawUrl = String(item.url || '').trim();
+  if (isDirectVideoFile(rawUrl)) {
+    stage.innerHTML =
+      '<video src="' +
+      escapeHtml(rawUrl) +
+      '" controls controlsList="nodownload" oncontextmenu="return false;" autoplay playsinline style="width:100%;height:100%;background:#000;"></video>';
+  } else if (isVimeoSourceUrl(rawUrl)) {
+    const vimeoMeta = extractVimeoMeta(rawUrl);
+    if (!vimeoMeta) {
+      stage.innerHTML =
+        '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#ffffff;padding:24px;text-align:center;">' +
+          '<div style="font-size:0.95rem;font-weight:800;margin-bottom:6px;">Private Vimeo Clip Unavailable</div>' +
+          '<div style="font-size:0.8rem;color:#cbd5e1;max-width:420px;">This video link could not be loaded inside the private in-app viewer. Ask your coach to verify the video link in the club sheet.</div>' +
+        '</div>';
+    } else {
+      const lockedEmbedSrc = normalizeVideoEmbedUrl(rawUrl);
+      activeVimeoPlayerState.active = true;
+      activeVimeoPlayerState.paused = false;
+      activeVimeoPlayerState.currentTime = 0;
+      activeVimeoPlayerState.duration = 0;
+      activeVimeoPlayerState.volume = 1;
+      activeVimeoPlayerState.muted = false;
+      activeVimeoPlayerState.isScrubbing = false;
+      activeVimeoPlayerState.volPopoverOpen = false;
+
+      stage.innerHTML =
+        '<iframe id="afcVimeoEmbedIframe" src="' + escapeHtml(lockedEmbedSrc) + '" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block;pointer-events:none;"></iframe>' +
+        '<div id="vimeoInteractionShield" class="vimeo-shield-overlay" oncontextmenu="return false;">' +
+          '<div id="vimeoCenterPlayBadge" class="vimeo-center-play-badge">' + SVG_ICON_CENTER_PLAY + '</div>' +
+        '</div>';
+
+      if (controlsBar) {
+        controlsBar.style.display = 'flex';
+        controlsBar.className = 'vimeo-overlay-controls';
+        controlsBar.innerHTML =
+          '<div id="vimeoScrubOuter" class="vimeo-scrub-outer">' +
+            '<div id="vimeoScrubHoverTip" class="vimeo-scrub-hover-tip">0:00</div>' +
+            '<div class="vimeo-scrub-track">' +
+              '<div id="vimeoScrubFill" class="vimeo-scrub-fill"></div>' +
+              '<div id="vimeoScrubThumb" class="vimeo-scrub-thumb"></div>' +
+            '</div>' +
+            '<input type="range" id="vimeoCtrlScrubInput" class="vimeo-scrub-native-input" min="0" max="100" step="0.1" value="0" aria-label="Seek video timeline">' +
+          '</div>' +
+          '<div class="vimeo-controls-row">' +
+            '<div class="vimeo-controls-left">' +
+              '<button type="button" id="vimeoCtrlPlayPauseBtn" class="vimeo-icon-btn" title="Pause" aria-label="Pause">' + SVG_ICON_PAUSE + '</button>' +
+              '<button type="button" id="vimeoCtrlRewindBtn" class="vimeo-icon-btn" title="Rewind 10s" aria-label="Rewind 10 seconds">' + SVG_ICON_REWIND_10 + '</button>' +
+              '<div id="vimeoVolAnchor" class="vimeo-vol-anchor">' +
+                '<button type="button" id="vimeoCtrlVolBtn" class="vimeo-icon-btn" title="Volume" aria-label="Volume">' + SVG_ICON_VOL_HIGH + '</button>' +
+                '<div id="vimeoVolumePopover" class="vimeo-vol-popover">' +
+                  '<span id="vimeoVolPctReadout" class="vimeo-vol-pct">100%</span>' +
+                  '<input type="range" id="vimeoCtrlVolumeInput" class="vimeo-vol-slider-vert" min="0" max="100" step="1" value="100" aria-label="Volume level">' +
+                  '<button type="button" id="vimeoVolMuteMiniBtn" class="vimeo-vol-mute-mini" title="Mute / Unmute" aria-label="Mute or Unmute">' + SVG_ICON_VOL_HIGH + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<span id="vimeoCtrlTimeReadout" class="vimeo-time-readout">0:00 / --:--</span>' +
+            '</div>' +
+            '<div class="vimeo-controls-right">' +
+              '<button type="button" id="vimeoCtrlFullscreenBtn" class="vimeo-icon-btn" title="Fullscreen" aria-label="Toggle Fullscreen">' + SVG_ICON_FULLSCREEN_ENTER + '</button>' +
+            '</div>' +
+          '</div>';
+
+        const toggleVimeoPlayPause = () => {
+          if (activeVimeoPlayerState.volPopoverOpen) {
+            setVimeoVolumePopoverOpen(false);
+            return;
+          }
+          if (activeVimeoPlayerState.paused) {
+            activeVimeoPlayerState.paused = false;
+            postVimeoPlayerCommand('play');
+          } else {
+            activeVimeoPlayerState.paused = true;
+            postVimeoPlayerCommand('pause');
+          }
+          syncVimeoControlsUi();
+          revealVimeoControls(2400);
+        };
+
+        const shieldEl = document.getElementById('vimeoInteractionShield');
+        const playBtn = document.getElementById('vimeoCtrlPlayPauseBtn');
+        const rewindBtn = document.getElementById('vimeoCtrlRewindBtn');
+        const scrubOuter = document.getElementById('vimeoScrubOuter');
+        const scrubHoverTip = document.getElementById('vimeoScrubHoverTip');
+        const scrubEl = document.getElementById('vimeoCtrlScrubInput') as HTMLInputElement | null;
+        const volBtn = document.getElementById('vimeoCtrlVolBtn');
+        const volMuteMini = document.getElementById('vimeoVolMuteMiniBtn');
+        const volEl = document.getElementById('vimeoCtrlVolumeInput') as HTMLInputElement | null;
+        const fsBtn = document.getElementById('vimeoCtrlFullscreenBtn');
+
+        if (playerFrame) {
+          playerFrame.onmousemove = () => revealVimeoControls(2400);
+          playerFrame.ontouchstart = () => revealVimeoControls(3000);
+          playerFrame.onmouseleave = () => {
+            if (!activeVimeoPlayerState.paused && !activeVimeoPlayerState.isScrubbing && !activeVimeoPlayerState.volPopoverOpen) {
+              revealVimeoControls(350);
+            }
+          };
+        }
+
+        if (shieldEl) shieldEl.onclick = toggleVimeoPlayPause;
+        if (playBtn) playBtn.onclick = toggleVimeoPlayPause;
+        if (rewindBtn) {
+          rewindBtn.onclick = () => {
+            const target = Math.max(0, (Number(activeVimeoPlayerState.currentTime) || 0) - 10);
+            activeVimeoPlayerState.currentTime = target;
+            postVimeoPlayerCommand('setCurrentTime', target);
+            syncVimeoControlsUi();
+            revealVimeoControls(2400);
+          };
+        }
+
+        if (scrubOuter && scrubHoverTip) {
+          const updateHoverTip = (clientX: number) => {
+            const dur = Math.max(0, Number(activeVimeoPlayerState.duration) || 0);
+            if (dur <= 0) {
+              scrubHoverTip.classList.remove('show');
+              return;
+            }
+            const rect = scrubOuter.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / Math.max(1, rect.width)));
+            scrubHoverTip.textContent = formatPlaybackTime(ratio * dur);
+            scrubHoverTip.style.left = ratio * 100 + '%';
+            scrubHoverTip.classList.add('show');
+          };
+          scrubOuter.addEventListener('mousemove', e => updateHoverTip(e.clientX));
+          scrubOuter.addEventListener('mouseleave', () => {
+            if (!activeVimeoPlayerState.isScrubbing) scrubHoverTip.classList.remove('show');
+          });
+        }
+
+        if (scrubEl) {
+          scrubEl.addEventListener('input', () => {
+            activeVimeoPlayerState.isScrubbing = true;
+            const val = Number(scrubEl.value) || 0;
+            activeVimeoPlayerState.currentTime = val;
+            syncVimeoControlsUi();
+            if (scrubHoverTip && activeVimeoPlayerState.duration > 0) {
+              const pct = Math.min(100, Math.max(0, (val / activeVimeoPlayerState.duration) * 100));
+              scrubHoverTip.textContent = formatPlaybackTime(val);
+              scrubHoverTip.style.left = pct + '%';
+              scrubHoverTip.classList.add('show');
+            }
+            revealVimeoControls(3000);
+          });
+          scrubEl.addEventListener('change', () => {
+            const val = Number(scrubEl.value) || 0;
+            activeVimeoPlayerState.currentTime = val;
+            activeVimeoPlayerState.isScrubbing = false;
+            if (scrubHoverTip) scrubHoverTip.classList.remove('show');
+            postVimeoPlayerCommand('setCurrentTime', val);
+            syncVimeoControlsUi();
+            revealVimeoControls(2400);
+          });
+        }
+
+        if (volBtn) {
+          volBtn.onclick = e => {
+            e.stopPropagation();
+            setVimeoVolumePopoverOpen(!activeVimeoPlayerState.volPopoverOpen);
+          };
+        }
+        if (volMuteMini) {
+          volMuteMini.onclick = e => {
+            e.stopPropagation();
+            activeVimeoPlayerState.muted = !activeVimeoPlayerState.muted;
+            if (activeVimeoPlayerState.muted) {
+              postVimeoPlayerCommand('setVolume', 0);
+            } else {
+              const restoreVol = activeVimeoPlayerState.volume > 0.05 ? activeVimeoPlayerState.volume : 1;
+              activeVimeoPlayerState.volume = restoreVol;
+              postVimeoPlayerCommand('setVolume', restoreVol);
+            }
+            syncVimeoControlsUi();
+            revealVimeoControls(3500);
+          };
+        }
+        if (volEl) {
+          volEl.addEventListener('input', () => {
+            const nextVol = Math.min(1, Math.max(0, (Number(volEl.value) || 0) / 100));
+            activeVimeoPlayerState.volume = nextVol;
+            activeVimeoPlayerState.muted = nextVol <= 0.001;
+            postVimeoPlayerCommand('setVolume', nextVol);
+            syncVimeoControlsUi();
+            revealVimeoControls(3500);
+          });
+        }
+        if (fsBtn && playerFrame) {
+          fsBtn.onclick = () => {
+            if (document.fullscreenElement) {
+              try {
+                void document.exitFullscreen();
+              } catch {
+                // ignore
+              }
+            } else if (playerFrame.requestFullscreen) {
+              try {
+                void playerFrame.requestFullscreen();
+              } catch {
+                // ignore
+              }
+            }
+          };
+        }
+
+        revealVimeoControls(2800);
+
+        const iframeEl = document.getElementById('afcVimeoEmbedIframe') as HTMLIFrameElement | null;
+        if (iframeEl) {
+          iframeEl.onload = () => {
+            postVimeoPlayerCommand('addEventListener', 'play');
+            postVimeoPlayerCommand('addEventListener', 'pause');
+            postVimeoPlayerCommand('addEventListener', 'ended');
+            postVimeoPlayerCommand('addEventListener', 'timeupdate');
+            postVimeoPlayerCommand('addEventListener', 'volumechange');
+            postVimeoPlayerCommand('getDuration');
+            postVimeoPlayerCommand('getVolume');
+            postVimeoPlayerCommand('getPaused');
+          };
+        }
+      }
+    }
+  } else if (isEmbeddableVideoSource(rawUrl)) {
+    const embedSrc = normalizeVideoEmbedUrl(rawUrl);
+    stage.innerHTML =
+      '<iframe src="' +
+      escapeHtml(embedSrc) +
+      '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block;"></iframe>';
+  } else {
+    stage.innerHTML =
+      '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#ffffff;padding:24px;text-align:center;">' +
+        '<div style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">External Video Link</div>' +
+        '<a href="' + escapeHtml(rawUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Open Video in New Tab &rarr;</a>' +
+      '</div>';
+  }
+  modal.classList.add('open');
+}

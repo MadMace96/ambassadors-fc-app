@@ -1,0 +1,177 @@
+﻿Master Onboarding Prompt: Open the Universal Session Onboarding Master Prompt Google Doc in Google Drive (1LsAnBp4crsa1Z9vJFz_H_jpTOBSdUZoSveAfPEi9rxo) or copy the full prompt block below into the first message of any new AI session alongside your latest index.html file and this roadmap.
+PROJECT CONTEXT & ONBOARDING: AMBASSADORS FC (AFC) TRAINING APP
+
+I am continuing iterative development on the Ambassadors FC (AFC) Training App, a single-file web application (index.html) built as a dedicated operational and tactical workspace for coaching staff (separating technical session planning, player development, sideline attendance, and matchday/scrimmage lineup building from parent communication platforms).
+
+I am providing you with two files in this session:
+1. My latest HTML application file (index.html) — this is the single source of truth for our current version number, UI structure, state variables, local storage, and Google Sheet integrations.
+2. The AFC APP ROADMAP — this contains our completed architecture, mandatory deployment protocols, and upcoming feature pillars/build order.
+
+MANDATORY RULES FOR THIS SESSION:
+1. Codebase Verification First: Read the uploaded index.html file in full before proposing or writing any code. Identify the exact current version tag (e.g., v2.8.0-ux2), existing data schemas, DOM IDs, and event listeners.
+2. Roadmap Alignment: Cross-reference the features already present in index.html against the Roadmap so you know exactly where we have been, what is already built, and what the immediate next build slice is.
+3. Zero-Regression Guardrails: Strictly adhere to Section 3 (Mandatory Deployment Protocol & Versioning Guidelines). Never overwrite, detach, or break existing features, UI bindings, Team Code gating, Google Sheet fetching, attendance logs, or backup/restore workflows.
+4. Plain-English Functional Impact Gate: I am not fluent in coding languages and cannot review raw code diffs. Before generating or applying any code changes, provide a plain-English pre-execution summary explaining the functional impact of the update—specifically detailing what feature is being added, changed, or fixed, how the UI/workflow will behave differently, and how I can visually verify it works—and wait for my confirmation.
+5. Iterative Surgical Execution: Build and refine one feature slice at a time following the Roadmap's Step-by-Step Build Order. Provide clear, complete drop-in code blocks or unambiguous instructions tailored specifically to the exact structure in my uploaded index.html.
+
+IMMEDIATE FIRST STEP:
+Confirm that you have read my uploaded index.html file by stating its current version number, summarizing what is already built in that file, and identifying the exact next feature slice on the Roadmap so we can begin building immediately.
+Ambassadors FC Training App — Master Product & Engineering Roadmap
+Executive Positioning: A dedicated operational and tactical workspace built specifically for coaching staff, separating technical session planning and player development from general parent communication platforms. Consolidates curriculum management, sideline attendance, lineup building, and player development into a single system while protecting proprietary club methodologies.
+PART I: COMPLETED ARCHITECTURE & RELEASE HISTORY (DONE)
+All items in Part I represent completed, shipped, and verified architecture across Versions 2.6 and 2.7. Do not remove, regress, or overwrite these foundations during v2.8+ development.
+1. Completed Version 2.6 Architecture (Core Club Deployment — DONE)
+Status
+	Module
+	Feature
+	Shipped Operational Scope
+ 
+	[DONE]
+	Access Control & Security
+	Team Code Gating & Admin Audit
+	Baseline Team Code gating during registration, invite links, and Settings admin panel for viewing users and read-only session oversight. (Note: Invite token hardening and pending invite revocation are queued in Part II, Priority 5).
+	[DONE]
+	Content Management
+	Drill & Video Library Google Sheet Integration
+	Master Google Sheet integration for the Drill Library (Technical, Tactical, Fitness categories, standardized subcategories, progressions, coaching points, tags, and GitHub raw media URLs) alongside the Video Library.
+	[DONE]
+	Sideline Operations
+	Integrated Session Attendance & Calendar
+	Session check-ins inside the Session Planner/Calendar with historical attendance tracking and absence reasons per player.
+	[DONE]
+	Matchplay & Scrimmage
+	Present-Only Scrimmage Lineup Builder
+	Filters available scrimmage rosters based on live session check-ins so lineups are built from physically present players.
+	[DONE]
+	Data Resilience
+	Full Club Backup Baseline
+	Offline export baseline securing club rosters, sessions, and library data.
+	Shipped Drill Library Taxonomy (Reference Baseline)
+Primary Category
+	Standardized Subcategories
+ 
+	Technical
+	Passing, Receiving, First Touch, Dribbling, Give and Goes, Finishing, 1v1 Defending
+	Tactical
+	Possession, Pressing, Transition Play, Build Up, Shape Management, Rest Defense
+	Fitness
+	Agility, Speed Endurance, Strength, Plyometrics, Aerobic Capacity
+	2. Completed Version 2.7 Architecture (Longitudinal Foundation — DONE)
+Status
+	Module
+	Shipped Operational Scope
+ 
+	[DONE]
+	Player Evaluation & Longitudinal Tracking Baseline
+	Completed v2.7 longitudinal player tracking and position skill rubric architecture, establishing the baseline Master Roster player modal and data schema upon which v2.8 360° Player Profiles and IDPs will build.
+	3. Mandatory Deployment Protocol & Versioning Guidelines (ACTIVE RULE)
+To prevent accidental feature overwrites, broken UI bindings, or data corruption during iterative updates, all releases must adhere to strict semantic versioning and a mandatory pre-deployment safety gate.
+Version Tier
+	Format Example
+	Release Criteria
+ 
+	Patch
+	v2.8.0-ux1, v2.8.1
+	Isolated bug fixes, UI tweaks, or CSS/button repairs that introduce no breaking schema changes.
+	Minor
+	v2.8.0, v2.9.0
+	Backwards-compatible feature additions that build upon existing architecture without breaking legacy workflows.
+	Major
+	v3.0.0
+	Fundamental architectural overhauls, breaking database schema migrations, or core platform rewrites.
+	1. Dependency & Impact Check: Audit modified components, event listeners, and shared state variables against existing modules to verify zero conflicts with legacy UI controls.
+2. Backup & Rollback Verification: Execute a One-Click Full Club Backup and archive a version-tagged local rollback copy of the production file before overwriting live files.
+3. Core Regression Testing: Verify authentication, Google Sheet drill/video fetching, session check-ins, and lineup builders confirm zero feature loss prior to finalizing deployment.
+PART II: REMAINING WORK & EXECUTION BACKLOG (TO DO — v2.8+)
+Build Philosophy: Functional-first iterative rollout — prioritizing daily Session Builder & Calendar workflow usability first before expanding player profile depth and administrative controls.
+1. Prioritized Execution Queue (Remaining v2.8 Slices)
+Priority
+	Status
+	Target Slice
+	Deliverable Summary
+ 
+	Priority 1
+	[NEXT UP]
+	Session Builder Drill/Video Pickers & Session Editing (v2.8.0)
+	In-builder pop-up modals to search, preview, and insert Technical, Tactical, and Fitness drills into session blocks (with station-labeled titles) and Tactical/Technical Video Library clips into Warm-Up for team talk film time, plus full ability to open, edit, and re-save existing saved session plans for last-minute adjustments.
+	Priority 2
+	[QUEUED]
+	Automatic Roster-to-Game Day Sync (v2.8.1)
+	Remove manual "Sync Game Day" button and auto-populate the Game Day player pool in real time whenever Master Roster players are added, edited, or removed.
+	Priority 3
+	[QUEUED]
+	Temporary Trial Players in Scrimmage Builder (v2.8.2)
+	"+ Add Trial Player" inside Scrimmage Lineup Builder with "TRIAL" badge, isolated to the active session snapshot (with optional one-click "Promote to Roster").
+	Priority 4
+	[QUEUED]
+	360° Player Profiles & IDPs (v2.8.3)
+	Side-specific position tags (LCB/RCB/LB/RB/LCM/RCM/LS/RS), preferred foot, jersey #, fitness status, Smart Auto-Fill, Season Goals, timestamped feedback log, Strengths/Focus boxes, and printable 1-page feedback sheet.
+	Priority 5
+	[QUEUED]
+	Secure Access Control, Sideline UX, & Guardrails (v2.8.4)
+	Single-use invite tokens / Club Admin approval gate, invite email confirmation, pending invite revocation/removal, Top-Bar Team Switcher, Calendar "Next Up" Banner, Sticky Mobile Save Bar, Duplicate Session / Copy Lineup, Roster Filter Bar, role guardrails, and JSON Backup/Restore.
+	2. Detailed Remaining Specifications (v2.8 Build Slices)
+Priority 1 [NEXT UP]: In-Builder Drill & Video Pickers + Edit & Re-Save Saved Sessions (v2.8.0)
+* Open, Edit & Re-Save Existing Saved Sessions: Allow coaches to open any previously saved session plan from the Calendar or Saved Sessions list directly back into the Session Builder, make last-minute adjustments (swap drills, adjust durations/notes, update Warm-Up film clips, or modify station titles), and re-save/overwrite the existing session cleanly without losing linked attendance or scrimmage lineup data.
+* Trigger Context: Dedicated buttons inside the Session Builder's Warm-Up / Team Talk Film Section (e.g., "+ Add Team Talk Film Video") and main session activity blocks (e.g., "Add Technical Part", Tactical, or Fitness slots).
+* Modal Pop-Up Interface: Opens a pop-up modal window directly over the Session Builder so coaches never leave or lose context in their active session plan.
+* Tactical & Technical Video Library Search for Team Talk Film Time: Search, filter, and preview both Tactical and Technical videos from the Video Library inside the pop-up modal and insert them straight into the Warm-Up Section for team talk film time, attaching playable video links and coaching cues.
+* Drill Library Category Filtering & Insertion (Technical, Tactical, Fitness): Search, filter, and preview GIFs/media across Technical, Tactical, and Fitness categories (plus subcategories and progressions) and insert drills into the active session block in one tap with media links, coaching points, and progression details. Supports multi-station block titles (e.g., "Technical Drill — Station 1 / Station 2").
+Priority 2 [QUEUED]: Automatic Roster-to-Game Day Synchronization (v2.8.1)
+* Remove Manual "Sync Game Day" Button: Remove the manual "Sync Game Day" button from the Master Roster UI.
+* Automatic Game Day Roster Population: Automatically propagate Master Roster additions, edits, and removals to the Game Day tab's available player pool/bench in real time, maintaining alignment with Calendar attendance and player availability (Game Day minutes tracker excluded per coach preference).
+Priority 3 [QUEUED]: Temporary Trial Player in Scrimmage Lineup Builder (v2.8.2)
+* Quick Ad-Hoc Addition & "TRIAL" Badge: "+ Add Trial Player" button inside the Scrimmage Lineup Builder to add guest/tryout players (Name, optional position, preferred foot) with a distinct "TRIAL" badge for drag-and-drop and auto-fill placement.
+* Session-Scoped Isolation: Persists only within that specific training session/scrimmage lineup snapshot without polluting permanent Master Roster data or season attendance logs (with optional one-click "Promote to Roster" shortcut).
+Priority 4 [QUEUED]: Rich 360° Player Profile & Individual Development Plans (IDPs) (v2.8.3)
+* Side-Specific Position Tags (L / C / R) & Smart Auto-Fill: Exact flank/channel tags (GK; LCB, CB, RCB; LB, LWB, RB, RWB; CDM, LCM, CM, RCM, CAM; LW, LM, RW, RM; LS, ST, RS, CF) that automatically slot left/right roles into Game Day and Scrimmage lineups.
+* Preferred Foot, Jersey #, & Fitness / Availability Status Tag: Right/Left/Two-Footed badge, squad number (#4 Clay Blaser), and quick status selector (Fit / Full Go, Limited / Returning, Injured with return note, Out of Town).
+* Season Development Goals & Timestamped Coaching Feedback Log: 1–3 active goals per player (In Progress / Achieved ✓) plus date/author/category-tagged Training Notes, Game Evaluations, and 1-on-1 Check-Ins.
+* Strengths & Growth Areas Summary + Printable Handout: "Superpowers / Strengths" and "Next Level Focus" boxes plus a "Print / Export Player Feedback" button generating a 1-page handout.
+Priority 5 [QUEUED]: Secure Access Control, Sideline UX, & Role Guardrails (v2.8.4)
+* Secure Individual Token Invites & Admin Approval Gating: Replace simple shared email invite links with unique, single-use invite tokens bound to recipient email and/or mandatory Club Admin approval before newly registered accounts access club data.
+* Invite Confirmation, Revocation & Removal in Settings: Email verification confirmation prompt before sending invites, plus controls in Settings to revoke active tokens or remove mistyped pending invites.
+* Sideline Navigation & Workflow Accelerators: Top-Bar Global Team Switcher, Calendar "Today / Next Up" Sideline Banner, Sticky Mobile Action Bar with amber unsaved-changes indicator, One-Tap "Duplicate Session" & "Copy Last Game's Lineup", and Master Roster Quick Search & Status Filter Bar.
+* Role Guardrails & Full Club JSON Backup/Restore: Restrict destructive actions to Head Coaches and Club Admins; full offline JSON backup snapshot in Settings.
+3. Version 2.9 Planned Features & Long-Term Concepts (v2.9+ Backlog)
+Status
+	Feature / Concept
+	Scope & Requirements
+ 
+	[v2.9 PLANNED]
+	Vimeo Embed Restriction & Link Lockdown
+	Disable Vimeo player header overlays, external redirect links, title/byline/portrait badges, and interactive wrappers inside the embedded video viewer—restricting user interaction strictly to inline playback controls (play, pause, rewind/scrub, and volume) so external Vimeo URLs cannot be opened or extracted.
+	[v2.9 CANDIDATE]
+	AI-Powered Session Generation
+	Assemble tailored training sessions from the expanded master drill library based on team tactical needs, player rubric gaps, and expected attendance while preserving club coaching standards. (Prerequisite: expand drill library beyond current 23 drills).
+	[BACKLOG]
+	Offline-First Architecture
+	IndexedDB / Service Worker local-first sync for zero-reception field usage.
+	[BACKLOG]
+	Attendance Gamification & Custom Club Theming
+	Attendance streaks, milestone badges, squad leaderboards, and configurable club UI branding/palettes. (Note: Wearable biometric tracking removed—solved by external video analytics).
+	PART III: SEPARATE COMPANION UTILITY BLUEPRINT (STANDALONE HTML TOOL)
+Scope Boundary: This utility is intentionally separated from the core Ambassadors FC Training App (index.html) to keep the production app lightweight while providing a dedicated content-creation workbench for expanding and refining the Master Drill Library.
+1. Drill Animation Studio & Video-to-Diagram Workbench Blueprint
+* Purpose: Standalone single-file HTML utility enabling coaching staff to convert live-action soccer drill videos (YouTube Shorts, Facebook Reels, local clips) into clean, smooth, tactical animated diagrams and refine existing drill animations for upload to the GitHub media repository and Google Sheet Drill Library.
+* Side-by-Side Reference Viewer & Tactical Canvas: Split-screen layout pairing an embedded/local reference video player (with slow-motion, frame-step, and loop controls) next to an interactive 2D soccer pitch canvas (cones, goals, mannequins, balls, numbered players).
+* Keyframe & Smooth Interpolation Engine: Timeline-based keyframe editor with smooth cubic/spline movement interpolation, pass/dribble/run path rendering (solid, dashed, wavy arrows), ball-attachment logic, and adjustable playback speed to eliminate choppy frame transitions.
+* Preset Pitch Layouts & AFC Styling: Instant pitch templates (Full Pitch, Half Pitch, Penalty Box, Grid/Rondo Boxes) matching Ambassadors FC visual styling so all exported animations share uniform colors, icon sizes, and legend formatting.
+* Export & Drill Library Integration: One-click export to smooth animated GIF/WebM (for GitHub raw media hosting) plus JSON project save/load so existing drills can be reopened and refined anytime.
+2. Standalone Session Kickoff Prompt (Copy & Paste When Ready to Build)
+PROJECT KICKOFF: AFC DRILL ANIMATION STUDIO (STANDALONE HTML UTILITY)
+
+I want to build a standalone, single-file HTML application (drill-animator.html) completely separate from my main Ambassadors FC Training App. Its sole purpose is to help me create new drill animations and refine existing ones for my club's Drill Library.
+
+CORE REQUIREMENTS FOR THIS UTILITY:
+1. Side-by-Side Workspace:
+  - Left Panel: Reference video player supporting local video file uploads and video URLs with playback speed controls (0.25x, 0.5x, 1x), A-B loop points, and frame-by-frame stepping so I can break down live-action drills (e.g., from YouTube Shorts or Reels).
+  - Right Panel: Interactive 2D tactical soccer pitch canvas with pitch templates (Full, Half, 18-Yard Box, Custom Grid/Rondo) and drag-and-drop coaching objects (Attacking Players, Defending Players, Goalkeepers, Soccer Balls, Cones, Mini Goals, Full Goals, Mannequins).
+2. Smooth Keyframe Animation & Movement Logic:
+  - Multi-step keyframe timeline where moving objects between steps automatically generates smooth, interpolated movement paths (rather than choppy jumps).
+  - Support for attaching/passing the ball between players, visual movement arrows (pass, dribble, off-ball run), and configurable step durations.
+3. Project Persistence & Export:
+  - Save and reload drill animation project files as JSON so I can revisit and refine animations later.
+  - Export the finished animation directly as a clean, smooth looping GIF ready to upload to GitHub and link in my Google Sheet Drill Library.
+4. Plain-English Workflow:
+  - Keep the UI clean, intuitive, and visual for a coach (no coding required to operate). Before writing code, briefly outline the layout and controls so we can confirm the design.
