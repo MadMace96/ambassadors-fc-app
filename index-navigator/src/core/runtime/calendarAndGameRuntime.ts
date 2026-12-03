@@ -1,0 +1,407 @@
+import {
+  closeCalendarAddEventModalView,
+  closeDeleteCalendarEventModalView,
+  duplicateSessionIntoBuilder,
+  executeDeleteCalendarEventTask,
+  getCalendarTeamAccent as getCalendarTeamAccentBase,
+  getCalendarVisibleTeamsList,
+  getShortCalendarTeamTag,
+  loadGameIntoPlannerView,
+  loadSessionIntoBuilderView,
+  openCalendarAddEventModalView,
+  openDeleteCalendarEventModalView,
+  renderCalendarView,
+  resetSeriesDeleteArmStateView,
+  saveCalendarEventsBatchToTeamTask,
+  saveCalendarEventToTeamTask,
+  saveCalendarHiddenTeams as saveCalendarHiddenTeamsBase,
+  toggleTeamCalendarVisibilityTask
+} from '../../features/calendar/index.ts';
+import {
+  renderGamePitchView,
+  renderGameRosterView,
+  renderSetPieceLabView
+} from '../../features/gameday/index.ts';
+import {
+  renderSubLogListView,
+  resetGamePlannerToBlankTask,
+  stopMatchClockTask,
+  updateMatchClockDisplayView
+} from '../../features/gameday/gamePlannerState.ts';
+import type { AppState } from '../appState.ts';
+import { getTeamDocSlug } from '../snapshotMerge.ts';
+import { openCustomPromptModal, showToast } from '../uiFeedback.ts';
+
+export interface CalendarAndGameRuntimeDeps {
+  updateStickyActionBar: () => void;
+  persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
+  updateWorkspaceBadges: () => void;
+  saveTeamSnapshotLocally: (teamName: string, snapshot: Record<string, any>) => void;
+  writeMergedTeamSnapshotToCloud: (teamName: string, localState: any, options?: any) => Promise<any>;
+  getDocThemeForMonth: (monthKey: string) => any;
+  evaluateTeamDocCompliance: (teamName: string, monthKey: string) => any;
+  loadTeamStateFromStorage: (teamName: string) => void;
+  renderSettingsPanel: () => void;
+  renderSessionGameNotesBanner: () => void;
+  renderSessionParts: () => void;
+  renderRoster: () => void;
+  hideSessionCloudConflictBanner: () => void;
+  markSessionDirty: (isDirty: boolean) => void;
+  switchTab: (tabKey: string) => void;
+}
+
+export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndGameRuntimeDeps) {
+  function saveCalendarHiddenTeams() {
+    saveCalendarHiddenTeamsBase(state.calendarHiddenTeams);
+  }
+
+  function getCalendarVisibleTeams() {
+    return getCalendarVisibleTeamsList(state.userTeams, state.activeTeamName, state.calendarHiddenTeams);
+  }
+
+  function toggleTeamCalendarVisibility(teamName: string, showOnCal = true) {
+    return toggleTeamCalendarVisibilityTask(
+      teamName,
+      Boolean(showOnCal),
+      state.userTeams,
+      state.activeTeamName,
+      state.calendarHiddenTeams,
+      next => {
+        state.calendarHiddenTeams = next;
+      },
+      showToast
+    );
+  }
+
+  function getCalendarTeamAccent(teamName: string) {
+    return getCalendarTeamAccentBase(teamName, state.clubTeamsRegistry);
+  }
+
+  function markGameDirty(isDirty: boolean) {
+    state.hasUnsavedGameChanges = Boolean(isDirty);
+    const delGameBtn = document.getElementById('deleteCurrentGameBtn');
+    if (delGameBtn) {
+      const isExistingGame = Boolean(
+        state.currentEditingGameId && state.savedGames.some(g => g.id === state.currentEditingGameId)
+      );
+      delGameBtn.style.display = isExistingGame ? 'inline-flex' : 'none';
+    }
+    deps.updateStickyActionBar();
+  }
+
+  function getGameDayRendererContext() {
+    return {
+      activeHalf: state.activeHalf,
+      gameLineups: state.gameLineups,
+      gameRosterPlayers: state.gameRosterPlayers,
+      opponentFormation: state.opponentFormation,
+      showOpponentOverlay: state.showOpponentOverlay,
+      activeSetPieceScenario: state.activeSetPieceScenario,
+      gameSetPieces: state.gameSetPieces,
+      onUpdateGameSetPieces: (next: any) => {
+        state.gameSetPieces = next;
+      },
+      onUpdateOpponentFormation: (formation: string) => {
+        state.opponentFormation = formation;
+      },
+      markGameDirty,
+      persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
+      openCustomPromptModal,
+      showToast
+    };
+  }
+
+  function renderSetPieceLab() {
+    renderSetPieceLabView(getGameDayRendererContext());
+  }
+
+  function renderGamePitch() {
+    renderGamePitchView(getGameDayRendererContext());
+  }
+
+  function renderGameRoster() {
+    renderGameRosterView(getGameDayRendererContext());
+  }
+
+  function renderSubLogList() {
+    renderSubLogListView({
+      getGameSubLogs: () => state.gameSubLogs,
+      markGameDirty
+    });
+  }
+
+  function updateMatchClockDisplay() {
+    updateMatchClockDisplayView(state.matchClockSeconds, state.matchClockInitialSeconds, state.matchClockInterval);
+  }
+
+  function stopMatchClock() {
+    stopMatchClockTask(
+      () => state.matchClockInterval,
+      iv => {
+        state.matchClockInterval = iv;
+      }
+    );
+  }
+
+  function resetGamePlannerToBlank() {
+    resetGamePlannerToBlankTask({
+      setCurrentEditingGameId: id => {
+        state.currentEditingGameId = id;
+      },
+      setActiveHalf: half => {
+        state.activeHalf = half;
+      },
+      setOpponentFormation: fmt => {
+        state.opponentFormation = fmt;
+      },
+      setShowOpponentOverlay: show => {
+        state.showOpponentOverlay = show;
+      },
+      setActiveSetPieceScenario: scen => {
+        state.activeSetPieceScenario = scen;
+      },
+      setGameSetPieces: sp => {
+        state.gameSetPieces = sp;
+      },
+      setGameLineups: lineups => {
+        state.gameLineups = lineups;
+      },
+      setGameSubLogs: logs => {
+        state.gameSubLogs = logs;
+      },
+      markGameDirty,
+      renderSubLogList,
+      renderGamePitch,
+      renderSessionGameNotesBanner: () => deps.renderSessionGameNotesBanner()
+    });
+  }
+
+  function duplicateSessionObject(sourceSession: any) {
+    duplicateSessionIntoBuilder(sourceSession, {
+      rosterPlayers: state.rosterPlayers,
+      resetEditingState: () => {
+        state.currentEditingSessionId = null;
+        state.loadedEditingSessionUpdatedAt = 0;
+        state.sessionEditBannerDismissed = false;
+        deps.hideSessionCloudConflictBanner();
+        state.isSessionReadOnlyView = false;
+      },
+      setCurrentSessionParts: next => {
+        state.currentSessionParts = next;
+      },
+      markSessionDirty: isDirty => deps.markSessionDirty(isDirty),
+      renderRoster: () => deps.renderRoster(),
+      renderSessionParts: () => deps.renderSessionParts(),
+      switchTab: tabKey => deps.switchTab(tabKey),
+      showToast
+    });
+  }
+
+  function openCalendarAddEventModal(isoDate: string, defaultKind?: string) {
+    openCalendarAddEventModalView(isoDate, defaultKind as any, {
+      userTeams: state.userTeams,
+      activeTeamName: state.activeTeamName
+    });
+  }
+
+  function closeCalendarAddEventModal() {
+    closeCalendarAddEventModalView();
+  }
+
+  function getCalendarPersistenceContext() {
+    return {
+      activeTeamName: state.activeTeamName,
+      savedSessions: state.savedSessions,
+      savedGames: state.savedGames,
+      persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
+      renderCalendar,
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
+      getTeamDocSlug,
+      saveTeamSnapshotLocally: (teamName: string, snap: Record<string, any>) =>
+        deps.saveTeamSnapshotLocally(teamName, snap),
+      getCalendarVisibleTeams,
+      writeMergedTeamSnapshotToCloud: async (teamName: string, localState: any, options?: any) => {
+        await deps.writeMergedTeamSnapshotToCloud(teamName, localState, options);
+      }
+    };
+  }
+
+  async function saveCalendarEventsBatchToTeam(targetTeam: string, sessionsToAdd: any[], gamesToAdd: any[]) {
+    return saveCalendarEventsBatchToTeamTask(targetTeam, sessionsToAdd, gamesToAdd, getCalendarPersistenceContext());
+  }
+
+  async function saveCalendarEventToTeam(targetTeam: string, kind: 'game' | 'session', record: Record<string, any>) {
+    return saveCalendarEventToTeamTask(targetTeam, kind, record, getCalendarPersistenceContext());
+  }
+
+  function renderCalendar() {
+    renderCalendarView({
+      calendarCursorDate: state.calendarCursorDate,
+      calendarViewMode: state.calendarViewMode,
+      activeTabKey: state.activeTabKey,
+      activeTeamName: state.activeTeamName,
+      userTeams: state.userTeams,
+      savedSessions: state.savedSessions,
+      savedGames: state.savedGames,
+      getCalendarVisibleTeams,
+      getCalendarTeamAccent,
+      getShortCalendarTeamTag,
+      toggleTeamCalendarVisibility,
+      getDocThemeForMonth: monthKey => deps.getDocThemeForMonth(monthKey),
+      evaluateTeamDocCompliance: (teamName, monthKey) => deps.evaluateTeamDocCompliance(teamName, monthKey),
+      persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
+      loadTeamStateFromStorage: teamName => deps.loadTeamStateFromStorage(teamName),
+      getTeamState: () => ({ savedSessions: state.savedSessions, savedGames: state.savedGames }),
+      loadGameIntoPlanner,
+      loadSessionIntoBuilder,
+      openCalendarAddEventModal,
+      renderSettingsPanel: () => deps.renderSettingsPanel()
+    });
+  }
+
+  const deleteCalModalState = {
+    getPending: () => state.pendingDeleteCalEvent,
+    setPending: (next: any) => {
+      state.pendingDeleteCalEvent = next;
+    },
+    getTimer: () => state.seriesDeleteArmedTimer,
+    setTimer: (next: any) => {
+      state.seriesDeleteArmedTimer = next;
+    }
+  };
+
+  function resetSeriesDeleteArmState() {
+    resetSeriesDeleteArmStateView(deleteCalModalState);
+  }
+
+  function openDeleteCalendarEventModal(kind: 'game' | 'session', id: string) {
+    openDeleteCalendarEventModalView(kind, id, {
+      savedGames: state.savedGames,
+      savedSessions: state.savedSessions,
+      activeTeamName: state.activeTeamName,
+      state: deleteCalModalState
+    });
+  }
+
+  function closeDeleteCalendarEventModal() {
+    closeDeleteCalendarEventModalView(deleteCalModalState);
+  }
+
+  async function executeDeleteCalendarEvent(deleteAllMatching: boolean) {
+    return executeDeleteCalendarEventTask(deleteAllMatching, {
+      state: deleteCalModalState,
+      getSavedGames: () => state.savedGames,
+      setSavedGames: next => {
+        state.savedGames = next;
+      },
+      getSavedSessions: () => state.savedSessions,
+      setSavedSessions: next => {
+        state.savedSessions = next;
+      },
+      deletedGameIds: state.deletedGameIds,
+      deletedSessionIds: state.deletedSessionIds,
+      getCurrentEditingGameId: () => state.currentEditingGameId,
+      setCurrentEditingGameId: next => {
+        state.currentEditingGameId = next;
+      },
+      getCurrentEditingSessionId: () => state.currentEditingSessionId,
+      setCurrentEditingSessionId: next => {
+        state.currentEditingSessionId = next;
+      },
+      setLoadedEditingSessionUpdatedAt: ts => {
+        state.loadedEditingSessionUpdatedAt = ts;
+      },
+      getActiveTabKey: () => state.activeTabKey,
+      markSessionDirty: isDirty => deps.markSessionDirty(isDirty),
+      markGameDirty,
+      persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
+      renderCalendar,
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
+      switchTab: tabKey => deps.switchTab(tabKey),
+      showToast
+    });
+  }
+
+  function loadGameIntoPlanner(g: any) {
+    loadGameIntoPlannerView(g, {
+      setCurrentEditingGameId: id => {
+        state.currentEditingGameId = id;
+      },
+      setActiveHalf: half => {
+        state.activeHalf = half;
+      },
+      setOpponentFormation: f => {
+        state.opponentFormation = f;
+      },
+      setShowOpponentOverlay: v => {
+        state.showOpponentOverlay = v;
+      },
+      setGameSetPieces: sp => {
+        state.gameSetPieces = sp;
+      },
+      setActiveSetPieceScenario: sc => {
+        state.activeSetPieceScenario = sc;
+      },
+      setGameLineups: (l: Record<number, any[]>) => {
+        state.gameLineups = { 1: l[1] || [], 2: l[2] || [] };
+      },
+      setGameSubLogs: s => {
+        state.gameSubLogs = s;
+      },
+      gameRosterPlayers: state.gameRosterPlayers,
+      markGameDirty,
+      renderSubLogList,
+      renderGameRoster,
+      renderGamePitch,
+      renderSessionGameNotesBanner: () => deps.renderSessionGameNotesBanner(),
+      switchTab: tabKey => deps.switchTab(tabKey)
+    });
+  }
+
+  function loadSessionIntoBuilder(s: any) {
+    loadSessionIntoBuilderView(s, {
+      initLoadedSessionState: sess => {
+        state.currentEditingSessionId = sess.id;
+        state.loadedEditingSessionUpdatedAt = Number(sess.updatedAt || 0);
+        state.sessionEditBannerDismissed = false;
+        deps.hideSessionCloudConflictBanner();
+        state.isSessionReadOnlyView = true;
+      },
+      setCurrentSessionParts: parts => {
+        state.currentSessionParts = parts;
+      },
+      rosterPlayers: state.rosterPlayers,
+      markSessionDirty: isDirty => deps.markSessionDirty(isDirty),
+      renderRoster: () => deps.renderRoster(),
+      renderSessionParts: () => deps.renderSessionParts(),
+      switchTab: tabKey => deps.switchTab(tabKey)
+    });
+  }
+
+  return {
+    saveCalendarHiddenTeams,
+    getCalendarVisibleTeams,
+    toggleTeamCalendarVisibility,
+    getCalendarTeamAccent,
+    markGameDirty,
+    renderSetPieceLab,
+    renderGamePitch,
+    renderGameRoster,
+    renderSubLogList,
+    updateMatchClockDisplay,
+    stopMatchClock,
+    resetGamePlannerToBlank,
+    duplicateSessionObject,
+    openCalendarAddEventModal,
+    closeCalendarAddEventModal,
+    saveCalendarEventsBatchToTeam,
+    saveCalendarEventToTeam,
+    renderCalendar,
+    resetSeriesDeleteArmState,
+    openDeleteCalendarEventModal,
+    closeDeleteCalendarEventModal,
+    executeDeleteCalendarEvent,
+    loadGameIntoPlanner,
+    loadSessionIntoBuilder
+  };
+}

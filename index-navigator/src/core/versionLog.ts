@@ -1,0 +1,147 @@
+export interface VersionHistoryEntry {
+  version: string;
+  date: string;
+  note: string;
+}
+
+const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
+  {
+    version: '3.1.0',
+    date: '2026-12-01',
+    note: 'Club Suite Expansion (v3.1.0): Added Multi-Season Roster Archival & Rollovers, Multi-Year Player IDP History, Cross-Team Club Guest Call-Ups, Tactical Opponent Formation Overlay, Interactive Set-Piece Lab, Fitness-Aware Rotation Planner, DOC Monthly Curriculum Themes & Compliance Dashboard, Configurable Club Branding, AI-Assisted Session & IDP Synthesis Engine, and Post-Match & Session Load Summaries.'
+  },
+  {
+    version: '3.0.0',
+    date: '2026-11-26',
+    note: 'Offline-First IndexedDB v3.0.0, Background Outbox Sync, Inline Team Code Editing, DEVELOPER Role Pill & Smart League Schedule Import: Migrated local state to normalized IndexedDB tables (clubs, seasons, teams, players, team_rosters, player_evaluations, sessions, attendance, lineups, drill_library, sync_queue) with silent v2.x backup migration and offline sideline media caching; added live top-bar Sync Status indicator with offline outbox flushing; renamed Club Owner invite status pill to DEVELOPER; enabled inline Team Code editing in Settings; and upgraded Calendar Sync with a server-side feed proxy plus smart multi-line/HTML paste parsing for login-walled portals like National 1 League.'
+  },
+  {
+    version: '2.9.2',
+    date: '2026-11-25',
+    note: 'Roster Review Badges, Game Day Drill Recommendations & Access Removal Fix: Added clickable Review Readiness badges (0/3–3/3) and "Needs Review" filter on the Master Roster while moving attendance status strictly to Session Builder & Game Day; added Post-Game Notes & Training Priorities in Game Day that surface matching Recommended Drills at the top of the Session Builder Drill Picker; and permanently deleted removed coaches/invites from Firestore using FieldValue.delete() and removal tombstones.'
+  },
+  {
+    version: '2.9.1',
+    date: '2026-11-24',
+    note: '360° Longitudinal Player Review & Veo Film Repository: Added 3 seasonal evaluation windows (Session 1 Late Nov, Session 2 Late Jan, Session 3 Mid-Mar), auto-mapped Position Rubric Matrix (CB/FB/CM/AM/ST/GK) with Technical Prerequisite + Defending/Attacking grading, Side-by-Side Longitudinal Progression Table, player-scoped Veo Film Repository (Technical/Tactical + Baseline/Benchmark), and updated 1-page Printable Feedback Handout.'
+  },
+  {
+    version: '2.9.0',
+    date: '2026-11-24',
+    note: 'Vimeo Embed Restriction & Link Lockdown: Stripped Vimeo title/byline/portrait/share overlays, added protective click-shielding with a sleek YouTube/Vimeo-style overlaid control bar (full-width scrub timeline, icon-only Play/Pause & -10s Rewind, pop-up vertical volume control, In-App Fullscreen, and auto-hide during playback), and locked Warm-Up Vimeo reference links to private in-app playback.'
+  },
+  {
+    version: '2.8.4',
+    date: '2026-11-24',
+    note: 'Secure Access Control, Invite Verification & Full Club Backup: Added unique email-bound single-use invite tokens with token revocation & pending invite removal, pre-send invite email confirmation prompt, configurable Club Admin approval gate with Approve/Deny queue, and one-click Full Club JSON Backup Export & Restore in Settings.'
+  },
+  {
+    version: '2.8.3',
+    date: '2026-11-24',
+    note: 'Rich 360° Player Profiles & IDPs: Added direct Roster tab Jersey # & profile editing, side-specific position tags (LCB/RCB/LB/RB/LCM/RCM/LS/RS) with Smart Auto-Fill channel matching, Preferred Foot, Fitness Status, Season Goals, Superpowers/Focus boxes, timestamped Coaching Feedback Log, and 1-page Printable Player Handout.'
+  },
+  {
+    version: '2.8.2',
+    date: '2026-11-24',
+    note: 'Temporary Trial Players in Scrimmage Lineup Builder: Added dedicated "+ Add Trial Player" pop-up (Name, Position(s), Preferred Foot), distinct TRIAL badges on both bench chips and scrimmage pitch tokens, strict single-session isolation, and one-click "+ Roster" promotion.'
+  },
+  {
+    version: '2.8.1',
+    date: '2026-11-24',
+    note: 'Automatic Roster-to-Game Day Synchronization: Removed the manual "Sync to Game Day Squad" button; additions, edits, position changes, bulk imports, and removals on the Master Roster now automatically sync to the Game Day squad and pitch/bench in real time while preserving matchday availability.'
+  },
+  {
+    version: '2.8.0-ux2',
+    date: '2026-11-23',
+    note: 'Sideline UX Slice 2: Added Sticky Bottom Mobile Save Bar with live Unsaved Changes indicator, one-tap Duplicate Session (on Calendar & Builder), one-tap Copy Last Game\'s Lineup in Game Day, and Quick Search & Present/Absent Filter Bar on the Master Roster.'
+  },
+  {
+    version: '2.8.0-ux1',
+    date: '2026-11-23',
+    note: 'Sideline UX Slice 1: Added Global Top-Bar Team Switcher pill, "Today / Next Up" Sideline Banner on the Calendar with one-tap Open & Attendance shortcuts, and Instant In-Builder Drill Picker Drawer (+ Add From Drill Library).'
+  },
+  {
+    version: '2.7.14',
+    date: '2026-11-23',
+    note: 'Completed v2.7 close-out polish: added Batch Tagging Memory ("Recently Used Tags") in Admin Drill Editor, hid empty Open slots in Clean Preview & Print, protected Master Roster deletion (× and bulk replace) for Head Coaches & Club Admins, added temporary Scrimmage Guest / Coach player input, iPad/touch bench-to-field placement, one-tap mobile activity buttons, and matching ✓/✕ Game Day attendance.'
+  }
+];
+
+const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
+  {
+    version: '2.8.1',
+    date: '2026-11-24',
+    note: 'Automatic Roster-to-Game Day Synchronization: Removed the manual "Sync to Game Day Squad" button; additions, edits, position changes, bulk imports, and removals on the Master Roster now automatically sync to the Game Day squad and pitch/bench in real time while preserving matchday availability.'
+  },
+  {
+    version: '2.8.2',
+    date: '2026-11-24',
+    note: 'Temporary Trial Players in Scrimmage Lineup Builder: Added dedicated "+ Add Trial Player" pop-up (Name, Position(s), Preferred Foot), distinct TRIAL badges on both bench chips and scrimmage pitch tokens, strict single-session isolation, and one-click "+ Roster" promotion.'
+  },
+  {
+    version: '2.8.3',
+    date: '2026-11-24',
+    note: 'Rich 360° Player Profiles & IDPs: Added direct Roster tab Jersey # & profile editing, side-specific position tags (LCB/RCB/LB/RB/LCM/RCM/LS/RS) with Smart Auto-Fill channel matching, Preferred Foot, Fitness Status, Season Goals, Superpowers/Focus boxes, timestamped Coaching Feedback Log, and 1-page Printable Player Handout.'
+  },
+  {
+    version: '2.8.4',
+    date: '2026-11-24',
+    note: 'Secure Access Control, Invite Verification & Full Club Backup: Added unique email-bound single-use invite tokens with token revocation & pending invite removal, pre-send invite email confirmation prompt, configurable Club Admin approval gate with Approve/Deny queue, and one-click Full Club JSON Backup Export & Restore in Settings.'
+  },
+  {
+    version: '2.9.0',
+    date: '2026-11-24',
+    note: 'Vimeo Embed Restriction & Link Lockdown: Stripped Vimeo title/byline/portrait/share overlays, added protective click-shielding with a sleek YouTube/Vimeo-style overlaid control bar (full-width scrub timeline, icon-only Play/Pause & -10s Rewind, pop-up vertical volume control, In-App Fullscreen, and auto-hide during playback), and locked Warm-Up Vimeo reference links to private in-app playback.'
+  },
+  {
+    version: '2.9.1',
+    date: '2026-11-24',
+    note: '360° Longitudinal Player Review & Veo Film Repository: Added 3 seasonal evaluation windows (Session 1 Late Nov, Session 2 Late Jan, Session 3 Mid-Mar), auto-mapped Position Rubric Matrix (CB/FB/CM/AM/ST/GK) with Technical Prerequisite + Defending/Attacking grading, Side-by-Side Longitudinal Progression Table, player-scoped Veo Film Repository (Technical/Tactical + Baseline/Benchmark), and updated 1-page Printable Feedback Handout.'
+  },
+  {
+    version: '2.9.2',
+    date: '2026-11-25',
+    note: 'Roster Review Badges, Game Day Drill Recommendations & Access Removal Fix: Added clickable Review Readiness badges (0/3–3/3) and "Needs Review" filter on the Master Roster while moving attendance status strictly to Session Builder & Game Day; added Post-Game Notes & Training Priorities in Game Day that surface matching Recommended Drills at the top of the Session Builder Drill Picker; and permanently deleted removed coaches/invites from Firestore using FieldValue.delete() and removal tombstones.'
+  },
+  {
+    version: '3.0.0',
+    date: '2026-11-26',
+    note: 'Offline-First IndexedDB v3.0.0, Background Outbox Sync, Inline Team Code Editing, DEVELOPER Role Pill & Smart League Schedule Import: Migrated local state to normalized IndexedDB tables with silent v2.x backup migration and offline sideline media caching; added live top-bar Sync Status indicator with offline outbox flushing; renamed Club Owner invite status pill to DEVELOPER; enabled inline Team Code editing in Settings; and upgraded Calendar Sync with a server-side feed proxy plus smart multi-line/HTML paste parsing for login-walled portals like National 1 League.'
+  },
+  {
+    version: '3.1.0',
+    date: '2026-12-01',
+    note: 'Club Suite Expansion (v3.1.0): Added Multi-Season Roster Archival & Rollovers, Multi-Year Player IDP History, Cross-Team Club Guest Call-Ups, Tactical Opponent Formation Overlay, Interactive Set-Piece Lab, Fitness-Aware Rotation Planner, DOC Monthly Curriculum Themes & Compliance Dashboard, Configurable Club Branding, AI-Assisted Session & IDP Synthesis Engine, and Post-Match & Session Load Summaries.'
+  }
+];
+
+export function loadAndUpgradeVersionHistoryLog(): VersionHistoryEntry[] {
+  let versionHistoryLog: VersionHistoryEntry[] = [];
+  try {
+    const storedLog = JSON.parse(localStorage.getItem('afc_admin_version_log') || '[]');
+    versionHistoryLog = Array.isArray(storedLog) ? storedLog : [];
+  } catch (e) {}
+
+  if (!Array.isArray(versionHistoryLog) || versionHistoryLog.length === 0) {
+    versionHistoryLog = DEFAULT_VERSION_HISTORY.map(entry => ({ ...entry }));
+    try {
+      localStorage.setItem('afc_admin_version_log', JSON.stringify(versionHistoryLog));
+    } catch (e) {}
+    return versionHistoryLog;
+  }
+
+  let updatedLog = false;
+  UPGRADE_CHANGELOG_ENTRIES.forEach(entry => {
+    if (!versionHistoryLog.some(existing => existing && existing.version === entry.version)) {
+      versionHistoryLog.unshift({ ...entry });
+      updatedLog = true;
+    }
+  });
+
+  if (updatedLog) {
+    try {
+      localStorage.setItem('afc_admin_version_log', JSON.stringify(versionHistoryLog));
+    } catch (e) {}
+  }
+  return versionHistoryLog;
+}
