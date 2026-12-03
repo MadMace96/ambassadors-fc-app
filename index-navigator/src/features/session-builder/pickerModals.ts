@@ -1,6 +1,6 @@
-import { getDrillVideoMeta, resolveDrillMediaUrl } from '../../shared/utils/media.ts';
+import { getDrillVideoMeta, getDrillVideoVariations, resolveDrillMediaUrl } from '../../shared/utils/media.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
-import { extractMonthKeyFromDate, hasVisibleDrillContent, isSessionAlignedWithDocTheme, renderDrillCreatorTagHtml, renderDrillExtraLinksHtml, renderDrillVideoThumbHtml, hydrateVimeoThumbCards } from '../drills/curriculumAnalytics.ts';
+import { extractMonthKeyFromDate, hasVisibleDrillContent, isSessionAlignedWithDocTheme, renderDrillCreatorTagHtml, renderDrillExtraLinksHtml, renderDrillVariationChipsHtml, renderDrillVideoThumbHtml, hydrateVimeoThumbCards } from '../drills/curriculumAnalytics.ts';
 import { createTeamTalkStandardPart, ensureStandardTeamTalkPart, getSessionPartTypeDisplayLabel, isTeamTalkPart } from './templates.ts';
 
 export interface BuilderPickerContext {
@@ -189,7 +189,10 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
       if (!dTags.includes(tagVal.toLowerCase())) return false;
     }
     if (!query) return true;
-    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.extraLinks, ...(Array.isArray(d.tags) ? d.tags : [])].join(' ').toLowerCase().includes(query);
+    const varLabels = Array.isArray(d.videoVariations)
+      ? d.videoVariations.map((v: any) => String((v && v.label) || '')).filter(Boolean)
+      : [];
+    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.extraLinks, ...varLabels, ...(Array.isArray(d.tags) ? d.tags : [])].join(' ').toLowerCase().includes(query);
   });
 
   const recInfo = ctx.computeRecommendedDrillsFromGameNotes();
@@ -229,7 +232,9 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
         const isRecommended = entry.rec.score > 0;
         const resolvedGif = resolveDrillMediaUrl(d.gifUrl);
         const vMeta = getDrillVideoMeta(d);
+        const variations = getDrillVideoVariations(d);
         const alreadyInPlan = titlesInSession.has(String(d.title || '').trim().toLowerCase());
+        const varChipsHtml = renderDrillVariationChipsHtml(d, 'drawer-var-chip-btn', 'data-drawer-vid-idx', idx);
         const tagsHtml = (Array.isArray(d.tags) ? d.tags : [])
           .map((t: string) => '<span class="tag-chip" style="font-size:0.65rem;">#' + escapeHtml(t) + '</span>').join('');
         return '<div class="drawer-drill-card' + (isRecommended ? ' recommended-drill' : '') + '" style="background:#ffffff;justify-content:space-between;">' +
@@ -244,7 +249,7 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
                     : '') +
                   '<span class="badge badge-navy">' + escapeHtml(d.category || 'Technical') + '</span>' +
                   (d.subCategory ? '<span class="badge badge-amber">' + escapeHtml(d.subCategory) + '</span>' : '') +
-                  (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + '</span>' : '') +
+                  (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + (variations.length > 1 ? ' (' + variations.length + ')' : '') + '</span>' : '') +
                   renderDrillCreatorTagHtml(d) +
                   '<span style="font-size:0.71rem;font-weight:800;color:#64748b;">' + (d.duration || 15) + ' min</span>' +
                   (alreadyInPlan ? '<span class="badge badge-emerald">&#10003; In Plan</span>' : '') +
@@ -253,6 +258,7 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
               '</div>' +
             '</div>' +
             (vMeta ? renderDrillVideoThumbHtml(d, 'data-drawer-vid-idx="' + idx + '"', true) : '') +
+            varChipsHtml +
             (resolvedGif
               ? '<div class="gif-preview-wrap drawer-enlarge-gif-btn" data-didx="' + idx + '" style="margin-bottom:8px;" title="Click to preview full GIF">' +
                   '<img src="' + escapeHtml(resolvedGif) + '" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img" style="max-height:145px;">' +
@@ -270,11 +276,13 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
 
   hydrateVimeoThumbCards(listBody);
 
-  listBody.querySelectorAll('.drill-video-thumb-card[data-drawer-vid-idx]').forEach(el => {
+  listBody.querySelectorAll('.drill-video-thumb-card[data-drawer-vid-idx], .drawer-var-chip-btn[data-drawer-vid-idx]').forEach(el => {
     (el as HTMLElement).onclick = () => {
       const entry = rankedEntries[parseInt(el.getAttribute('data-drawer-vid-idx') || '-1', 10)];
       const d = entry && entry.drill;
-      if (d) ctx.openDrillVideoInModal(d, { previewOnly: true });
+      const varIdxRaw = el.getAttribute('data-var-idx');
+      const variationIndex = varIdxRaw !== null ? parseInt(varIdxRaw, 10) : 0;
+      if (d) ctx.openDrillVideoInModal(d, { previewOnly: true, variationIndex });
     };
   });
 

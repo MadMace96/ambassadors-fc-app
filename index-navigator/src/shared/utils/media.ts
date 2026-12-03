@@ -143,21 +143,20 @@ export function isEmbeddableVideoSource(rawUrl: unknown): boolean {
   return /(?:youtube\.com|youtu\.be|drive\.google\.com\/(?:file\/d\/|(?:open|uc)\?.*id=)|vimeo\.com)/i.test(u);
 }
 
-export function getDrillVideoUrl(item: Record<string, unknown> | null | undefined): string {
-  if (!item) return '';
-  const explicit = String(item.videoUrl || item.youtubeUrl || item.vimeoUrl || '').trim();
-  if (explicit) return explicit;
-  const gifFallback = String(item.gifUrl || '').trim();
-  if (extractYouTubeMeta(gifFallback) || extractVimeoMeta(gifFallback) || isDirectVideoFile(gifFallback)) {
-    return gifFallback;
-  }
-  return '';
+export interface ResolvedDrillVideoVariation {
+  id?: string;
+  label: string;
+  url: string;
+  meta: DrillVideoMeta;
+  isPrimary: boolean;
+  channelName?: string;
+  channelUrl?: string;
 }
 
-export function getDrillVideoMeta(item: Record<string, unknown> | null | undefined): DrillVideoMeta | null {
-  const rawUrl = getDrillVideoUrl(item);
-  if (!rawUrl) return null;
-  const ytMeta = extractYouTubeMeta(rawUrl);
+export function resolveVideoMetaFromUrl(rawUrl: unknown, thumbUrl = ''): DrillVideoMeta | null {
+  const cleanUrl = String(rawUrl || '').trim();
+  if (!cleanUrl) return null;
+  const ytMeta = extractYouTubeMeta(cleanUrl);
   if (ytMeta) {
     return {
       kind: 'youtube',
@@ -168,33 +167,108 @@ export function getDrillVideoMeta(item: Record<string, unknown> | null | undefin
       badgeText: '&#9654; YouTube'
     };
   }
-  const vimeoMeta = extractVimeoMeta(rawUrl);
+  const vimeoMeta = extractVimeoMeta(cleanUrl);
   if (vimeoMeta) {
-    const safeVimeo = sanitizeExternalHttpUrl(rawUrl) || rawUrl;
+    const safeVimeo = sanitizeExternalHttpUrl(cleanUrl) || cleanUrl;
     return {
       kind: 'vimeo',
       id: vimeoMeta.id,
       hash: vimeoMeta.hash || '',
       url: safeVimeo,
       embedUrl: normalizeVideoEmbedUrl(safeVimeo),
-      thumbUrl: String((item && item.thumbUrl) || '').trim(),
+      thumbUrl: String(thumbUrl || '').trim(),
       badgeText: '&#9654; Video Drill'
     };
   }
-  if (isDirectVideoFile(rawUrl)) {
-    const safeFile = sanitizeExternalHttpUrl(rawUrl);
+  if (isDirectVideoFile(cleanUrl)) {
+    const safeFile = sanitizeExternalHttpUrl(cleanUrl);
     if (safeFile) {
       return {
         kind: 'file',
         id: '',
         url: safeFile,
         embedUrl: safeFile,
-        thumbUrl: String((item && item.thumbUrl) || '').trim(),
+        thumbUrl: String(thumbUrl || '').trim(),
         badgeText: '&#9654; Video'
       };
     }
   }
   return null;
+}
+
+export function getDrillVideoVariations(item: Record<string, unknown> | null | undefined): ResolvedDrillVideoVariation[] {
+  if (!item) return [];
+  const results: ResolvedDrillVideoVariation[] = [];
+  const seenKeys = new Set<string>();
+  const thumbUrl = String(item.thumbUrl || '').trim();
+
+  const tryPush = (rawUrl: unknown, rawLabel: unknown, isPrimary: boolean, id?: string, channelName?: string, channelUrl?: string) => {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) return;
+    const meta = resolveVideoMetaFromUrl(clean, isPrimary ? thumbUrl : '');
+    if (!meta) return;
+    const dedupeKey = canonicalDrillMediaId(meta.url || clean);
+    if (seenKeys.has(dedupeKey)) return;
+    seenKeys.add(dedupeKey);
+    const defaultLabel = isPrimary ? 'Primary Clip' : 'Variation ' + (results.length + 1);
+    results.push({
+      id: id || undefined,
+      label: String(rawLabel || '').trim() || defaultLabel,
+      url: meta.url,
+      meta,
+      isPrimary,
+      channelName: String(channelName || '').trim() || undefined,
+      channelUrl: String(channelUrl || '').trim() || undefined
+    });
+  };
+
+  const explicit = String(item.videoUrl || item.youtubeUrl || item.vimeoUrl || '').trim();
+  const gifFallback = String(item.gifUrl || '').trim();
+  const primaryUrl = explicit || (extractYouTubeMeta(gifFallback) || extractVimeoMeta(gifFallback) || isDirectVideoFile(gifFallback) ? gifFallback : '');
+  if (primaryUrl) {
+    tryPush(primaryUrl, item.primaryVideoLabel || 'Primary Clip', true, 'primary', String(item.channelName || ''), String(item.channelUrl || ''));
+  }
+
+  const rawVariations = Array.isArray(item.videoVariations) ? item.videoVariations : [];
+  rawVariations.forEach((v: unknown, idx: number) => {
+    if (!v) return;
+    if (typeof v === 'string') {
+      tryPush(v, 'Variation ' + (idx + (primaryUrl ? 2 : 1)), results.length === 0);
+      return;
+    }
+    if (typeof v === 'object') {
+      const rec = v as Record<string, unknown>;
+      tryPush(
+        rec.url || rec.videoUrl || rec.youtubeUrl || '',
+        rec.label || rec.title || '',
+        results.length === 0 && !primaryUrl,
+        typeof rec.id === 'string' ? rec.id : undefined,
+        typeof rec.channelName === 'string' ? rec.channelName : undefined,
+        typeof rec.channelUrl === 'string' ? rec.channelUrl : undefined
+      );
+    }
+  });
+
+  return results;
+}
+
+export function getDrillVideoUrl(item: Record<string, unknown> | null | undefined): string {
+  if (!item) return '';
+  const explicit = String(item.videoUrl || item.youtubeUrl || item.vimeoUrl || '').trim();
+  if (explicit) return explicit;
+  const gifFallback = String(item.gifUrl || '').trim();
+  if (extractYouTubeMeta(gifFallback) || extractVimeoMeta(gifFallback) || isDirectVideoFile(gifFallback)) {
+    return gifFallback;
+  }
+  const variations = getDrillVideoVariations(item);
+  return variations.length > 0 ? variations[0].url : '';
+}
+
+export function getDrillVideoMeta(item: Record<string, unknown> | null | undefined): DrillVideoMeta | null {
+  const variations = getDrillVideoVariations(item);
+  if (variations.length > 0) return variations[0].meta;
+  const rawUrl = getDrillVideoUrl(item);
+  return resolveVideoMetaFromUrl(rawUrl, String((item && item.thumbUrl) || '').trim());
 }
 
 export function canonicalDrillMediaId(rawUrl: unknown): string {

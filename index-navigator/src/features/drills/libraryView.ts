@@ -3,6 +3,7 @@ import {
   extractGoogleDriveFileId,
   extractYouTubeMeta,
   getDrillVideoMeta,
+  getDrillVideoVariations,
   resolveDrillMediaUrl,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/media.ts';
@@ -14,6 +15,7 @@ import {
   hydrateVimeoThumbCards,
   renderDrillCreatorTagHtml,
   renderDrillExtraLinksHtml,
+  renderDrillVariationChipsHtml,
   renderDrillVideoThumbHtml
 } from './curriculumAnalytics.ts';
 
@@ -37,6 +39,7 @@ export function openEnlargedDiagramModalView(
   const rawPoints = obj ? obj.coachingPoints || '' : coachingPoints || '';
   const meta = obj ? obj : extraMeta || {};
   const ytMeta = extractYouTubeMeta(meta.youtubeUrl || '');
+  const variations = getDrillVideoVariations(meta);
   const creatorTagHtml = renderDrillCreatorTagHtml(meta);
   const extraLinksHtml = renderDrillExtraLinksHtml(meta.extraLinks || '');
 
@@ -54,6 +57,19 @@ export function openEnlargedDiagramModalView(
         '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="' +
         escapeHtml(title || 'Drill Video') +
         '"></iframe>' +
+      '</div>'
+    );
+  }
+  if (variations.length > 1) {
+    mediaBlocks.push(
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+        '<span style="font-size:0.72rem;font-weight:900;color:#475569;text-transform:uppercase;">Attached Variations:</span>' +
+        variations
+          .map(
+            v =>
+              '<span class="badge badge-navy" style="font-weight:800;">' + escapeHtml(v.label) + '</span>'
+          )
+          .join('') +
       '</div>'
     );
   }
@@ -251,7 +267,10 @@ export function renderDrillLibraryView(ctx: {
       if (!dTags.includes(tagVal.toLowerCase())) return false;
     }
     if (!query) return true;
-    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.channelUrl, d.extraLinks, ...(Array.isArray(d.tags) ? d.tags : [])]
+    const varLabels = Array.isArray(d.videoVariations)
+      ? d.videoVariations.map((v: any) => String((v && v.label) || '')).filter(Boolean)
+      : [];
+    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.channelUrl, d.extraLinks, ...varLabels, ...(Array.isArray(d.tags) ? d.tags : [])]
       .join(' ')
       .toLowerCase()
       .includes(query);
@@ -266,8 +285,10 @@ export function renderDrillLibraryView(ctx: {
           .map((d, idx) => {
             const resolvedGif = resolveDrillMediaUrl(d.gifUrl);
             const vMeta = getDrillVideoMeta(d);
+            const variations = getDrillVideoVariations(d);
             const creatorTagHtml = renderDrillCreatorTagHtml(d);
             const extraLinksHtml = renderDrillExtraLinksHtml(d.extraLinks);
+            const varChipsHtml = renderDrillVariationChipsHtml(d, 'drill-var-chip-btn', 'data-drill-vid-idx', idx);
             const tagsHtml = (Array.isArray(d.tags) ? d.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
             return (
               '<div class="lib-card">' +
@@ -276,13 +297,14 @@ export function renderDrillLibraryView(ctx: {
                     '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
                       '<span class="badge badge-navy">' + escapeHtml(d.category || 'Technical') + '</span>' +
                       (d.subCategory ? '<span class="badge badge-amber">' + escapeHtml(d.subCategory) + '</span>' : '') +
-                      (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + '</span>' : '') +
+                      (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + (variations.length > 1 ? ' (' + variations.length + ')' : '') + '</span>' : '') +
                       creatorTagHtml +
                     '</div>' +
                     '<span style="font-size:0.74rem;font-weight:800;color:#64748b;">' + (d.duration || 15) + ' min</span>' +
                   '</div>' +
                   '<h3 style="margin:0 0 8px;font-size:0.95rem;font-weight:900;color:#0A2647;">' + escapeHtml(d.title) + '</h3>' +
                   (vMeta ? renderDrillVideoThumbHtml(d, 'data-drill-vid-idx="' + idx + '"') : '') +
+                  varChipsHtml +
                   (resolvedGif
                     ? '<div class="gif-preview-wrap enlarge-drill-gif-btn" data-drill-idx="' + idx + '" title="Click to enlarge GIF">' +
                         '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img">' +
@@ -302,7 +324,7 @@ export function renderDrillLibraryView(ctx: {
                       ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '">&#127991; Edit Drill &amp; Links</button>'
                       : '') +
                     (vMeta
-                      ? '<button type="button" class="btn btn-emerald btn-sm watch-drill-video-btn" data-drill-vid-idx="' + idx + '">&#9654; Watch Video</button>'
+                      ? '<button type="button" class="btn btn-emerald btn-sm watch-drill-video-btn" data-drill-vid-idx="' + idx + '">&#9654; ' + (variations.length > 1 ? 'Watch Videos (' + variations.length + ')' : 'Watch Video') + '</button>'
                       : '') +
                     (resolvedGif
                       ? '<button type="button" class="btn btn-outline btn-sm enlarge-drill-gif-btn" data-drill-idx="' + idx + '">Enlarge</button>'
@@ -370,12 +392,14 @@ export function renderDrillLibraryView(ctx: {
     el.addEventListener('mouseleave', hideHoverZoom);
   });
 
-  grid.querySelectorAll('.drill-video-thumb-card[data-drill-vid-idx], .watch-drill-video-btn[data-drill-vid-idx]').forEach(node => {
+  grid.querySelectorAll('.drill-video-thumb-card[data-drill-vid-idx], .watch-drill-video-btn[data-drill-vid-idx], .drill-var-chip-btn[data-drill-vid-idx]').forEach(node => {
     const el = node as HTMLElement;
     el.onclick = () => {
       hideHoverZoom();
       const d = filtered[parseInt(el.getAttribute('data-drill-vid-idx') || '0', 10)];
-      if (d) ctx.openDrillVideoInModal(d, { previewOnly: true });
+      const varIdxRaw = el.getAttribute('data-var-idx');
+      const variationIndex = varIdxRaw !== null ? parseInt(varIdxRaw, 10) : 0;
+      if (d) ctx.openDrillVideoInModal(d, { previewOnly: true, variationIndex });
     };
   });
 

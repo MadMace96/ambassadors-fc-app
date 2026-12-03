@@ -3,6 +3,7 @@ import {
   extractVimeoMeta,
   formatPlaybackTime,
   getDrillVideoMeta,
+  getDrillVideoVariations,
   isDirectVideoFile,
   isEmbeddableVideoSource,
   isVimeoSourceUrl,
@@ -171,6 +172,11 @@ export function teardownActiveVimeoPlayer(): void {
   if (controlsBar) {
     controlsBar.style.display = 'none';
     controlsBar.innerHTML = '';
+  }
+  const variationsBar = document.getElementById('embeddedVideoVariationsBar');
+  if (variationsBar) {
+    variationsBar.style.display = 'none';
+    variationsBar.innerHTML = '';
   }
   if (document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame') {
     try {
@@ -349,30 +355,74 @@ export function removeWatchedFilmFromHistory(teamName: string, item: Record<stri
 
 export function openVideoModalViewer(
   item: Record<string, any> | null | undefined,
-  options?: { previewOnly?: boolean; onRecordHistory?: (item: Record<string, any>) => void }
+  options?: { previewOnly?: boolean; variationIndex?: number; onRecordHistory?: (item: Record<string, any>) => void }
 ): void {
   const modal = document.getElementById('embeddedVideoModal');
   const stage = document.getElementById('embeddedVideoStage');
   const controlsBar = document.getElementById('embeddedVideoControlsBar');
+  const variationsBar = document.getElementById('embeddedVideoVariationsBar');
   const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
   const titleEl = document.getElementById('embeddedVideoTitle');
   const badgesEl = document.getElementById('embeddedVideoBadges');
   const tagsEl = document.getElementById('embeddedVideoTags');
   if (!item || !modal || !stage) return;
 
+  const variations = getDrillVideoVariations(item);
+  const reqIdx = typeof options?.variationIndex === 'number' ? options.variationIndex : 0;
+  const activeVarIdx = variations.length > 0 ? Math.max(0, Math.min(reqIdx, variations.length - 1)) : 0;
+  const activeVariation = variations[activeVarIdx] || null;
+
   if (!(options && options.previewOnly) && options && typeof options.onRecordHistory === 'function') {
-    options.onRecordHistory(item);
+    options.onRecordHistory(
+      activeVariation
+        ? { ...item, url: activeVariation.url, title: (item.title || 'Training Video') + (variations.length > 1 ? ' (' + activeVariation.label + ')' : '') }
+        : item
+    );
   }
   teardownActiveVimeoPlayer();
 
-  const vMeta = getDrillVideoMeta(item);
+  const rawUrl = String((activeVariation && activeVariation.url) || item.url || '').trim();
+  const vMeta = activeVariation ? activeVariation.meta : getDrillVideoMeta(item);
   if (titleEl) titleEl.textContent = item.title || 'Training Video';
   if (badgesEl) {
     badgesEl.innerHTML =
       '<span class="badge badge-navy">' + escapeHtml(item.category || 'Film Clip') + '</span>' +
       (item.subCategory ? '<span class="badge badge-amber">' + escapeHtml(item.subCategory) + '</span>' : '') +
       (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + '</span>' : '') +
+      (variations.length > 1 ? '<span class="badge badge-emerald">' + escapeHtml(activeVariation?.label || ('Clip ' + (activeVarIdx + 1))) + ' (' + (activeVarIdx + 1) + '/' + variations.length + ')</span>' : '') +
       renderDrillCreatorTagHtml(item);
+  }
+  if (variationsBar) {
+    if (variations.length > 1) {
+      variationsBar.style.display = 'flex';
+      variationsBar.innerHTML =
+        '<span style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-right:2px;">Video Variations:</span>' +
+        variations
+          .map((v, vIdx) => {
+            const isSel = vIdx === activeVarIdx;
+            return (
+              '<button type="button" class="btn btn-sm modal-switch-var-btn ' +
+              (isSel ? 'btn-primary' : 'btn-outline') +
+              '" data-var-idx="' +
+              vIdx +
+              '" style="font-size:0.74rem;padding:4px 10px;">' +
+              (isSel ? '&#9654; ' : '') +
+              escapeHtml(v.label) +
+              '</button>'
+            );
+          })
+          .join('');
+      variationsBar.querySelectorAll('.modal-switch-var-btn').forEach(node => {
+        const btn = node as HTMLButtonElement;
+        btn.onclick = () => {
+          const nextIdx = parseInt(btn.getAttribute('data-var-idx') || '0', 10);
+          openVideoModalViewer(item, { ...(options || {}), variationIndex: nextIdx });
+        };
+      });
+    } else {
+      variationsBar.style.display = 'none';
+      variationsBar.innerHTML = '';
+    }
   }
   if (tagsEl) {
     const tagChipsHtml = (Array.isArray(item.tags) ? item.tags : [])
@@ -380,7 +430,6 @@ export function openVideoModalViewer(
       .join('');
     tagsEl.innerHTML = tagChipsHtml;
   }
-  const rawUrl = String(item.url || '').trim();
   if (isDirectVideoFile(rawUrl)) {
     stage.innerHTML =
       '<video src="' +
