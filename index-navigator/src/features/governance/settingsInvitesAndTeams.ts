@@ -153,6 +153,16 @@ export function renderAccessibleTeamsSection(
           .map(t => {
             const isVisible = visibleCalTeams.includes(t.name);
             const accent = ctx.getCalendarTeamAccent(t.name);
+            const metaText = [t.ageGroup, t.gender].filter(Boolean).join(' • ');
+            const teamTitleHtml = ctx.isClubAdmin
+              ? '<button type="button" class="team-edit-trigger" data-team="' +
+                escapeHtml(t.name) +
+                '" title="Click to edit team details or delete team">' +
+                  '<span>' + escapeHtml(t.name) + '</span>' +
+                  (metaText ? '<span class="team-edit-trigger-meta">(' + escapeHtml(metaText) + ')</span>' : '') +
+                  '<span class="team-edit-trigger-icon" aria-hidden="true">&#9998;</span>' +
+                '</button>'
+              : '<strong>' + escapeHtml(t.name) + '</strong>';
             const codeEditorHtml = ctx.isClubAdmin
               ? '<div style="display:inline-flex;align-items:center;gap:4px;margin-left:6px;">' +
                   '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">Code:</span>' +
@@ -172,9 +182,8 @@ export function renderAccessibleTeamsSection(
               '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-left:4px solid ' +
               accent.border +
               ';border-radius:8px;padding:7px 10px;font-size:0.8rem;">' +
-                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;"><strong>' +
-                  escapeHtml(t.name) +
-                  '</strong>' +
+                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">' +
+                  teamTitleHtml +
                   codeEditorHtml +
                 '</div>' +
                 '<label class="team-checkbox-pill" style="margin:0;padding:4px 10px;font-size:0.74rem;">' +
@@ -201,8 +210,136 @@ export function renderAccessibleTeamsSection(
         cb.checked = true;
         return;
       }
+      ctx.populateTeamDropdowns();
       rerenderSettings(ctx);
       ctx.renderCalendar();
+    };
+  });
+
+  const openEditTeamModal = (teamName: string) => {
+    if (!ctx.isClubAdmin) return;
+    const teamObj = ctx.clubTeamsRegistry.find(ct => ct && ct.name === teamName);
+    const modal = document.getElementById('editTeamDetailsModal');
+    const headingEl = document.getElementById('editTeamModalHeading');
+    const nameInput = document.getElementById('editTeamNameInput') as HTMLInputElement | null;
+    const codeInput = document.getElementById('editTeamCodeInput') as HTMLInputElement | null;
+    const ageInput = document.getElementById('editTeamAgeGroupInput') as HTMLInputElement | null;
+    const genderSel = document.getElementById('editTeamGenderSelect') as HTMLSelectElement | null;
+    const statsEl = document.getElementById('editTeamStatsSummary');
+    const saveBtn = document.getElementById('saveEditTeamDetailsBtn') as HTMLButtonElement | null;
+    const deleteBtn = document.getElementById('deleteTeamInModalBtn') as HTMLButtonElement | null;
+    const closeBtn = document.getElementById('closeEditTeamModalBtn');
+    const cancelBtn = document.getElementById('cancelEditTeamModalBtn');
+    if (!teamObj || !modal || !nameInput || !codeInput || !saveBtn) return;
+
+    if (headingEl) headingEl.textContent = 'Edit ' + teamObj.name;
+    nameInput.value = teamObj.name || '';
+    codeInput.value = (teamObj.code || '').toUpperCase();
+    if (ageInput) ageInput.value = teamObj.ageGroup || 'Youth';
+    if (genderSel) {
+      const gVal = teamObj.gender || 'Coed';
+      const hasOption = Array.from(genderSel.options).some(opt => opt.value === gVal);
+      genderSel.value = hasOption ? gVal : 'Coed';
+    }
+    const counts = ctx.getTeamWorkspaceSummary ? ctx.getTeamWorkspaceSummary(teamObj.name) : { sessions: 0, games: 0, roster: 0 };
+    if (statsEl) {
+      statsEl.textContent =
+        counts.roster +
+        ' roster player' +
+        (counts.roster === 1 ? '' : 's') +
+        ' • ' +
+        counts.sessions +
+        ' training session' +
+        (counts.sessions === 1 ? '' : 's') +
+        ' • ' +
+        counts.games +
+        ' game' +
+        (counts.games === 1 ? '' : 's');
+    }
+
+    const closeModal = () => {
+      modal.classList.remove('open');
+    };
+    if (closeBtn) (closeBtn as HTMLElement).onclick = closeModal;
+    if (cancelBtn) (cancelBtn as HTMLElement).onclick = closeModal;
+
+    const handleSaveTeam = () => {
+      if (!ctx.updateTeamDetails) return;
+      const res = ctx.updateTeamDetails(teamObj.name, {
+        name: nameInput.value,
+        code: codeInput.value,
+        ageGroup: ageInput ? ageInput.value : 'Youth',
+        gender: genderSel ? genderSel.value : 'Coed'
+      });
+      if (!res.ok) {
+        ctx.showToast(res.error || 'Could not update team details.');
+        return;
+      }
+      closeModal();
+    };
+
+    saveBtn.onclick = handleSaveTeam;
+    const onEnterSave = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSaveTeam();
+      }
+    };
+    nameInput.onkeydown = onEnterSave;
+    codeInput.onkeydown = onEnterSave;
+    if (ageInput) ageInput.onkeydown = onEnterSave;
+
+    if (deleteBtn) {
+      const canDelete = ctx.clubTeamsRegistry.length > 1;
+      deleteBtn.disabled = false;
+      deleteBtn.onclick = () => {
+        if (!canDelete) {
+          ctx.showToast('Keep at least one team in the club.');
+          return;
+        }
+        const confirmAction = () => {
+          if (!ctx.deleteTeamFromClub) return;
+          const delRes = ctx.deleteTeamFromClub(teamObj.name);
+          if (!delRes.ok) {
+            ctx.showToast(delRes.error || 'Could not delete team.');
+            return;
+          }
+          closeModal();
+        };
+        if (ctx.openCustomConfirmModal) {
+          closeModal();
+          ctx.openCustomConfirmModal({
+            title: 'Delete Team "' + teamObj.name + '"?',
+            message:
+              'This permanently removes "' +
+              teamObj.name +
+              '" (' +
+              counts.roster +
+              ' players, ' +
+              counts.sessions +
+              ' sessions, ' +
+              counts.games +
+              ' games) from the club workspace and revokes team calendar access.',
+            confirmBtnClass: 'btn btn-danger btn-sm',
+            confirmLabel: 'Delete Team',
+            cancelLabel: 'Cancel',
+            onConfirm: confirmAction,
+            onCancel: () => modal.classList.add('open')
+          });
+        } else {
+          confirmAction();
+        }
+      };
+    }
+
+    modal.classList.add('open');
+    setTimeout(() => nameInput.focus(), 30);
+  };
+
+  teamsList.querySelectorAll('.team-edit-trigger').forEach(btn => {
+    (btn as HTMLElement).onclick = () => {
+      const teamName = btn.getAttribute('data-team') || '';
+      if (teamName) openEditTeamModal(teamName);
     };
   });
 
@@ -223,11 +360,11 @@ export function renderAccessibleTeamsSection(
     const targetObj = ctx.clubTeamsRegistry.find(ct => ct.name === teamName);
     if (!targetObj) return;
     if (String(targetObj.code || '').trim().toUpperCase() === cleanCode) {
-      ctx.showToast('Team code for ' + teamName + ' is already ' + cleanCode + '.');
       return;
     }
     targetObj.code = cleanCode;
     targetObj.codeUpdatedAt = Date.now();
+    targetObj.updatedAt = Date.now();
     try {
       localStorage.setItem('afc_club_teams', JSON.stringify(ctx.clubTeamsRegistry));
     } catch {
@@ -237,7 +374,6 @@ export function renderAccessibleTeamsSection(
     ctx.populateTeamDropdowns();
     ctx.persistCurrentTeamState();
     rerenderSettings(ctx);
-    ctx.showToast('Updated join code for ' + teamName + ' to ' + cleanCode + '.');
   };
 
   teamsList.querySelectorAll('.save-team-code-btn').forEach(btn => {

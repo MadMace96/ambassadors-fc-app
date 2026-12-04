@@ -1,3 +1,4 @@
+import { extractYouTubeMeta } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 
 const ALLOWED_VIDEO_CATEGORIES = [
@@ -10,13 +11,85 @@ const ALLOWED_VIDEO_CATEGORIES = [
   'Goalkeeping'
 ];
 
+export function isTacticalOrTechnicalYouTubeItem(item: Record<string, any> | null | undefined): boolean {
+  if (!item || item.deleted) return false;
+  const rawUrl = String(item.url || item.youtubeUrl || item.videoUrl || '').trim();
+  const yt = extractYouTubeMeta(rawUrl);
+  if (!yt) return false;
+  const blob = [
+    item.category,
+    item.subCategory,
+    item.title,
+    ...(Array.isArray(item.tags) ? item.tags : [])
+  ]
+    .join(' ')
+    .toLowerCase();
+  const matchesTacticalTechnical =
+    /(tactical|technical|culture|striker|attacking|mid|center|back|goalkeep|possess|pass|first\s*touch|touch|finish|press|shape|positioning|scan|build\s*up|defend|attack|transition|switch|awareness|1v1|rondo|decision|movement|wing|full\s*back|cb|cm|am|st|gk)/i.test(
+      blob
+    );
+  return matchesTacticalTechnical || Boolean(item.url && !item.gifUrl);
+}
+
+export function getTacticalTechnicalYouTubeVideos(
+  videoLibrary: Array<Record<string, any>>,
+  drillLibrary: Array<Record<string, any>> = []
+): Array<Record<string, any>> {
+  const seen = new Set<string>();
+  const combined: Array<Record<string, any>> = [];
+  const pushIfUnique = (entry: Record<string, any>, fallbackUrl: string) => {
+    const yt = extractYouTubeMeta(fallbackUrl);
+    if (!yt) return;
+    const dedupeKey = yt.id || fallbackUrl.toLowerCase();
+    if (seen.has(dedupeKey)) return;
+    seen.add(dedupeKey);
+    combined.push({
+      ...entry,
+      url: fallbackUrl,
+      tags: Array.isArray(entry.tags) ? entry.tags : []
+    });
+  };
+
+  (Array.isArray(videoLibrary) ? videoLibrary : []).forEach(v => {
+    const url = String((v && (v.url || v.youtubeUrl || v.videoUrl)) || '').trim();
+    if (extractYouTubeMeta(url)) {
+      pushIfUnique(v, url);
+    }
+  });
+
+  (Array.isArray(drillLibrary) ? drillLibrary : []).forEach(d => {
+    if (!d || d.deleted) return;
+    const url = String(d.youtubeUrl || d.videoUrl || d.url || '').trim();
+    if (extractYouTubeMeta(url) && isTacticalOrTechnicalYouTubeItem(d)) {
+      pushIfUnique(
+        {
+          ...d,
+          category: d.category || 'Tactical & Technical',
+          subCategory: d.subCategory || ''
+        },
+        url
+      );
+    }
+  });
+
+  return combined;
+}
+
 export function renderVideoLibraryView(ctx: {
+  currentUserRole?: string;
   userLibraryAccess: { drills: boolean; videos: boolean };
   videoLibrary: Array<Record<string, any>>;
+  drillLibrary?: Array<Record<string, any>>;
   videoVisibleLimit: number;
   setVideoVisibleLimit: (val: number) => void;
   openVideoItemInModal: (item: Record<string, any>) => void;
   openVideoMetadataModal: (item: Record<string, any>) => void;
+  getVideoWatchCardStatus?: (item: Record<string, any>) => {
+    userWatched: boolean;
+    userCount: number;
+    totalWatches: number;
+    uniqueWatchers: number;
+  };
 }): void {
   const grid = document.getElementById('videoLibraryGrid');
   const searchEl = document.getElementById('videoSearchInput') as HTMLInputElement | null;
@@ -29,11 +102,27 @@ export function renderVideoLibraryView(ctx: {
     return;
   }
 
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  const headingEl = document.querySelector('#videoLibraryContentCard h2');
+  const subHeadingEl = document.querySelector('#videoLibraryContentCard .card-header p');
+  if (headingEl) {
+    headingEl.textContent = isPlayerView ? 'Player Film Room • Tactical & Technical YouTube' : 'Video Library';
+  }
+  if (subHeadingEl) {
+    subHeadingEl.textContent = isPlayerView
+      ? 'Watch YouTube clips curated for tactical understanding and technical mastery. Read-only player access.'
+      : 'Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.';
+  }
+
+  const sourceVideos = isPlayerView
+    ? getTacticalTechnicalYouTubeVideos(ctx.videoLibrary, ctx.drillLibrary || [])
+    : ctx.videoLibrary;
+
   const selectedCat = catSel ? catSel.value : 'ALL';
   const selectedSub = subSel ? subSel.value : 'ALL';
   const query = (searchEl ? searchEl.value : '').trim().toLowerCase();
 
-  const extraCats = Array.from(new Set(ctx.videoLibrary.map(v => v.category).filter(Boolean))).filter(
+  const extraCats = Array.from(new Set(sourceVideos.map(v => v.category).filter(Boolean))).filter(
     c => !ALLOWED_VIDEO_CATEGORIES.some(ac => ac.toLowerCase() === String(c).toLowerCase())
   );
   const allCats = [...ALLOWED_VIDEO_CATEGORIES, ...extraCats];
@@ -41,11 +130,12 @@ export function renderVideoLibraryView(ctx: {
   if (catSel) {
     catSel.innerHTML =
       '<option value="ALL">All Categories (' +
-      ctx.videoLibrary.length +
+      sourceVideos.length +
       ')</option>' +
       allCats
         .map(c => {
-          const count = ctx.videoLibrary.filter(v => (v.category || '').toLowerCase() === String(c).toLowerCase()).length;
+          const count = sourceVideos.filter(v => (v.category || '').toLowerCase() === String(c).toLowerCase()).length;
+          if (isPlayerView && count === 0) return '';
           return (
             '<option value="' +
             escapeHtml(c) +
@@ -62,15 +152,15 @@ export function renderVideoLibraryView(ctx: {
   if (subSel) {
     const scopedVideos =
       selectedCat === 'ALL'
-        ? ctx.videoLibrary
-        : ctx.videoLibrary.filter(v => (v.category || '').toLowerCase() === selectedCat.toLowerCase());
+        ? sourceVideos
+        : sourceVideos.filter(v => (v.category || '').toLowerCase() === selectedCat.toLowerCase());
     const subs = Array.from(new Set(scopedVideos.map(v => v.subCategory).filter(Boolean))).sort();
     subSel.innerHTML =
       '<option value="ALL">All Sub-Categories</option>' +
       subs.map(s => '<option value="' + escapeHtml(s) + '"' + (s === selectedSub ? ' selected' : '') + '>' + escapeHtml(s) + '</option>').join('');
   }
 
-  const filtered = ctx.videoLibrary.filter(v => {
+  const filtered = sourceVideos.filter(v => {
     if (selectedCat !== 'ALL' && (v.category || '').toLowerCase() !== selectedCat.toLowerCase()) return false;
     if (selectedSub !== 'ALL' && (v.subCategory || '') !== selectedSub) return false;
     if (!query) return true;
@@ -88,19 +178,31 @@ export function renderVideoLibraryView(ctx: {
       : displayedVideos
           .map((vid, idx) => {
             const tagsHtml = (Array.isArray(vid.tags) ? vid.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
+            const watchStat = ctx.getVideoWatchCardStatus
+              ? ctx.getVideoWatchCardStatus(vid)
+              : { userWatched: false, userCount: 0, totalWatches: 0, uniqueWatchers: 0 };
             return (
               '<div class="lib-card">' +
                 '<div class="lib-card-body">' +
                   '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
                     '<span class="badge badge-navy">' + escapeHtml(vid.category || 'General') + '</span>' +
                     (vid.subCategory ? '<span class="badge badge-amber">' + escapeHtml(vid.subCategory) + '</span>' : '') +
+                    (isPlayerView ? '<span class="badge badge-red">YouTube</span>' : '') +
+                    (watchStat.userWatched
+                      ? '<span class="badge badge-emerald">&#10003; Watched (' + watchStat.userCount + '×)</span>'
+                      : '') +
+                    (!isPlayerView && watchStat.totalWatches > 0
+                      ? '<span class="badge badge-navy">' + watchStat.totalWatches + ' Full Watch' + (watchStat.totalWatches === 1 ? '' : 'es') + '</span>'
+                      : '') +
                   '</div>' +
                   '<h3 style="margin:4px 0 8px;font-size:0.94rem;font-weight:900;color:#0A2647;">' + escapeHtml(vid.title || 'Training Video') + '</h3>' +
                   (tagsHtml ? '<div>' + tagsHtml + '</div>' : '<div style="font-size:0.72rem;color:#94a3b8;">No tags yet</div>') +
                 '</div>' +
                 '<div class="lib-card-footer">' +
                   '<button type="button" class="btn btn-emerald btn-sm watch-lib-video-btn" data-vid-idx="' + idx + '">&#9654; Watch Video</button>' +
-                  '<button type="button" class="btn btn-outline btn-sm edit-lib-video-tags-btn" data-vid-idx="' + idx + '">&#127991; Edit Tags &amp; Info</button>' +
+                  (!isPlayerView
+                    ? '<button type="button" class="btn btn-outline btn-sm edit-lib-video-tags-btn" data-vid-idx="' + idx + '">&#127991; Edit Tags &amp; Info</button>'
+                    : '') +
                 '</div>' +
               '</div>'
             );
@@ -130,11 +232,13 @@ export function renderVideoLibraryView(ctx: {
     };
   });
 
-  grid.querySelectorAll('.edit-lib-video-tags-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const item = filtered[parseInt(btn.getAttribute('data-vid-idx') || '0', 10)];
-      if (item) ctx.openVideoMetadataModal(item);
-    };
-  });
+  if (!isPlayerView) {
+    grid.querySelectorAll('.edit-lib-video-tags-btn').forEach(node => {
+      const btn = node as HTMLButtonElement;
+      btn.onclick = () => {
+        const item = filtered[parseInt(btn.getAttribute('data-vid-idx') || '0', 10)];
+        if (item) ctx.openVideoMetadataModal(item);
+      };
+    });
+  }
 }

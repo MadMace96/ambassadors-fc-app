@@ -69,10 +69,19 @@ export function extractYouTubeMeta(rawUrl: unknown): YouTubeMeta | null {
       startSeconds = (parseInt(h || '0', 10) * 3600) + (parseInt(min || '0', 10) * 60) + parseInt(sec || '0', 10);
     }
   }
+  const originParam =
+    typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.origin)
+      ? '&origin=' + encodeURIComponent(window.location.origin)
+      : '';
   return {
     id: vidId,
     startSeconds,
-    embedUrl: 'https://www.youtube.com/embed/' + encodeURIComponent(vidId) + '?rel=0&playsinline=1&modestbranding=1' + (startSeconds > 0 ? '&start=' + startSeconds : ''),
+    embedUrl:
+      'https://www.youtube.com/embed/' +
+      encodeURIComponent(vidId) +
+      '?rel=0&playsinline=1&modestbranding=1&enablejsapi=1' +
+      originParam +
+      (startSeconds > 0 ? '&start=' + startSeconds : ''),
     watchUrl: 'https://www.youtube.com/watch?v=' + encodeURIComponent(vidId) + (startSeconds > 0 ? '&t=' + startSeconds + 's' : '')
   };
 }
@@ -123,7 +132,11 @@ export function normalizeVideoEmbedUrl(rawUrl: unknown): string {
   }
   const ytMatch = u.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   if (ytMatch) {
-    return 'https://www.youtube.com/embed/' + ytMatch[1] + '?autoplay=1&rel=0&playsinline=1';
+    const originParam =
+      typeof window !== 'undefined' && window.location && /^https?:/i.test(window.location.origin)
+        ? '&origin=' + encodeURIComponent(window.location.origin)
+        : '';
+    return 'https://www.youtube.com/embed/' + ytMatch[1] + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1' + originParam;
   }
   const driveFileMatch = u.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
   if (driveFileMatch) {

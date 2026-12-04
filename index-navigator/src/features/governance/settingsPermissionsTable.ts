@@ -5,18 +5,27 @@ export interface SettingsViewContext {
   currentUser: { email?: string; displayName?: string } | null;
   isClubAdmin: boolean;
   userTeams: string[];
-  adminViewModePrefs: { adminModeEnabled?: boolean; coachTeams?: string[] | null };
+  adminViewModePrefs: {
+    adminModeEnabled?: boolean;
+    previewRole?: 'Club Admin' | 'Head Coach' | 'Assistant Coach' | 'Team Manager' | 'Player';
+    coachTeams?: string[] | null;
+  };
   clubSecuritySettings: Record<string, any>;
   userAccessRegistry: Record<string, Record<string, any>>;
   coachInvitesRegistry: Array<Record<string, any>>;
-  clubTeamsRegistry: Array<{ name: string; code?: string; codeUpdatedAt?: number }>;
+  clubTeamsRegistry: Array<{ name: string; code?: string; ageGroup?: string; gender?: string; codeUpdatedAt?: number; updatedAt?: number }>;
   versionHistoryLog: Array<{ version: string; date: string; note: string }>;
   getEffectiveAdminCoachTeams: () => string[];
   saveAdminViewModePrefs: () => void;
   applyAccessControlUI: () => void;
   syncAllClubTeamsFromCloud: () => void;
   buildMergedUsersDirectory: () => Array<Record<string, any>>;
-  computeUserPermissions: (email: string) => {
+  computeUserPermissions: (
+    email: string,
+    options?: { skipAdminPreview?: boolean }
+  ) => {
+    isAdmin?: boolean;
+    isBaseAdmin?: boolean;
     role: string;
     teams: string[];
     requestedTeams?: string[];
@@ -40,6 +49,13 @@ export interface SettingsViewContext {
   renderRoster: () => void;
   renderCalendar: () => void;
   renderDocGovernanceSettings: () => void;
+  getTeamWorkspaceSummary?: (teamName: string) => { sessions: number; games: number; roster: number };
+  updateTeamDetails?: (
+    oldName: string,
+    updates: { name: string; code: string; ageGroup: string; gender: string }
+  ) => { ok: boolean; error?: string };
+  deleteTeamFromClub?: (teamName: string) => { ok: boolean; error?: string };
+  openCustomConfirmModal?: (opts: any) => void;
   copyTextToClipboard: (text: string) => void;
   showToast: (msg: string) => void;
 }
@@ -111,7 +127,14 @@ export function renderLivePermissionsTableSection(
     countBadge.textContent = users.length + ' User' + (users.length === 1 ? '' : 's');
   }
 
-  const ROLES_LIST = ['Assistant Coach', 'Head Coach', 'Team Manager', 'Club Admin', 'Suspended / No Access'];
+  const ROLES_LIST = [
+    'Assistant Coach',
+    'Head Coach',
+    'Team Manager',
+    'Player',
+    'Club Admin',
+    'Suspended / No Access'
+  ];
 
   container.innerHTML =
     '<div class="perm-table-wrap">' +
@@ -133,6 +156,7 @@ export function renderLivePermissionsTableSection(
               const isAdminRow = u.role === 'Club Admin';
               const isSuspendedRow = u.role === 'Suspended / No Access';
               const isTeamManagerRow = u.role === 'Team Manager';
+              const isPlayerRow = u.role === 'Player';
 
               let inviteStatusHtml = '';
               if (isPrimary) {
@@ -219,30 +243,32 @@ export function renderLivePermissionsTableSection(
                   ? '<span class="badge badge-emerald">Drills + Videos</span>'
                   : isSuspendedRow || u.approvalStatus === 'pending' || u.approvalStatus === 'denied'
                     ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Locked</span>'
-                    : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
-                      ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
-                      : '<div style="display:flex;flex-wrap:wrap;">' +
-                        '<label class="perm-mini-check' +
-                        (u.libraryAccess.drills ? ' checked' : '') +
-                        '">' +
-                          '<input type="checkbox" class="perm-lib-cb" data-email="' +
-                          escapeHtml(u.email) +
-                          '" data-lib="drills"' +
+                    : isPlayerRow
+                      ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & YouTube tactical/technical videos">YouTube Tactical Videos (Read-Only)</span>'
+                      : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
+                        ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
+                        : '<div style="display:flex;flex-wrap:wrap;">' +
+                          '<label class="perm-mini-check' +
                           (u.libraryAccess.drills ? ' checked' : '') +
-                          '>' +
-                          '<span>Drill Library</span>' +
-                        '</label>' +
-                        '<label class="perm-mini-check' +
-                        (u.libraryAccess.videos ? ' checked' : '') +
-                        '">' +
-                          '<input type="checkbox" class="perm-lib-cb" data-email="' +
-                          escapeHtml(u.email) +
-                          '" data-lib="videos"' +
+                          '">' +
+                            '<input type="checkbox" class="perm-lib-cb" data-email="' +
+                            escapeHtml(u.email) +
+                            '" data-lib="drills"' +
+                            (u.libraryAccess.drills ? ' checked' : '') +
+                            '>' +
+                            '<span>Drill Library</span>' +
+                          '</label>' +
+                          '<label class="perm-mini-check' +
                           (u.libraryAccess.videos ? ' checked' : '') +
-                          '>' +
-                          '<span>Video Library</span>' +
-                        '</label>' +
-                        '</div>';
+                          '">' +
+                            '<input type="checkbox" class="perm-lib-cb" data-email="' +
+                            escapeHtml(u.email) +
+                            '" data-lib="videos"' +
+                            (u.libraryAccess.videos ? ' checked' : '') +
+                            '>' +
+                            '<span>Video Library</span>' +
+                          '</label>' +
+                          '</div>';
 
               const actionsCell = isPrimary
                 ? '<span style="font-size:0.7rem;color:#64748b;">Protected</span>'
@@ -290,7 +316,9 @@ export function renderLivePermissionsTableSection(
           ? { drills: false, videos: false }
           : newRole === 'Team Manager'
             ? { drills: false, videos: false }
-            : { drills: true, videos: true };
+            : newRole === 'Player'
+              ? { drills: false, videos: true }
+              : { drills: true, videos: true };
 
       ctx.saveUserAccessProfile(targetEmail, {
         name: (uObj && uObj.name) || targetEmail.split('@')[0],

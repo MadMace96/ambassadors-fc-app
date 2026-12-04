@@ -28,6 +28,10 @@ export interface ScrimmageBoardContext {
   renderSessionParts: () => void;
   renderGameRoster: () => void;
   renderGamePitch: () => void;
+  scrimmageEditUnlocked?: boolean;
+  onToggleScrimmageEditMode?: (unlocked: boolean) => void;
+  onSaveScrimmageLineupOnly?: () => void;
+  openLargeScrimmageField?: (partIdx: number, side: 'navy' | 'white') => void;
   showToast: (msg: string) => void;
 }
 
@@ -87,7 +91,8 @@ export function renderScrimmagePanelHtml(
   part: SessionPart & Record<string, any>,
   idx: number,
   isReadOnly: boolean,
-  ctx: ScrimmageBoardContext
+  ctx: ScrimmageBoardContext,
+  canSaveScrimmageOnly = false
 ): string {
   const poolPlayers = getScrimmagePoolPlayers(part, ctx.rosterPlayers);
   const availableNamesSet = new Set(poolPlayers.map(p => p.name));
@@ -106,19 +111,32 @@ export function renderScrimmagePanelHtml(
       ? selectedPlayer
       : '';
 
+  const headerActionsHtml = canSaveScrimmageOnly
+    ? isReadOnly
+      ? '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
+          '<button type="button" class="btn btn-primary btn-sm toggle-scrimmage-edit-btn" data-part-idx="' + idx + '">&#9998; Rearrange Lineups</button>' +
+        '</div>'
+      : '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
+          '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill Fields</button>' +
+          '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear Fields to Bench</button>' +
+          '<button type="button" class="btn btn-emerald btn-sm save-scrimmage-lineup-only-btn" data-part-idx="' + idx + '">&#10003; Save Scrimmage Lineup</button>' +
+          '<button type="button" class="btn btn-outline btn-sm cancel-scrimmage-edit-btn" data-part-idx="' + idx + '">Done</button>' +
+        '</div>'
+    : !isReadOnly
+      ? '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
+          '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill Fields</button>' +
+          '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear Fields to Bench</button>' +
+        '</div>'
+      : '';
+
   return (
     '<div class="scrimmage-builder-panel">' +
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
         '<div>' +
           '<span style="font-size:0.84rem;font-weight:900;color:#0A2647;">&#9917; Scrimmage Lineups &amp; Side-by-Side Tactical Fields</span>' +
-          (!isReadOnly ? '<div class="no-clean-preview" style="font-size:0.72rem;color:#64748b;">Drag (or tap on iPad/tablet) any bench player onto Navy or White field, drag tokens to customize shape, or drop back onto the center bench.</div>' : '') +
+          (!isReadOnly ? '<div class="no-clean-preview" style="font-size:0.72rem;color:#64748b;">Drag (or tap on iPad/tablet) any bench player onto Navy or White field, drag tokens to customize shape, or click a field to open a larger view.</div>' : '') +
         '</div>' +
-        (!isReadOnly
-          ? '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
-              '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill Fields</button>' +
-              '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear Fields to Bench</button>' +
-            '</div>'
-          : '') +
+        headerActionsHtml +
       '</div>' +
       (activeBenchPick
         ? '<div class="no-clean-preview" style="margin-top:8px;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:7px 11px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.76rem;font-weight:800;color:#0A2647;">' +
@@ -130,13 +148,16 @@ export function renderScrimmagePanelHtml(
         '<div class="scrimmage-side-box" style="border-top:4px solid #0A2647;">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
             '<span style="font-size:0.82rem;font-weight:900;color:#0A2647;">NAVY BIBS (' + navyList.length + ')</span>' +
-            (isReadOnly
-              ? '<span class="badge badge-navy">' + escapeHtml(part.scrimmageNavyFormation || '4-2-2') + '</span>'
-              : '<div class="team-shape-picker no-clean-preview" style="padding:2px 7px;font-size:0.72rem;">' +
-                  'Shape: <select class="scrimmage-formation-select" data-part-idx="' + idx + '" data-side="navy" style="font-size:0.74rem;">' +
-                    SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageNavyFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
-                  '</select>' +
-                '</div>') +
+            '<div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+              (isReadOnly
+                ? '<span class="badge badge-navy">' + escapeHtml(part.scrimmageNavyFormation || '4-2-2') + '</span>'
+                : '<div class="team-shape-picker no-clean-preview" style="padding:2px 7px;font-size:0.72rem;">' +
+                    'Shape: <select class="scrimmage-formation-select" data-part-idx="' + idx + '" data-side="navy" style="font-size:0.74rem;">' +
+                      SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageNavyFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
+                    '</select>' +
+                  '</div>') +
+              '<button type="button" class="btn btn-outline btn-sm open-large-scrimmage-btn no-clean-preview" data-part-idx="' + idx + '" data-side="navy" style="padding:2px 7px;font-size:0.7rem;" title="Open larger field view with right-hand roster">&#10530; Larger View</button>' +
+            '</div>' +
           '</div>' +
           renderScrimmageSidePitchHtml(idx, 'navy', part.scrimmageNavyFormation || '4-2-2', part.scrimmageNavySlots || [], poolPlayers, isReadOnly) +
         '</div>' +
@@ -187,13 +208,16 @@ export function renderScrimmagePanelHtml(
         '<div class="scrimmage-side-box" style="border-top:4px solid #64748b;">' +
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">' +
             '<span style="font-size:0.82rem;font-weight:900;color:#0f172a;">WHITE / PINNIES (' + whiteList.length + ')</span>' +
-            (isReadOnly
-              ? '<span class="badge badge-navy" style="background:#e2e8f0;color:#0f172a;">' + escapeHtml(part.scrimmageWhiteFormation || '4-2-2') + '</span>'
-              : '<div class="team-shape-picker no-clean-preview" style="padding:2px 7px;font-size:0.72rem;">' +
-                  'Shape: <select class="scrimmage-formation-select" data-part-idx="' + idx + '" data-side="white" style="font-size:0.74rem;">' +
-                    SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageWhiteFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
-                  '</select>' +
-                '</div>') +
+            '<div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+              (isReadOnly
+                ? '<span class="badge badge-navy" style="background:#e2e8f0;color:#0f172a;">' + escapeHtml(part.scrimmageWhiteFormation || '4-2-2') + '</span>'
+                : '<div class="team-shape-picker no-clean-preview" style="padding:2px 7px;font-size:0.72rem;">' +
+                    'Shape: <select class="scrimmage-formation-select" data-part-idx="' + idx + '" data-side="white" style="font-size:0.74rem;">' +
+                      SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageWhiteFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
+                    '</select>' +
+                  '</div>') +
+              '<button type="button" class="btn btn-outline btn-sm open-large-scrimmage-btn no-clean-preview" data-part-idx="' + idx + '" data-side="white" style="padding:2px 7px;font-size:0.7rem;" title="Open larger field view with right-hand roster">&#10530; Larger View</button>' +
+            '</div>' +
           '</div>' +
           renderScrimmageSidePitchHtml(idx, 'white', part.scrimmageWhiteFormation || '4-2-2', part.scrimmageWhiteSlots || [], poolPlayers, isReadOnly) +
         '</div>' +
@@ -334,7 +358,51 @@ export function bindScrimmageBoardEvents(
     };
   });
 
-  if (isReadOnly) return;
+  container.querySelectorAll('.toggle-scrimmage-edit-btn').forEach(node => {
+    (node as HTMLButtonElement).onclick = () => {
+      if (typeof ctx.onToggleScrimmageEditMode === 'function') ctx.onToggleScrimmageEditMode(true);
+    };
+  });
+
+  container.querySelectorAll('.cancel-scrimmage-edit-btn').forEach(node => {
+    (node as HTMLButtonElement).onclick = () => {
+      if (typeof ctx.onToggleScrimmageEditMode === 'function') ctx.onToggleScrimmageEditMode(false);
+    };
+  });
+
+  container.querySelectorAll('.save-scrimmage-lineup-only-btn').forEach(node => {
+    (node as HTMLButtonElement).onclick = () => {
+      if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
+    };
+  });
+
+  container.querySelectorAll('.open-large-scrimmage-btn').forEach(node => {
+    (node as HTMLButtonElement).onclick = e => {
+      e.stopPropagation();
+      const pIdx = parseInt(node.getAttribute('data-part-idx') || '-1', 10);
+      const side = (node.getAttribute('data-side') === 'white' ? 'white' : 'navy') as 'navy' | 'white';
+      if (typeof ctx.openLargeScrimmageField === 'function') {
+        ctx.openLargeScrimmageField(pIdx, side);
+      }
+    };
+  });
+
+  if (isReadOnly) {
+    container.querySelectorAll('.scrimmage-pitch').forEach(node => {
+      const pitchEl = node as HTMLElement;
+      pitchEl.style.cursor = 'pointer';
+      pitchEl.onclick = e => {
+        const target = e.target as HTMLElement | null;
+        if (target && target.closest('.scrimmage-pitch-token')) return;
+        const pIdx = parseInt(pitchEl.getAttribute('data-part-idx') || '-1', 10);
+        const side = (pitchEl.getAttribute('data-side') === 'white' ? 'white' : 'navy') as 'navy' | 'white';
+        if (typeof ctx.openLargeScrimmageField === 'function') {
+          ctx.openLargeScrimmageField(pIdx, side);
+        }
+      };
+    });
+    return;
+  }
 
   bindScrimmageDragDropEvents(container, ctx, {
     moveToBench: moveScrimmagePlayerToBench,

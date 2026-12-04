@@ -10,3 +10,5 @@ export * from './partsEditor.ts';
 export * from './sessionStatusUi.ts';
 export * from './builderDomHandlers.ts';
 export * from './sessionPartActions.ts';
+export * from './largeFieldModal.ts';
+

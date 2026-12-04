@@ -13,6 +13,7 @@ export interface WorkloadModalContext {
   getSavedSessions: () => any[];
   getSavedGames: () => any[];
   getRosterPlayers: () => any[];
+  getClubEngagement?: () => any;
   getCurrentSessionParts: () => any[];
   setCurrentSessionParts: (parts: any[]) => void;
   appendCoachingLineToPart: (partIdx: number, lineText: string) => void;
@@ -37,7 +38,9 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
       rangeDaysOrAll: rangeVal,
       savedSessions: ctx.getSavedSessions(),
       savedGames: ctx.getSavedGames(),
-      rosterPlayers: ctx.getRosterPlayers()
+      rosterPlayers: ctx.getRosterPlayers(),
+      clubEngagement: ctx.getClubEngagement ? ctx.getClubEngagement() : undefined,
+      teamName: ctx.getActiveTeamName()
     });
     latestWorkloadReport = report;
     renderWorkloadSummaryModalDom(report);
@@ -46,15 +49,13 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const openLoadSummaryModal = () => {
     if (!loadModal) return;
     const titleEl = document.getElementById('loadSummaryModalTitle');
-    if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Training & Match Load Summary';
+    if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Attendance Summary';
     renderLoadSummaryModal();
     loadModal.classList.add('open');
   };
 
-  ['openCalLoadSummaryBtn', 'openGameLoadSummaryBtn', 'openRosterLoadSummaryBtn'].forEach(btnId => {
-    const b = document.getElementById(btnId);
-    if (b) b.onclick = openLoadSummaryModal;
-  });
+  const rosterSummaryBtn = document.getElementById('openRosterLoadSummaryBtn');
+  if (rosterSummaryBtn) rosterSummaryBtn.onclick = openLoadSummaryModal;
   if (loadRangeSel) loadRangeSel.onchange = renderLoadSummaryModal;
   if (closeLoadBtn) closeLoadBtn.onclick = closeLoadModal;
   if (doneLoadBtn) doneLoadBtn.onclick = closeLoadModal;
@@ -69,12 +70,12 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = (getTeamDocSlug(ctx.getActiveTeamName() || 'team') || 'team') + '-load-summary.csv';
+      a.download = (getTeamDocSlug(ctx.getActiveTeamName() || 'team') || 'team') + '-attendance-summary.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      ctx.showToast('Exported CSV load report!');
+      ctx.showToast('Exported CSV attendance summary!');
     };
   }
 
@@ -82,12 +83,12 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   if (pushFocusBtn) {
     pushFocusBtn.onclick = () => {
       const noteText = ((document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '').trim();
-      if (!noteText) return ctx.showToast('Enter a carryover workload/focus note first.');
+      if (!noteText) return ctx.showToast('Enter a carryover attendance/focus note first.');
       const nextParts = ensureStandardTeamTalkPart(ctx.getCurrentSessionParts(), '');
       ctx.setCurrentSessionParts(nextParts);
       const ttIdx = nextParts.findIndex(isTeamTalkPart);
       if (ttIdx >= 0) {
-        ctx.appendCoachingLineToPart(ttIdx, '• [Workload Carryover] ' + noteText);
+        ctx.appendCoachingLineToPart(ttIdx, '• [Attendance Carryover] ' + noteText);
       }
       closeLoadModal();
       ctx.switchTab('builder');
@@ -99,7 +100,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   if (pushIdpBtn) {
     pushIdpBtn.onclick = () => {
       const noteText = ((document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '').trim();
-      if (!noteText) return ctx.showToast('Enter a workload summary note first.');
+      if (!noteText) return ctx.showToast('Enter an attendance summary note first.');
       const curUser = ctx.getCurrentUser();
       const author = (curUser && (curUser.displayName || curUser.email)) || 'AFC Staff';
       const today = getLocalTodayIso();
@@ -112,12 +113,12 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
           date: today,
           author,
           category: 'Training Note',
-          note: '[Load Summary] ' + noteText
+          note: '[Attendance Summary] ' + noteText
         });
         updated++;
       });
       ctx.persistCurrentTeamState();
-      ctx.showToast('Logged workload summary note onto ' + updated + ' player IDPs!');
+      ctx.showToast('Logged attendance summary note onto ' + updated + ' player IDPs!');
     };
   }
 

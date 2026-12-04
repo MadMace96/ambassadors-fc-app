@@ -3,6 +3,7 @@ import { escapeHtml } from '../../shared/utils/text.ts';
 
 export interface SessionStatusUiContext {
   currentUser: Record<string, any> | null;
+  currentUserRole?: string;
   userTeams: string[];
   activeTabKey: string;
   activeTeamName: string;
@@ -15,6 +16,8 @@ export interface SessionStatusUiContext {
   sessionEditBannerDismissed: boolean;
   isSessionReadOnlyView: boolean;
   setIsSessionReadOnlyView: (ro: boolean) => void;
+  scrimmageEditUnlocked?: boolean;
+  onSaveScrimmageLineupOnly?: () => void;
   hasUnsavedSessionChanges: boolean;
   hasUnsavedGameChanges: boolean;
   setLoadedEditingSessionUpdatedAt: (ts: number) => void;
@@ -81,27 +84,36 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
   const stickySaveBtn = document.getElementById('stickyPrimarySaveBtn');
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
+  const newBlankBtn = document.getElementById('newBlankSessionBtn');
+  const attCard = document.getElementById('sessionAttendanceCard');
+  const notesRecBanner = document.getElementById('sessionGameNotesRecBanner');
   const isExisting = Boolean(
     ctx.currentEditingSessionId && ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
   );
 
-  if (!isExisting) ctx.setIsSessionReadOnlyView(false);
-  const isReadOnly = isExisting && ctx.isSessionReadOnlyView;
+  if (!isExisting && !isPlayerView) ctx.setIsSessionReadOnlyView(false);
+  const isReadOnly = isPlayerView || (isExisting && ctx.isSessionReadOnlyView);
 
   if (banner) {
-    banner.style.display = isExisting && !isReadOnly && !ctx.sessionEditBannerDismissed ? 'flex' : 'none';
+    banner.style.display = !isPlayerView && isExisting && !isReadOnly && !ctx.sessionEditBannerDismissed ? 'flex' : 'none';
   }
-  if (isExisting && !isReadOnly && bannerText) {
+  if (isExisting && !isReadOnly && !isPlayerView && bannerText) {
     const existing = ctx.savedSessions.find(s => s.id === ctx.currentEditingSessionId);
     const origDate = existing && existing.date ? ' (' + existing.date + ')' : '';
     bannerText.textContent =
       'Editing "' + (existing && existing.title ? existing.title : 'Saved Session') + '"' + origDate + ' — saving updates this Calendar entry in place.';
   }
-  if (editSavedBtn) editSavedBtn.style.display = isReadOnly ? 'inline-flex' : 'none';
+  if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
   if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
   if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'flex';
+  if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (toggleCleanBtn) toggleCleanBtn.style.display = isReadOnly ? 'none' : 'inline-flex';
   if (addPartCard) addPartCard.style.display = isReadOnly ? 'none' : 'flex';
+  if (attCard) attCard.style.display = isPlayerView ? 'none' : 'block';
+  if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';
 
   const sessTitleVal = ((document.getElementById('sessionTitleInput') as HTMLInputElement | null)?.value || 'Training Session').trim();
   const sessTeamVal = (document.getElementById('sessionTeamSelect') as HTMLSelectElement | null)?.value || ctx.activeTeamName || '';
@@ -145,7 +157,13 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   const secondaryBtn = document.getElementById('stickySecondaryActionBtn') as HTMLButtonElement | null;
   if (!bar || !pill || !statusText || !primaryBtn || !secondaryBtn) return;
 
-  const showBar = Boolean(ctx.currentUser && ctx.userTeams.length > 0 && (ctx.activeTabKey === 'builder' || ctx.activeTabKey === 'gameday'));
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  const showBar = Boolean(
+    !isPlayerView &&
+      ctx.currentUser &&
+      ctx.userTeams.length > 0 &&
+      (ctx.activeTabKey === 'builder' || ctx.activeTabKey === 'gameday')
+  );
   bar.classList.toggle('visible', showBar);
   if (!showBar) return;
 
@@ -154,8 +172,16 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       ctx.currentEditingSessionId && ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
     );
     const isReadOnly = isEditingExisting && ctx.isSessionReadOnlyView;
-    pill.classList.toggle('dirty', !isReadOnly && ctx.hasUnsavedSessionChanges);
-    if (isReadOnly) {
+    const isScrimmageUnlocked = Boolean(isReadOnly && ctx.scrimmageEditUnlocked);
+    pill.classList.toggle('dirty', isScrimmageUnlocked || (!isReadOnly && ctx.hasUnsavedSessionChanges));
+    if (isScrimmageUnlocked) {
+      statusText.textContent = 'Rearranging Scrimmage Lineups Only';
+      primaryBtn.innerHTML = '&#10003; Save Scrimmage Lineup';
+      secondaryBtn.style.display = 'none';
+      primaryBtn.onclick = () => {
+        if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
+      };
+    } else if (isReadOnly) {
       statusText.textContent = 'Saved Session (Clean View)';
       primaryBtn.innerHTML = '&#9998; Edit Session';
       secondaryBtn.style.display = 'none';

@@ -1,3 +1,4 @@
+import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import {
   escapeHtml,
   getLocalTodayIso,
@@ -18,6 +19,7 @@ export interface BuilderDomContext {
   setCurrentEditingSessionId: (id: string | null) => void;
   setLoadedEditingSessionUpdatedAt: (ts: number) => void;
   setIsSessionReadOnlyView: (ro: boolean) => void;
+  setScrimmageEditUnlocked?: (unlocked: boolean) => void;
   setSessionEditBannerDismissed: (d: boolean) => void;
   getPendingCloudConflictSession: () => any;
   getCurrentSessionParts: () => any[];
@@ -47,6 +49,16 @@ export interface BuilderDomContext {
   getDocThemeForMonth: (monthKey: string) => any;
   computeSquadRubricGaps: () => { gapLabels: string[]; [k: string]: any };
   switchTab: (tabKey: string) => void;
+  publishActivityNotification?: (input: {
+    kind: ClubNotificationKind;
+    teamName: string;
+    entityId: string;
+    entityType: 'session' | 'game';
+    title: string;
+    eventDate: string;
+    eventTime?: string;
+    location?: string;
+  }) => void;
   showToast: (msg: string) => void;
 }
 
@@ -79,6 +91,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         ctx.setCurrentEditingSessionId(null);
         ctx.setLoadedEditingSessionUpdatedAt(0);
         ctx.setIsSessionReadOnlyView(false);
+        ctx.setScrimmageEditUnlocked?.(false);
         ctx.hideSessionCloudConflictBanner();
         ctx.markSessionDirty(false);
         ctx.updateEditingSessionUI();
@@ -241,8 +254,14 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
 
       const parts = ctx.getCurrentSessionParts();
       const ttPart = parts.find(isTeamTalkPart);
-      const sessRecord = {
-        id: ctx.getCurrentEditingSessionId() || ('sess_' + Date.now()),
+      const savedSessions = ctx.getSavedSessions();
+      const targetSessId = ctx.getCurrentEditingSessionId() || ('sess_' + Date.now());
+      const idx = savedSessions.findIndex(s => s.id === targetSessId);
+      const prev = idx >= 0 ? savedSessions[idx] : null;
+      const isPlaceholder = parts.length === 0;
+      const shouldNotifyPlan = !isPlaceholder && (!prev || Boolean(prev.isPlaceholder) || !prev.notifiedPostedAt);
+      const sessRecord: Record<string, any> = {
+        id: targetSessId,
         team: activeTeam,
         title: ((document.getElementById('sessionTitleInput') as HTMLInputElement | null)?.value || 'Training Session').trim(),
         date: (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso(),
@@ -250,15 +269,25 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         coach: (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff',
         sessionCoachingPoints: String((ttPart && ttPart.coachingPoints) || '').trim(),
         parts: JSON.parse(JSON.stringify(parts)),
-        isPlaceholder: parts.length === 0,
+        isPlaceholder,
         isDemoSeed: false,
+        notifiedPostedAt: shouldNotifyPlan ? Date.now() : (prev && prev.notifiedPostedAt ? prev.notifiedPostedAt : 0),
         updatedAt: Date.now(),
         attendanceSnapshot
       };
-      const savedSessions = ctx.getSavedSessions();
-      const idx = savedSessions.findIndex(s => s.id === sessRecord.id);
       if (idx >= 0) savedSessions[idx] = sessRecord;
       else savedSessions.push(sessRecord);
+      if (shouldNotifyPlan && typeof ctx.publishActivityNotification === 'function') {
+        ctx.publishActivityNotification({
+          kind: 'session_plan_posted',
+          teamName: activeTeam,
+          entityId: sessRecord.id,
+          entityType: 'session',
+          title: sessRecord.title,
+          eventDate: sessRecord.date,
+          eventTime: sessRecord.time
+        });
+      }
       ctx.setCurrentEditingSessionId(sessRecord.id);
       ctx.setLoadedEditingSessionUpdatedAt(sessRecord.updatedAt);
       ctx.hideSessionCloudConflictBanner();
@@ -271,6 +300,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       });
 
       ctx.setIsSessionReadOnlyView(true);
+      ctx.setScrimmageEditUnlocked?.(false);
       ctx.markSessionDirty(false);
       ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderCalendar();
@@ -284,6 +314,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   if (editSavedSessionBtn) {
     editSavedSessionBtn.onclick = () => {
       ctx.setIsSessionReadOnlyView(false);
+      ctx.setScrimmageEditUnlocked?.(false);
       ctx.setSessionEditBannerDismissed(false);
       ctx.updateEditingSessionUI();
       ctx.updateStickyActionBar();
@@ -296,6 +327,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   if (cancelEditSavedSessionBtn) {
     cancelEditSavedSessionBtn.onclick = () => {
       ctx.setIsSessionReadOnlyView(true);
+      ctx.setScrimmageEditUnlocked?.(false);
       ctx.updateEditingSessionUI();
       ctx.updateStickyActionBar();
       ctx.renderSessionParts();
@@ -326,6 +358,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   const resetToFreshBlankSession = (toastMsg: string) => {
     ctx.setCurrentEditingSessionId(null);
     ctx.setIsSessionReadOnlyView(false);
+    ctx.setScrimmageEditUnlocked?.(false);
     ctx.updateEditingSessionUI();
     const titleEl = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
     if (titleEl) titleEl.value = 'New Training Session';
@@ -352,6 +385,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     loadStandardTemplateBtn.onclick = () => {
       ctx.setCurrentEditingSessionId(null);
       ctx.setIsSessionReadOnlyView(false);
+      ctx.setScrimmageEditUnlocked?.(false);
       ctx.updateEditingSessionUI();
       const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
       if (titleInp && (!titleInp.value || titleInp.value === 'New Training Session')) {
@@ -546,6 +580,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       if (!latestAiSessionPlan || !Array.isArray(latestAiSessionPlan.blocks)) return;
       ctx.setCurrentEditingSessionId(null);
       ctx.setIsSessionReadOnlyView(false);
+      ctx.setScrimmageEditUnlocked?.(false);
       const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
       if (titleInp && latestAiSessionPlan.sessionTitle) titleInp.value = latestAiSessionPlan.sessionTitle;
       ctx.setCurrentSessionParts(buildSessionPartsFromAiPlan(latestAiSessionPlan, ctx.getDrillLibrary(), hasVisibleDrillContent));

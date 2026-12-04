@@ -1,3 +1,4 @@
+import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import { FORMATIONS } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
@@ -10,6 +11,7 @@ export interface CalendarDomContext {
   getCalendarCursorDate: () => Date;
   setCalendarCursorDate: (d: Date) => void;
   getUserTeams: () => string[];
+  getCalendarVisibleTeams?: () => string[];
   getActiveTeamName: () => string;
   getSavedSessions: () => any[];
   getSavedGames: () => any[];
@@ -32,6 +34,16 @@ export interface CalendarDomContext {
   loadTeamStateFromStorage: (teamName: string) => void;
   loadGameIntoPlanner: (g: any) => void;
   loadSessionIntoBuilder: (s: any) => void;
+  publishActivityNotification?: (input: {
+    kind: ClubNotificationKind;
+    teamName: string;
+    entityId: string;
+    entityType: 'session' | 'game';
+    title: string;
+    eventDate: string;
+    eventTime?: string;
+    location?: string;
+  }) => void;
   showToast: (msg: string) => void;
 }
 
@@ -93,7 +105,8 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
   };
 
   const populateBulkSyncTeamSelects = () => {
-    const userTeams = ctx.getUserTeams();
+    const userTeams =
+      typeof ctx.getCalendarVisibleTeams === 'function' ? ctx.getCalendarVisibleTeams() : ctx.getUserTeams();
     const activeTeam = ctx.getActiveTeamName();
     const availableTeams = userTeams.length ? userTeams : activeTeam ? [activeTeam] : [];
     const optsHtml = availableTeams.length
@@ -124,6 +137,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
       getActiveTeamName: ctx.getActiveTeamName,
       buildStandard5PartTemplate: ctx.buildStandard5PartTemplate,
       saveCalendarEventsBatchToTeam: ctx.saveCalendarEventsBatchToTeam,
+      publishActivityNotification: ctx.publishActivityNotification,
       closeCalBulkModal,
       showToast: ctx.showToast
     });
@@ -211,6 +225,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           halftimeTalk: '',
           postGameNotes: '',
           isPlaceholder: true,
+          notifiedScheduledAt: Date.now(),
           updatedAt: Date.now(),
           attendanceSnapshot: []
         };
@@ -227,12 +242,37 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           sessionCoachingPoints: '',
           parts,
           isPlaceholder: setupChoice !== 'template',
+          notifiedPostedAt: setupChoice === 'template' ? Date.now() : 0,
           updatedAt: Date.now(),
           attendanceSnapshot: []
         };
       }
 
       await ctx.saveCalendarEventToTeam(chosenTeam, kind, newRecord);
+      if (typeof ctx.publishActivityNotification === 'function') {
+        if (kind === 'game') {
+          ctx.publishActivityNotification({
+            kind: 'game_scheduled',
+            teamName: chosenTeam,
+            entityId: newRecord.id,
+            entityType: 'game',
+            title: 'Game vs ' + newRecord.opponent,
+            eventDate: chosenDate,
+            eventTime: newRecord.time,
+            location: newRecord.location
+          });
+        } else {
+          ctx.publishActivityNotification({
+            kind: newRecord.isPlaceholder ? 'training_scheduled' : 'session_plan_posted',
+            teamName: chosenTeam,
+            entityId: newRecord.id,
+            entityType: 'session',
+            title: newRecord.title,
+            eventDate: chosenDate,
+            eventTime: chosenTime
+          });
+        }
+      }
       ctx.closeCalendarAddEventModal();
 
       if (openAfterSave) {

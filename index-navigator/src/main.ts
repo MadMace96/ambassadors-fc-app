@@ -6,12 +6,17 @@ import {
 } from './core/appLifecycle.ts';
 import { onDomReady } from './core/perf.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
+import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
 import { initCalendarDomHandlers } from './features/calendar/index.ts';
 import { initBulkImporterModalController, initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
-import { initGovernanceDomHandlers, initSeasonAndCallUpModals } from './features/governance/index.ts';
+import {
+  initGovernanceDomHandlers,
+  initNotificationsModalController,
+  initSeasonAndCallUpModals
+} from './features/governance/index.ts';
 import { initRosterDomHandlers } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
 
@@ -19,6 +24,7 @@ const rt = createAppRuntime();
 const { state } = rt;
 
 onDomReady(() => {
+  initThemeController(showToast);
   const bootParams = parseSmartBootParams();
   state.activeUrlInviteToken = bootParams.paramToken;
 
@@ -153,6 +159,7 @@ onDomReady(() => {
       state.calendarCursorDate = d;
     },
     getUserTeams: () => state.userTeams,
+    getCalendarVisibleTeams: rt.getCalendarVisibleTeams,
     getActiveTeamName: () => state.activeTeamName,
     getSavedSessions: () => state.savedSessions,
     getSavedGames: () => state.savedGames,
@@ -173,6 +180,7 @@ onDomReady(() => {
     loadTeamStateFromStorage: rt.loadTeamStateFromStorage,
     loadGameIntoPlanner: rt.loadGameIntoPlanner,
     loadSessionIntoBuilder: rt.loadSessionIntoBuilder,
+    publishActivityNotification: rt.publishActivityNotification,
     showToast
   });
 
@@ -187,6 +195,9 @@ onDomReady(() => {
     },
     setIsSessionReadOnlyView: ro => {
       state.isSessionReadOnlyView = ro;
+    },
+    setScrimmageEditUnlocked: unlocked => {
+      state.scrimmageEditUnlocked = unlocked;
     },
     setSessionEditBannerDismissed: d => {
       state.sessionEditBannerDismissed = d;
@@ -221,6 +232,7 @@ onDomReady(() => {
     getDocThemeForMonth: rt.getDocThemeForMonth,
     computeSquadRubricGaps: rt.computeSquadRubricGaps,
     switchTab: rt.switchTab,
+    publishActivityNotification: rt.publishActivityNotification,
     showToast
   });
 
@@ -281,7 +293,9 @@ onDomReady(() => {
     openDeleteCalendarEventModal: rt.openDeleteCalendarEventModal,
     recordEventAttendanceSnapshot: rt.recordEventAttendanceSnapshot,
     syncMasterRosterToGameDay: rt.syncMasterRosterToGameDay,
+    openLargeGamePitchModal: () => rt.openLargeFieldModal({ mode: 'gameday' }),
     persistCurrentTeamState: rt.persistCurrentTeamState,
+    publishActivityNotification: rt.publishActivityNotification,
     showToast
   });
 
@@ -375,6 +389,7 @@ onDomReady(() => {
     getSavedSessions: () => state.savedSessions,
     getSavedGames: () => state.savedGames,
     getRosterPlayers: () => state.rosterPlayers,
+    getClubEngagement: () => state.clubEngagement,
     getCurrentSessionParts: () => state.currentSessionParts,
     setCurrentSessionParts: parts => {
       state.currentSessionParts = parts;
@@ -382,6 +397,23 @@ onDomReady(() => {
     appendCoachingLineToPart: rt.appendCoachingLineToPart,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     switchTab: rt.switchTab,
+    showToast
+  });
+
+  const { closeNotificationsModal } = initNotificationsModalController({
+    getCurrentUser: () => state.currentUser,
+    getIsClubAdmin: () => state.isClubAdmin,
+    getUserTeams: () => state.userTeams,
+    getActiveTeamName: () => state.activeTeamName,
+    getClubNotifications: () => state.clubNotifications,
+    getSavedSessions: () => state.savedSessions,
+    getSavedGames: () => state.savedGames,
+    persistCurrentTeamState: rt.persistCurrentTeamState,
+    loadTeamStateFromStorage: rt.loadTeamStateFromStorage,
+    loadSessionIntoBuilder: rt.loadSessionIntoBuilder,
+    loadGameIntoPlanner: rt.loadGameIntoPlanner,
+    switchTab: rt.switchTab,
+    renderCalendar: rt.renderCalendar,
     showToast
   });
 
@@ -398,6 +430,8 @@ onDomReady(() => {
     closeAiSynthModal,
     closeLoadModal,
     closeDiagramLightbox,
-    closeVideoPlayer
+    closeVideoPlayer,
+    closeNotificationsModal,
+    closeLargeFieldModal: rt.closeLargeFieldModal
   });
 });

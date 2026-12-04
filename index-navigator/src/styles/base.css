@@ -277,6 +277,19 @@ select option {
   background: linear-gradient(135deg, #0A2647 0%, #065f46 100%);
   border-color: rgba(110, 231, 183, 0.45);
 }
+.next-up-pill {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0A2647;
+}
+.next-up-att-btn {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0A2647;
+  border-color: rgba(255, 255, 255, 0.85);
+}
+.next-up-att-btn:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
 
 /* Slide-Over In-Builder Drill Picker Drawer */
 .drawer-backdrop {
@@ -431,5 +444,84 @@ select option {
   letter-spacing: 0.04em;
   color: #475569;
   margin-bottom: 5px;
+}
+
+/* Admin Role Preview Switcher Banner & Read-Only Player Discipline */
+.admin-role-preview-banner {
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+body.player-readonly-mode #openBulkScheduleModalBtn,
+body.player-readonly-mode #openRosterLoadSummaryBtn,
+body.player-readonly-mode #openCalendarSyncModalBtn,
+body.player-readonly-mode .cal-day-add-btn,
+body.player-readonly-mode #nextUpTakeAttendanceBtn,
+body.player-readonly-mode #editSavedSessionBtn,
+body.player-readonly-mode #builderEditToolbarActions,
+body.player-readonly-mode #duplicateCurrentSessionBtn,
+body.player-readonly-mode #newBlankSessionBtn,
+body.player-readonly-mode #toggleCleanPreviewBtn,
+body.player-readonly-mode #builderAddPartCard,
+body.player-readonly-mode #sessionAttendanceCard,
+body.player-readonly-mode .edit-lib-video-tags-btn {
+  display: none !important;
+}
+
+/* Settings Accessible Teams Interactive Title & Modal Danger Zone */
+.team-edit-trigger {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 3px 7px;
+  margin-left: -4px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0A2647;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.team-edit-trigger:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e4e8c;
+}
+.team-edit-trigger-meta {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.team-edit-trigger-icon {
+  font-size: 0.72rem;
+  color: #64748b;
+  opacity: 0.8;
+}
+.team-edit-trigger:hover .team-edit-trigger-icon {
+  color: #1e4e8c;
+  opacity: 1;
+}
+.team-modal-danger-zone {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 

@@ -3,13 +3,25 @@ import { generateUniqueInviteToken, getBaseAppUrl, getLocalTodayIso } from '../.
 
 export const ADMIN_VIEW_MODE_STORAGE_KEY = 'afc_admin_view_mode_prefs';
 
+export const ADMIN_PREVIEW_ROLES = [
+  'Club Admin',
+  'Head Coach',
+  'Assistant Coach',
+  'Team Manager',
+  'Player'
+] as const;
+
+export type AdminPreviewRole = (typeof ADMIN_PREVIEW_ROLES)[number];
+
 export interface AdminViewModePrefs {
   adminModeEnabled: boolean;
+  previewRole?: AdminPreviewRole;
   coachTeams: string[] | null;
 }
 
 export interface UserPermissionsResult {
   isAdmin: boolean;
+  isBaseAdmin?: boolean;
   isPrimaryAdminAccount?: boolean;
   role: string;
   teams: string[];
@@ -25,6 +37,7 @@ export interface PermissionsRegistryContext {
   userAccessRegistry: Record<string, any>;
   clubSecuritySettings: Record<string, any>;
   adminViewModePrefs: AdminViewModePrefs;
+  activeUserEmail?: string;
 }
 
 export function ensureInviteToken(inviteRecord: Record<string, any> | null | undefined): string {
@@ -172,13 +185,27 @@ export function getDefaultAdminCoachTeams(clubTeamsRegistry: Array<Record<string
   return clubTeamsRegistry.slice(0, 2).map(t => t.name);
 }
 
+export function getEffectiveAdminPreviewRole(prefs: AdminViewModePrefs | null | undefined): AdminPreviewRole {
+  if (prefs && prefs.previewRole && (ADMIN_PREVIEW_ROLES as readonly string[]).includes(prefs.previewRole)) {
+    return prefs.previewRole;
+  }
+  return prefs && prefs.adminModeEnabled === false ? 'Head Coach' : 'Club Admin';
+}
+
 export function loadAdminViewModePrefs(): AdminViewModePrefs {
-  const defaults: AdminViewModePrefs = { adminModeEnabled: true, coachTeams: null };
+  const defaults: AdminViewModePrefs = { adminModeEnabled: true, previewRole: 'Club Admin', coachTeams: null };
   try {
     const raw = JSON.parse(localStorage.getItem(ADMIN_VIEW_MODE_STORAGE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
+      const adminModeEnabled = raw.adminModeEnabled !== false;
+      const previewRole = getEffectiveAdminPreviewRole({
+        adminModeEnabled,
+        previewRole: raw.previewRole,
+        coachTeams: Array.isArray(raw.coachTeams) ? raw.coachTeams : null
+      });
       return {
-        adminModeEnabled: raw.adminModeEnabled !== false,
+        adminModeEnabled: previewRole === 'Club Admin',
+        previewRole,
         coachTeams: Array.isArray(raw.coachTeams) ? raw.coachTeams : null
       };
     }
@@ -190,6 +217,9 @@ export function loadAdminViewModePrefs(): AdminViewModePrefs {
 
 export function saveAdminViewModePrefs(prefs: AdminViewModePrefs): void {
   try {
+    const resolvedRole = getEffectiveAdminPreviewRole(prefs);
+    prefs.previewRole = resolvedRole;
+    prefs.adminModeEnabled = resolvedRole === 'Club Admin';
     localStorage.setItem(ADMIN_VIEW_MODE_STORAGE_KEY, JSON.stringify(prefs));
   } catch {
     /* ignore */
@@ -207,11 +237,16 @@ export function getEffectiveAdminCoachTeams(
   return configured.length > 0 ? configured : getDefaultAdminCoachTeams(clubTeamsRegistry);
 }
 
-export function computeUserPermissions(email: string, ctx: PermissionsRegistryContext): UserPermissionsResult {
+export function computeUserPermissions(
+  email: string,
+  ctx: PermissionsRegistryContext,
+  options?: { skipAdminPreview?: boolean }
+): UserPermissionsResult {
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (!cleanEmail) {
     return {
       isAdmin: false,
+      isBaseAdmin: false,
       role: 'Assistant Coach',
       teams: [],
       libraryAccess: { drills: false, videos: false },
@@ -220,10 +255,25 @@ export function computeUserPermissions(email: string, ctx: PermissionsRegistryCo
     };
   }
 
-  if (cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase()) {
-    if (ctx.adminViewModePrefs.adminModeEnabled !== false) {
+  const isPrimaryAdminEmail = cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase();
+  const profile = ctx.userAccessRegistry[cleanEmail] || null;
+  const matchingInvites = ctx.coachInvitesRegistry.filter(
+    inv => String(inv.email || '').trim().toLowerCase() === cleanEmail && !inv.revoked
+  );
+  const rawRole = (profile && profile.role) || (matchingInvites[0] && matchingInvites[0].role) || 'Assistant Coach';
+  const isBaseAdmin = isPrimaryAdminEmail || rawRole === 'Club Admin';
+
+  const applyAdminPreview =
+    isBaseAdmin &&
+    !options?.skipAdminPreview &&
+    (!ctx.activeUserEmail || ctx.activeUserEmail.trim().toLowerCase() === cleanEmail);
+
+  if (isPrimaryAdminEmail) {
+    const previewRole = applyAdminPreview ? getEffectiveAdminPreviewRole(ctx.adminViewModePrefs) : 'Club Admin';
+    if (previewRole === 'Club Admin') {
       return {
         isAdmin: true,
+        isBaseAdmin: true,
         isPrimaryAdminAccount: true,
         role: 'Club Admin',
         teams: ctx.clubTeamsRegistry.map(t => t.name),
@@ -232,31 +282,36 @@ export function computeUserPermissions(email: string, ctx: PermissionsRegistryCo
         requestedTeams: []
       };
     }
+    const scopedTeams = getEffectiveAdminCoachTeams(ctx.clubTeamsRegistry, ctx.adminViewModePrefs);
+    const previewLib =
+      previewRole === 'Team Manager'
+        ? { drills: false, videos: false }
+        : previewRole === 'Player'
+          ? { drills: false, videos: true }
+          : { drills: true, videos: true };
     return {
       isAdmin: false,
+      isBaseAdmin: true,
       isPrimaryAdminAccount: true,
-      role: 'Head Coach',
-      teams: getEffectiveAdminCoachTeams(ctx.clubTeamsRegistry, ctx.adminViewModePrefs),
-      libraryAccess: { drills: true, videos: true },
+      role: previewRole,
+      teams: scopedTeams,
+      libraryAccess: previewLib,
       approvalStatus: 'approved',
       requestedTeams: []
     };
   }
 
-  const profile = ctx.userAccessRegistry[cleanEmail] || null;
-  const matchingInvites = ctx.coachInvitesRegistry.filter(
-    inv => String(inv.email || '').trim().toLowerCase() === cleanEmail && !inv.revoked
-  );
-
-  const role = (profile && profile.role) || (matchingInvites[0] && matchingInvites[0].role) || 'Assistant Coach';
+  const role = rawRole;
   const isExplicitAdmin = role === 'Club Admin';
   const isSuspended = role === 'Suspended / No Access';
   const isTeamManager = role === 'Team Manager';
+  const isPlayerRole = role === 'Player';
   const rawApproval = ((profile && profile.approvalStatus) || 'approved') as 'approved' | 'pending' | 'denied';
 
   if (isSuspended || rawApproval === 'denied') {
     return {
       isAdmin: false,
+      isBaseAdmin: false,
       role: 'Suspended / No Access',
       teams: [],
       libraryAccess: { drills: false, videos: false },
@@ -268,6 +323,7 @@ export function computeUserPermissions(email: string, ctx: PermissionsRegistryCo
   if (rawApproval === 'pending' && ctx.clubSecuritySettings.requireAdminApproval !== false && matchingInvites.length === 0) {
     return {
       isAdmin: false,
+      isBaseAdmin: false,
       role,
       teams: [],
       requestedTeams: Array.isArray(profile && profile.requestedTeams)
@@ -281,11 +337,31 @@ export function computeUserPermissions(email: string, ctx: PermissionsRegistryCo
   }
 
   if (isExplicitAdmin) {
+    const previewRole = applyAdminPreview ? getEffectiveAdminPreviewRole(ctx.adminViewModePrefs) : 'Club Admin';
+    if (previewRole === 'Club Admin') {
+      return {
+        isAdmin: true,
+        isBaseAdmin: true,
+        role: 'Club Admin',
+        teams: ctx.clubTeamsRegistry.map(t => t.name),
+        libraryAccess: { drills: true, videos: true },
+        approvalStatus: 'approved',
+        requestedTeams: []
+      };
+    }
+    const scopedTeams = getEffectiveAdminCoachTeams(ctx.clubTeamsRegistry, ctx.adminViewModePrefs);
+    const previewLib =
+      previewRole === 'Team Manager'
+        ? { drills: false, videos: false }
+        : previewRole === 'Player'
+          ? { drills: false, videos: true }
+          : { drills: true, videos: true };
     return {
-      isAdmin: true,
-      role: 'Club Admin',
-      teams: ctx.clubTeamsRegistry.map(t => t.name),
-      libraryAccess: { drills: true, videos: true },
+      isAdmin: false,
+      isBaseAdmin: true,
+      role: previewRole,
+      teams: scopedTeams,
+      libraryAccess: previewLib,
       approvalStatus: 'approved',
       requestedTeams: []
     };
@@ -321,20 +397,25 @@ export function computeUserPermissions(email: string, ctx: PermissionsRegistryCo
   const hasValidAccess = resolvedTeams.length > 0;
   const defaultLibAccess = isTeamManager ? false : hasValidAccess;
 
-  const drillsUnlocked = isTeamManager
-    ? Boolean(profile && profile.libraryAccess && profile.libraryAccess.drills === true)
-    : profile && profile.libraryAccess && typeof profile.libraryAccess.drills === 'boolean'
-      ? profile.libraryAccess.drills
-      : defaultLibAccess;
+  const drillsUnlocked = isPlayerRole
+    ? false
+    : isTeamManager
+      ? Boolean(profile && profile.libraryAccess && profile.libraryAccess.drills === true)
+      : profile && profile.libraryAccess && typeof profile.libraryAccess.drills === 'boolean'
+        ? profile.libraryAccess.drills
+        : defaultLibAccess;
 
-  const videosUnlocked = isTeamManager
-    ? Boolean(profile && profile.libraryAccess && profile.libraryAccess.videos === true)
-    : profile && profile.libraryAccess && typeof profile.libraryAccess.videos === 'boolean'
-      ? profile.libraryAccess.videos
-      : defaultLibAccess;
+  const videosUnlocked = isPlayerRole
+    ? hasValidAccess && (!profile || !profile.libraryAccess || profile.libraryAccess.videos !== false)
+    : isTeamManager
+      ? Boolean(profile && profile.libraryAccess && profile.libraryAccess.videos === true)
+      : profile && profile.libraryAccess && typeof profile.libraryAccess.videos === 'boolean'
+        ? profile.libraryAccess.videos
+        : defaultLibAccess;
 
   return {
     isAdmin: false,
+    isBaseAdmin: false,
     role,
     teams: resolvedTeams,
     requestedTeams: Array.isArray(profile && profile.requestedTeams) ? profile.requestedTeams : [],
@@ -400,7 +481,7 @@ export function markCoachInviteAccepted(
 
   const existingProf = ctx.userAccessRegistry[cleanEmail] || { email: cleanEmail, teams: [] };
   if (!existingProf.acceptedAt) {
-    const seedPerms = computeUserPermissions(cleanEmail, ctx);
+    const seedPerms = computeUserPermissions(cleanEmail, ctx, { skipAdminPreview: true });
     saveUserAccessProfile(
       cleanEmail,
       {
@@ -456,7 +537,7 @@ export function buildMergedUsersDirectory(ctx: PermissionsRegistryContext): Arra
   ctx.coachInvitesRegistry.forEach(inv => {
     const em = String(inv.email || '').trim().toLowerCase();
     if (!em || map.has(em) || inv.revoked) return;
-    const perms = computeUserPermissions(em, ctx);
+    const perms = computeUserPermissions(em, ctx, { skipAdminPreview: true });
     const prof = ctx.userAccessRegistry[em] || {};
     const isAccepted = Boolean(inv.accepted || inv.acceptedAt || prof.acceptedAt || prof.lastSignedInAt);
     const accDate = inv.acceptedAt || prof.acceptedAt || prof.lastSignedInAt || '';
@@ -480,7 +561,7 @@ export function buildMergedUsersDirectory(ctx: PermissionsRegistryContext): Arra
     if (!em) return;
     const prof = ctx.userAccessRegistry[em] || {};
     const inv = ctx.coachInvitesRegistry.find(i => String(i.email || '').trim().toLowerCase() === em && !i.revoked);
-    const perms = computeUserPermissions(em, ctx);
+    const perms = computeUserPermissions(em, ctx, { skipAdminPreview: true });
     const existing = map.get(em);
     const isAccepted =
       em === adminLower ||

@@ -7,6 +7,8 @@ import {
 } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 
+import type { ClubNotificationKind } from '../../shared/contracts.ts';
+
 export interface RecurringModalDeps {
   getActiveTeamName: () => string;
   buildStandard5PartTemplate: () => any[];
@@ -15,6 +17,16 @@ export interface RecurringModalDeps {
     sessionsToAdd: any[],
     gamesToAdd: any[]
   ) => Promise<{ addedSessions: number; addedGames: number }>;
+  publishActivityNotification?: (input: {
+    kind: ClubNotificationKind;
+    teamName: string;
+    entityId: string;
+    entityType: 'session' | 'game';
+    title: string;
+    eventDate: string;
+    eventTime?: string;
+    location?: string;
+  }) => void;
   closeCalBulkModal: () => void;
   showToast: (msg: string) => void;
 }
@@ -135,6 +147,17 @@ export function createRecurringTrainingController(deps: RecurringModalDeps) {
         attendanceSnapshot: []
       }));
       const counts = await deps.saveCalendarEventsBatchToTeam(targetTeam, sessionsToAdd, []);
+      if (counts.addedSessions > 0 && typeof deps.publishActivityNotification === 'function') {
+        deps.publishActivityNotification({
+          kind: setupChoice === 'template' ? 'session_plan_posted' : 'training_scheduled',
+          teamName: targetTeam,
+          entityId: sessionsToAdd[0].id,
+          entityType: 'session',
+          title: counts.addedSessions + '× ' + title,
+          eventDate: dates[0],
+          eventTime: timeVal
+        });
+      }
       deps.closeCalBulkModal();
       deps.showToast('Added ' + counts.addedSessions + ' recurring training session' + (counts.addedSessions === 1 ? '' : 's') + ' for ' + targetTeam + '!');
     };

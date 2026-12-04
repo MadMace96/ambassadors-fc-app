@@ -55,6 +55,56 @@ export const activeVimeoPlayerState: VimeoPlayerState = {
   hideTimer: null
 };
 
+let activeVideoItemForTracking: Record<string, any> | null = null;
+let activeVideoCompletedInOpen = false;
+let activeVideoCompletionHandler: ((item: Record<string, any>, method: 'auto' | 'manual') => void) | null = null;
+let activeVideoWatchStatusGetter:
+  | ((item: Record<string, any>) => { watched: boolean; watchCount: number; totalClubWatches: number })
+  | null = null;
+
+export function updateEmbeddedVideoWatchStatusUi(): void {
+  const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
+  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
+  if (!activeVideoItemForTracking) return;
+  const st = activeVideoWatchStatusGetter
+    ? activeVideoWatchStatusGetter(activeVideoItemForTracking)
+    : { watched: activeVideoCompletedInOpen, watchCount: activeVideoCompletedInOpen ? 1 : 0, totalClubWatches: 0 };
+
+  if (statusBadge) {
+    if (st.watched || st.totalClubWatches > 0) {
+      statusBadge.style.display = 'inline-flex';
+      statusBadge.className = 'badge ' + (st.watched ? 'badge-emerald' : 'badge-navy');
+      statusBadge.textContent = st.watched
+        ? 'Watched ✓ (' + st.watchCount + '×)' + (st.totalClubWatches > st.watchCount ? ' • Club: ' + st.totalClubWatches : '')
+        : 'Club Watches: ' + st.totalClubWatches;
+    } else {
+      statusBadge.style.display = 'none';
+    }
+  }
+  if (markBtn) {
+    if (activeVideoCompletedInOpen) {
+      markBtn.textContent = '✓ Watch Counted';
+      markBtn.className = 'btn btn-outline btn-sm';
+    } else {
+      markBtn.textContent = '✓ Mark Watched Fully';
+      markBtn.className = 'btn btn-emerald btn-sm';
+    }
+  }
+}
+
+export function triggerActiveVideoCompleted(method: 'auto' | 'manual'): void {
+  if (!activeVideoItemForTracking) return;
+  if (activeVideoCompletedInOpen) {
+    updateEmbeddedVideoWatchStatusUi();
+    return;
+  }
+  activeVideoCompletedInOpen = true;
+  if (typeof activeVideoCompletionHandler === 'function') {
+    activeVideoCompletionHandler(activeVideoItemForTracking, method);
+  }
+  updateEmbeddedVideoWatchStatusUi();
+}
+
 export function postVimeoPlayerCommand(method: string, value?: unknown): void {
   const iframe = document.getElementById('afcVimeoEmbedIframe') as HTMLIFrameElement | null;
   if (!iframe || !iframe.contentWindow) return;
@@ -164,6 +214,12 @@ export function teardownActiveVimeoPlayer(): void {
   activeVimeoPlayerState.duration = 0;
   activeVimeoPlayerState.isScrubbing = false;
   activeVimeoPlayerState.volPopoverOpen = false;
+  activeVideoItemForTracking = null;
+  activeVideoCompletedInOpen = false;
+  activeVideoCompletionHandler = null;
+  activeVideoWatchStatusGetter = null;
+  const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
+  if (statusBadge) statusBadge.style.display = 'none';
   const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
   if (playerFrame) {
     playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing');
@@ -211,8 +267,31 @@ export function initVimeoGlobalListeners(): void {
   if (!win.__afcVimeoMessageListenerBound) {
     win.__afcVimeoMessageListenerBound = true;
     window.addEventListener('message', event => {
+      if (!event || !event.origin) return;
+      if (/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/i.test(event.origin)) {
+        if (!activeVideoItemForTracking) return;
+        let ytData: any = event.data;
+        if (typeof ytData === 'string') {
+          try {
+            ytData = JSON.parse(ytData);
+          } catch {
+            return;
+          }
+        }
+        if (!ytData || typeof ytData !== 'object') return;
+        if (ytData.event === 'onStateChange' && ytData.info === 0) {
+          triggerActiveVideoCompleted('auto');
+        } else if (ytData.event === 'infoDelivery' && ytData.info && typeof ytData.info === 'object') {
+          const dur = Number(ytData.info.duration || 0);
+          const cur = Number(ytData.info.currentTime || 0);
+          if (ytData.info.playerState === 0 || (dur > 0 && cur / dur >= 0.9)) {
+            triggerActiveVideoCompleted('auto');
+          }
+        }
+        return;
+      }
       if (!activeVimeoPlayerState.active) return;
-      if (!event || !event.origin || !/^https:\/\/([a-z0-9-]+\.)?vimeo\.com$/i.test(event.origin)) return;
+      if (!/^https:\/\/([a-z0-9-]+\.)?vimeo\.com$/i.test(event.origin)) return;
       let data: any = event.data;
       if (typeof data === 'string') {
         try {
@@ -244,12 +323,18 @@ export function initVimeoGlobalListeners(): void {
         activeVimeoPlayerState.paused = true;
         if (activeVimeoPlayerState.duration > 0) activeVimeoPlayerState.currentTime = activeVimeoPlayerState.duration;
         syncVimeoControlsUi();
+        triggerActiveVideoCompleted('auto');
       } else if (data.event === 'timeupdate' && data.data) {
+        const nextSec = Number(data.data.seconds) || 0;
+        const nextDur = Number(data.data.duration || activeVimeoPlayerState.duration) || 0;
         if (!activeVimeoPlayerState.isScrubbing) {
-          activeVimeoPlayerState.currentTime = Number(data.data.seconds) || 0;
+          activeVimeoPlayerState.currentTime = nextSec;
         }
         if (data.data.duration) activeVimeoPlayerState.duration = Number(data.data.duration) || 0;
         syncVimeoControlsUi();
+        if (nextDur > 0 && nextSec / nextDur >= 0.9) {
+          triggerActiveVideoCompleted('auto');
+        }
       } else if (data.event === 'volumechange' && data.data) {
         const v = Number(data.data.volume);
         if (!Number.isNaN(v)) {
@@ -355,7 +440,13 @@ export function removeWatchedFilmFromHistory(teamName: string, item: Record<stri
 
 export function openVideoModalViewer(
   item: Record<string, any> | null | undefined,
-  options?: { previewOnly?: boolean; variationIndex?: number; onRecordHistory?: (item: Record<string, any>) => void }
+  options?: {
+    previewOnly?: boolean;
+    variationIndex?: number;
+    onRecordHistory?: (item: Record<string, any>) => void;
+    onVideoCompleted?: (item: Record<string, any>, method: 'auto' | 'manual') => void;
+    getVideoWatchStatus?: (item: Record<string, any>) => { watched: boolean; watchCount: number; totalClubWatches: number };
+  }
 ): void {
   const modal = document.getElementById('embeddedVideoModal');
   const stage = document.getElementById('embeddedVideoStage');
@@ -371,15 +462,25 @@ export function openVideoModalViewer(
   const reqIdx = typeof options?.variationIndex === 'number' ? options.variationIndex : 0;
   const activeVarIdx = variations.length > 0 ? Math.max(0, Math.min(reqIdx, variations.length - 1)) : 0;
   const activeVariation = variations[activeVarIdx] || null;
+  const trackedItem = activeVariation
+    ? { ...item, url: activeVariation.url, title: (item.title || 'Training Video') + (variations.length > 1 ? ' (' + activeVariation.label + ')' : '') }
+    : item;
 
   if (!(options && options.previewOnly) && options && typeof options.onRecordHistory === 'function') {
-    options.onRecordHistory(
-      activeVariation
-        ? { ...item, url: activeVariation.url, title: (item.title || 'Training Video') + (variations.length > 1 ? ' (' + activeVariation.label + ')' : '') }
-        : item
-    );
+    options.onRecordHistory(trackedItem);
   }
   teardownActiveVimeoPlayer();
+
+  activeVideoItemForTracking = trackedItem;
+  activeVideoCompletedInOpen = false;
+  activeVideoCompletionHandler = options && typeof options.onVideoCompleted === 'function' ? options.onVideoCompleted : null;
+  activeVideoWatchStatusGetter = options && typeof options.getVideoWatchStatus === 'function' ? options.getVideoWatchStatus : null;
+  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
+  if (markBtn) {
+    markBtn.style.display = options && options.previewOnly ? 'none' : 'inline-flex';
+    markBtn.onclick = () => triggerActiveVideoCompleted('manual');
+  }
+  updateEmbeddedVideoWatchStatusUi();
 
   const rawUrl = String((activeVariation && activeVariation.url) || item.url || '').trim();
   const vMeta = activeVariation ? activeVariation.meta : getDrillVideoMeta(item);
@@ -432,9 +533,18 @@ export function openVideoModalViewer(
   }
   if (isDirectVideoFile(rawUrl)) {
     stage.innerHTML =
-      '<video src="' +
+      '<video id="afcDirectVideoPlayer" src="' +
       escapeHtml(rawUrl) +
       '" controls controlsList="nodownload" oncontextmenu="return false;" autoplay playsinline style="width:100%;height:100%;background:#000;"></video>';
+    const directVidEl = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
+    if (directVidEl) {
+      directVidEl.addEventListener('ended', () => triggerActiveVideoCompleted('auto'));
+      directVidEl.addEventListener('timeupdate', () => {
+        if (directVidEl.duration > 0 && directVidEl.currentTime / directVidEl.duration >= 0.9) {
+          triggerActiveVideoCompleted('auto');
+        }
+      });
+    }
   } else if (isVimeoSourceUrl(rawUrl)) {
     const vimeoMeta = extractVimeoMeta(rawUrl);
     if (!vimeoMeta) {
@@ -653,9 +763,26 @@ export function openVideoModalViewer(
   } else if (isEmbeddableVideoSource(rawUrl)) {
     const embedSrc = normalizeVideoEmbedUrl(rawUrl);
     stage.innerHTML =
-      '<iframe src="' +
+      '<iframe id="afcYoutubeEmbedIframe" src="' +
       escapeHtml(embedSrc) +
       '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block;"></iframe>';
+    const ytIframe = document.getElementById('afcYoutubeEmbedIframe') as HTMLIFrameElement | null;
+    if (ytIframe) {
+      ytIframe.onload = () => {
+        try {
+          ytIframe.contentWindow?.postMessage(
+            JSON.stringify({ event: 'listening', id: 'afcYoutubeEmbedIframe' }),
+            '*'
+          );
+          ytIframe.contentWindow?.postMessage(
+            JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }),
+            '*'
+          );
+        } catch {
+          /* ignore */
+        }
+      };
+    }
   } else {
     stage.innerHTML =
       '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#ffffff;padding:24px;text-align:center;">' +

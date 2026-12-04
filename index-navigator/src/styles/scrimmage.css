@@ -436,3 +436,112 @@ a.creator-tag-chip:hover {
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
 }
 
+/* Enlarged Scrimmage & Game Day Tactical Field Modal (3.1.12) */
+#scrimmageLargeFieldModal {
+  z-index: 205;
+}
+#trialPlayerModal,
+#clubCallUpModal,
+#customModalBackdrop {
+  z-index: 225;
+}
+.scrimmage-large-modal-box {
+  max-width: min(1140px, 96vw);
+  width: 96vw;
+  height: min(88vh, 840px);
+  max-height: 92vh;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.scrimmage-large-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+.scrimmage-large-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.scrimmage-large-pitch-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 0;
+  overflow: auto;
+}
+.scrimmage-large-pitch-stage .scrimmage-pitch {
+  width: min(100%, 540px);
+  min-height: 520px;
+  max-height: 620px;
+  margin: 0 auto;
+}
+.scrimmage-large-pitch-stage .tactical-pitch {
+  width: min(100%, 540px);
+  min-height: 540px;
+  max-height: 640px;
+  margin: 0 auto;
+}
+.scrimmage-large-sidebar {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 12px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.scrimmage-large-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+.lf-assigned-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+@media (max-width: 860px) {
+  .scrimmage-large-modal-box {
+    height: 92vh;
+    padding: 12px;
+  }
+  .scrimmage-large-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(180px, 1fr);
+    overflow-y: auto;
+  }
+  .scrimmage-large-pitch-stage {
+    overflow: visible;
+  }
+  .scrimmage-large-pitch-stage .scrimmage-pitch,
+  .scrimmage-large-pitch-stage .tactical-pitch {
+    min-height: 410px;
+    max-height: none;
+  }
+}
+

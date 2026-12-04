@@ -22,6 +22,7 @@ export interface GameDayRendererContext {
   markGameDirty: (dirty: boolean) => void;
   persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
+  openLargeGamePitchModal?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -296,6 +297,14 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
 
   const pitch = document.getElementById('activeGamePitch');
   if (pitch) {
+    pitch.style.cursor = 'pointer';
+    pitch.addEventListener('click', e => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('.pitch-token')) return;
+      if (typeof ctx.openLargeGamePitchModal === 'function') {
+        ctx.openLargeGamePitchModal();
+      }
+    });
     pitch.querySelectorAll('.pitch-token').forEach(node => {
       const el = node as HTMLElement;
       const idx = parseInt(el.getAttribute('data-tok-idx') || '0', 10);

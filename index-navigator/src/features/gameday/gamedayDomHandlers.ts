@@ -1,3 +1,4 @@
+import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import { FORMATIONS } from '../../shared/constants.ts';
 import {
   assignPlayersToSlotsByPosition,
@@ -48,6 +49,17 @@ export interface GameDayDomContext {
   recordEventAttendanceSnapshot: (meta: any) => void;
   syncMasterRosterToGameDay: (opts?: any) => void;
   persistCurrentTeamState: (opts?: any) => void;
+  publishActivityNotification?: (input: {
+    kind: ClubNotificationKind;
+    teamName: string;
+    entityId: string;
+    entityType: 'session' | 'game';
+    title: string;
+    eventDate: string;
+    eventTime?: string;
+    location?: string;
+  }) => void;
+  openLargeGamePitchModal?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -78,8 +90,14 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         };
       });
 
-      const gameRecord = {
-        id: ctx.getCurrentEditingGameId() || ('game_' + Date.now()),
+      const savedGames = ctx.getSavedGames();
+      const targetGameId = ctx.getCurrentEditingGameId() || ('game_' + Date.now());
+      const existingIdx = savedGames.findIndex(g => g.id === targetGameId);
+      const prevGame = existingIdx >= 0 ? savedGames[existingIdx] : null;
+      const shouldNotifyGame = !prevGame || !prevGame.notifiedScheduledAt;
+
+      const gameRecord: Record<string, any> = {
+        id: targetGameId,
         team: activeTeam,
         opponent: ((document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || 'Opponent FC').trim(),
         date: (document.getElementById('gameDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso(),
@@ -95,14 +113,25 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         subLogs: JSON.parse(JSON.stringify(ctx.getGameSubLogs())),
         halftimeTalk: (document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null)?.value || '',
         postGameNotes: (document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null)?.value || '',
+        notifiedScheduledAt: shouldNotifyGame ? Date.now() : (prevGame && prevGame.notifiedScheduledAt ? prevGame.notifiedScheduledAt : 0),
         updatedAt: Date.now(),
         attendanceSnapshot
       };
-      const savedGames = ctx.getSavedGames();
-      const existingIdx = savedGames.findIndex(g => g.id === gameRecord.id);
       if (existingIdx >= 0) savedGames[existingIdx] = gameRecord;
       else savedGames.push(gameRecord);
       ctx.setCurrentEditingGameId(gameRecord.id);
+      if (shouldNotifyGame && typeof ctx.publishActivityNotification === 'function') {
+        ctx.publishActivityNotification({
+          kind: 'game_scheduled',
+          teamName: activeTeam,
+          entityId: gameRecord.id,
+          entityType: 'game',
+          title: 'Game vs ' + gameRecord.opponent,
+          eventDate: gameRecord.date,
+          eventTime: gameRecord.time,
+          location: gameRecord.location
+        });
+      }
 
       ctx.recordEventAttendanceSnapshot({
         eventId: gameRecord.id,
@@ -320,6 +349,13 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       ctx.markGameDirty(true);
       ctx.renderGamePitch();
       ctx.showToast('Reset ' + curHalf + (curHalf === 1 ? 'st' : 'nd') + ' Half to clean position placeholders!');
+    };
+  }
+
+  const largeGamePitchBtn = document.getElementById('openLargeGamePitchBtn');
+  if (largeGamePitchBtn) {
+    largeGamePitchBtn.onclick = () => {
+      if (typeof ctx.openLargeGamePitchModal === 'function') ctx.openLargeGamePitchModal();
     };
   }
 

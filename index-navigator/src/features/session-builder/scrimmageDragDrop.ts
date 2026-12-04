@@ -9,6 +9,7 @@ export interface ScrimmageDragDropContext {
   setSelectedBenchPartIdx: (idx: number) => void;
   markSessionDirty: (dirty: boolean) => void;
   renderSessionParts: () => void;
+  openLargeScrimmageField?: (partIdx: number, side: 'navy' | 'white') => void;
   showToast: (msg: string) => void;
 }
 
@@ -209,7 +210,12 @@ export function bindScrimmageDragDropEvents(
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.scrimmage-pitch-token')) return;
       const playerName = ctx.getSelectedBenchPlayer();
-      if (ctx.getSelectedBenchPartIdx() !== pIdx || !playerName) return;
+      if (ctx.getSelectedBenchPartIdx() !== pIdx || !playerName) {
+        if (typeof ctx.openLargeScrimmageField === 'function') {
+          ctx.openLargeScrimmageField(pIdx, side === 'white' ? 'white' : 'navy');
+        }
+        return;
+      }
       placePlayerAtPitchCoords(part, side, slots, playerName, (e as MouseEvent).clientX, (e as MouseEvent).clientY, pitchEl, ctx, actions);
       ctx.setSelectedBenchPlayer(null);
       ctx.setSelectedBenchPartIdx(-1);

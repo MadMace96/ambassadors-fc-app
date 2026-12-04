@@ -117,13 +117,18 @@ export function initGovernanceDomHandlers(ctx: GovernanceDomContext): void {
       ctx.openCustomPromptModal('Create New Team Workspace', 'Enter new team name (e.g. 13/14 AFC Boys):', '', (name) => {
         const clean = (name || '').trim();
         if (!clean) return;
+        const teams = ctx.getClubTeamsRegistry();
+        if (teams.some(t => String(t?.name || '').trim().toLowerCase() === clean.toLowerCase())) {
+          ctx.showToast('A team named "' + clean + '" already exists.');
+          return;
+        }
+        const nowTs = Date.now();
         const code = 'AFC-' + Math.floor(1000 + Math.random() * 9000);
-        ctx.getClubTeamsRegistry().push({ name: clean, code, ageGroup: 'Youth', gender: 'Coed' });
+        teams.push({ name: clean, code, ageGroup: 'Youth', gender: 'Coed', codeUpdatedAt: nowTs, updatedAt: nowTs });
         ctx.persistCurrentTeamState();
         ctx.applyAccessControlUI();
         ctx.loadTeamStateFromStorage(clean);
         ctx.renderSettingsPanel();
-        ctx.showToast('Created ' + clean + ' (Join Code: ' + code + ')');
       });
     };
   }

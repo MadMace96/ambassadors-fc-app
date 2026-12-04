@@ -21,6 +21,8 @@ import {
 import { getSessionPartTypeDisplayLabel, isTeamTalkPart } from './templates.ts';
 
 export interface SessionPartsEditorContext extends TeamTalkContext, ScrimmageBoardContext {
+  currentUserRole?: string;
+  userTeams?: string[];
   isSessionReadOnlyView: boolean;
   currentEditingSessionId: string | null;
   savedSessions: SessionRecord[];
@@ -30,6 +32,19 @@ export interface SessionPartsEditorContext extends TeamTalkContext, ScrimmageBoa
   openInBuilderDrillDrawer: (opts: { targetPartIdx: number; presetCategory: string }) => void;
   openDrillVideoInModal: (part: Record<string, any>, opts?: Record<string, any>) => void;
   openEnlargedDiagramModal: (part: Record<string, any>) => void;
+  onSelectPlayerTeam?: (teamName: string) => void;
+  onSelectPlayerSessionId?: (sessId: string) => void;
+  isCurrentSessionReviewed?: (sessId: string | null) => boolean;
+  onTogglePlayerSessionReview?: (sessId: string) => void;
+  getSessionReviewSummary?: (sessId: string | null) => {
+    reviewers: Array<{ email: string; name: string; role: string; reviewedAt: number }>;
+    totalCount: number;
+    playerCount: number;
+  };
+  getVideoWatchSummaryForItem?: (item: Record<string, any>) => {
+    totalWatches: number;
+    uniqueWatchers: number;
+  };
 }
 
 export function reorderSessionPartsTask(
@@ -54,24 +69,252 @@ export function reorderSessionPartsTask(
   );
 }
 
+export function renderPlayerSessionOverviewCard(
+  ctx: SessionPartsEditorContext,
+  goalsList: ReturnType<typeof getActiveRosterGoalsSummary>
+): void {
+  const overviewEl = document.getElementById('playerSessionReadOnlyOverview');
+  if (!overviewEl) return;
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  if (!isPlayerView) {
+    overviewEl.style.display = 'none';
+    overviewEl.innerHTML = '';
+    return;
+  }
+
+  const teams = Array.isArray(ctx.userTeams) && ctx.userTeams.length ? ctx.userTeams : ctx.activeTeamName ? [ctx.activeTeamName] : [];
+  const sessions = [...(Array.isArray(ctx.savedSessions) ? ctx.savedSessions : [])].sort((a, b) =>
+    String(b.date || '').localeCompare(String(a.date || ''))
+  );
+  const goalsChipsHtml =
+    goalsList.length === 0
+      ? '<span style="font-size:0.78rem;color:#64748b;">No active player goals posted for this squad yet.</span>'
+      : goalsList
+          .slice(0, 12)
+          .map(
+            g =>
+              '<span class="tag-chip" style="background:#eff6ff;border-color:#bfdbfe;color:#0A2647;font-weight:700;">' +
+              escapeHtml(g.text) +
+              '</span>'
+          )
+          .join('');
+
+  overviewEl.style.display = 'block';
+  overviewEl.innerHTML =
+    '<div class="card" style="border-left:5px solid #0A2647;">' +
+      '<div class="card-header">' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+          '<span class="badge badge-navy">Player Read-Only View</span>' +
+          '<strong style="font-size:0.95rem;color:#0A2647;">Session Plan, Team Focus &amp; Goals</strong>' +
+        '</div>' +
+        '<div id="playerSessionReviewSlot" style="display:flex;align-items:center;gap:8px;"></div>' +
+      '</div>' +
+      '<div class="card-body" style="display:flex;flex-direction:column;gap:12px;padding:14px 18px;">' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:end;">' +
+          '<div>' +
+            '<label class="label">Your Assigned Team(s)</label>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+              (teams.length === 0
+                ? '<span style="font-size:0.78rem;color:#64748b;">No teams assigned</span>'
+                : teams
+                    .map(t => {
+                      const active = t === ctx.activeTeamName;
+                      return (
+                        '<button type="button" class="btn btn-sm ' +
+                        (active ? 'btn-primary' : 'btn-outline') +
+                        ' player-switch-team-btn" data-team="' +
+                        escapeHtml(t) +
+                        '">' +
+                        escapeHtml(t) +
+                        '</button>'
+                      );
+                    })
+                    .join('')) +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="playerSessionPickerSelect">Select Training Session</label>' +
+            '<select id="playerSessionPickerSelect" class="select">' +
+              (sessions.length === 0
+                ? '<option value="">No saved sessions posted yet</option>'
+                : sessions
+                    .map(
+                      s =>
+                        '<option value="' +
+                        escapeHtml(s.id) +
+                        '"' +
+                        (s.id === ctx.currentEditingSessionId ? ' selected' : '') +
+                        '>' +
+                        escapeHtml((s.date || 'TBD') + ' • ' + (s.title || 'Training Session')) +
+                        '</option>'
+                    )
+                    .join('')) +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div style="border-top:1px solid #e2e8f0;padding-top:10px;">' +
+          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;margin-bottom:6px;">Squad Session Goals &amp; Focus Areas</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + goalsChipsHtml + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  overviewEl.querySelectorAll('.player-switch-team-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const nextTeam = btn.getAttribute('data-team') || '';
+      if (nextTeam && typeof ctx.onSelectPlayerTeam === 'function') {
+        ctx.onSelectPlayerTeam(nextTeam);
+      }
+    };
+  });
+  const sessSelect = document.getElementById('playerSessionPickerSelect') as HTMLSelectElement | null;
+  if (sessSelect) {
+    sessSelect.onchange = () => {
+      if (sessSelect.value && typeof ctx.onSelectPlayerSessionId === 'function') {
+        ctx.onSelectPlayerSessionId(sessSelect.value);
+      }
+    };
+  }
+
+  const reviewSlot = document.getElementById('playerSessionReviewSlot');
+  if (reviewSlot) {
+    const activeSessId = ctx.currentEditingSessionId && sessions.some(s => s.id === ctx.currentEditingSessionId)
+      ? ctx.currentEditingSessionId
+      : (sessions[0] && sessions[0].id) || null;
+    if (activeSessId && typeof ctx.onTogglePlayerSessionReview === 'function') {
+      const reviewed = Boolean(ctx.isCurrentSessionReviewed && ctx.isCurrentSessionReviewed(activeSessId));
+      const revSum = ctx.getSessionReviewSummary ? ctx.getSessionReviewSummary(activeSessId) : null;
+      reviewSlot.innerHTML =
+        (revSum && revSum.playerCount > 0
+          ? '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + revSum.playerCount + ' player' + (revSum.playerCount === 1 ? '' : 's') + ' reviewed</span>'
+          : '') +
+        '<button type="button" id="playerToggleSessionReviewedBtn" class="btn btn-sm ' +
+        (reviewed ? 'btn-emerald' : 'btn-outline') +
+        '">' +
+        (reviewed ? '&#10003; Session Reviewed' : '&#10003; Mark Session Reviewed') +
+        '</button>';
+      const revBtn = document.getElementById('playerToggleSessionReviewedBtn') as HTMLButtonElement | null;
+      if (revBtn) {
+        revBtn.onclick = () => ctx.onTogglePlayerSessionReview!(activeSessId);
+      }
+    } else {
+      reviewSlot.innerHTML = '';
+    }
+  }
+}
+
+export function renderCoachSessionEngagementSummaryCard(
+  ctx: SessionPartsEditorContext,
+  parts: Array<SessionPart & Record<string, any>>
+): void {
+  const cardEl = document.getElementById('sessionEngagementSummaryCard');
+  if (!cardEl) return;
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  const savedSess =
+    ctx.currentEditingSessionId && ctx.savedSessions.find(s => s.id === ctx.currentEditingSessionId);
+  if (isPlayerView || !savedSess) {
+    cardEl.style.display = 'none';
+    cardEl.innerHTML = '';
+    return;
+  }
+
+  const revSum = ctx.getSessionReviewSummary
+    ? ctx.getSessionReviewSummary(savedSess.id)
+    : { reviewers: [], totalCount: 0, playerCount: 0 };
+
+  const videoItems: Array<{ title: string; totalWatches: number; uniqueWatchers: number }> = [];
+  const seenVidTitles = new Set<string>();
+  parts.forEach(part => {
+    const hasVid = getDrillVideoMeta(part);
+    if (hasVid) {
+      const key = String(part.title || hasVid.url || '').trim().toLowerCase();
+      if (key && !seenVidTitles.has(key)) {
+        seenVidTitles.add(key);
+        const w = ctx.getVideoWatchSummaryForItem ? ctx.getVideoWatchSummaryForItem(part) : { totalWatches: 0, uniqueWatchers: 0 };
+        videoItems.push({
+          title: String(part.title || 'Session Drill Clip'),
+          totalWatches: w.totalWatches,
+          uniqueWatchers: w.uniqueWatchers
+        });
+      }
+    }
+  });
+
+  cardEl.style.display = 'block';
+  cardEl.innerHTML =
+    '<div class="card-header">' +
+      '<div>' +
+        '<h3 style="margin:0;font-size:0.95rem;font-weight:800;color:#0A2647;">Player Session Reviews &amp; Video Watch Tally</h3>' +
+        '<p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">' +
+          revSum.totalCount + ' session review' + (revSum.totalCount === 1 ? '' : 's') +
+          (videoItems.length ? ' • ' + videoItems.reduce((s, v) => s + v.totalWatches, 0) + ' full video watch(es)' : '') +
+        '</p>' +
+      '</div>' +
+      '<span class="badge ' + (revSum.totalCount > 0 ? 'badge-emerald' : 'badge-navy') + '">' +
+        revSum.totalCount + ' Reviewed' +
+      '</span>' +
+    '</div>' +
+    '<div class="card-body" style="display:flex;flex-direction:column;gap:10px;">' +
+      (revSum.reviewers.length === 0
+        ? '<div style="font-size:0.78rem;color:#64748b;">No players have marked this session plan reviewed yet.</div>'
+        : '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            revSum.reviewers
+              .map(
+                r =>
+                  '<span class="tag-chip" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;font-weight:700;">&#10003; ' +
+                  escapeHtml(r.name || r.email) +
+                  '</span>'
+              )
+              .join('') +
+          '</div>') +
+      (videoItems.length > 0
+        ? '<div style="border-top:1px solid #e2e8f0;padding-top:8px;display:flex;flex-wrap:wrap;gap:8px;">' +
+            videoItems
+              .map(
+                v =>
+                  '<span class="badge badge-navy">' +
+                  escapeHtml(v.title) +
+                  ': ' +
+                  v.totalWatches +
+                  ' full watch' +
+                  (v.totalWatches === 1 ? '' : 'es') +
+                  (v.uniqueWatchers > 0 ? ' (' + v.uniqueWatchers + ' viewer' + (v.uniqueWatchers === 1 ? '' : 's') + ')' : '') +
+                  '</span>'
+              )
+              .join('') +
+          '</div>'
+        : '') +
+    '</div>';
+}
+
 export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   ctx.renderSessionGameNotesBanner();
   const container = document.getElementById('sessionPartsContainer');
   const totalEl = document.getElementById('totalSessionMinutes');
   if (!container) return;
   const parts = ctx.getCurrentSessionParts();
+  const isPlayerView = ctx.currentUserRole === 'Player';
+  const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
+  renderPlayerSessionOverviewCard(ctx, goalsList);
+  renderCoachSessionEngagementSummaryCard(ctx, parts);
+
   let totalMins = 0;
 
   if (parts.length === 0) {
-    container.innerHTML =
-      '<div class="card no-clean-preview" style="margin-bottom:16px;padding:24px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
-        '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No session activities added yet</div>' +
-        '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add individual parts below (including + Team Talk) or load the standard training flow.</div>' +
-        '<button type="button" class="btn btn-primary btn-sm load-standard-template-inline-btn">&#128203; Load Standard Template (Team Talk &rarr; Warm-Up &rarr; Technical &rarr; Technical &rarr; Scrimmage &rarr; Devotional)</button>' +
-      '</div>';
+    container.innerHTML = isPlayerView
+      ? '<div class="card" style="margin-bottom:16px;padding:24px;text-align:center;border:1px solid #cbd5e1;background:#f8fafc;">' +
+          '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:4px;">No session activities posted for this session yet</div>' +
+          '<div style="font-size:0.78rem;color:#64748b;">Pick another training date above or check Calendar for upcoming sessions.</div>' +
+        '</div>'
+      : '<div class="card no-clean-preview" style="margin-bottom:16px;padding:24px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
+          '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No session activities added yet</div>' +
+          '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add individual parts below (including + Team Talk) or load the standard training flow.</div>' +
+          '<button type="button" class="btn btn-primary btn-sm load-standard-template-inline-btn">&#128203; Load Standard Template (Team Talk &rarr; Warm-Up &rarr; Technical &rarr; Technical &rarr; Scrimmage &rarr; Devotional)</button>' +
+        '</div>';
     if (totalEl) totalEl.textContent = '0';
     const inlineTplBtn = container.querySelector('.load-standard-template-inline-btn') as HTMLButtonElement | null;
-    if (inlineTplBtn) {
+    if (inlineTplBtn && !isPlayerView) {
       inlineTplBtn.onclick = () => {
         const topTplBtn = document.getElementById('loadStandardTemplateBtn');
         if (topTplBtn) topTplBtn.click();
@@ -80,12 +323,14 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     return;
   }
 
-  const isReadOnly = Boolean(
+  const isSavedReadOnly = Boolean(
     ctx.isSessionReadOnlyView &&
       ctx.currentEditingSessionId &&
       ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
   );
-  const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
+  const isReadOnly = isPlayerView || isSavedReadOnly;
+  const canSaveScrimmageOnly = !isPlayerView && isSavedReadOnly;
+  const scrimmageReadOnly = isPlayerView ? true : isReadOnly && !ctx.scrimmageEditUnlocked;
   const filmPool = getSessionWatchedFilmPool(ctx);
 
   container.innerHTML = parts
@@ -175,7 +420,9 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         }
       }
 
-      const scrimmagePanelHtml = isScrimmage ? renderScrimmagePanelHtml(part, idx, isReadOnly, ctx) : '';
+      const scrimmagePanelHtml = isScrimmage
+        ? renderScrimmagePanelHtml(part, idx, scrimmageReadOnly, ctx, canSaveScrimmageOnly)
+        : '';
 
       return (
         '<div class="session-part-card' + (isTeamTalk ? ' teamtalk-part-card' : '') + '" data-part-idx="' + idx + '"' + (isTeamTalk ? ' style="border-left:5px solid #0A2647;"' : '') + '>' +
@@ -423,5 +670,5 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   });
 
   bindTeamTalkPanelEvents(container, ctx, goalsList, filmPool);
-  bindScrimmageBoardEvents(container, isReadOnly, ctx);
+  bindScrimmageBoardEvents(container, scrimmageReadOnly, ctx);
 }

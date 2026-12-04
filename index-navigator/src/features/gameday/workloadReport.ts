@@ -1,3 +1,4 @@
+import { computeTeamEngagementStats, type ClubEngagementStore } from '../../core/engagementTracking.ts';
 import type { GameRecord, PlayerRecord, SessionRecord } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 
@@ -12,12 +13,16 @@ export interface PlayerWorkloadRow {
   gamesPlayed: number;
   attendancePct: number;
   totalLoadMins: number;
+  sessionsReviewed: number;
+  videosWatchedFully: number;
 }
 
 export interface TeamWorkloadSummary {
   sessionCount: number;
   gameCount: number;
   avgAttendanceRate: number;
+  totalSessionReviews: number;
+  totalFullVideoWatches: number;
   players: PlayerWorkloadRow[];
 }
 
@@ -26,8 +31,10 @@ export function computeTeamWorkloadSummary(params: {
   savedSessions: SessionRecord[];
   savedGames: GameRecord[];
   rosterPlayers: PlayerRecord[];
+  clubEngagement?: ClubEngagementStore;
+  teamName?: string;
 }): TeamWorkloadSummary {
-  const { rangeDaysOrAll, savedSessions = [], savedGames = [], rosterPlayers = [] } = params;
+  const { rangeDaysOrAll, savedSessions = [], savedGames = [], rosterPlayers = [], clubEngagement, teamName = '' } = params;
   const todayMs = new Date(getLocalTodayIso() + 'T23:59:59').getTime();
   const daysNum = rangeDaysOrAll === 'all' ? null : parseInt(String(rangeDaysOrAll), 10) || 30;
   const cutoffMs = daysNum ? todayMs - daysNum * 86400000 : 0;
@@ -123,12 +130,20 @@ export function computeTeamWorkloadSummary(params: {
     });
   });
 
+  const engStats = computeTeamEngagementStats(clubEngagement, teamName, rangeSessions, rosterPlayers);
+
   const players: PlayerWorkloadRow[] = Array.from(playerStats.values())
-    .map(st => ({
-      ...st,
-      attendancePct: st.sessionsScheduled > 0 ? Math.round((st.sessionsAttended / st.sessionsScheduled) * 100) : 0,
-      totalLoadMins: st.trainingMins + st.matchMins
-    }))
+    .map(st => {
+      const pKey = String(st.name || '').trim().toLowerCase();
+      const eng = engStats.byPlayerKey[pKey] || { sessionsReviewed: 0, videosWatchedFully: 0 };
+      return {
+        ...st,
+        attendancePct: st.sessionsScheduled > 0 ? Math.round((st.sessionsAttended / st.sessionsScheduled) * 100) : 0,
+        totalLoadMins: st.trainingMins + st.matchMins,
+        sessionsReviewed: eng.sessionsReviewed,
+        videosWatchedFully: eng.videosWatchedFully
+      };
+    })
     .sort((a, b) => b.totalLoadMins - a.totalLoadMins || b.sessionsAttended - a.sessionsAttended);
 
   const totalAttRateSum = players.filter(p => p.sessionsScheduled > 0).reduce((sum, p) => sum + p.attendancePct, 0);
@@ -137,6 +152,8 @@ export function computeTeamWorkloadSummary(params: {
     sessionCount: rangeSessions.length,
     gameCount: rangeGames.length,
     avgAttendanceRate: attParticipants > 0 ? Math.round(totalAttRateSum / attParticipants) : 0,
+    totalSessionReviews: engStats.totalSessionReviews,
+    totalFullVideoWatches: engStats.totalFullVideoWatches,
     players
   };
 }
@@ -153,14 +170,15 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
       '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Sessions Logged</div><div style="font-size:1.15rem;font-weight:900;color:#0A2647;">' + report.sessionCount + '</div></div>' +
       '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Matches Logged</div><div style="font-size:1.15rem;font-weight:900;color:#0A2647;">' + report.gameCount + '</div></div>' +
       '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Avg Attendance</div><div style="font-size:1.15rem;font-weight:900;color:#059669;">' + report.avgAttendanceRate + '%</div></div>' +
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Avg Player Load</div><div style="font-size:1.15rem;font-weight:900;color:#1e4e8c;">' + avgTotalMins + ' min</div></div>';
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Avg Player Mins</div><div style="font-size:1.15rem;font-weight:900;color:#1e4e8c;">' + avgTotalMins + ' min</div></div>' +
+      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Plan Reviews &amp; Film</div><div style="font-size:1.05rem;font-weight:900;color:#0A2647;">' + report.totalSessionReviews + ' rev • ' + report.totalFullVideoWatches + ' vid</div></div>';
   }
 
   if (loadTableBox) {
     loadTableBox.innerHTML =
       report.players.length === 0
         ? '<div style="padding:18px;text-align:center;font-size:0.78rem;color:#64748b;">No saved sessions or games with attendance/lineups in this window yet.</div>'
-        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th><th>Total Load</th></tr></thead><tbody>' +
+        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th><th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
           report.players
             .map(
               p =>
@@ -170,6 +188,7 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
                   '<td>' + p.trainingMins + ' min</td>' +
                   '<td>' + p.matchMins + ' min (' + p.gamesPlayed + 'G)</td>' +
                   '<td><strong>' + p.totalLoadMins + ' min</strong></td>' +
+                  '<td style="font-size:0.74rem;">' + p.sessionsReviewed + ' rev • ' + p.videosWatchedFully + ' vid</td>' +
                 '</tr>'
             )
             .join('') +
@@ -179,7 +198,7 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
 
 export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
   const rows: Array<Array<string | number>> = [
-    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Load Mins']
+    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
   ];
   report.players.forEach(p => {
     rows.push([
@@ -191,7 +210,9 @@ export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
       p.attendancePct,
       p.trainingMins,
       p.matchMins,
-      p.totalLoadMins
+      p.totalLoadMins,
+      p.sessionsReviewed,
+      p.videosWatchedFully
     ]);
   });
   return rows.map(r => r.join(',')).join('\n');
