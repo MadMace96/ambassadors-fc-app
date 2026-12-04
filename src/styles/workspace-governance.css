@@ -1,0 +1,116 @@
+/* Dynamic Club Branding, Call-Up Badges, Set-Piece Lab & DOC Governance Styles */
+.nav-tab.active {
+  color: var(--afc-primary);
+}
+.tab-pill { background: var(--afc-primary-mid); }
+.nav-tab.active .tab-pill { background: var(--afc-primary); }
+.sticky-action-bar {
+  background: var(--afc-primary);
+  border-top-color: var(--afc-primary-mid);
+}
+.callup-badge {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.opp-pitch-token {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: rgba(220, 38, 38, 0.22);
+  color: #ffffff;
+  border: 1.5px dashed rgba(254, 202, 202, 0.9);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.63rem;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 4;
+  backdrop-filter: blur(2px);
+  white-space: nowrap;
+}
+.set-piece-lab-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 780px) {
+  .set-piece-lab-grid { grid-template-columns: 1fr; }
+}
+.set-piece-pitch {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 4 / 3;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #166534 0%, #15803d 100%);
+  border: 2px solid #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: crosshair;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.22);
+}
+.set-piece-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #f59e0b;
+  color: #0A2647;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 6;
+}
+.set-piece-pin.taker-pin {
+  background: var(--afc-primary);
+  color: #ffffff;
+}
+.doc-theme-banner {
+  background: linear-gradient(90deg, rgba(10, 38, 71, 0.06) 0%, rgba(5, 150, 105, 0.08) 100%);
+  border: 1.5px solid #93c5fd;
+  border-left: 5px solid var(--afc-primary);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.compliance-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.compliance-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--afc-accent);
+  transition: width 0.2s ease;
+}
+.ai-rec-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--afc-primary-mid);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
