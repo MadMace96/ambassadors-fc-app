@@ -1,0 +1,578 @@
+import {
+  getRelevantClubNotifications,
+  isNotificationUnread,
+  mergeClubNotificationsLists,
+  saveClubNotificationsLocal,
+  updateNotificationsBadgeView
+} from '../features/governance/notificationsController.ts';
+import {
+  mergeEngagementStores,
+  saveClubEngagementLocal,
+  type ClubEngagementStore
+} from './engagementTracking.ts';
+import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
+import type { ClubActivityNotification } from '../shared/contracts.ts';
+import { getLocalTodayIso } from '../shared/utils/text.ts';
+import { computeDataSignature } from './perf.ts';
+import { applyCloudTeamDataTask, getTeamDocRefs, type CloudTeamSyncContext } from './cloudTeamSync.ts';
+
+export interface CloudClubSyncContext {
+  db: any;
+  isCloudNetworkOffline: boolean;
+  activeTabKey: string;
+  currentUser: Record<string, any> | null;
+  userTeams: string[];
+  dirtyTabTracker: {
+    markAllDirty: (tabs: string[]) => void;
+    consumeDirty: (tab: string) => void;
+  };
+  getLastAppliedClubCloudSig: () => string;
+  setLastAppliedClubCloudSig: (sig: string) => void;
+  getUnsubscribeSharedLibsListener: () => (() => void) | null;
+  setUnsubscribeSharedLibsListener: (fn: (() => void) | null) => void;
+  setLastCloudSyncError: (msg: string) => void;
+  getDrillsGoogleSheetId: () => string;
+  setDrillsGoogleSheetId: (id: string) => void;
+  getDrillLibrary: () => Array<Record<string, any>>;
+  getVideoLibrary: () => Array<Record<string, any>>;
+  getClubTeamsRegistry: () => Array<Record<string, any>>;
+  setClubTeamsRegistry: (next: Array<Record<string, any>>) => void;
+  getClubSecuritySettings: () => Record<string, any>;
+  setClubSecuritySettings: (next: Record<string, any>) => void;
+  getCoachInvitesRegistry: () => Array<Record<string, any>>;
+  setCoachInvitesRegistry: (next: Array<Record<string, any>>) => void;
+  getUserAccessRegistry: () => Record<string, any>;
+  getSeasonsRegistry: () => Record<string, any>;
+  setSeasonsRegistry: (next: Record<string, any>) => void;
+  getArchivedSeasonSnapshots: () => Record<string, any>;
+  getPermanentPlayersRegistry: () => Record<string, any>;
+  getDocCurriculumThemes: () => Record<string, any>;
+  getClubBranding: () => Record<string, any>;
+  setClubBranding: (next: Record<string, any>) => void;
+  getClubNotifications: () => ClubActivityNotification[];
+  setClubNotifications: (next: ClubActivityNotification[]) => void;
+  getClubEngagement?: () => ClubEngagementStore;
+  setClubEngagement?: (next: ClubEngagementStore) => void;
+  getIsClubAdmin: () => boolean;
+  ensureInviteToken: (inv: Record<string, any>) => string;
+  getInviteTeamsArray: (inv: Record<string, any>) => string[];
+  syncDrillsFromGoogleSheet: () => Promise<void> | void;
+  migrateTechnicalVideosToDrills?: (persistNow?: boolean) => void;
+  syncClubMetaToIndexedDB: () => Promise<void> | void;
+  applyClubBrandingTheme: () => void;
+  saveGovernanceLocalStores: () => void;
+  validateUrlInviteTokenBanner?: () => void;
+  applyAccessControlUI: () => void;
+  renderActiveTeamTabOnly: (tabKey: string) => void;
+  ensureFirebaseAuthReady: () => Promise<any>;
+  setCloudSyncBadge: (state: 'syncing' | 'error' | 'synced', label?: string) => void;
+  persistCurrentTeamState: (opts?: Record<string, any>) => Promise<void> | void;
+  buildTeamSyncContext: () => CloudTeamSyncContext;
+  showToast: (msg: string) => void;
+}
+
+export function getClubDocRefs(db: any): any[] {
+  if (!db) return [];
+  return [
+    db.collection('afc_club').doc('shared_libraries'),
+    db.collection('artifacts').doc('ambassadors-fc').collection('public').doc('data').collection('afc_club').doc('shared_libraries')
+  ];
+}
+
+export function applyCloudClubDataTask(data: Record<string, any> | null | undefined, ctx: CloudClubSyncContext): void {
+  if (!data) return;
+  const incomingClubSig = computeDataSignature(data);
+  const prevClubSig = ctx.getLastAppliedClubCloudSig();
+  if (prevClubSig === incomingClubSig) return;
+  ctx.setLastAppliedClubCloudSig(incomingClubSig);
+
+  if (data.drillsGoogleSheetId && !ctx.getDrillsGoogleSheetId()) {
+    const sheetId = String(data.drillsGoogleSheetId).trim();
+    ctx.setDrillsGoogleSheetId(sheetId);
+    try {
+      localStorage.setItem('afc_drills_google_sheet_id', sheetId);
+    } catch {
+      /* ignore */
+    }
+    ctx.syncDrillsFromGoogleSheet();
+  }
+
+  const drillLibrary = ctx.getDrillLibrary();
+  if (Array.isArray(data.drills) && data.drills.length > 0) {
+    const customMap = new Map<string, Record<string, any>>();
+    data.drills.forEach((cd: Record<string, any>) => {
+      if (!cd) return;
+      if (cd.customEdited || cd.isCustomAdded || cd.deleted) {
+        [
+          cd.id ? 'id:' + String(cd.id).toLowerCase() : '',
+          cd.gifUrl ? 'gif:' + String(cd.gifUrl).toLowerCase() : '',
+          cd.youtubeUrl ? 'yt:' + String(cd.youtubeUrl).toLowerCase() : '',
+          cd.title ? 'title:' + String(cd.title).toLowerCase() : ''
+        ]
+          .filter(Boolean)
+          .forEach(k => customMap.set(k, cd));
+      }
+    });
+    if (customMap.size > 0) {
+      let updatedAny = false;
+      const seenLocalKeys = new Set<string>();
+      drillLibrary.forEach(localD => {
+        if (!localD) return;
+        const localKeys = [
+          localD.id ? 'id:' + String(localD.id).toLowerCase() : '',
+          localD.gifUrl ? 'gif:' + String(localD.gifUrl).toLowerCase() : '',
+          localD.youtubeUrl ? 'yt:' + String(localD.youtubeUrl).toLowerCase() : '',
+          localD.title ? 'title:' + String(localD.title).toLowerCase() : ''
+        ].filter(Boolean);
+        localKeys.forEach(k => seenLocalKeys.add(k));
+        let match: Record<string, any> | null = null;
+        for (const k of localKeys) {
+          if (customMap.has(k)) {
+            match = customMap.get(k)!;
+            break;
+          }
+        }
+        if (match && (!localD.updatedAt || (match.updatedAt || 0) > localD.updatedAt)) {
+          Object.assign(localD, match);
+          updatedAny = true;
+        }
+      });
+      data.drills.forEach((cd: Record<string, any>) => {
+        if (!cd || (!cd.isCustomAdded && !cd.deleted)) return;
+        const kId = cd.id ? 'id:' + String(cd.id).toLowerCase() : '';
+        const kTitle = cd.title ? 'title:' + String(cd.title).toLowerCase() : '';
+        const kYt = cd.youtubeUrl ? 'yt:' + String(cd.youtubeUrl).toLowerCase() : '';
+        if (!((kId && seenLocalKeys.has(kId)) || (kYt && seenLocalKeys.has(kYt)) || (kTitle && seenLocalKeys.has(kTitle)))) {
+          drillLibrary.unshift(Object.assign({}, cd));
+          updatedAny = true;
+        }
+      });
+      if (updatedAny) {
+        try {
+          localStorage.setItem('afc_drills_shared', JSON.stringify(drillLibrary));
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+
+  const videoLibrary = ctx.getVideoLibrary();
+  if (Array.isArray(data.videos) && data.videos.length > 0) {
+    const customVideoMap = new Map<string, Record<string, any>>();
+    data.videos.forEach((cv: Record<string, any>) => {
+      if (cv && cv.customEdited) {
+        customVideoMap.set(String(cv.url || cv.title || '').toLowerCase(), cv);
+      }
+    });
+    if (customVideoMap.size > 0) {
+      let updatedVideos = false;
+      videoLibrary.forEach(localV => {
+        const k = String(localV.url || localV.title || '').toLowerCase();
+        const match = customVideoMap.get(k);
+        if (match && (!localV.updatedAt || (match.updatedAt || 0) > localV.updatedAt)) {
+          Object.assign(localV, match);
+          updatedVideos = true;
+        }
+      });
+      if (updatedVideos) {
+        try {
+          localStorage.setItem('afc_videos_shared', JSON.stringify(videoLibrary));
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+  if (typeof ctx.migrateTechnicalVideosToDrills === 'function') {
+    ctx.migrateTechnicalVideosToDrills(true);
+  }
+
+  let clubSecuritySettings = ctx.getClubSecuritySettings();
+  if (data.clubSecuritySettings && typeof data.clubSecuritySettings === 'object') {
+    const cloudSec = data.clubSecuritySettings;
+    const mergedRevoked = Array.from(
+      new Set(
+        [
+          ...(Array.isArray(clubSecuritySettings.revokedTokens) ? clubSecuritySettings.revokedTokens : []),
+          ...(Array.isArray(cloudSec.revokedTokens) ? cloudSec.revokedTokens : [])
+        ]
+          .map(t => String(t || '').trim().toUpperCase())
+          .filter(Boolean)
+      )
+    );
+    const mergedRemovedEmails = Object.assign({}, clubSecuritySettings.removedAccessEmails || {});
+    if (cloudSec.removedAccessEmails && typeof cloudSec.removedAccessEmails === 'object') {
+      Object.keys(cloudSec.removedAccessEmails).forEach(k => {
+        const em = String(k || '').trim().toLowerCase();
+        const ts = Number(cloudSec.removedAccessEmails[k] || 0);
+        if (em && ts > Number(mergedRemovedEmails[em] || 0)) {
+          mergedRemovedEmails[em] = ts;
+        }
+      });
+    }
+    const mergedRemovedTeams = Object.assign({}, clubSecuritySettings.removedTeams || {});
+    if (cloudSec.removedTeams && typeof cloudSec.removedTeams === 'object') {
+      Object.keys(cloudSec.removedTeams).forEach(k => {
+        const tKey = String(k || '').trim().toLowerCase();
+        const ts = Number(cloudSec.removedTeams[k] || 0);
+        if (tKey && ts > Number(mergedRemovedTeams[tKey] || 0)) {
+          mergedRemovedTeams[tKey] = ts;
+        }
+      });
+    }
+    const useCloudRequire =
+      Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
+        ? cloudSec.requireAdminApproval !== false
+        : clubSecuritySettings.requireAdminApproval !== false;
+    clubSecuritySettings = {
+      requireAdminApproval: useCloudRequire,
+      revokedTokens: mergedRevoked,
+      removedAccessEmails: mergedRemovedEmails,
+      removedTeams: mergedRemovedTeams,
+      updatedAt: Math.max(Number(clubSecuritySettings.updatedAt || 0), Number(cloudSec.updatedAt || 0))
+    };
+    ctx.setClubSecuritySettings(clubSecuritySettings);
+    try {
+      localStorage.setItem('afc_club_security_settings', JSON.stringify(clubSecuritySettings));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const removedTeamTombstones =
+    clubSecuritySettings.removedTeams && typeof clubSecuritySettings.removedTeams === 'object'
+      ? clubSecuritySettings.removedTeams
+      : {};
+  const isTeamTombstoned = (ct: Record<string, any> | null | undefined) => {
+    if (!ct || !ct.name) return true;
+    const tKey = String(ct.name || '').trim().toLowerCase();
+    const delTs = Number(removedTeamTombstones[tKey] || 0);
+    if (!delTs) return false;
+    const teamTs = Number(ct.updatedAt || ct.codeUpdatedAt || 0);
+    return teamTs <= delTs;
+  };
+
+  if (Array.isArray(data.clubTeams) && data.clubTeams.length > 0) {
+    const mergedTeams = ctx.getClubTeamsRegistry().filter(t => !isTeamTombstoned(t));
+    data.clubTeams.forEach((ct: Record<string, any>) => {
+      if (!ct || !ct.name || isTeamTombstoned(ct)) return;
+      const existingIdx = mergedTeams.findIndex(m => m.name.toLowerCase() === ct.name.toLowerCase());
+      if (existingIdx < 0) {
+        mergedTeams.push(ct);
+      } else {
+        if (Number(ct.codeUpdatedAt || 0) > Number(mergedTeams[existingIdx].codeUpdatedAt || 0) && ct.code) {
+          mergedTeams[existingIdx].code = ct.code;
+          mergedTeams[existingIdx].codeUpdatedAt = ct.codeUpdatedAt;
+        }
+        if (Number(ct.updatedAt || 0) > Number(mergedTeams[existingIdx].updatedAt || 0)) {
+          if (ct.ageGroup) mergedTeams[existingIdx].ageGroup = ct.ageGroup;
+          if (ct.gender) mergedTeams[existingIdx].gender = ct.gender;
+          mergedTeams[existingIdx].updatedAt = ct.updatedAt;
+        }
+      }
+    });
+    if (mergedTeams.length > 0) {
+      ctx.setClubTeamsRegistry(mergedTeams);
+      try {
+        localStorage.setItem('afc_club_teams', JSON.stringify(mergedTeams));
+      } catch {
+        /* ignore */
+      }
+      ctx.syncClubMetaToIndexedDB();
+    }
+  }
+
+  const removedTombstones =
+    clubSecuritySettings.removedAccessEmails && typeof clubSecuritySettings.removedAccessEmails === 'object'
+      ? clubSecuritySettings.removedAccessEmails
+      : {};
+  const isInviteTombstoned = (inv: Record<string, any> | null | undefined) => {
+    if (!inv || !inv.email) return true;
+    const em = String(inv.email || '').trim().toLowerCase();
+    const delTs = Number(removedTombstones[em] || 0);
+    if (!delTs) return false;
+    const invTs = Number(inv.updatedAt || inv.createdAt || Date.parse(inv.invitedAt || '') || 0);
+    return invTs <= delTs;
+  };
+
+  let coachInvitesRegistry = ctx.getCoachInvitesRegistry();
+  if (Array.isArray(data.coachInvites)) {
+    const mergedInvites = [...data.coachInvites]
+      .map(ci => {
+        if (ci && typeof ci === 'object') ctx.ensureInviteToken(ci);
+        return ci;
+      })
+      .filter(ci => !isInviteTombstoned(ci));
+    coachInvitesRegistry.forEach(localInv => {
+      if (!localInv || !localInv.email || isInviteTombstoned(localInv)) return;
+      const match = mergedInvites.find(
+        ci =>
+          (localInv.inviteToken && ci.inviteToken && ci.inviteToken === localInv.inviteToken) ||
+          (ci.email.toLowerCase() === localInv.email.toLowerCase() &&
+            JSON.stringify(ctx.getInviteTeamsArray(ci)) === JSON.stringify(ctx.getInviteTeamsArray(localInv)))
+      );
+      if (!match) {
+        mergedInvites.unshift(localInv);
+      } else {
+        if (localInv.accepted && !match.accepted) {
+          match.accepted = true;
+          match.acceptedAt = localInv.acceptedAt || getLocalTodayIso();
+          match.redeemedAt = localInv.redeemedAt || match.acceptedAt;
+          match.redeemedByEmail = localInv.redeemedByEmail || match.email;
+        }
+        if (localInv.revoked && !match.revoked) {
+          match.revoked = true;
+          match.revokedAt = localInv.revokedAt || getLocalTodayIso();
+        }
+      }
+    });
+    coachInvitesRegistry = mergedInvites;
+    ctx.setCoachInvitesRegistry(coachInvitesRegistry);
+    try {
+      localStorage.setItem('afc_coach_invites', JSON.stringify(coachInvitesRegistry));
+    } catch {
+      /* ignore */
+    }
+  } else {
+    coachInvitesRegistry = coachInvitesRegistry.filter(ci => !isInviteTombstoned(ci));
+    ctx.setCoachInvitesRegistry(coachInvitesRegistry);
+  }
+
+  const userAccessRegistry = ctx.getUserAccessRegistry();
+  if (data.userAccessRegistry && typeof data.userAccessRegistry === 'object') {
+    Object.keys(data.userAccessRegistry).forEach(emailKey => {
+      const cleanEm = String(emailKey || '').trim().toLowerCase();
+      const cloudProf = data.userAccessRegistry[emailKey];
+      if (!cleanEm || !cloudProf || typeof cloudProf !== 'object') return;
+      const delTs = Number(removedTombstones[cleanEm] || 0);
+      if (delTs && Number(cloudProf.updatedAt || 0) <= delTs) {
+        delete userAccessRegistry[emailKey];
+        delete userAccessRegistry[cleanEm];
+        return;
+      }
+      const localProf = userAccessRegistry[cleanEm] || userAccessRegistry[emailKey];
+      if (!localProf || (cloudProf.updatedAt || 0) >= (localProf.updatedAt || 0)) {
+        userAccessRegistry[cleanEm] = Object.assign({}, localProf || {}, cloudProf, {
+          email: cleanEm,
+          acceptedAt: cloudProf.acceptedAt || (localProf && localProf.acceptedAt) || '',
+          lastSignedInAt: cloudProf.lastSignedInAt || (localProf && localProf.lastSignedInAt) || ''
+        });
+      } else if (cloudProf.acceptedAt && !localProf.acceptedAt) {
+        localProf.acceptedAt = cloudProf.acceptedAt;
+      }
+    });
+  }
+  Object.keys(userAccessRegistry).forEach(emailKey => {
+    const cleanEm = String(emailKey || '').trim().toLowerCase();
+    const prof = userAccessRegistry[emailKey];
+    const delTs = Number(removedTombstones[cleanEm] || 0);
+    if (delTs && Number((prof && prof.updatedAt) || 0) <= delTs) {
+      delete userAccessRegistry[emailKey];
+    }
+  });
+
+  const seasonsRegistry = ctx.getSeasonsRegistry();
+  if (data.seasonsRegistry && typeof data.seasonsRegistry === 'object' && Array.isArray(data.seasonsRegistry.seasons)) {
+    if (Number(data.seasonsRegistry.updatedAt || 0) >= Number(seasonsRegistry.updatedAt || 0)) {
+      ctx.setSeasonsRegistry(JSON.parse(JSON.stringify(data.seasonsRegistry)));
+    }
+  }
+  const archivedSeasonSnapshots = ctx.getArchivedSeasonSnapshots();
+  if (data.archivedSeasonSnapshots && typeof data.archivedSeasonSnapshots === 'object') {
+    Object.keys(data.archivedSeasonSnapshots).forEach(sKey => {
+      const incomingArch = data.archivedSeasonSnapshots[sKey];
+      const currArch = archivedSeasonSnapshots[sKey];
+      if (incomingArch && (!currArch || Number(incomingArch.archivedAt || 0) >= Number(currArch.archivedAt || 0))) {
+        archivedSeasonSnapshots[sKey] = JSON.parse(JSON.stringify(incomingArch));
+      }
+    });
+  }
+  const permanentPlayersRegistry = ctx.getPermanentPlayersRegistry();
+  if (data.permanentPlayersRegistry && typeof data.permanentPlayersRegistry === 'object') {
+    Object.keys(data.permanentPlayersRegistry).forEach(pid => {
+      const incP = data.permanentPlayersRegistry[pid];
+      const locP = permanentPlayersRegistry[pid];
+      if (!incP || typeof incP !== 'object') return;
+      if (!locP) {
+        permanentPlayersRegistry[pid] = JSON.parse(JSON.stringify(incP));
+      } else {
+        const histMap = new Map<string, any>();
+        (Array.isArray(locP.teamHistory) ? locP.teamHistory : []).forEach((h: Record<string, any>) => {
+          if (h) histMap.set((h.seasonId || '') + '::' + (h.teamName || ''), h);
+        });
+        (Array.isArray(incP.teamHistory) ? incP.teamHistory : []).forEach((h: Record<string, any>) => {
+          if (!h) return;
+          const hk = (h.seasonId || '') + '::' + (h.teamName || '');
+          const prevH = histMap.get(hk);
+          if (!prevH || Number(h.updatedAt || 0) >= Number(prevH.updatedAt || 0)) {
+            histMap.set(hk, h);
+          }
+        });
+        const mergedProfile = Number(incP.updatedAt || 0) >= Number(locP.updatedAt || 0) ? incP : locP;
+        permanentPlayersRegistry[pid] = Object.assign({}, mergedProfile, {
+          teamHistory: Array.from(histMap.values())
+        });
+      }
+    });
+  }
+  const docCurriculumThemes = ctx.getDocCurriculumThemes();
+  if (data.docCurriculumThemes && typeof data.docCurriculumThemes === 'object') {
+    Object.keys(data.docCurriculumThemes).forEach(mk => {
+      const incTheme = data.docCurriculumThemes[mk];
+      const locTheme = docCurriculumThemes[mk];
+      if (incTheme && (!locTheme || Number(incTheme.updatedAt || 0) >= Number(locTheme.updatedAt || 0))) {
+        docCurriculumThemes[mk] = JSON.parse(JSON.stringify(incTheme));
+      }
+    });
+  }
+  const clubBranding = ctx.getClubBranding();
+  if (data.clubBranding && typeof data.clubBranding === 'object') {
+    if (Number(data.clubBranding.updatedAt || 0) >= Number(clubBranding.updatedAt || 0)) {
+      ctx.setClubBranding(Object.assign({}, DEFAULT_CLUB_BRANDING, data.clubBranding));
+      ctx.applyClubBrandingTheme();
+    }
+  }
+  if (Array.isArray(data.clubNotifications)) {
+    const { merged, newlyAdded } = mergeClubNotificationsLists(ctx.getClubNotifications(), data.clubNotifications);
+    ctx.setClubNotifications(merged);
+    saveClubNotificationsLocal(merged);
+    if (prevClubSig && newlyAdded.length > 0 && ctx.currentUser) {
+      const currentEmail = String(ctx.currentUser.email || '').trim().toLowerCase();
+      const relevantNew = getRelevantClubNotifications(newlyAdded, ctx.userTeams, ctx.getIsClubAdmin()).filter(
+        n =>
+          String(n.actorEmail || '').trim().toLowerCase() !== currentEmail &&
+          isNotificationUnread(n, currentEmail)
+      );
+      if (relevantNew.length > 0) {
+        const latest = relevantNew[0];
+        ctx.showToast('🔔 ' + latest.title + (latest.teamName ? ' (' + latest.teamName + ')' : ''));
+      }
+    }
+  }
+  if (data.clubEngagement && typeof data.clubEngagement === 'object' && ctx.getClubEngagement && ctx.setClubEngagement) {
+    const mergedEng = mergeEngagementStores(ctx.getClubEngagement(), data.clubEngagement);
+    ctx.setClubEngagement(mergedEng);
+    saveClubEngagementLocal(mergedEng);
+  }
+
+  ctx.saveGovernanceLocalStores();
+
+  try {
+    localStorage.setItem('afc_user_access_registry', JSON.stringify(userAccessRegistry));
+  } catch {
+    /* ignore */
+  }
+  if (typeof ctx.validateUrlInviteTokenBanner === 'function' && !ctx.currentUser) {
+    ctx.validateUrlInviteTokenBanner();
+  }
+  if (ctx.currentUser) {
+    ctx.applyAccessControlUI();
+    updateNotificationsBadgeView(
+      ctx.getClubNotifications(),
+      ctx.userTeams,
+      ctx.getIsClubAdmin(),
+      String(ctx.currentUser.email || '').trim().toLowerCase()
+    );
+    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'drills', 'videos', 'settings']);
+    ctx.renderActiveTeamTabOnly(ctx.activeTabKey);
+    ctx.dirtyTabTracker.consumeDirty(ctx.activeTabKey);
+  }
+}
+
+export async function syncAllClubTeamsFromCloudTask(ctx: CloudClubSyncContext): Promise<void> {
+  if (!ctx.db || !ctx.userTeams.length || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return;
+  }
+  const authUser = await ctx.ensureFirebaseAuthReady();
+  if (!authUser) return;
+  const teamCtx = ctx.buildTeamSyncContext();
+  for (const tName of ctx.userTeams) {
+    const refs = getTeamDocRefs(ctx.db, tName);
+    for (const ref of refs) {
+      try {
+        const snap = await ref.get();
+        if (snap.exists) applyCloudTeamDataTask(tName, snap.data(), teamCtx);
+      } catch {
+        /* ignore single team sync error */
+      }
+    }
+  }
+}
+
+export async function attachFirestoreClubSyncTask(ctx: CloudClubSyncContext): Promise<void> {
+  if (!ctx.db || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  const authUser = await ctx.ensureFirebaseAuthReady();
+  if (!authUser) return;
+  const refs = getClubDocRefs(ctx.db);
+
+  const prevUnsub = ctx.getUnsubscribeSharedLibsListener();
+  if (typeof prevUnsub === 'function') {
+    prevUnsub();
+    ctx.setUnsubscribeSharedLibsListener(null);
+  }
+  const unsubs: Array<() => void> = [];
+  for (const ref of refs) {
+    ref
+      .get()
+      .then((snap: any) => {
+        if (snap.exists) {
+          applyCloudClubDataTask(snap.data(), ctx);
+          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+        } else if (ctx.getCoachInvitesRegistry().length > 0 || Object.keys(ctx.getUserAccessRegistry()).length > 0) {
+          ctx.persistCurrentTeamState();
+        }
+      })
+      .catch((err: any) => {
+        if (err && err.code === 'unavailable') {
+          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
+        }
+      });
+
+    const u = ref.onSnapshot(
+      (snap: any) => {
+        if (snap.exists) {
+          applyCloudClubDataTask(snap.data(), ctx);
+          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+        }
+      },
+      (err: any) => {
+        if (err && err.code === 'unavailable') {
+          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
+        }
+      }
+    );
+    unsubs.push(u);
+  }
+  ctx.setUnsubscribeSharedLibsListener(() =>
+    unsubs.forEach(fn => {
+      try {
+        fn();
+      } catch {
+        /* ignore */
+      }
+    })
+  );
+  syncAllClubTeamsFromCloudTask(ctx);
+}
+
+export async function prefetchClubSecurityAndTeamsOnBootTask(ctx: CloudClubSyncContext): Promise<void> {
+  if (!ctx.db || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  try {
+    const authUser = await ctx.ensureFirebaseAuthReady();
+    if (!authUser) return;
+    const refs = getClubDocRefs(ctx.db);
+    for (const ref of refs) {
+      try {
+        const snap = await ref.get();
+        if (snap.exists) applyCloudClubDataTask(snap.data(), ctx);
+      } catch {
+        /* ignore */
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+}
