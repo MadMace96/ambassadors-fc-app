@@ -1,0 +1,682 @@
+import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
+import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import {
+  ADMIN_PREVIEW_ROLES,
+  computeUserPermissions,
+  getEffectiveAdminPreviewRole,
+  isInviteTokenRevoked,
+  markCoachInviteAccepted,
+  parseAndRedeemJoinCodes,
+  saveUserAccessProfile,
+  type AdminPreviewRole,
+  type PermissionsRegistryContext
+} from './permissions.ts';
+
+export interface SessionAccessContext extends PermissionsRegistryContext {
+  auth: any;
+  dirtyTabTracker: {
+    setActiveTab: (tab: string) => void;
+    consumeDirty: (tab: string) => void;
+  };
+  getCurrentUser: () => Record<string, any> | null;
+  setCurrentUser: (user: Record<string, any> | null) => void;
+  setIsDemoUser: (demo: boolean) => void;
+  setIsClubAdmin: (admin: boolean) => void;
+  getCurrentUserRole: () => string;
+  setCurrentUserRole: (role: string) => void;
+  getUserTeams: () => string[];
+  setUserTeams: (teams: string[]) => void;
+  getUserLibraryAccess: () => { drills: boolean; videos: boolean };
+  setUserLibraryAccess: (access: { drills: boolean; videos: boolean }) => void;
+  getActiveTeamName: () => string;
+  setActiveTeamName: (name: string) => void;
+  getActiveTabKey: () => string;
+  setActiveTabKey: (tab: string) => void;
+  getActiveUrlInviteToken: () => string;
+  setActiveUrlInviteToken: (token: string) => void;
+  canManageMasterRosterDeletes: () => boolean;
+  clearActiveTeamMemoryLists: () => void;
+  saveAdminViewModePrefs?: () => void;
+  syncAllClubTeamsFromCloud?: () => Promise<void> | void;
+  loadSessionIntoBuilder?: (sess: Record<string, any>) => void;
+  getSavedSessions?: () => Array<Record<string, any>>;
+  getCurrentEditingSessionId?: () => string | null;
+  getCalendarHiddenTeams?: () => string[];
+  getBadgeCounts: () => {
+    gamesCount: number;
+    drillsCount: number;
+    videosCount: number;
+    rosterCount: number;
+  };
+  loadTeamStateFromStorage: (teamName: string) => void;
+  persistCurrentTeamState: (opts?: Record<string, any>) => Promise<void> | void;
+  attachFirestoreClubSync: () => Promise<void> | void;
+  syncDrillsFromGoogleSheet: () => Promise<void> | void;
+  renderCalendar: () => void;
+  renderRoster: () => void;
+  renderSessionGameNotesBanner: () => void;
+  renderSessionParts: () => void;
+  renderGameRoster: () => void;
+  renderGamePitch: () => void;
+  renderDrillLibrary: () => void;
+  renderVideoLibrary: () => void;
+  renderSettingsPanel: () => void;
+  updateStickyActionBar: () => void;
+  refreshNotificationsBadge?: () => void;
+  showToast: (msg: string) => void;
+}
+
+export function populateTeamDropdownsView(
+  clubTeamsRegistry: Array<Record<string, any>>,
+  userTeams: string[],
+  activeTeamName: string,
+  calendarHiddenTeams: string[] = []
+): void {
+  const hiddenSet = new Set(Array.isArray(calendarHiddenTeams) ? calendarHiddenTeams : []);
+  const visibleTeams = userTeams.filter(t => !hiddenSet.has(t));
+  const dropdownTeams = visibleTeams.length > 0 ? visibleTeams : userTeams;
+  const selects = ['topBarTeamSelect', 'sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id) as HTMLSelectElement | null;
+    if (!sel) return;
+    sel.innerHTML =
+      dropdownTeams.length === 0
+        ? '<option value="">No Teams Assigned</option>'
+        : dropdownTeams
+            .map(
+              t =>
+                '<option value="' +
+                escapeHtml(t) +
+                '"' +
+                (t === activeTeamName ? ' selected' : '') +
+                '>' +
+                escapeHtml(t) +
+                '</option>'
+            )
+            .join('');
+  });
+
+  const inviteBoxWrap = document.getElementById('inviteTeamsCheckboxesContainer');
+  if (inviteBoxWrap) {
+    const prevChecked = new Set(
+      Array.from(inviteBoxWrap.querySelectorAll('input.invite-team-cb:checked')).map(
+        cb => (cb as HTMLInputElement).value
+      )
+    );
+    inviteBoxWrap.innerHTML = clubTeamsRegistry
+      .map((t, idx) => {
+        const shouldCheck = prevChecked.size > 0 ? prevChecked.has(t.name) : t.name === activeTeamName || idx === 0;
+        return (
+          '<label class="team-checkbox-pill">' +
+            '<input type="checkbox" class="invite-team-cb" value="' +
+            escapeHtml(t.name) +
+            '"' +
+            (shouldCheck ? ' checked' : '') +
+            '>' +
+            '<span>' +
+            escapeHtml(t.name) +
+            '</span>' +
+            '<span style="font-family:monospace;font-size:0.68rem;color:#64748b;">(' +
+            escapeHtml(t.code) +
+            ')</span>' +
+          '</label>'
+        );
+      })
+      .join('');
+  }
+}
+
+export function updateWorkspaceBadgesView(ctx: SessionAccessContext): void {
+  const counts = ctx.getBadgeCounts();
+  const libAccess = ctx.getUserLibraryAccess();
+  const gameBadge = document.getElementById('gameCountBadge');
+  const drillBadge = document.getElementById('drillCountBadge');
+  const videoBadge = document.getElementById('videoCountBadge');
+  const rosterBadge = document.getElementById('rosterCountBadge');
+  if (gameBadge) gameBadge.textContent = String(counts.gamesCount);
+  if (drillBadge) drillBadge.textContent = libAccess.drills ? String(counts.drillsCount) : '🔒';
+  if (videoBadge) videoBadge.textContent = libAccess.videos ? String(counts.videosCount) : '🔒';
+  if (rosterBadge) rosterBadge.textContent = String(counts.rosterCount);
+  if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
+}
+
+export function applyAccessControlUIView(ctx: SessionAccessContext): void {
+  const currentUser = ctx.getCurrentUser();
+  if (!currentUser) return;
+  const perms = computeUserPermissions(currentUser.email, ctx);
+  ctx.setIsClubAdmin(perms.isAdmin);
+  ctx.setCurrentUserRole(perms.role);
+  ctx.setUserTeams(perms.teams);
+  ctx.setUserLibraryAccess(perms.libraryAccess);
+
+  const isClubAdmin = perms.isAdmin;
+  const isBaseAdmin = Boolean(perms.isBaseAdmin);
+  const currentUserRole = perms.role;
+  const userTeams = perms.teams;
+  const userLibraryAccess = perms.libraryAccess;
+  const isTeamManager = currentUserRole === 'Team Manager';
+  const isPlayerView = currentUserRole === 'Player';
+  const isPendingApproval = perms.approvalStatus === 'pending';
+  const isDeniedApproval = perms.approvalStatus === 'denied';
+
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('player-readonly-mode', isPlayerView);
+  }
+
+  const badgeText = document.getElementById('navUserBadgeText');
+  if (badgeText) {
+    badgeText.textContent =
+      (currentUser.displayName || 'Staff') +
+      (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
+  }
+
+  const previewBanner = document.getElementById('adminRolePreviewBanner');
+  if (previewBanner) {
+    const activePreviewRole = getEffectiveAdminPreviewRole(ctx.adminViewModePrefs);
+    const showPreviewBanner = isBaseAdmin && activePreviewRole !== 'Club Admin';
+    previewBanner.style.display = showPreviewBanner ? 'flex' : 'none';
+    if (showPreviewBanner) {
+      previewBanner.innerHTML =
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+          '<span class="badge badge-amber">Admin Role Preview</span>' +
+          '<span style="font-size:0.8rem;font-weight:800;">Viewing as <strong>' + escapeHtml(activePreviewRole) + '</strong> (' + userTeams.length + ' team' + (userTeams.length === 1 ? '' : 's') + ')</span>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+          ADMIN_PREVIEW_ROLES.map(r => {
+            const isCurr = activePreviewRole === r;
+            return (
+              '<button type="button" class="btn btn-sm ' +
+              (isCurr ? 'btn-primary' : 'btn-outline') +
+              ' banner-preview-role-btn" data-preview-role="' +
+              escapeHtml(r) +
+              '" style="padding:3px 9px;font-size:0.72rem;">' +
+              escapeHtml(r) +
+              '</button>'
+            );
+          }).join('') +
+        '</div>';
+      previewBanner.querySelectorAll('.banner-preview-role-btn').forEach(node => {
+        const btn = node as HTMLButtonElement;
+        btn.onclick = () => {
+          const nextRole = (btn.getAttribute('data-preview-role') || 'Club Admin') as AdminPreviewRole;
+          ctx.adminViewModePrefs.previewRole = nextRole;
+          ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
+          if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
+          applyAccessControlUIView(ctx);
+          if (ctx.syncAllClubTeamsFromCloud) ctx.syncAllClubTeamsFromCloud();
+          ctx.renderCalendar();
+          ctx.renderDrillLibrary();
+          ctx.renderVideoLibrary();
+          ctx.renderRoster();
+          ctx.renderSettingsPanel();
+          ctx.showToast(
+            nextRole === 'Club Admin'
+              ? 'Returned to Club Admin Mode.'
+              : 'Previewing app as ' + nextRole + '.'
+          );
+        };
+      });
+    } else {
+      previewBanner.innerHTML = '';
+    }
+  }
+
+  const adminPanel = document.getElementById('adminAccessPanel');
+  const primaryAdminModeCard = document.getElementById('primaryAdminModeCard');
+  const backupCard = document.getElementById('clubBackupRestoreCard');
+  const createTeamBtn = document.getElementById('createNewTeamFromSettingsBtn');
+  const roleBadge = document.getElementById('settingsRoleBadge');
+  const libBadge = document.getElementById('settingsLibraryBadge');
+  const isPrimaryAdminEmail = String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase();
+
+  if (primaryAdminModeCard) primaryAdminModeCard.style.display = isBaseAdmin || isPrimaryAdminEmail ? 'block' : 'none';
+  if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
+  if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
+  if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  const addNewDrillBtn = document.getElementById('adminAddNewDrillBtn');
+  if (addNewDrillBtn) addNewDrillBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  const bulkImportDrillsBtn = document.getElementById('adminBulkImportDrillsBtn');
+  if (bulkImportDrillsBtn) bulkImportDrillsBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  if (roleBadge) {
+    roleBadge.textContent = isPendingApproval ? 'Pending Approval' : currentUserRole;
+    roleBadge.className =
+      'badge ' + (isPendingApproval ? 'badge-amber' : isClubAdmin ? 'badge-navy' : userTeams.length > 0 ? 'badge-emerald' : 'badge-amber');
+  }
+  if (libBadge) {
+    if (isPendingApproval || isDeniedApproval) {
+      libBadge.textContent = isPendingApproval ? 'Awaiting Admin Approval' : 'Access Suspended';
+      libBadge.className = 'badge ' + (isPendingApproval ? 'badge-amber' : 'badge-red');
+    } else if (isPlayerView) {
+      libBadge.textContent = 'Player Access (Sessions, Goals & YouTube Film)';
+      libBadge.className = 'badge badge-navy';
+    } else if (isTeamManager && !userLibraryAccess.drills && !userLibraryAccess.videos) {
+      libBadge.textContent = 'Team Manager (Attendance & Schedules)';
+      libBadge.className = 'badge badge-navy';
+    } else {
+      const bothUnlocked = userLibraryAccess.drills && userLibraryAccess.videos;
+      const noneUnlocked = !userLibraryAccess.drills && !userLibraryAccess.videos;
+      libBadge.textContent = bothUnlocked ? 'Libraries Unlocked' : noneUnlocked ? 'Libraries Locked' : 'Partial Library Access';
+      libBadge.className = 'badge ' + (bothUnlocked ? 'badge-emerald' : noneUnlocked ? 'badge-red' : 'badge-amber');
+    }
+  }
+
+  const bulkReplaceBtn = document.getElementById('bulkReplaceRosterBtn');
+  if (bulkReplaceBtn) {
+    bulkReplaceBtn.style.display = ctx.canManageMasterRosterDeletes() ? 'inline-flex' : 'none';
+  }
+
+  const builderNavBtn = document.querySelector('.nav-tab[data-tab="builder"]') as HTMLElement | null;
+  const gamedayNavBtn = document.querySelector('.nav-tab[data-tab="gameday"]') as HTMLElement | null;
+  const drillNavBtn = document.querySelector('.nav-tab[data-tab="drills"]') as HTMLElement | null;
+  const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
+  const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
+
+  if (builderNavBtn) {
+    builderNavBtn.textContent = isPlayerView ? 'Session Plan' : 'Session Builder';
+  }
+  if (gamedayNavBtn) {
+    gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  }
+  if (rosterNavBtn) {
+    rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  }
+  if (drillNavBtn) {
+    drillNavBtn.classList.toggle('locked-tab', !userLibraryAccess.drills);
+    drillNavBtn.style.display = isPlayerView || (isTeamManager && !userLibraryAccess.drills) ? 'none' : 'inline-flex';
+  }
+  if (videoNavBtn) {
+    videoNavBtn.classList.toggle('locked-tab', !userLibraryAccess.videos);
+    videoNavBtn.style.display = isTeamManager && !userLibraryAccess.videos ? 'none' : 'inline-flex';
+  }
+
+  let activeTabKey = ctx.getActiveTabKey();
+  if (
+    (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
+    (activeTabKey === 'drills' && !userLibraryAccess.drills && isTeamManager) ||
+    (activeTabKey === 'videos' && !userLibraryAccess.videos && isTeamManager)
+  ) {
+    activeTabKey = 'calendar';
+    ctx.setActiveTabKey('calendar');
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === 'calendar');
+    });
+    document.querySelectorAll('.workspace-section').forEach(sec => {
+      sec.classList.toggle('active', sec.id === 'tab-calendar');
+    });
+  }
+
+  const drillLocked = document.getElementById('drillLibraryLockedPanel');
+  const drillCard = document.getElementById('drillLibraryContentCard');
+  if (drillLocked && drillCard) {
+    drillLocked.style.display = userLibraryAccess.drills ? 'none' : 'block';
+    drillCard.style.display = userLibraryAccess.drills ? 'block' : 'none';
+  }
+
+  const videoLocked = document.getElementById('videoLibraryLockedPanel');
+  const videoCard = document.getElementById('videoLibraryContentCard');
+  if (videoLocked && videoCard) {
+    videoLocked.style.display = userLibraryAccess.videos ? 'none' : 'block';
+    videoCard.style.display = userLibraryAccess.videos ? 'block' : 'none';
+  }
+
+  const approvalGate = document.getElementById('pendingAdminApprovalGate');
+  const approvalDetailsEl = document.getElementById('pendingApprovalDetailsText');
+  const pendingGate = document.getElementById('pendingTeamAccessGate');
+  const teamTabs = ['calendar', 'builder', 'gameday', 'roster'];
+  const gatedTabs = ['calendar', 'builder', 'gameday', 'roster', 'drills', 'videos'];
+  const hasAnyTeam = userTeams.length > 0;
+
+  if (approvalGate) {
+    approvalGate.style.display = (isPendingApproval || isDeniedApproval) && gatedTabs.includes(activeTabKey) ? 'block' : 'none';
+  }
+  if (approvalDetailsEl && (isPendingApproval || isDeniedApproval)) {
+    const reqList = Array.isArray(perms.requestedTeams) && perms.requestedTeams.length > 0 ? perms.requestedTeams.join(', ') : 'None listed';
+    approvalDetailsEl.innerHTML =
+      '<div><strong>Account:</strong> ' +
+      escapeHtml(currentUser.email || '') +
+      '</div>' +
+      '<div><strong>Requested Team(s):</strong> ' +
+      escapeHtml(reqList) +
+      '</div>' +
+      '<div style="margin-top:4px;color:' +
+      (isDeniedApproval ? '#dc2626' : '#92400e') +
+      ';font-weight:700;">' +
+      (isDeniedApproval ? 'This registration request was declined by a Club Admin.' : 'Status: Waiting for Club Admin review') +
+      '</div>';
+  }
+
+  if (pendingGate) {
+    pendingGate.style.display = !isPendingApproval && !isDeniedApproval && !hasAnyTeam && teamTabs.includes(activeTabKey) ? 'block' : 'none';
+  }
+
+  teamTabs.forEach(tKey => {
+    const sec = document.getElementById('tab-' + tKey);
+    if (!sec) return;
+    if (!hasAnyTeam || isPendingApproval || isDeniedApproval) {
+      sec.classList.remove('active');
+    } else if (activeTabKey === tKey) {
+      sec.classList.add('active');
+    }
+  });
+  if (isPendingApproval || isDeniedApproval) {
+    ['drills', 'videos'].forEach(libTab => {
+      const sec = document.getElementById('tab-' + libTab);
+      if (sec) sec.classList.remove('active');
+    });
+  }
+
+  const activeTeamName = ctx.getActiveTeamName();
+  const hiddenTeams = typeof ctx.getCalendarHiddenTeams === 'function' ? ctx.getCalendarHiddenTeams() : [];
+  const visiblePool = userTeams.filter(t => !hiddenTeams.includes(t));
+  const effectivePool = visiblePool.length > 0 ? visiblePool : userTeams;
+  if (!hasAnyTeam || isPendingApproval || isDeniedApproval) {
+    ctx.setActiveTeamName('');
+    const subEl = document.getElementById('topBarActiveTeamSub');
+    if (subEl) subEl.textContent = isPendingApproval ? 'Pending Admin Approval' : isDeniedApproval ? 'Access Suspended' : 'Pending Team Access';
+    ctx.clearActiveTeamMemoryLists();
+    populateTeamDropdownsView(ctx.clubTeamsRegistry, userTeams, '', hiddenTeams);
+    updateWorkspaceBadgesView(ctx);
+  } else if (!activeTeamName || !effectivePool.includes(activeTeamName)) {
+    ctx.loadTeamStateFromStorage(effectivePool[0]);
+  } else {
+    populateTeamDropdownsView(ctx.clubTeamsRegistry, userTeams, activeTeamName, hiddenTeams);
+  }
+  const notifBtn = document.getElementById('navNotificationsBtn');
+  if (notifBtn) {
+    notifBtn.style.display = isPendingApproval || isDeniedApproval ? 'none' : 'inline-flex';
+  }
+  if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
+  ctx.updateStickyActionBar();
+}
+
+export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): void {
+  const libAccess = ctx.getUserLibraryAccess();
+  const role = ctx.getCurrentUserRole();
+  const isPlayerView = role === 'Player';
+  let tabKey = rawTabKey;
+  if (
+    (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
+    (tabKey === 'drills' && !libAccess.drills && role === 'Team Manager') ||
+    (tabKey === 'videos' && !libAccess.videos && role === 'Team Manager')
+  ) {
+    tabKey = 'calendar';
+  }
+  ctx.setActiveTabKey(tabKey);
+  ctx.dirtyTabTracker.setActiveTab(tabKey);
+  ctx.dirtyTabTracker.consumeDirty(tabKey);
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+  });
+  document.querySelectorAll('.workspace-section').forEach(sec => {
+    sec.classList.toggle('active', sec.id === 'tab-' + tabKey);
+  });
+
+  const currentUser = ctx.getCurrentUser();
+  const perms = currentUser ? computeUserPermissions(currentUser.email, ctx) : { approvalStatus: 'approved' };
+  const isPendingOrDenied = perms.approvalStatus === 'pending' || perms.approvalStatus === 'denied';
+  const approvalGate = document.getElementById('pendingAdminApprovalGate');
+  const pendingGate = document.getElementById('pendingTeamAccessGate');
+  const teamTabs = ['calendar', 'builder', 'gameday', 'roster'];
+  const gatedTabs = ['calendar', 'builder', 'gameday', 'roster', 'drills', 'videos'];
+  const hasAnyTeam = ctx.getUserTeams().length > 0;
+
+  if (approvalGate) {
+    approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
+  }
+  if (isPendingOrDenied && gatedTabs.includes(tabKey)) {
+    const sec = document.getElementById('tab-' + tabKey);
+    if (sec) sec.classList.remove('active');
+    if (pendingGate) pendingGate.style.display = 'none';
+    ctx.updateStickyActionBar();
+    return;
+  }
+
+  if (pendingGate) {
+    pendingGate.style.display = !hasAnyTeam && teamTabs.includes(tabKey) ? 'block' : 'none';
+  }
+  if (!hasAnyTeam && teamTabs.includes(tabKey)) {
+    const sec = document.getElementById('tab-' + tabKey);
+    if (sec) sec.classList.remove('active');
+    ctx.updateStickyActionBar();
+    return;
+  }
+
+  if (tabKey === 'calendar') ctx.renderCalendar();
+  if (tabKey === 'gameday') {
+    ctx.renderGameRoster();
+    ctx.renderGamePitch();
+  }
+  if (tabKey === 'builder') {
+    if (isPlayerView && typeof ctx.getSavedSessions === 'function' && typeof ctx.loadSessionIntoBuilder === 'function') {
+      const sessions = ctx.getSavedSessions();
+      const curId = typeof ctx.getCurrentEditingSessionId === 'function' ? ctx.getCurrentEditingSessionId() : null;
+      const curExists = Boolean(curId && sessions.some(s => s.id === curId));
+      if (!curExists && sessions.length > 0) {
+        const todayIso = getLocalTodayIso();
+        const sorted = [...sessions].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+        const withParts = sorted.filter(s => Array.isArray(s.parts) && s.parts.length > 0);
+        const pool = withParts.length > 0 ? withParts : sorted;
+        const todaySess = pool.find(s => s.date === todayIso);
+        const upcomingSess = pool.find(s => String(s.date || '') > todayIso);
+        const pick = todaySess || upcomingSess || pool[pool.length - 1];
+        if (pick) {
+          ctx.loadSessionIntoBuilder(pick);
+          return;
+        }
+      }
+    }
+    ctx.renderRoster();
+    ctx.renderSessionGameNotesBanner();
+    ctx.renderSessionParts();
+  }
+  if (tabKey === 'drills') {
+    ctx.renderDrillLibrary();
+    ctx.syncDrillsFromGoogleSheet();
+  }
+  if (tabKey === 'videos') ctx.renderVideoLibrary();
+  if (tabKey === 'roster') ctx.renderRoster();
+  if (tabKey === 'settings') ctx.renderSettingsPanel();
+  ctx.updateStickyActionBar();
+}
+
+export function redeemTeamCodeForCurrentUserTask(
+  rawCodeInput: string,
+  ctx: SessionAccessContext
+): { ok: boolean; msg?: string; pendingApproval?: boolean; teams?: string[] } {
+  const currentUser = ctx.getCurrentUser();
+  if (!currentUser) return { ok: false, msg: 'Please sign in first.' };
+  const { matchedTeams, invalidCodes } = parseAndRedeemJoinCodes(rawCodeInput, ctx.clubTeamsRegistry);
+  if (matchedTeams.length === 0) {
+    return {
+      ok: false,
+      msg:
+        invalidCodes.length > 0
+          ? 'Invalid Team Join Code: ' + invalidCodes.join(', ') + '. Check with your Head Coach.'
+          : 'Please enter a valid Team Join Code.'
+    };
+  }
+  const cleanEmail = String(currentUser.email || '').trim().toLowerCase();
+  const existing = ctx.userAccessRegistry[cleanEmail] || { email: cleanEmail, teams: [] };
+  const seedPerms = computeUserPermissions(cleanEmail, ctx);
+  const effectiveRole = existing.role || seedPerms.role || 'Assistant Coach';
+  const isTeamManager = effectiveRole === 'Team Manager';
+  const isPrimaryAdmin = cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase();
+  const hasValidInvite = ctx.coachInvitesRegistry.some(
+    inv => !inv.revoked && String(inv.email || '').trim().toLowerCase() === cleanEmail
+  );
+  const alreadyApprovedWithTeams =
+    existing.approvalStatus === 'approved' && Array.isArray(existing.teams) && existing.teams.length > 0;
+  const needsApproval =
+    !isPrimaryAdmin && ctx.clubSecuritySettings.requireAdminApproval !== false && !hasValidInvite && !alreadyApprovedWithTeams;
+
+  if (needsApproval) {
+    const mergedReq = Array.from(new Set([...(existing.requestedTeams || []), ...matchedTeams]));
+    saveUserAccessProfile(
+      cleanEmail,
+      {
+        name: currentUser.displayName || cleanEmail.split('@')[0],
+        role: effectiveRole,
+        teams: [],
+        requestedTeams: mergedReq,
+        approvalStatus: 'pending',
+        requestedAt: existing.requestedAt || getLocalTodayIso(),
+        libraryAccess: { drills: false, videos: false }
+      },
+      ctx
+    );
+    ctx.persistCurrentTeamState();
+    applyAccessControlUIView(ctx);
+    ctx.renderSettingsPanel();
+    return { ok: true, pendingApproval: true, teams: matchedTeams };
+  }
+
+  const updatedTeams = Array.from(new Set([...(existing.teams || []), ...matchedTeams]));
+  saveUserAccessProfile(
+    cleanEmail,
+    {
+      name: currentUser.displayName || cleanEmail.split('@')[0],
+      role: effectiveRole,
+      teams: updatedTeams,
+      approvalStatus: 'approved',
+      libraryAccess: isTeamManager ? existing.libraryAccess || { drills: false, videos: false } : { drills: true, videos: true },
+      acceptedAt: existing.acceptedAt || getLocalTodayIso(),
+      lastSignedInAt: getLocalTodayIso()
+    },
+    ctx
+  );
+  markCoachInviteAccepted(cleanEmail, currentUser.displayName, undefined, ctx);
+  ctx.persistCurrentTeamState();
+  applyAccessControlUIView(ctx);
+  const activeTeamName = ctx.getActiveTeamName();
+  const userTeams = ctx.getUserTeams();
+  if (!activeTeamName || !userTeams.includes(activeTeamName)) {
+    ctx.loadTeamStateFromStorage(matchedTeams[0]);
+  }
+  ctx.renderDrillLibrary();
+  ctx.renderVideoLibrary();
+  ctx.renderSettingsPanel();
+  updateWorkspaceBadgesView(ctx);
+  return { ok: true, pendingApproval: false, teams: matchedTeams };
+}
+
+export function enterWorkspaceAsCoachTask(
+  userObj: Record<string, any> | null | undefined,
+  isBypass: boolean,
+  ctx: SessionAccessContext
+): void {
+  const nextUser = userObj || { email: '', displayName: 'Staff' };
+  ctx.setCurrentUser(nextUser);
+  ctx.setIsDemoUser(Boolean(isBypass));
+
+  const cleanEmail = String(nextUser.email || '').trim().toLowerCase();
+  if (cleanEmail) {
+    if (!ctx.userAccessRegistry[cleanEmail]) {
+      const seedPerms = computeUserPermissions(cleanEmail, ctx);
+      saveUserAccessProfile(
+        cleanEmail,
+        {
+          name: nextUser.displayName || cleanEmail.split('@')[0],
+          role: seedPerms.role,
+          teams: seedPerms.teams,
+          libraryAccess: seedPerms.libraryAccess,
+          approvalStatus: 'approved',
+          acceptedAt: getLocalTodayIso(),
+          lastSignedInAt: getLocalTodayIso()
+        },
+        ctx
+      );
+    }
+    const prePerms = computeUserPermissions(cleanEmail, ctx);
+    if (!isBypass && prePerms.approvalStatus === 'approved') {
+      markCoachInviteAccepted(cleanEmail, nextUser.displayName, ctx.getActiveUrlInviteToken(), ctx);
+      ctx.setActiveUrlInviteToken('');
+      ctx.persistCurrentTeamState();
+    } else if (!isBypass && prePerms.approvalStatus === 'pending') {
+      ctx.persistCurrentTeamState();
+    }
+  }
+
+  const overlay = document.getElementById('authGateOverlay');
+  if (overlay) overlay.style.display = 'none';
+  const indicator = document.getElementById('navSignedInIndicator');
+  if (indicator) indicator.style.display = 'inline-flex';
+
+  try {
+    localStorage.setItem('afc_last_signed_in_coach', JSON.stringify(nextUser));
+  } catch {
+    /* ignore */
+  }
+
+  applyAccessControlUIView(ctx);
+  ctx.attachFirestoreClubSync();
+  const userTeams = ctx.getUserTeams();
+  if (userTeams.length > 0) {
+    ctx.loadTeamStateFromStorage(userTeams[0]);
+  }
+  ctx.renderDrillLibrary();
+  ctx.renderVideoLibrary();
+  ctx.renderSettingsPanel();
+  switchTabView(ctx.getActiveTabKey(), ctx);
+}
+
+export function signOutCoachTask(ctx: SessionAccessContext): void {
+  ctx.setCurrentUser(null);
+  ctx.setIsDemoUser(false);
+  ctx.setIsClubAdmin(false);
+  ctx.setUserTeams([]);
+  ctx.setActiveTeamName('');
+  ctx.setUserLibraryAccess({ drills: false, videos: false });
+  try {
+    localStorage.removeItem('afc_last_signed_in_coach');
+  } catch {
+    /* ignore */
+  }
+  if (ctx.auth) {
+    try {
+      ctx.auth.signOut();
+    } catch {
+      /* ignore */
+    }
+  }
+  const overlay = document.getElementById('authGateOverlay');
+  if (overlay) overlay.style.display = 'flex';
+  const indicator = document.getElementById('navSignedInIndicator');
+  if (indicator) indicator.style.display = 'none';
+  const notifBtn = document.getElementById('navNotificationsBtn');
+  if (notifBtn) notifBtn.style.display = 'none';
+  ctx.updateStickyActionBar();
+  ctx.showToast('Signed out.');
+}
+
+export function validateUrlInviteTokenBannerView(
+  activeUrlInviteToken: string,
+  coachInvitesRegistry: Array<Record<string, any>>,
+  clubSecuritySettings: Record<string, any>
+): void {
+  const inviteBanner = document.getElementById('invitePrefillBanner');
+  if (!inviteBanner || !activeUrlInviteToken) return;
+  const cleanToken = activeUrlInviteToken.trim().toUpperCase();
+  const matchedInv = coachInvitesRegistry.find(inv => String(inv.inviteToken || '').trim().toUpperCase() === cleanToken);
+  const revoked = isInviteTokenRevoked(cleanToken, clubSecuritySettings, coachInvitesRegistry) || Boolean(matchedInv && matchedInv.revoked);
+  const redeemed = Boolean(matchedInv && (matchedInv.accepted || matchedInv.redeemedAt));
+
+  if (revoked) {
+    inviteBanner.style.background = '#fef2f2';
+    inviteBanner.style.borderColor = '#fecaca';
+    inviteBanner.style.color = '#991b1b';
+    inviteBanner.innerHTML = '&#128683; Invitation Revoked — This single-use invite token has been revoked by a Club Admin. Please request a fresh invite.';
+  } else if (redeemed) {
+    inviteBanner.style.background = '#fffbeb';
+    inviteBanner.style.borderColor = '#fde68a';
+    inviteBanner.style.color = '#92400e';
+    inviteBanner.innerHTML = '&#9888; Single-Use Invite Already Claimed — This invite link was already used to create an account. Please sign in below instead.';
+  } else {
+    inviteBanner.style.background = '#ecfdf5';
+    inviteBanner.style.borderColor = '#6ee7b7';
+    inviteBanner.style.color = '#065f46';
+    inviteBanner.innerHTML =
+      '&#10003; Staff Invitation Detected — Your email and single-use invitation token (<code>' +
+      escapeHtml(cleanToken) +
+      '</code>) are pre-filled below.';
+  }
+}
