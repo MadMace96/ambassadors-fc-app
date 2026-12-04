@@ -1,0 +1,14 @@
+---
+description: Modular codebase architecture rules for Ambassadors FC Training App
+globs:
+  - "src/**/*"
+  - "index.html"
+  - "server.ts"
+---
+
+# Architecture & Size Rules
+- Target 150–300 LOC per module; decompose files exceeding 500 LOC into vertical slices (`api/`, `state/`, `utils/`, `components/`, `index.ts`).
+- Define shared TypeScript contracts in `src/shared/contracts.ts` and static lookup matrices in `src/shared/constants.ts`.
+- Keep all `@google/genai` calls strictly server-side in `server.ts`; never expose API keys or UI key inputs on the client.
+- Use `fastClone()` and `createDebouncedScheduler()` from `src/core/perf.ts` instead of synchronous `JSON.parse(JSON.stringify(...))` inside hot UI/sync paths.
+- Never replace entire multi-tab DOM views on background cloud updates when a tab is inactive; mark inactive tabs dirty via `ActiveTabDirtyTracker`.
