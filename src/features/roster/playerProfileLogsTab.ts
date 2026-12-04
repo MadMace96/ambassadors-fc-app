@@ -1,0 +1,177 @@
+import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+
+export interface PlayerLogsTabDeps {
+  player: Record<string, any>;
+  currentUser: Record<string, any> | null;
+  stats: {
+    rate: number;
+    present: number;
+    excused: number;
+    unexcused: number;
+    total: number;
+    history: Array<Record<string, any>>;
+  };
+  persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
+  renderRoster: () => void;
+  openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
+  showToast: (msg: string) => void;
+  reopenAttendanceTab: () => void;
+}
+
+export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTabDeps): void {
+  const {
+    player,
+    currentUser,
+    stats,
+    persistCurrentTeamState,
+    renderRoster,
+    openCustomPromptModal,
+    showToast,
+    reopenAttendanceTab
+  } = deps;
+
+  const fbCountEl = document.getElementById('playerProfileFeedbackCount');
+  const fbCatSel = document.getElementById('newFeedbackCategorySelect') as HTMLSelectElement | null;
+  const fbNoteInp = document.getElementById('newFeedbackNoteInput') as HTMLTextAreaElement | null;
+  const addFbBtn = document.getElementById('addPlayerFeedbackBtn');
+  const fbListEl = document.getElementById('playerFeedbackLogList');
+
+  const renderFeedbackLog = () => {
+    if (!fbListEl) return;
+    const logs: Array<Record<string, any>> = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
+    if (fbCountEl) fbCountEl.textContent = String(logs.length);
+    if (logs.length === 0) {
+      fbListEl.innerHTML =
+        '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet. Add a training note, game evaluation, or 1-on-1 check-in above.</div>';
+      return;
+    }
+    fbListEl.innerHTML = logs
+      .map((fb, fIdx) => {
+        const catBadge =
+          fb.category === 'Game Evaluation'
+            ? 'badge-emerald'
+            : fb.category === '1-on-1 Check-In'
+              ? 'badge-amber'
+              : 'badge-navy';
+        return (
+          '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+                '<span class="badge ' + catBadge + '">' + escapeHtml(fb.category || 'Training Note') + '</span>' +
+                '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'AFC Staff') + '</span>' +
+              '</div>' +
+              '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>' +
+            '</div>' +
+            '<div style="font-size:0.82rem;color:#1e293b;line-height:1.45;white-space:pre-line;">' + escapeHtml(fb.note || '') + '</div>' +
+          '</div>'
+        );
+      })
+      .join('');
+
+    fbListEl.querySelectorAll('.remove-feedback-entry-btn').forEach(node => {
+      const btn = node as HTMLButtonElement;
+      btn.onclick = () => {
+        const fIdx = parseInt(btn.getAttribute('data-fidx') || '0', 10);
+        player.feedbackLog.splice(fIdx, 1);
+        persistCurrentTeamState();
+        renderFeedbackLog();
+      };
+    });
+  };
+  renderFeedbackLog();
+
+  if (addFbBtn && fbNoteInp) {
+    addFbBtn.onclick = () => {
+      const noteText = fbNoteInp.value.trim();
+      if (!noteText) {
+        showToast('Enter a coaching feedback note first.');
+        return;
+      }
+      const authorName =
+        (currentUser && (currentUser.displayName || currentUser.email)) ||
+        ((document.getElementById('sessionCoachInput') as HTMLInputElement | null) || {}).value ||
+        'Ambassadors FC Staff';
+      if (!Array.isArray(player.feedbackLog)) player.feedbackLog = [];
+      player.feedbackLog.unshift({
+        id: 'fb_' + Date.now(),
+        date: getLocalTodayIso(),
+        author: authorName,
+        category: fbCatSel ? fbCatSel.value : 'Training Note',
+        note: noteText
+      });
+      fbNoteInp.value = '';
+      persistCurrentTeamState();
+      renderFeedbackLog();
+      showToast('Logged ' + (fbCatSel ? fbCatSel.value : 'Coaching Feedback') + '!');
+    };
+  }
+
+  const rateEl = document.getElementById('playerAttStatRate');
+  const presEl = document.getElementById('playerAttStatPresent');
+  const excEl = document.getElementById('playerAttStatExcused');
+  const unexcEl = document.getElementById('playerAttStatUnexcused');
+  const listEl = document.getElementById('playerAttHistoryList');
+
+  if (rateEl) rateEl.textContent = stats.total > 0 ? stats.rate + '%' : '—';
+  if (presEl) presEl.textContent = String(stats.present);
+  if (excEl) excEl.textContent = String(stats.excused);
+  if (unexcEl) unexcEl.textContent = String(stats.unexcused);
+
+  if (listEl) {
+    if (stats.history.length === 0) {
+      listEl.innerHTML =
+        '<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;font-size:0.8rem;color:#64748b;">' +
+          'No saved training sessions or games logged for <strong>' + escapeHtml(player.name) + '</strong> yet.<br>' +
+          'Mark attendance in the <strong>Session Builder</strong> or <strong>Game Day</strong> tab and click Save to build their history.' +
+        '</div>';
+    } else {
+      listEl.innerHTML = stats.history
+        .map((item, hIdx) => {
+          const isPres = item.status === 'present';
+          const isExc = item.status === 'excused';
+          const badgeClass = isPres ? 'badge-emerald' : isExc ? 'badge-amber' : 'badge-red';
+          const statusLabel = isPres ? 'Present' : isExc ? 'Excused Absent' : 'Not Present';
+          return (
+            '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
+              '<div style="flex:1;min-width:190px;">' +
+                '<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">' +
+                  '<span class="badge ' + badgeClass + '">' + statusLabel + '</span>' +
+                  '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' +
+                    escapeHtml(item.date || '') + ' • ' + (item.eventType === 'game' ? 'Match' : 'Training') +
+                  '</span>' +
+                '</div>' +
+                '<div style="font-size:0.84rem;font-weight:800;color:#0A2647;">' + escapeHtml(item.title || 'Session') + '</div>' +
+                (!isPres
+                  ? '<div style="font-size:0.75rem;color:#991b1b;margin-top:3px;"><strong>Reason:</strong> ' + escapeHtml(item.reason || 'No reason noted') + '</div>'
+                  : '') +
+              '</div>' +
+              '<button type="button" class="btn btn-outline btn-sm edit-att-history-note-btn" data-hidx="' + hIdx + '" style="font-size:0.7rem;">Edit Note</button>' +
+            '</div>'
+          );
+        })
+        .join('');
+
+      listEl.querySelectorAll('.edit-att-history-note-btn').forEach(node => {
+        const btn = node as HTMLButtonElement;
+        btn.onclick = () => {
+          const hIdx = parseInt(btn.getAttribute('data-hidx') || '0', 10);
+          const entry = player.attendanceHistory[hIdx];
+          if (!entry) return;
+          openCustomPromptModal(
+            'Update Absence Reason (' + (entry.date || '') + ')',
+            'Enter reason why ' + player.name + ' missed ' + (entry.title || 'this event') + ':',
+            entry.reason || '',
+            newReason => {
+              entry.reason = (newReason || '').trim();
+              if (entry.status === 'present' && entry.reason) entry.status = 'unexcused';
+              persistCurrentTeamState();
+              reopenAttendanceTab();
+              renderRoster();
+              showToast('Updated attendance note for ' + player.name);
+            }
+          );
+        };
+      });
+    }
+  }
+}
