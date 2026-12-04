@@ -1,0 +1,666 @@
+/* Soft Dark Mode & Appearance Tokens (3.2.0) */
+/* Palette constraints: soft dark grays (#131822 -> #1c2331 -> #232c3d -> #263145) with off-white ink (#e6edf3), zero pure #000000 or #ffffff surfaces. */
+
+:root[data-resolved-theme="dark"] {
+  --dark-bg-canvas: #131822;
+  --dark-bg-surface: #1c2331;
+  --dark-bg-muted: #232c3d;
+  --dark-bg-elevated: #263145;
+  --dark-border: #334155;
+  --dark-border-strong: #475569;
+  --dark-text-primary: #e6edf3;
+  --dark-text-secondary: #b8c4d4;
+  --dark-text-muted: #8b99ad;
+  --dark-accent-blue: #60a5fa;
+  --dark-accent-sky: #93c5fd;
+}
+
+html[data-resolved-theme="dark"] body {
+  background-color: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+}
+
+/* Top Bar & Navigation */
+html[data-resolved-theme="dark"] .top-bar {
+  background: #172033;
+  border-bottom-color: #2c3e5e;
+  box-shadow: 0 4px 16px rgba(9, 13, 22, 0.45);
+}
+html[data-resolved-theme="dark"] .brand-badge {
+  background: #232c3d;
+  border: 1px solid #3b4b68;
+}
+html[data-resolved-theme="dark"] .nav-tab {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--dark-text-secondary);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+html[data-resolved-theme="dark"] .nav-tab:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .nav-tab.active {
+  background: #2b3952;
+  color: #f1f5f9;
+  border-color: #60a5fa;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+}
+html[data-resolved-theme="dark"] .nav-tab.active .tab-pill {
+  background: #1d4ed8;
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .top-team-select option,
+html[data-resolved-theme="dark"] select option {
+  background-color: var(--dark-bg-surface);
+  color: var(--dark-text-primary);
+}
+
+/* Cards, Containers & Panels */
+html[data-resolved-theme="dark"] .card,
+html[data-resolved-theme="dark"] .modal-box,
+html[data-resolved-theme="dark"] .auth-card,
+html[data-resolved-theme="dark"] .drawer-panel,
+html[data-resolved-theme="dark"] .session-part-card,
+html[data-resolved-theme="dark"] .session-focus-card,
+html[data-resolved-theme="dark"] .lib-card,
+html[data-resolved-theme="dark"] .locked-gate-card,
+html[data-resolved-theme="dark"] .perm-table-wrap,
+html[data-resolved-theme="dark"] .scrimmage-side-box,
+html[data-resolved-theme="dark"] .scrimmage-center-bench,
+html[data-resolved-theme="dark"] .eval-compare-table,
+html[data-resolved-theme="dark"] .eval-criterion-row,
+html[data-resolved-theme="dark"] .veo-clip-card,
+html[data-resolved-theme="dark"] .ai-rec-card,
+html[data-resolved-theme="dark"] .drawer-drill-card,
+html[data-resolved-theme="dark"] .builder-toolbar,
+html[data-resolved-theme="dark"] .lf-assigned-row {
+  background: var(--dark-bg-surface);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border);
+  box-shadow: 0 4px 16px rgba(9, 13, 22, 0.32);
+}
+
+html[data-resolved-theme="dark"] .card-header,
+html[data-resolved-theme="dark"] .part-header,
+html[data-resolved-theme="dark"] .lib-card-footer,
+html[data-resolved-theme="dark"] .drawer-filters,
+html[data-resolved-theme="dark"] .drawer-footer,
+html[data-resolved-theme="dark"] .roster-filter-bar,
+html[data-resolved-theme="dark"] .warmup-links-box,
+html[data-resolved-theme="dark"] .scrimmage-builder-panel,
+html[data-resolved-theme="dark"] .scrimmage-large-pitch-stage,
+html[data-resolved-theme="dark"] .scrimmage-large-sidebar,
+html[data-resolved-theme="dark"] .bench-dock,
+html[data-resolved-theme="dark"] .bullet-editor-wrap,
+html[data-resolved-theme="dark"] .readonly-bullet-box,
+html[data-resolved-theme="dark"] .eval-phase-card,
+html[data-resolved-theme="dark"] .session-ref-box,
+html[data-resolved-theme="dark"] .cal-tool-tabs,
+html[data-resolved-theme="dark"] .gif-drop-box {
+  background: var(--dark-bg-muted);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] .drawer-body {
+  background: var(--dark-bg-canvas);
+}
+
+html[data-resolved-theme="dark"] .scrimmage-large-header,
+html[data-resolved-theme="dark"] .scrimmage-large-footer {
+  border-color: var(--dark-border);
+}
+
+/* Inputs, Selects, Textareas & Pickers */
+html[data-resolved-theme="dark"] .input,
+html[data-resolved-theme="dark"] .select,
+html[data-resolved-theme="dark"] .textarea,
+html[data-resolved-theme="dark"] .part-title-input,
+html[data-resolved-theme="dark"] .duration-pill,
+html[data-resolved-theme="dark"] .duration-pill input,
+html[data-resolved-theme="dark"] .bullet-item-input,
+html[data-resolved-theme="dark"] .bullet-row-btn,
+html[data-resolved-theme="dark"] .team-shape-picker,
+html[data-resolved-theme="dark"] .team-shape-picker select,
+html[data-resolved-theme="dark"] .inline-team-code-input {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border-strong);
+}
+
+html[data-resolved-theme="dark"] .input::placeholder,
+html[data-resolved-theme="dark"] .textarea::placeholder {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .input:focus,
+html[data-resolved-theme="dark"] .select:focus,
+html[data-resolved-theme="dark"] .textarea:focus,
+html[data-resolved-theme="dark"] .bullet-item-input:focus {
+  border-color: var(--dark-accent-blue);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+html[data-resolved-theme="dark"] .label,
+html[data-resolved-theme="dark"] .bench-label,
+html[data-resolved-theme="dark"] .calendar-weekday,
+html[data-resolved-theme="dark"] .calendar-day-num,
+html[data-resolved-theme="dark"] .readonly-bullet-list ul li {
+  color: var(--dark-text-secondary);
+}
+
+html[data-resolved-theme="dark"] .part-title-readonly {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .part-dur-readonly {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-accent-sky);
+}
+
+/* Calendar Next-Up Banner & Pills */
+html[data-resolved-theme="dark"] .next-up-banner {
+  background: linear-gradient(135deg, #16263f 0%, #1d3557 58%, #224470 100%);
+  border-color: #3b5984;
+  box-shadow: 0 6px 18px rgba(9, 13, 22, 0.36);
+}
+html[data-resolved-theme="dark"] .next-up-banner.game-next-up {
+  background: linear-gradient(135deg, #16263f 0%, #114b3c 100%);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+html[data-resolved-theme="dark"] .next-up-pill {
+  background: #232c3d !important;
+  color: #93c5fd !important;
+  border: 1px solid #476999;
+}
+
+/* Interactive Chips & Pills */
+html[data-resolved-theme="dark"] .roster-filter-pill,
+html[data-resolved-theme="dark"] .team-checkbox-pill,
+html[data-resolved-theme="dark"] .weekday-pill-cb,
+html[data-resolved-theme="dark"] .profile-subtab-btn,
+html[data-resolved-theme="dark"] .profile-pos-toggle-btn,
+html[data-resolved-theme="dark"] .eval-window-btn,
+html[data-resolved-theme="dark"] .eval-rate-btn,
+html[data-resolved-theme="dark"] .session-ref-chip,
+html[data-resolved-theme="dark"] .bench-chip,
+html[data-resolved-theme="dark"] .quick-tag-btn,
+html[data-resolved-theme="dark"] .creator-tag-chip,
+html[data-resolved-theme="dark"] .tag-chip,
+html[data-resolved-theme="dark"] .pos-pill,
+html[data-resolved-theme="dark"] .perm-mini-check,
+html[data-resolved-theme="dark"] .att-toggle-btn {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border-strong);
+}
+
+html[data-resolved-theme="dark"] .roster-filter-pill.active,
+html[data-resolved-theme="dark"] .profile-subtab-btn.active,
+html[data-resolved-theme="dark"] .profile-pos-toggle-btn.active,
+html[data-resolved-theme="dark"] .eval-window-btn.active,
+html[data-resolved-theme="dark"] .quick-tag-btn.active,
+html[data-resolved-theme="dark"] .weekday-pill-cb:has(input:checked),
+html[data-resolved-theme="dark"] .cal-view-btn.active,
+html[data-resolved-theme="dark"] .cal-tool-tab-btn.active {
+  background: #2563eb;
+  color: #f8fafc;
+  border-color: #60a5fa;
+}
+
+html[data-resolved-theme="dark"] .perm-mini-check.checked {
+  background: #153e32;
+  border-color: #25644f;
+  color: #6ee7b7;
+}
+
+html[data-resolved-theme="dark"] .bench-chip:hover,
+html[data-resolved-theme="dark"] .session-ref-chip:hover,
+html[data-resolved-theme="dark"] .quick-tag-btn:hover,
+html[data-resolved-theme="dark"] .team-checkbox-pill:hover,
+html[data-resolved-theme="dark"] .roster-filter-pill:hover {
+  background: #2f3d57;
+  border-color: var(--dark-accent-blue);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .warmup-link-pill {
+  background: #1f2d47;
+  color: var(--dark-accent-sky);
+  border-color: #3b5984;
+}
+html[data-resolved-theme="dark"] .warmup-link-pill:hover {
+  background: #283a5c;
+  border-color: var(--dark-accent-blue);
+}
+
+html[data-resolved-theme="dark"] .cal-view-switcher {
+  background: var(--dark-bg-elevated);
+}
+html[data-resolved-theme="dark"] .cal-view-btn,
+html[data-resolved-theme="dark"] .cal-tool-tab-btn {
+  color: var(--dark-text-secondary);
+}
+
+/* Calendar Grid Cells */
+html[data-resolved-theme="dark"] .calendar-day {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .calendar-day:not(.empty):hover {
+  background: #283449;
+  border-color: var(--dark-accent-blue);
+}
+html[data-resolved-theme="dark"] .calendar-day.today-cell {
+  background: #1f2e48;
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .cal-day-add-btn {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-accent-sky);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .calendar-event.draft-event {
+  background: #233047;
+  color: var(--dark-accent-sky);
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .calendar-event.game-event.draft-event {
+  background: #18362e;
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+
+/* Badges, Fitness & Review Pills */
+html[data-resolved-theme="dark"] .badge-navy {
+  background: #1e3a5f;
+  color: #93c5fd;
+  border: 1px solid #335b8c;
+}
+html[data-resolved-theme="dark"] .badge-emerald {
+  background: #153e32;
+  color: #6ee7b7;
+  border: 1px solid #226652;
+}
+html[data-resolved-theme="dark"] .badge-amber {
+  background: #423117;
+  color: #fcd34d;
+  border: 1px solid #78551f;
+}
+html[data-resolved-theme="dark"] .badge-red {
+  background: #441f28;
+  color: #fca5a5;
+  border: 1px solid #7f2e3a;
+}
+html[data-resolved-theme="dark"] .callup-badge {
+  background: #18374d;
+  color: #7dd3fc;
+  border-color: #2d6287;
+}
+html[data-resolved-theme="dark"] .fitness-fit,
+html[data-resolved-theme="dark"] .veo-type-benchmark,
+html[data-resolved-theme="dark"] .rating-pill-exceeding,
+html[data-resolved-theme="dark"] .eval-rate-btn.active-exceeding,
+html[data-resolved-theme="dark"] .roster-review-pill.review-complete {
+  background: #153e32;
+  color: #6ee7b7;
+  border-color: #25644f;
+}
+html[data-resolved-theme="dark"] .fitness-limited,
+html[data-resolved-theme="dark"] .veo-type-baseline,
+html[data-resolved-theme="dark"] .roster-review-pill.review-none {
+  background: #423117;
+  color: #fcd34d;
+  border-color: #78551f;
+}
+html[data-resolved-theme="dark"] .fitness-injured,
+html[data-resolved-theme="dark"] .rating-pill-below_standard,
+html[data-resolved-theme="dark"] .eval-rate-btn.active-below_standard {
+  background: #441f28;
+  color: #fca5a5;
+  border-color: #7f2e3a;
+}
+html[data-resolved-theme="dark"] .fitness-out_of_town,
+html[data-resolved-theme="dark"] .rating-pill-standard,
+html[data-resolved-theme="dark"] .eval-rate-btn.active-standard,
+html[data-resolved-theme="dark"] .roster-review-pill.review-partial {
+  background: #1e3a5f;
+  color: #93c5fd;
+  border-color: #335b8c;
+}
+html[data-resolved-theme="dark"] .rating-pill-unrated,
+html[data-resolved-theme="dark"] .jersey-num-pill.unassigned {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-secondary);
+}
+
+html[data-resolved-theme="dark"] .scrimmage-bench-chip {
+  background: #17362c;
+  color: #86efac;
+  border-color: #25644f;
+}
+html[data-resolved-theme="dark"] .scrimmage-bench-chip.guest-chip,
+html[data-resolved-theme="dark"] .scrimmage-bench-chip.trial-chip {
+  background: #3d2e16;
+  color: #fde68a;
+  border-color: #92661b;
+}
+html[data-resolved-theme="dark"] .scrimmage-bench-chip.selected-bench-chip {
+  background: #2563eb;
+  color: #f8fafc;
+  border-color: #93c5fd;
+}
+
+/* Tables & Evaluation Views */
+html[data-resolved-theme="dark"] .perm-table th,
+html[data-resolved-theme="dark"] .eval-compare-table th {
+  background: #182234;
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .perm-table td,
+html[data-resolved-theme="dark"] .eval-compare-table td {
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .perm-table tr:hover td {
+  background: #232d40;
+}
+html[data-resolved-theme="dark"] .eval-phase-divider td {
+  background: #1f2b40;
+  color: var(--dark-accent-sky);
+}
+
+/* Banners */
+html[data-resolved-theme="dark"] .admin-role-preview-banner {
+  background: #382a16;
+  border-color: #b45309;
+  color: #fde68a;
+}
+html[data-resolved-theme="dark"] .doc-theme-banner {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.16) 0%, rgba(16, 185, 129, 0.14) 100%);
+  border-color: #3b5984;
+}
+html[data-resolved-theme="dark"] .readonly-bullet-box.cp-accent {
+  background: #1d2b44;
+  border-color: #36507a;
+  color: var(--dark-accent-sky);
+}
+html[data-resolved-theme="dark"] .game-notes-rec-banner {
+  background: linear-gradient(135deg, #16332c 0%, #1d2b44 100%);
+  border-color: #2b6656;
+}
+html[data-resolved-theme="dark"] .compliance-bar-track {
+  background: #2f3b52;
+}
+
+/* Settings Governance Cards (explicit IDs so JS style.display mutations never revert to pale light surfaces) */
+html[data-resolved-theme="dark"] #primaryAdminModeCard,
+html[data-resolved-theme="dark"] #seasonArchivingSettingsCard {
+  background: #1a2842 !important;
+  border-color: #3b5984 !important;
+  color: var(--dark-text-primary) !important;
+}
+html[data-resolved-theme="dark"] #clubBackupRestoreCard,
+html[data-resolved-theme="dark"] #docGovernanceSettingsCard,
+html[data-resolved-theme="dark"] #themeAppearanceCard,
+html[data-resolved-theme="dark"] #settingsAlertsCard {
+  background: var(--dark-bg-muted) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--dark-text-primary) !important;
+}
+html[data-resolved-theme="dark"] #latestInviteShareBanner,
+html[data-resolved-theme="dark"] #drawerGameNotesBanner {
+  background: #17342b !important;
+  border-color: #25644f !important;
+  color: #a7f3d0 !important;
+}
+html[data-resolved-theme="dark"] .team-edit-trigger {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .team-edit-trigger:hover {
+  background: #283a5c;
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+html[data-resolved-theme="dark"] .team-edit-trigger-meta,
+html[data-resolved-theme="dark"] .team-edit-trigger-icon {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .team-edit-trigger:hover .team-edit-trigger-icon {
+  color: #93c5fd;
+}
+html[data-resolved-theme="dark"] .team-modal-danger-zone {
+  background: #3d1d26;
+  border-color: #7f2e3a;
+  color: #fecaca;
+}
+
+/* Hardcoded Light Inline Style Overrides — includes browser-normalized rgb(...) equivalents (must sit BEFORE button overrides so .btn-* rules always win!) */
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button, input)[style*="background:#ffffff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button, input)[style*="background: #ffffff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button, input)[style*="background:#fff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button, input)[style*="background: #fff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button, input)[style*="rgb(255, 255, 255"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button)[style*="background:rgba(255,255,255"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, h1, h2, h3, h4, button)[style*="background: rgba(255, 255, 255"] {
+  background: var(--dark-bg-surface) !important;
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background:#f8fafc"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background: #f8fafc"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="rgb(248, 250, 252)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background:#f1f5f9"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background: #f1f5f9"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="rgb(241, 245, 249)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background:#e2e8f0"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="background: #e2e8f0"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, summary, details, button, select)[style*="rgb(226, 232, 240)"] {
+  background: var(--dark-bg-muted) !important;
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, select)[style*="background:#eff6ff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, select)[style*="background: #eff6ff"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, select)[style*="rgb(239, 246, 255)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, select)[style*="background:#dbeafe"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li, select)[style*="rgb(219, 234, 254)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#f5f3ff"] {
+  background: #1d2b45 !important;
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#ecfdf5"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(236, 253, 245)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#f0fdf4"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(240, 253, 244)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#dcfce7"] {
+  background: #17342b !important;
+  color: #a7f3d0;
+}
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#fffbeb"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(255, 251, 235)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#fef3c7"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(254, 243, 199)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#fefce8"] {
+  background: #362a16 !important;
+  color: #fde68a;
+}
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#fef2f2"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(254, 242, 242)"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="background:#fee2e2"],
+html[data-resolved-theme="dark"] :is(div, section, aside, p, span, td, th, label, li)[style*="rgb(254, 226, 226)"] {
+  background: #3d1d26 !important;
+  color: #fecaca;
+}
+
+/* Inline Ink Overrides */
+html[data-resolved-theme="dark"] [style*="color:#0A2647"],
+html[data-resolved-theme="dark"] [style*="color: #0A2647"],
+html[data-resolved-theme="dark"] [style*="rgb(10, 38, 71)"],
+html[data-resolved-theme="dark"] [style*="color:#0f172a"],
+html[data-resolved-theme="dark"] [style*="color: #0f172a"],
+html[data-resolved-theme="dark"] [style*="rgb(15, 23, 42)"],
+html[data-resolved-theme="dark"] [style*="color:#1e293b"],
+html[data-resolved-theme="dark"] [style*="rgb(30, 41, 59)"] {
+  color: var(--dark-text-primary) !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#334155"],
+html[data-resolved-theme="dark"] [style*="color: #334155"],
+html[data-resolved-theme="dark"] [style*="rgb(51, 65, 85)"],
+html[data-resolved-theme="dark"] [style*="color:#475569"],
+html[data-resolved-theme="dark"] [style*="color: #475569"],
+html[data-resolved-theme="dark"] [style*="rgb(71, 85, 105)"] {
+  color: var(--dark-text-secondary) !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#64748b"],
+html[data-resolved-theme="dark"] [style*="color: #64748b"],
+html[data-resolved-theme="dark"] [style*="rgb(100, 116, 139)"] {
+  color: var(--dark-text-muted) !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#1e4e8c"],
+html[data-resolved-theme="dark"] [style*="color:#1e3a8a"],
+html[data-resolved-theme="dark"] [style*="color:#1e40af"],
+html[data-resolved-theme="dark"] [style*="color:#0369a1"] {
+  color: var(--dark-accent-sky) !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#065f46"] {
+  color: #6ee7b7 !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#92400e"],
+html[data-resolved-theme="dark"] [style*="color:#b45309"],
+html[data-resolved-theme="dark"] [style*="color:#78350f"] {
+  color: #fcd34d !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#dc2626"],
+html[data-resolved-theme="dark"] [style*="color:#991b1b"] {
+  color: #fca5a5 !important;
+}
+html[data-resolved-theme="dark"] [style*="color:#5b21b6"] {
+  color: #ddd6fe !important;
+}
+
+html[data-resolved-theme="dark"] [style*="border:1px solid #e2e8f0"],
+html[data-resolved-theme="dark"] [style*="border: 1px solid #e2e8f0"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #cbd5e1"],
+html[data-resolved-theme="dark"] [style*="border: 1px solid #cbd5e1"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #bfdbfe"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #93c5fd"],
+html[data-resolved-theme="dark"] [style*="border:1px dashed #cbd5e1"],
+html[data-resolved-theme="dark"] [style*="border-top:1px solid #e2e8f0"],
+html[data-resolved-theme="dark"] [style*="border-bottom:1px solid #e2e8f0"],
+html[data-resolved-theme="dark"] [style*="rgb(226, 232, 240)"],
+html[data-resolved-theme="dark"] [style*="rgb(147, 197, 253)"] {
+  border-color: var(--dark-border) !important;
+}
+html[data-resolved-theme="dark"] [style*="border:1px solid #86efac"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #a7f3d0"] {
+  border-color: #25644f !important;
+}
+html[data-resolved-theme="dark"] [style*="border:1px solid #fde68a"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #fbbf24"] {
+  border-color: #78551f !important;
+}
+html[data-resolved-theme="dark"] [style*="border:1px solid #fca5a5"],
+html[data-resolved-theme="dark"] [style*="border:1px solid #fecaca"] {
+  border-color: #7f2e3a !important;
+}
+
+html[data-resolved-theme="dark"] .input,
+html[data-resolved-theme="dark"] .select,
+html[data-resolved-theme="dark"] .textarea {
+  background: var(--dark-bg-elevated) !important;
+  color: var(--dark-text-primary) !important;
+  border-color: var(--dark-border-strong) !important;
+}
+
+/* Primary Action Buttons in Dark Mode (placed last so they override generic inline surface rules!) */
+html[data-resolved-theme="dark"] .btn-primary {
+  background: #2563eb !important;
+  color: #f8fafc !important;
+  border-color: #3b82f6 !important;
+}
+html[data-resolved-theme="dark"] .btn-primary:hover {
+  background: #1d4ed8 !important;
+}
+html[data-resolved-theme="dark"] .btn-emerald {
+  background: #059669 !important;
+  color: #f8fafc !important;
+  border-color: #10b981 !important;
+}
+html[data-resolved-theme="dark"] .btn-emerald:hover {
+  background: #047857 !important;
+}
+html[data-resolved-theme="dark"] .btn-outline {
+  background: var(--dark-bg-elevated) !important;
+  color: var(--dark-text-primary) !important;
+  border-color: var(--dark-border-strong) !important;
+}
+html[data-resolved-theme="dark"] .btn-outline:hover {
+  background: #31405a !important;
+  border-color: var(--dark-accent-blue) !important;
+}
+html[data-resolved-theme="dark"] .btn-danger {
+  background: #441f28 !important;
+  color: #fecaca !important;
+  border-color: #991b1b !important;
+}
+html[data-resolved-theme="dark"] .btn-danger:hover {
+  background: #5a2632 !important;
+}
+html[data-resolved-theme="dark"] .next-up-att-btn {
+  background: #263145 !important;
+  color: #e6edf3 !important;
+  border-color: #60a5fa !important;
+}
+html[data-resolved-theme="dark"] .next-up-att-btn:hover {
+  background: #31405a !important;
+  border-color: #93c5fd !important;
+}
+html[data-resolved-theme="dark"] #stickySecondaryActionBtn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.4) !important;
+}
+html[data-resolved-theme="dark"] .rec-quick-insert-drill-btn {
+  border-color: #10b981 !important;
+  color: #6ee7b7 !important;
+}
+html[data-resolved-theme="dark"] #deleteCurrentGameBtn,
+html[data-resolved-theme="dark"] #confirmDeleteSeriesCalEvBtn,
+html[data-resolved-theme="dark"] .remove-drill-var-btn,
+html[data-resolved-theme="dark"] .delete-doc-theme-btn {
+  border-color: #991b1b !important;
+  color: #fca5a5 !important;
+}
+html[data-resolved-theme="dark"] #openGameCallUpModalBtn,
+html[data-resolved-theme="dark"] #lfOpenCallUpBtn {
+  border-color: #38bdf8 !important;
+  color: #7dd3fc !important;
+}
+html[data-resolved-theme="dark"] #recTrainPresetHolidaysBtn {
+  border-color: #d97706 !important;
+  color: #fcd34d !important;
+}
+html[data-resolved-theme="dark"] .btn-close-x,
+html[data-resolved-theme="dark"] button[id^="close"][style*="border-radius:8px"] {
+  background: var(--dark-bg-elevated) !important;
+  color: var(--dark-text-primary) !important;
+  border-color: var(--dark-border-strong) !important;
+}
+
+/* Preserve Printable Paper & Crisp Turf Contrast */
+html[data-resolved-theme="dark"] .scrimmage-pitch,
+html[data-resolved-theme="dark"] .tactical-pitch,
+html[data-resolved-theme="dark"] .set-piece-pitch {
+  border-color: #e2e8f0 !important;
+}
+html[data-resolved-theme="dark"] .pitch-token.team-white {
+  background-color: #e6edf3 !important;
+  color: #0f172a !important;
+  border-color: #0A2647 !important;
+}
+
+@media print {
+  html[data-resolved-theme="dark"] body,
+  html[data-resolved-theme="dark"] #printablePlayerFeedbackSheet,
+  body.printing-player-profile #printablePlayerFeedbackSheet {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
