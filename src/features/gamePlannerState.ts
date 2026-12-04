@@ -1,0 +1,133 @@
+import { FORMATIONS } from '../../shared/constants.ts';
+import { createDefaultSetPieces, getLocalTodayIso } from '../../shared/utils/index.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
+import { formatClockSeconds } from './clock.ts';
+
+export interface SubLogContext {
+  getGameSubLogs: () => any[];
+  markGameDirty: (dirty: boolean) => void;
+}
+
+export function renderSubLogListView(ctx: SubLogContext): void {
+  const list = document.getElementById('subLogList');
+  if (!list) return;
+  const gameSubLogs = ctx.getGameSubLogs();
+  list.innerHTML =
+    gameSubLogs.length === 0
+      ? '<div style="font-size:0.78rem;color:#94a3b8;text-align:center;padding:10px;">No substitutions logged yet.</div>'
+      : gameSubLogs
+          .map(
+            (s, idx) =>
+              '<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:0.78rem;">' +
+              '<div><strong style="color:#0A2647;">' +
+              escapeHtml(s.minute) +
+              '</strong> • <span style="color:#dc2626;font-weight:700;">OFF: ' +
+              escapeHtml(s.off) +
+              '</span> &rarr; <span style="color:#059669;font-weight:700;">ON: ' +
+              escapeHtml(s.on) +
+              '</span></div>' +
+              '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
+              idx +
+              '" style="padding:1px 6px;">&times;</button>' +
+              '</div>'
+          )
+          .join('');
+  list.querySelectorAll<HTMLElement>('.remove-sub-btn').forEach(btn => {
+    btn.onclick = function () {
+      const idx = parseInt((this as HTMLElement).dataset.idx || '0', 10);
+      ctx.getGameSubLogs().splice(idx, 1);
+      ctx.markGameDirty(true);
+      renderSubLogListView(ctx);
+    };
+  });
+}
+
+export function updateMatchClockDisplayView(
+  matchClockSeconds: number,
+  matchClockInitialSeconds: number,
+  matchClockInterval: any
+): void {
+  const input = document.getElementById('matchClockInput') as HTMLInputElement | null;
+  if (input) input.value = formatClockSeconds(matchClockSeconds);
+  const elapsedMins = Math.max(1, Math.ceil((matchClockInitialSeconds - matchClockSeconds) / 60));
+  const subMinEl = document.getElementById('subMinuteInput') as HTMLInputElement | null;
+  if (subMinEl && matchClockInterval) subMinEl.value = elapsedMins + "'";
+}
+
+export function stopMatchClockTask(
+  getMatchClockInterval: () => any,
+  setMatchClockInterval: (iv: any) => void
+): void {
+  const iv = getMatchClockInterval();
+  if (iv) {
+    clearInterval(iv);
+    setMatchClockInterval(null);
+  }
+  const toggleBtn = document.getElementById('toggleMatchClockBtn');
+  if (toggleBtn) toggleBtn.textContent = 'Start';
+}
+
+export interface ResetGamePlannerContext {
+  setCurrentEditingGameId: (id: string | null) => void;
+  setActiveHalf: (half: number) => void;
+  setOpponentFormation: (f: string) => void;
+  setShowOpponentOverlay: (v: boolean) => void;
+  setActiveSetPieceScenario: (s: string) => void;
+  setGameSetPieces: (sp: any) => void;
+  setGameLineups: (lineups: { 1: any[]; 2: any[] }) => void;
+  setGameSubLogs: (logs: any[]) => void;
+  markGameDirty: (dirty: boolean) => void;
+  renderSubLogList: () => void;
+  renderGamePitch: () => void;
+  renderSessionGameNotesBanner: () => void;
+}
+
+export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void {
+  ctx.setCurrentEditingGameId(null);
+  ctx.setActiveHalf(1);
+  ctx.setOpponentFormation('4-2-2');
+  ctx.setShowOpponentOverlay(false);
+  ctx.setActiveSetPieceScenario('att_corner');
+  ctx.setGameSetPieces(createDefaultSetPieces());
+
+  const oppFormSel = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
+  if (oppFormSel) oppFormSel.value = '4-2-2';
+
+  const h1Btn = document.getElementById('selectHalf1Btn');
+  const h2Btn = document.getElementById('selectHalf2Btn');
+  if (h1Btn && h2Btn) {
+    h1Btn.className = 'btn btn-primary btn-sm';
+    h2Btn.className = 'btn btn-outline btn-sm';
+  }
+
+  const oppInput = document.getElementById('gameOpponentInput') as HTMLInputElement | null;
+  const dateInput = document.getElementById('gameDateInput') as HTMLInputElement | null;
+  const timeInput = document.getElementById('gameTimeInput') as HTMLInputElement | null;
+  const locInput = document.getElementById('gameLocationInput') as HTMLInputElement | null;
+  const gfInput = document.getElementById('gameGoalsForInput') as HTMLInputElement | null;
+  const gaInput = document.getElementById('gameGoalsAgainstInput') as HTMLInputElement | null;
+  const talkInput = document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null;
+  const postInput = document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null;
+
+  if (oppInput) oppInput.value = 'Opponent FC';
+  if (dateInput) dateInput.value = getLocalTodayIso();
+  if (timeInput) timeInput.value = '10:00 AM';
+  if (locInput) locInput.value = 'Field 1';
+  if (gfInput) gfInput.value = '0';
+  if (gaInput) gaInput.value = '0';
+  if (talkInput) talkInput.value = '';
+  if (postInput) postInput.value = '';
+
+  const formEl = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
+  const formVal = (formEl && formEl.value) || '4-2-2';
+  const slots = (FORMATIONS as Record<string, any[]>)[formVal] || FORMATIONS['4-2-2'] || [];
+  ctx.setGameLineups({
+    1: slots.map((s: any, i: number) => ({ id: 'h1_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' })),
+    2: slots.map((s: any, i: number) => ({ id: 'h2_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }))
+  });
+  ctx.setGameSubLogs([]);
+  ctx.markGameDirty(false);
+  ctx.renderSubLogList();
+  ctx.renderGamePitch();
+  ctx.renderSessionGameNotesBanner();
+}

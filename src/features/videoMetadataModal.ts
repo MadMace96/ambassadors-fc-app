@@ -1,0 +1,69 @@
+import type { VideoRecord } from '../../shared/contracts.ts';
+
+export interface VideoMetadataModalDeps {
+  persistCurrentTeamState: () => void | Promise<void>;
+  renderVideoLibrary: () => void;
+  renderInBuilderVideoPickerList: () => void;
+  showToast: (msg: string) => void;
+}
+
+export function openVideoMetadataModalView(
+  vidItem: (VideoRecord & Record<string, any>) | null | undefined,
+  deps: VideoMetadataModalDeps
+): void {
+  const modal = document.getElementById('customModalBackdrop');
+  const titleEl = document.getElementById('modalTitle');
+  const msgEl = document.getElementById('modalMessage');
+  const inputWrap = document.getElementById('modalInputWrap');
+  const videoWrap = document.getElementById('modalVideoEditWrap');
+  const vTitle = document.getElementById('modalVideoTitleInput') as HTMLInputElement | null;
+  const vCat = document.getElementById('modalVideoCategoryInput') as HTMLInputElement | null;
+  const vSub = document.getElementById('modalVideoSubCategoryInput') as HTMLInputElement | null;
+  const vTags = document.getElementById('modalVideoTagsInput') as HTMLInputElement | null;
+  const confirmBtn = document.getElementById('modalConfirmBtn') as HTMLButtonElement | null;
+  const cancelBtn = document.getElementById('modalCancelBtn') as HTMLButtonElement | null;
+  if (!modal || !videoWrap || !vidItem || !titleEl || !msgEl || !inputWrap || !vTitle || !vCat || !vSub || !vTags || !confirmBtn || !cancelBtn) {
+    return;
+  }
+
+  titleEl.textContent = 'Edit Video Info & Tags';
+  msgEl.textContent = 'Update the category, sub-category, or #tags for this training video.';
+  const detailsEl = document.getElementById('modalDetailsBox');
+  if (detailsEl) {
+    detailsEl.style.display = 'none';
+    detailsEl.innerHTML = '';
+  }
+  inputWrap.style.display = 'none';
+  videoWrap.style.display = 'block';
+
+  vTitle.value = vidItem.title || '';
+  vCat.value = vidItem.category || 'General';
+  vSub.value = vidItem.subCategory || '';
+  vTags.value = Array.isArray(vidItem.tags) ? vidItem.tags.join(', ') : '';
+  confirmBtn.className = 'btn btn-primary btn-sm';
+  confirmBtn.textContent = 'Save Changes';
+  cancelBtn.textContent = 'Cancel';
+  modal.classList.add('open');
+
+  cancelBtn.onclick = () => {
+    videoWrap.style.display = 'none';
+    modal.classList.remove('open');
+  };
+  confirmBtn.onclick = () => {
+    vidItem.title = vTitle.value.trim() || vidItem.title;
+    vidItem.category = vCat.value.trim() || 'General';
+    vidItem.subCategory = vSub.value.trim();
+    vidItem.tags = vTags.value
+      .split(',')
+      .map(t => t.trim().replace(/^#/, ''))
+      .filter(Boolean);
+    vidItem.customEdited = true;
+    vidItem.updatedAt = Date.now();
+    videoWrap.style.display = 'none';
+    modal.classList.remove('open');
+    deps.persistCurrentTeamState();
+    deps.renderVideoLibrary();
+    deps.renderInBuilderVideoPickerList();
+    deps.showToast('Saved video info & tags!');
+  };
+}
