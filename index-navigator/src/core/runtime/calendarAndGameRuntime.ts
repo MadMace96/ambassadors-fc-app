@@ -48,6 +48,9 @@ export interface CalendarAndGameRuntimeDeps {
   hideSessionCloudConflictBanner: () => void;
   markSessionDirty: (isDirty: boolean) => void;
   switchTab: (tabKey: string) => void;
+  populateTeamDropdowns: () => void;
+  openLargeFieldModal?: (opts: { mode: 'scrimmage' | 'gameday'; partIdx?: number; side?: 'navy' | 'white' }) => void;
+  refreshLargeFieldModal?: () => void;
 }
 
 export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndGameRuntimeDeps) {
@@ -60,7 +63,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function toggleTeamCalendarVisibility(teamName: string, showOnCal = true) {
-    return toggleTeamCalendarVisibilityTask(
+    const ok = toggleTeamCalendarVisibilityTask(
       teamName,
       Boolean(showOnCal),
       state.userTeams,
@@ -71,6 +74,14 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       },
       showToast
     );
+    if (!ok) return false;
+    const nextVisible = getCalendarVisibleTeamsList(state.userTeams, state.activeTeamName, state.calendarHiddenTeams);
+    if (!showOnCal && teamName === state.activeTeamName && nextVisible.length > 0) {
+      deps.loadTeamStateFromStorage(nextVisible[0]);
+    } else {
+      deps.populateTeamDropdowns();
+    }
+    return true;
   }
 
   function getCalendarTeamAccent(teamName: string) {
@@ -107,6 +118,11 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       markGameDirty,
       persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
       openCustomPromptModal,
+      openLargeGamePitchModal: () => {
+        if (typeof deps.openLargeFieldModal === 'function') {
+          deps.openLargeFieldModal({ mode: 'gameday' });
+        }
+      },
       showToast
     };
   }
@@ -117,6 +133,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
 
   function renderGamePitch() {
     renderGamePitchView(getGameDayRendererContext());
+    if (typeof deps.refreshLargeFieldModal === 'function') deps.refreshLargeFieldModal();
   }
 
   function renderGameRoster() {
@@ -185,6 +202,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         state.sessionEditBannerDismissed = false;
         deps.hideSessionCloudConflictBanner();
         state.isSessionReadOnlyView = false;
+        state.scrimmageEditUnlocked = false;
       },
       setCurrentSessionParts: next => {
         state.currentSessionParts = next;
@@ -198,8 +216,9 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function openCalendarAddEventModal(isoDate: string, defaultKind?: string) {
+    if (state.currentUserRole === 'Player') return;
     openCalendarAddEventModalView(isoDate, defaultKind as any, {
-      userTeams: state.userTeams,
+      userTeams: getCalendarVisibleTeams(),
       activeTeamName: state.activeTeamName
     });
   }
@@ -236,6 +255,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
 
   function renderCalendar() {
     renderCalendarView({
+      currentUserRole: state.currentUserRole,
       calendarCursorDate: state.calendarCursorDate,
       calendarViewMode: state.calendarViewMode,
       activeTabKey: state.activeTabKey,
@@ -255,7 +275,8 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       loadGameIntoPlanner,
       loadSessionIntoBuilder,
       openCalendarAddEventModal,
-      renderSettingsPanel: () => deps.renderSettingsPanel()
+      renderSettingsPanel: () => deps.renderSettingsPanel(),
+      showToast
     });
   }
 
@@ -323,6 +344,10 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function loadGameIntoPlanner(g: any) {
+    if (state.currentUserRole === 'Player') {
+      showToast('Players have read-only access to Sessions, Team Goals, and Film.');
+      return;
+    }
     loadGameIntoPlannerView(g, {
       setCurrentEditingGameId: id => {
         state.currentEditingGameId = id;
@@ -366,6 +391,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         state.sessionEditBannerDismissed = false;
         deps.hideSessionCloudConflictBanner();
         state.isSessionReadOnlyView = true;
+        state.scrimmageEditUnlocked = false;
       },
       setCurrentSessionParts: parts => {
         state.currentSessionParts = parts;

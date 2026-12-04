@@ -16,8 +16,10 @@ import {
   appendCoachingLineToPartTask,
   buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase,
   buildStandard5PartTemplate as buildStandard5PartTemplateBase,
+  createLargeFieldModalController,
   getScrimmagePoolPlayers as getScrimmagePoolPlayersBase,
   hideSessionCloudConflictBannerView,
+  type LargeFieldOpenOptions,
   openInBuilderDrillDrawerView,
   openInBuilderVideoPickerModalView,
   renderInBuilderDrillDrawerListView,
@@ -46,7 +48,15 @@ import {
   teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
 import type { AppState } from '../appState.ts';
-import { showToast } from '../uiFeedback.ts';
+import {
+  getSessionReviewSummary,
+  getVideoWatchSummary,
+  hasUserReviewedSession,
+  hasUserWatchedVideo,
+  recordVideoWatchedFullyForUser,
+  toggleSessionReviewedForUser
+} from '../engagementTracking.ts';
+import { openCustomPromptModal, showToast } from '../uiFeedback.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
@@ -57,12 +67,16 @@ export interface MediaAndBuilderRuntimeDeps {
   renderRoster: () => void;
   renderGameRoster: () => void;
   renderGamePitch: () => void;
+  markGameDirty?: (dirty: boolean) => void;
+  loadTeamStateFromStorage?: (teamName: string) => void;
+  loadSessionIntoBuilder?: (s: any) => void;
 }
 
 export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuilderRuntimeDeps) {
   function getSessionStatusUiContext() {
     return {
       currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole,
       userTeams: state.userTeams,
       activeTabKey: state.activeTabKey,
       activeTeamName: state.activeTeamName,
@@ -77,6 +91,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       setIsSessionReadOnlyView: (ro: boolean) => {
         state.isSessionReadOnlyView = Boolean(ro);
       },
+      scrimmageEditUnlocked: state.scrimmageEditUnlocked,
+      onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
       hasUnsavedSessionChanges: state.hasUnsavedSessionChanges,
       hasUnsavedGameChanges: state.hasUnsavedGameChanges,
       setLoadedEditingSessionUpdatedAt: (ts: number) => {
@@ -136,10 +152,49 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     return removeWatchedFilmFromHistoryBase(state.activeTeamName || 'club', item);
   }
 
+  function getActiveUserIdentity() {
+    const u = state.currentUser;
+    const email = String((u && u.email) || '').trim().toLowerCase();
+    const name = String((u && u.displayName) || (email ? email.split('@')[0] : 'Player')).trim();
+    return { email, name, role: state.currentUserRole || 'Player' };
+  }
+
   function openVideoItemInModal(item: any, options?: any) {
     openVideoModalViewer(item, {
       ...(options || {}),
-      onRecordHistory: recordWatchedFilmInHistory
+      onRecordHistory: recordWatchedFilmInHistory,
+      getVideoWatchStatus: targetItem => {
+        const { email } = getActiveUserIdentity();
+        const mine = hasUserWatchedVideo(state.clubEngagement, targetItem, email);
+        const clubSum = getVideoWatchSummary(state.clubEngagement, targetItem);
+        return {
+          watched: mine.watched,
+          watchCount: mine.watchCount,
+          totalClubWatches: clubSum.totalWatches
+        };
+      },
+      onVideoCompleted: (targetItem, method) => {
+        const { email, name, role } = getActiveUserIdentity();
+        if (!email) return;
+        const res = recordVideoWatchedFullyForUser(state.clubEngagement, {
+          item: targetItem,
+          email,
+          name,
+          role,
+          method
+        });
+        state.clubEngagement = res.store;
+        void deps.persistCurrentTeamState();
+        renderVideoLibrary();
+        if (state.activeTabKey === 'builder') renderSessionParts();
+        showToast(
+          (method === 'manual' ? 'Marked watched: ' : 'Completed video: ') +
+            (targetItem.title || 'Training Video') +
+            ' (' +
+            res.watchCount +
+            '×)'
+        );
+      }
     });
   }
 
@@ -378,14 +433,27 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   function renderVideoLibrary() {
     renderVideoLibraryView({
+      currentUserRole: state.currentUserRole,
       userLibraryAccess: state.userLibraryAccess,
       videoLibrary: state.videoLibrary,
+      drillLibrary: state.drillLibrary,
       videoVisibleLimit: state.videoVisibleLimit,
       setVideoVisibleLimit: val => {
         state.videoVisibleLimit = val;
       },
       openVideoItemInModal,
-      openVideoMetadataModal
+      openVideoMetadataModal,
+      getVideoWatchCardStatus: vid => {
+        const { email } = getActiveUserIdentity();
+        const mine = hasUserWatchedVideo(state.clubEngagement, vid, email);
+        const sum = getVideoWatchSummary(state.clubEngagement, vid);
+        return {
+          userWatched: mine.watched,
+          userCount: mine.watchCount,
+          totalWatches: sum.totalWatches,
+          uniqueWatchers: sum.uniqueWatchers
+        };
+      }
     });
   }
 
@@ -410,6 +478,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   function getSessionPartsEditorContext() {
     return {
       activeTeamName: state.activeTeamName,
+      currentUserRole: state.currentUserRole,
+      userTeams: state.userTeams,
       rosterPlayers: state.rosterPlayers,
       getCurrentSessionParts: () => state.currentSessionParts,
       getFilmDedupeKey,
@@ -444,6 +514,21 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderGameRoster: () => deps.renderGameRoster(),
       renderGamePitch: () => deps.renderGamePitch(),
       isSessionReadOnlyView: state.isSessionReadOnlyView,
+      scrimmageEditUnlocked: state.scrimmageEditUnlocked,
+      onToggleScrimmageEditMode: (unlocked: boolean) => {
+        state.scrimmageEditUnlocked = Boolean(unlocked);
+        if (!unlocked) {
+          state.selectedScrimmageBenchPlayer = null;
+          state.selectedScrimmageBenchPartIdx = -1;
+        }
+        updateEditingSessionUI();
+        updateStickyActionBar();
+        renderSessionParts();
+      },
+      onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
+      openLargeScrimmageField: (partIdx: number, side: 'navy' | 'white') => {
+        largeFieldController.openLargeFieldModal({ mode: 'scrimmage', partIdx, side });
+      },
       currentEditingSessionId: state.currentEditingSessionId,
       savedSessions: state.savedSessions,
       getDraggedPartIdx: () => state.draggedSessionPartIdx,
@@ -453,9 +538,153 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderSessionGameNotesBanner,
       openInBuilderDrillDrawer,
       openDrillVideoInModal,
-      openEnlargedDiagramModal
+      openEnlargedDiagramModal,
+      onSelectPlayerTeam: (teamName: string) => {
+        if (teamName && deps.loadTeamStateFromStorage) {
+          deps.loadTeamStateFromStorage(teamName);
+          const pick = [...state.savedSessions].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+          if (pick && deps.loadSessionIntoBuilder) deps.loadSessionIntoBuilder(pick);
+        }
+      },
+      onSelectPlayerSessionId: (sessId: string) => {
+        const found = state.savedSessions.find(s => s && s.id === sessId);
+        if (found && deps.loadSessionIntoBuilder) deps.loadSessionIntoBuilder(found);
+      },
+      isCurrentSessionReviewed: (sessId: string | null) => {
+        const { email } = getActiveUserIdentity();
+        return hasUserReviewedSession(state.clubEngagement, sessId, email);
+      },
+      onTogglePlayerSessionReview: (sessId: string) => {
+        const { email, name, role } = getActiveUserIdentity();
+        if (!email || !sessId) return;
+        const res = toggleSessionReviewedForUser(state.clubEngagement, {
+          sessionId: sessId,
+          teamName: state.activeTeamName,
+          email,
+          name,
+          role
+        });
+        state.clubEngagement = res.store;
+        void deps.persistCurrentTeamState();
+        renderSessionParts();
+        showToast(res.reviewed ? 'Marked session plan reviewed!' : 'Removed session review mark.');
+      },
+      getSessionReviewSummary: (sessId: string | null) => getSessionReviewSummary(state.clubEngagement, sessId),
+      getVideoWatchSummaryForItem: (item: Record<string, any>) => {
+        const s = getVideoWatchSummary(state.clubEngagement, item);
+        return { totalWatches: s.totalWatches, uniqueWatchers: s.uniqueWatchers };
+      }
     };
   }
+
+  async function saveScrimmageLineupOnly() {
+    if (!state.activeTeamName) {
+      showToast('Join a team first to save scrimmage lineups.');
+      return;
+    }
+    const savedSess = state.currentEditingSessionId
+      ? state.savedSessions.find(s => s && s.id === state.currentEditingSessionId)
+      : null;
+    if (!savedSess) {
+      showToast('Open a saved session first to update its scrimmage lineup.');
+      return;
+    }
+    const existingParts: any[] = Array.isArray(savedSess.parts) ? savedSess.parts : [];
+    const curParts: any[] = Array.isArray(state.currentSessionParts) ? state.currentSessionParts : [];
+    curParts.forEach((curPart, curIdx) => {
+      if (!curPart) return;
+      const isScrim = String(curPart.type || '').toLowerCase() === 'scrimmage' || /scrimmage/i.test(String(curPart.title || ''));
+      if (!isScrim) return;
+      let target = existingParts.find(p => p && curPart.id && p.id === curPart.id);
+      if (!target && existingParts[curIdx]) target = existingParts[curIdx];
+      if (!target) return;
+      target.scrimmageGuests = JSON.parse(JSON.stringify(curPart.scrimmageGuests || []));
+      target.scrimmageNavy = JSON.parse(JSON.stringify(curPart.scrimmageNavy || []));
+      target.scrimmageWhite = JSON.parse(JSON.stringify(curPart.scrimmageWhite || []));
+      target.scrimmageNavyFormation = curPart.scrimmageNavyFormation || '4-2-2';
+      target.scrimmageWhiteFormation = curPart.scrimmageWhiteFormation || '4-2-2';
+      target.scrimmageNavySlots = JSON.parse(JSON.stringify(curPart.scrimmageNavySlots || []));
+      target.scrimmageWhiteSlots = JSON.parse(JSON.stringify(curPart.scrimmageWhiteSlots || []));
+    });
+    const nowTs = Date.now();
+    savedSess.updatedAt = nowTs;
+    state.loadedEditingSessionUpdatedAt = nowTs;
+    state.scrimmageEditUnlocked = false;
+    state.hasUnsavedSessionChanges = false;
+    state.selectedScrimmageBenchPlayer = null;
+    state.selectedScrimmageBenchPartIdx = -1;
+    await deps.persistCurrentTeamState({ immediate: true });
+    updateEditingSessionUI();
+    updateStickyActionBar();
+    renderSessionParts();
+    showToast('Saved scrimmage lineup for "' + (savedSess.title || 'Session') + '"!');
+  }
+
+  const largeFieldController = createLargeFieldModalController({
+    getActiveTeamName: () => state.activeTeamName,
+    getRosterPlayers: () => state.rosterPlayers,
+    getCurrentSessionParts: () => state.currentSessionParts,
+    getSelectedBenchPlayer: () => state.selectedScrimmageBenchPlayer,
+    setSelectedBenchPlayer: name => {
+      state.selectedScrimmageBenchPlayer = name;
+    },
+    getSelectedBenchPartIdx: () => state.selectedScrimmageBenchPartIdx,
+    setSelectedBenchPartIdx: idx => {
+      state.selectedScrimmageBenchPartIdx = idx;
+    },
+    isScrimmageReadOnly: () => {
+      if (state.currentUserRole === 'Player') return true;
+      const isSavedRo = Boolean(
+        state.isSessionReadOnlyView &&
+          state.currentEditingSessionId &&
+          state.savedSessions.some(s => s.id === state.currentEditingSessionId)
+      );
+      return isSavedRo && !state.scrimmageEditUnlocked;
+    },
+    isScrimmageLineupSaveOnlyMode: () =>
+      Boolean(
+        state.currentUserRole !== 'Player' &&
+          state.isSessionReadOnlyView &&
+          state.scrimmageEditUnlocked &&
+          state.currentEditingSessionId &&
+          state.savedSessions.some(s => s.id === state.currentEditingSessionId)
+      ),
+    onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
+    markSessionDirty,
+    renderSessionParts,
+    renderRoster: () => deps.renderRoster(),
+    renderGameRoster: () => deps.renderGameRoster(),
+    renderGamePitch: () => deps.renderGamePitch(),
+    syncMasterRosterToGameDay: (opts?: Record<string, any>) => deps.syncMasterRosterToGameDay(opts),
+    persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
+    openTrialPlayerModal: (partIdx: number) => {
+      if (typeof (window as any).openTrialPlayerModal === 'function') {
+        (window as any).openTrialPlayerModal(partIdx);
+      }
+    },
+    openClubCallUpModal: (mode: string, partIdx: number) => {
+      if (typeof (window as any).openClubCallUpModal === 'function') {
+        (window as any).openClubCallUpModal(mode, partIdx);
+      }
+    },
+    getActiveHalf: () => state.activeHalf,
+    setActiveHalf: half => {
+      state.activeHalf = half;
+    },
+    getGameLineups: () => state.gameLineups,
+    getGameRosterPlayers: () => state.gameRosterPlayers,
+    getOpponentFormation: () => state.opponentFormation,
+    getShowOpponentOverlay: () => state.showOpponentOverlay,
+    setShowOpponentOverlay: show => {
+      state.showOpponentOverlay = show;
+    },
+    markGameDirty: (dirty: boolean) => {
+      if (typeof deps.markGameDirty === 'function') deps.markGameDirty(dirty);
+      else state.hasUnsavedGameChanges = Boolean(dirty);
+    },
+    openCustomPromptModal,
+    showToast
+  });
 
   function appendCoachingLineToPart(partIdx: number, lineText: string) {
     return appendCoachingLineToPartTask(partIdx, lineText, getSessionPartsEditorContext());
@@ -463,6 +692,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   function renderSessionParts() {
     renderSessionPartsView(getSessionPartsEditorContext());
+    largeFieldController.refreshIfOpen();
   }
 
   return {
@@ -502,6 +732,9 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     buildDefaultScrimmageSlots,
     buildStandard5PartTemplate,
     appendCoachingLineToPart,
-    renderSessionParts
+    renderSessionParts,
+    openLargeFieldModal: (opts: LargeFieldOpenOptions) => largeFieldController.openLargeFieldModal(opts),
+    closeLargeFieldModal: () => largeFieldController.closeLargeFieldModal(),
+    refreshLargeFieldModal: () => largeFieldController.refreshIfOpen()
   };
 }

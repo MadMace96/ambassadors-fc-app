@@ -6,6 +6,11 @@ export interface VersionHistoryEntry {
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
   {
+    version: '3.2.0',
+    date: '2026-12-04',
+    note: 'Tactical Field Modal, Role Switcher, Watch Tracking & Soft Dark Mode (v3.2.0): Added Player read-only access with Tactical/Technical YouTube film viewing; added the Admin 5-Role View Switcher (Club Admin, Head Coach, Assistant Coach, Team Manager, Player) with a persistent preview banner; tracked Player session review & full-video watch tallies; filtered hidden teams out of workspace dropdowns; unlocked read-only Scrimmage Lineup Rearrangement without altering training plans; added the Enlarged Scrimmage & Game Day Tactical Field Modal with right-hand roster; bumped app shell caching to v3.2.0; and introduced System Auto, Light, and soft-gray Dark Modes.'
+  },
+  {
     version: '3.1.0',
     date: '2026-12-01',
     note: 'Club Suite Expansion (v3.1.0): Added Multi-Season Roster Archival & Rollovers, Multi-Year Player IDP History, Cross-Team Club Guest Call-Ups, Tactical Opponent Formation Overlay, Interactive Set-Piece Lab, Fitness-Aware Rotation Planner, DOC Monthly Curriculum Themes & Compliance Dashboard, Configurable Club Branding, AI-Assisted Session & IDP Synthesis Engine, and Post-Match & Session Load Summaries.'
@@ -112,6 +117,11 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '3.1.0',
     date: '2026-12-01',
     note: 'Club Suite Expansion (v3.1.0): Added Multi-Season Roster Archival & Rollovers, Multi-Year Player IDP History, Cross-Team Club Guest Call-Ups, Tactical Opponent Formation Overlay, Interactive Set-Piece Lab, Fitness-Aware Rotation Planner, DOC Monthly Curriculum Themes & Compliance Dashboard, Configurable Club Branding, AI-Assisted Session & IDP Synthesis Engine, and Post-Match & Session Load Summaries.'
+  },
+  {
+    version: '3.2.0',
+    date: '2026-12-04',
+    note: 'Tactical Field Modal, Role Switcher, Watch Tracking & Soft Dark Mode (v3.2.0): Added Player read-only access with Tactical/Technical YouTube film viewing; added the Admin 5-Role View Switcher (Club Admin, Head Coach, Assistant Coach, Team Manager, Player) with a persistent preview banner; tracked Player session review & full-video watch tallies; filtered hidden teams out of workspace dropdowns; unlocked read-only Scrimmage Lineup Rearrangement without altering training plans; added the Enlarged Scrimmage & Game Day Tactical Field Modal with right-hand roster; bumped app shell caching to v3.2.0; and introduced System Auto, Light, and soft-gray Dark Modes.'
   }
 ];
 
