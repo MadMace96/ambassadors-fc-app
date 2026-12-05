@@ -1,0 +1,378 @@
+import { ensureStandardTeamTalkPart } from '../features/session-builder/templates.ts';
+import type { SessionPart } from '../shared/contracts.ts';
+import { normalizePlayerAttendanceModel } from '../shared/utils/evaluation.ts';
+import { getLocalTodayIso, isHostedPreviewEnvironment } from '../shared/utils/text.ts';
+import {
+  executePersistCurrentTeamStateTask,
+  getTeamDocRefs,
+  saveTeamSnapshotLocallyTask,
+  writeMergedTeamSnapshotToCloudTask,
+  type CloudTeamSyncContext
+} from './cloudTeamPersistence.ts';
+import { computeDataSignature, fastClone } from './perf.ts';
+import { getTeamDocSlug, mergeTeamSnapshots, normalizeTombstoneMap } from './snapshotMerge.ts';
+
+export {
+  executePersistCurrentTeamStateTask,
+  getTeamDocRefs,
+  saveTeamSnapshotLocallyTask,
+  writeMergedTeamSnapshotToCloudTask,
+  type CloudTeamSyncContext
+};
+
+export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, any> | null | undefined, ctx: CloudTeamSyncContext): void {
+  if (!cloud || !teamName) return;
+  if (cloud.teamName && String(cloud.teamName).trim().toLowerCase() !== String(teamName).trim().toLowerCase()) {
+    return;
+  }
+
+  const incomingSig = computeDataSignature(cloud);
+  if (ctx.hydratedCloudTeams.has(teamName) && ctx.lastAppliedTeamCloudSig[teamName] === incomingSig) {
+    ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+    return;
+  }
+  ctx.lastAppliedTeamCloudSig[teamName] = incomingSig;
+  ctx.hydratedCloudTeams.add(teamName);
+  ctx.latestCloudTeamSnapshots[teamName] = fastClone(cloud);
+
+  let localSnap: Record<string, any> | null = null;
+  if (ctx.activeTeamName === teamName && ctx.userTeams.includes(teamName)) {
+    let storedTs = 0;
+    try {
+      storedTs = Number((JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null') || {}).updatedAt || 0);
+    } catch {
+      storedTs = 0;
+    }
+    localSnap = {
+      teamName,
+      teamSlug: getTeamDocSlug(teamName),
+      sessions: fastClone(ctx.getSavedSessions() || []),
+      games: fastClone(ctx.getSavedGames() || []),
+      roster: fastClone(ctx.getRosterPlayers() || []),
+      gameRoster: fastClone(ctx.getGameRosterPlayers() || []),
+      deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds()),
+      deletedGameIds: Object.assign({}, ctx.getDeletedGameIds()),
+      deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds()),
+      updatedAt: storedTs
+    };
+  } else {
+    try {
+      localSnap = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
+    } catch {
+      localSnap = null;
+    }
+  }
+
+  const mergeRes = mergeTeamSnapshots(localSnap, cloud);
+  const mergedState = mergeRes.merged;
+  saveTeamSnapshotLocallyTask(teamName, mergedState, ctx.syncTeamSnapshotToIndexedDB);
+
+  if (ctx.activeTeamName === teamName && ctx.userTeams.includes(teamName)) {
+    const prevEditingSess = ctx.getCurrentEditingSessionId();
+    const resolvedSessions = fastClone(mergedState.sessions || []);
+    ctx.applyResolvedTeamState({
+      sessions: resolvedSessions,
+      games: fastClone(mergedState.games || []),
+      roster: fastClone(mergedState.roster || []).map(normalizePlayerAttendanceModel),
+      gameRoster: fastClone(mergedState.gameRoster || mergedState.roster || []).map(normalizePlayerAttendanceModel),
+      deletedSessionIds: Object.assign({}, mergedState.deletedSessionIds || {}),
+      deletedGameIds: Object.assign({}, mergedState.deletedGameIds || {}),
+      deletedPlayerIds: Object.assign({}, mergedState.deletedPlayerIds || {})
+    });
+
+    if (prevEditingSess) {
+      const updatedSess = resolvedSessions.find((s: Record<string, any>) => s.id === prevEditingSess);
+      const hasUnsavedSessionChanges = ctx.getHasUnsavedSessionChanges();
+      if (!updatedSess) {
+        if (!hasUnsavedSessionChanges) {
+          ctx.setCurrentEditingSessionId(null);
+          ctx.setIsSessionReadOnlyView(false);
+          ctx.hideSessionCloudConflictBanner();
+          ctx.updateEditingSessionUI();
+          ctx.showToast('The open session was removed on another device.');
+        } else {
+          const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
+          ctx.showSessionCloudConflictBanner({
+            id: prevEditingSess,
+            title: ((titleInp && titleInp.value) || 'Open Session') + ' (Removed in Cloud)',
+            _deletedInCloud: true
+          });
+        }
+      } else {
+        const nextUpdatedTs = Number(updatedSess.updatedAt || 0);
+        if (nextUpdatedTs > Number(ctx.getLoadedEditingSessionUpdatedAt() || 0)) {
+          if (!hasUnsavedSessionChanges) {
+            const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
+            const dateInp = document.getElementById('sessionDateInput') as HTMLInputElement | null;
+            const timeInp = document.getElementById('sessionTimeInput') as HTMLInputElement | null;
+            const coachInp = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+            if (titleInp) titleInp.value = updatedSess.title || '';
+            if (dateInp) dateInp.value = updatedSess.date || getLocalTodayIso();
+            if (timeInp) timeInp.value = updatedSess.time || '';
+            if (coachInp) coachInp.value = updatedSess.coach || 'Ambassadors FC Staff';
+            ctx.setCurrentSessionParts(
+              ensureStandardTeamTalkPart(
+                Array.isArray(updatedSess.parts) ? fastClone(updatedSess.parts) : [],
+                updatedSess.sessionCoachingPoints || ''
+              ) as SessionPart[]
+            );
+            ctx.setLoadedEditingSessionUpdatedAt(nextUpdatedTs);
+            ctx.hideSessionCloudConflictBanner();
+            ctx.updateEditingSessionUI();
+            ctx.showToast('Updated open session from latest save.');
+          } else {
+            ctx.showSessionCloudConflictBanner(updatedSess);
+          }
+        }
+      }
+    }
+
+    ctx.syncMasterRosterToGameDay();
+    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday']);
+    ctx.renderActiveTeamTabOnly(ctx.activeTabKey);
+    ctx.dirtyTabTracker.consumeDirty(ctx.activeTabKey);
+    ctx.updateWorkspaceBadges();
+  } else if (ctx.getCalendarVisibleTeams().includes(teamName)) {
+    if (ctx.activeTabKey === 'calendar') ctx.renderCalendar();
+    else ctx.dirtyTabTracker.markDirty('calendar');
+  }
+
+  if (mergeRes.localHasNewerChanges && !ctx.isFlushingOfflineSyncQueue) {
+    writeMergedTeamSnapshotToCloudTask(teamName, mergedState, undefined, ctx);
+  }
+  ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+}
+
+export async function attachFirestoreTeamSyncTask(teamName: string, ctx: CloudTeamSyncContext): Promise<void> {
+  const prevUnsub = ctx.getUnsubscribeTeamCloudListener();
+  if (typeof prevUnsub === 'function') {
+    prevUnsub();
+    ctx.setUnsubscribeTeamCloudListener(null);
+  }
+  if (!ctx.db || !teamName || !ctx.userTeams.includes(teamName) || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return;
+  }
+  const expectedTeam = teamName;
+  const refs = getTeamDocRefs(ctx.db, expectedTeam);
+  if (!refs.length) return;
+
+  const authUser = await ctx.ensureFirebaseAuthReady();
+  if (!authUser || ctx.activeTeamName !== expectedTeam) return;
+
+  const unsubs: Array<() => void> = [];
+  for (const ref of refs) {
+    ref
+      .get()
+      .then((snap: any) => {
+        if (ctx.activeTeamName !== expectedTeam) return;
+        if (snap.exists) {
+          applyCloudTeamDataTask(expectedTeam, snap.data(), ctx);
+          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+        }
+      })
+      .catch((err: any) => {
+        if (err && err.code === 'unavailable') {
+          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
+        }
+      });
+
+    const u = ref.onSnapshot(
+      (snap: any) => {
+        if (ctx.activeTeamName !== expectedTeam) return;
+        if (snap.exists) {
+          applyCloudTeamDataTask(expectedTeam, snap.data(), ctx);
+          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+        }
+      },
+      (err: any) => {
+        if (err && err.code === 'unavailable') {
+          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
+        }
+      }
+    );
+    unsubs.push(u);
+  }
+  ctx.setUnsubscribeTeamCloudListener(() =>
+    unsubs.forEach(fn => {
+      try {
+        fn();
+      } catch {
+        /* ignore */
+      }
+    })
+  );
+}
+
+export function loadTeamStateFromStorageTask(
+  teamName: string,
+  ctx: CloudTeamSyncContext & {
+    setActiveTeamName: (name: string) => void;
+    buildPreviewDemoRosterAndSessions: (teamName: string) => { roster: any[]; sessions: any[] };
+  }
+): void {
+  if (!teamName || (ctx.currentUser && !ctx.userTeams.includes(teamName))) {
+    return;
+  }
+  const prevUnsub = ctx.getUnsubscribeTeamCloudListener();
+  if (typeof prevUnsub === 'function') {
+    prevUnsub();
+    ctx.setUnsubscribeTeamCloudListener(null);
+  }
+
+  const prevTeam = ctx.activeTeamName;
+  const hadPendingPersist = typeof ctx.hasPendingTeamPersist === 'function' ? ctx.hasPendingTeamPersist() : false;
+  if (typeof ctx.cancelPendingTeamPersist === 'function') {
+    ctx.cancelPendingTeamPersist();
+  }
+  if (prevTeam && prevTeam !== teamName && (!ctx.currentUser || ctx.userTeams.includes(prevTeam))) {
+    const prevRoster = ctx.getRosterPlayers() || [];
+    const prevSessions = ctx.getSavedSessions() || [];
+    const prevGames = ctx.getSavedGames() || [];
+    const prevGameRoster = ctx.getGameRosterPlayers() || [];
+    const hasPrevContent =
+      hadPendingPersist ||
+      prevRoster.length > 0 ||
+      prevSessions.length > 0 ||
+      prevGames.length > 0 ||
+      Object.keys(ctx.getDeletedSessionIds() || {}).length > 0 ||
+      Object.keys(ctx.getDeletedGameIds() || {}).length > 0 ||
+      Object.keys(ctx.getDeletedPlayerIds() || {}).length > 0;
+    if (hasPrevContent) {
+      let prevStoredTs = 0;
+      try {
+        prevStoredTs = Number((JSON.parse(localStorage.getItem('afc_team_state_' + prevTeam) || 'null') || {}).updatedAt || 0);
+      } catch {
+        prevStoredTs = 0;
+      }
+      const prevSnap = {
+        teamName: prevTeam,
+        teamSlug: getTeamDocSlug(prevTeam),
+        sessions: fastClone(prevSessions),
+        games: fastClone(prevGames),
+        roster: fastClone(prevRoster),
+        gameRoster: fastClone(prevGameRoster),
+        deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds() || {}),
+        deletedGameIds: Object.assign({}, ctx.getDeletedGameIds() || {}),
+        deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds() || {}),
+        updatedAt: hadPendingPersist ? Date.now() : prevStoredTs || Date.now()
+      };
+      saveTeamSnapshotLocallyTask(prevTeam, prevSnap, ctx.syncTeamSnapshotToIndexedDB);
+      if (hadPendingPersist) {
+        void writeMergedTeamSnapshotToCloudTask(prevTeam, prevSnap, undefined, ctx);
+      }
+    }
+  }
+
+  ctx.setActiveTeamName(teamName);
+  ctx.setCurrentEditingSessionId(null);
+  ctx.setCurrentEditingGameId(null);
+  ctx.setLoadedEditingSessionUpdatedAt(0);
+  ctx.setSessionEditBannerDismissed(false);
+  ctx.hideSessionCloudConflictBanner();
+  ctx.setActiveHalf(1);
+  ctx.setHasUnsavedSessionChanges(false);
+  ctx.setHasUnsavedGameChanges(false);
+
+  const talkResetEl = document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null;
+  const postGameResetEl = document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null;
+  if (talkResetEl) talkResetEl.value = '';
+  if (postGameResetEl) postGameResetEl.value = '';
+  ctx.updateEditingSessionUI();
+
+  const h1Btn = document.getElementById('selectHalf1Btn');
+  const h2Btn = document.getElementById('selectHalf2Btn');
+  if (h1Btn && h2Btn) {
+    h1Btn.className = 'btn btn-primary btn-sm';
+    h2Btn.className = 'btn btn-outline btn-sm';
+  }
+  const subEl = document.getElementById('topBarActiveTeamSub');
+  const masterTitleEl = document.getElementById('masterRosterTitle');
+  const calTeamLbl = document.getElementById('calendarActiveTeamLabel');
+  const gameRosterTitleEl = document.getElementById('gameRosterTitle');
+  if (subEl) subEl.textContent = teamName;
+  if (masterTitleEl) masterTitleEl.textContent = teamName + ' Roster';
+  if (calTeamLbl) calTeamLbl.textContent = teamName;
+  if (gameRosterTitleEl) gameRosterTitleEl.textContent = teamName + ' Game Day Attendance & Availability';
+
+  const expectedTeamNorm = teamName.trim().toLowerCase();
+  const expectedSlug = getTeamDocSlug(teamName);
+  const rosterBackupKey = 'afc_roster_backup_' + expectedSlug;
+  let foundSavedState = false;
+  let nextSessions: any[] = [];
+  let nextGames: any[] = [];
+  let nextRoster: any[] = [];
+  let nextGameRoster: any[] = [];
+  let nextDeletedSessions: Record<string, number> = {};
+  let nextDeletedGames: Record<string, number> = {};
+  let nextDeletedPlayers: Record<string, number> = {};
+
+  try {
+    const raw = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
+    const rawTeamNorm = raw && raw.teamName ? String(raw.teamName).trim().toLowerCase() : '';
+    const rawSlugOk = !raw?.teamSlug || raw.teamSlug === expectedSlug;
+    if (raw && (!rawTeamNorm || rawTeamNorm === expectedTeamNorm) && rawSlugOk) {
+      foundSavedState = true;
+      nextSessions = JSON.parse(JSON.stringify(Array.isArray(raw.sessions) ? raw.sessions : []));
+      nextGames = JSON.parse(JSON.stringify(Array.isArray(raw.games) ? raw.games : []));
+      nextRoster = JSON.parse(JSON.stringify(Array.isArray(raw.roster) ? raw.roster : [])).map(normalizePlayerAttendanceModel);
+      nextGameRoster = JSON.parse(JSON.stringify(Array.isArray(raw.gameRoster) ? raw.gameRoster : nextRoster)).map(normalizePlayerAttendanceModel);
+      nextDeletedSessions = normalizeTombstoneMap(raw.deletedSessionIds);
+      nextDeletedGames = normalizeTombstoneMap(raw.deletedGameIds);
+      nextDeletedPlayers = normalizeTombstoneMap(raw.deletedPlayerIds);
+    }
+  } catch {
+    /* ignore */
+  }
+
+  if (!foundSavedState) {
+    try {
+      const backupRaw = JSON.parse(localStorage.getItem(rosterBackupKey) || 'null');
+      if (Array.isArray(backupRaw)) {
+        nextRoster = JSON.parse(JSON.stringify(backupRaw)).map(normalizePlayerAttendanceModel);
+        nextGameRoster = JSON.parse(JSON.stringify(nextRoster));
+      }
+    } catch {
+      /* ignore */
+    }
+    const isOfflineNow = ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (
+      isHostedPreviewEnvironment() &&
+      !isOfflineNow &&
+      !ctx.hydratedCloudTeams.has(teamName) &&
+      nextRoster.length === 0 &&
+      nextSessions.length === 0 &&
+      nextGames.length === 0
+    ) {
+      const demo = ctx.buildPreviewDemoRosterAndSessions(teamName);
+      nextRoster = demo.roster;
+      nextGameRoster = JSON.parse(JSON.stringify(demo.roster));
+      nextSessions = demo.sessions;
+    }
+  }
+
+  ctx.applyResolvedTeamState({
+    sessions: nextSessions,
+    games: nextGames,
+    roster: nextRoster,
+    gameRoster: nextGameRoster,
+    deletedSessionIds: nextDeletedSessions,
+    deletedGameIds: nextDeletedGames,
+    deletedPlayerIds: nextDeletedPlayers
+  });
+
+  ctx.syncMasterRosterToGameDay();
+  ctx.populateTeamDropdowns();
+  ctx.renderCalendar();
+  ctx.renderRoster();
+  ctx.renderSessionParts();
+  ctx.renderGameRoster();
+  ctx.renderGamePitch();
+  ctx.updateWorkspaceBadges();
+  ctx.updateStickyActionBar();
+  if (typeof ctx.hydrateTeamFromIndexedDB === 'function') {
+    void ctx.hydrateTeamFromIndexedDB(teamName);
+  }
+  attachFirestoreTeamSyncTask(teamName, ctx);
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="afcBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#082746"/>
+      <stop offset="100%" stop-color="#0E3866"/>
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M256 108 C312 110 364 128 394 146 V246 C394 338 334 406 256 436 C178 406 118 338 118 246 V146 C148 128 200 110 256 108 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#afcBg)"/>
+  <g clip-path="url(#shieldClip)">
+    <rect x="108" y="100" width="296" height="350" fill="#38BDF8"/>
+    <path d="M108 134 L256 266 L404 134 V380 L256 446 L108 380 Z" fill="#059669"/>
+    <path d="M108 186 L256 322 L404 186 V362 L256 430 L108 362 Z" fill="#082746"/>
+    <path d="M108 268 L256 392 L404 268 L404 316 L256 436 L108 316 Z" fill="#059669"/>
+    <path d="M108 316 L256 436 L404 316 L404 456 L108 456 Z" fill="#38BDF8"/>
+  </g>
+  <path d="M256 108 C312 110 364 128 394 146 V246 C394 338 334 406 256 436 C178 406 118 338 118 246 V146 C148 128 200 110 256 108 Z" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="144" r="56" fill="#082746" stroke="#082746" stroke-width="10"/>
+  <circle cx="256" cy="144" r="46" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+  <polygon points="256,120 278,136 270,162 242,162 234,136" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  <polygon points="256,134 260,143 270,143 262,149 265,158 256,152 247,158 250,149 242,143 252,143" fill="#FFFFFF"/>
+  <text x="256" y="294" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-weight="900" font-size="94" letter-spacing="4" fill="#FFFFFF">AFC</text>
+</svg>
