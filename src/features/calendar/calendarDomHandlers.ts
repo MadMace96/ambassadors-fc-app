@@ -152,6 +152,10 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
     });
 
     const openCalBulkSyncModal = (initialTab: string) => {
+      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('player-readonly-mode')) {
+        ctx.showToast('Calendar scheduling is disabled in Player View.');
+        return;
+      }
       populateBulkSyncTeamSelects();
       const todayStr = getLocalTodayIso();
       const springIso =
@@ -195,6 +199,10 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
     });
 
     const handleSaveCalEvent = async (openAfterSave: boolean) => {
+      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('player-readonly-mode')) {
+        ctx.showToast('Event creation is disabled in Player View.');
+        return;
+      }
       const kind = calEvModalEl.dataset.eventKind === 'game' ? 'game' : 'session';
       const chosenTeam = ((document.getElementById('calEvTeamSelect') as HTMLSelectElement | null)?.value || ctx.getActiveTeamName() || '').trim();
       if (!chosenTeam) return ctx.showToast('Select or join a team first.');

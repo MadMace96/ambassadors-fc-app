@@ -1,27 +1,25 @@
 import { DEFAULT_CLUB_BRANDING, EVAL_WINDOW_META, RUBRIC_MATRIX } from '../../shared/constants.ts';
 import {
+  computeEvaluationAverage,
   countEvaluationRatedFields,
   createBlankEvaluationWindow,
+  formatRubricRatingLabel,
   getFitnessStatusLabel,
   getRubricRoleLabel,
   getRubricSectionsForRole,
+  getRubricTierKey,
+  normalizeRubricScore,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import type { AttendanceStatsSummary } from './playerAttendance.ts';
 
 export function ratingLabel(r: unknown): string {
-  if (r === 'exceeding') return 'Exceeding';
-  if (r === 'standard') return 'Standard';
-  if (r === 'below_standard') return 'Below Standard';
-  return 'Unrated';
+  return formatRubricRatingLabel(r);
 }
 
 export function ratingRank(r: unknown): number {
-  if (r === 'below_standard') return 1;
-  if (r === 'standard') return 2;
-  if (r === 'exceeding') return 3;
-  return 0;
+  return normalizeRubricScore(r) || 0;
 }
 
 export interface EvalWorkspaceRenderContext {
@@ -161,19 +159,24 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
               const g = doc[s.sectionKey] || {};
               s.fields.forEach(f => {
                 const r = g[f.key] && g[f.key].rating;
-                if (r === 'exceeding') exc++;
-                else if (r === 'standard') std++;
-                else if (r === 'below_standard') {
+                const tier = getRubricTierKey(r);
+                if (tier === 'exceeding') exc++;
+                else if (tier === 'standard') std++;
+                else if (tier === 'below_standard') {
                   bel++;
-                  weakTags.push(f.label);
+                  const num = normalizeRubricScore(r);
+                  weakTags.push(f.label + (num ? ' (' + num + ')' : ''));
                 }
               });
             });
+            const avgInfo = computeEvaluationAverage(doc);
             return (
               '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:7px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
                   '<strong style="font-size:0.72rem;color:#0A2647;">' + escapeHtml(w.label) + '</strong>' +
-                  '<span class="badge ' + (doc.status === 'completed' ? 'badge-emerald' : 'badge-amber') + '" style="font-size:0.6rem;">' + escapeHtml(role) + '</span>' +
+                  '<span class="badge ' + (doc.status === 'completed' ? 'badge-emerald' : 'badge-amber') + '" style="font-size:0.6rem;font-variant-numeric:tabular-nums;">' +
+                    escapeHtml(role) + (avgInfo ? ' · ' + avgInfo.avg.toFixed(1) + '/9' : '') +
+                  '</span>' +
                 '</div>' +
                 '<div style="font-size:0.7rem;color:#334155;">' +
                   '<span style="color:#059669;font-weight:800;">' + exc + ' Exceed</span> &bull; ' +
@@ -234,13 +237,18 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         let deltaBadge = '<span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">—</span>';
         if (ratedSeq.length >= 2) {
           const diff = ratedSeq[ratedSeq.length - 1] - ratedSeq[0];
-          if (diff > 0) deltaBadge = '<span class="badge badge-emerald">&#9650; Improved (+' + diff + ')</span>';
-          else if (diff < 0) deltaBadge = '<span class="badge badge-red">&#9660; Needs Focus (' + diff + ')</span>';
-          else deltaBadge = '<span class="badge badge-navy">&#9679; Steady</span>';
+          if (diff > 0) deltaBadge = '<span class="badge badge-emerald" style="font-variant-numeric:tabular-nums;">&#9650; +' + diff + '</span>';
+          else if (diff < 0) deltaBadge = '<span class="badge badge-red" style="font-variant-numeric:tabular-nums;">&#9660; ' + diff + '</span>';
+          else deltaBadge = '<span class="badge badge-navy" style="font-variant-numeric:tabular-nums;">&#9679; Steady (' + ratedSeq[0] + '/9)</span>';
         } else if (ratedSeq.length === 1) {
-          deltaBadge = '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">Baseline Set</span>';
+          deltaBadge = '<span style="font-size:0.7rem;color:#64748b;font-weight:700;font-variant-numeric:tabular-nums;">Baseline (' + ratedSeq[0] + '/9)</span>';
         }
-        const pill = (r: unknown) => '<span class="rating-pill-chip rating-pill-' + (r || 'unrated') + '">' + ratingLabel(r) + '</span>';
+        const pill = (r: unknown) => {
+          const tier = getRubricTierKey(r);
+          const s = normalizeRubricScore(r);
+          const shortTxt = s !== null ? s + '/9 · ' + (tier === 'below_standard' ? 'Below' : tier === 'standard' ? 'Std' : 'Exceed') : 'Unrated';
+          return '<span class="rating-pill-chip rating-pill-' + tier + '" style="font-variant-numeric:tabular-nums;">' + escapeHtml(shortTxt) + '</span>';
+        };
         rowsHtml.push(
           '<tr>' +
             '<td><div style="font-weight:800;color:#0A2647;">' + escapeHtml(f.label) + '</div><div style="font-size:0.68rem;color:#64748b;">' + escapeHtml(critText) + '</div></td>' +
@@ -252,9 +260,18 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         );
       });
     });
+    const avg1 = computeEvaluationAverage(docs.session_1);
+    const avg2 = computeEvaluationAverage(docs.session_2);
+    const avg3 = computeEvaluationAverage(docs.session_3);
+    const avgParts = [
+      avg1 ? 'S1 Avg: ' + avg1.avg.toFixed(1) + '/9' : '',
+      avg2 ? 'S2 Avg: ' + avg2.avg.toFixed(1) + '/9' : '',
+      avg3 ? 'S3 Avg: ' + avg3.avg.toFixed(1) + '/9' : ''
+    ].filter(Boolean);
     bodyEl.innerHTML =
-      '<div style="font-size:0.74rem;font-weight:800;color:#1e4e8c;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 11px;">' +
-        'Comparing Progression for <strong>' + escapeHtml(getRubricRoleLabel(activeCompareRole)) + '</strong>' +
+      '<div style="font-size:0.74rem;font-weight:800;color:#1e4e8c;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 11px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">' +
+        '<span>Comparing 1–9 Progression for <strong>' + escapeHtml(getRubricRoleLabel(activeCompareRole)) + '</strong></span>' +
+        (avgParts.length ? '<span style="font-variant-numeric:tabular-nums;">' + escapeHtml(avgParts.join(' · ')) + '</span>' : '') +
       '</div>' +
       '<div style="overflow-x:auto;">' +
         '<table class="eval-compare-table">' +
@@ -289,31 +306,51 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
           const subline = isGk
             ? 'GK Focus: ' + (cell.criterion || '—')
             : workingEval.rubricRole + ' Rubric Specification: ' + (cell.criterion || '—');
+          const activeScore = normalizeRubricScore(cell.rating);
+          const tierGroups: Array<{ tier: 'below_standard' | 'standard' | 'exceeding'; label: string; scores: number[] }> = [
+            { tier: 'below_standard', label: '1–3 Below', scores: [1, 2, 3] },
+            { tier: 'standard', label: '4–6 Std', scores: [4, 5, 6] },
+            { tier: 'exceeding', label: '7–9 Exceed', scores: [7, 8, 9] }
+          ];
+          const buttonsGroupHtml =
+            '<div class="eval-rating-tiered-wrap">' +
+              tierGroups
+                .map(
+                  grp =>
+                    '<div class="eval-tier-group tier-' + grp.tier + '">' +
+                      '<span class="eval-tier-label">' + grp.label + '</span>' +
+                      '<div class="eval-tier-nums">' +
+                        grp.scores
+                          .map(
+                            num =>
+                              '<button type="button" class="eval-rate-btn eval-rate-num-btn' +
+                              (activeScore === num ? ' active-' + grp.tier : '') +
+                              '" data-sec="' + sec.sectionKey +
+                              '" data-field="' + f.key +
+                              '" data-val="' + num +
+                              '" title="' + escapeHtml(num + '/9 (' + grp.label + ')') + '">' +
+                              num +
+                              '</button>'
+                          )
+                          .join('') +
+                      '</div>' +
+                    '</div>'
+                )
+                .join('') +
+            '</div>';
           return (
             '<div class="eval-criterion-row">' +
-              '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
-                '<div style="flex:1;min-width:200px;">' +
-                  '<div style="font-size:0.84rem;font-weight:900;color:#0A2647;">' + escapeHtml(headline) + '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;">' +
+                '<div style="flex:1;min-width:190px;">' +
+                  '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                    '<span style="font-size:0.84rem;font-weight:900;color:#0A2647;">' + escapeHtml(headline) + '</span>' +
+                    (activeScore !== null
+                      ? '<span class="rating-pill-chip rating-pill-' + getRubricTierKey(activeScore) + '" style="font-variant-numeric:tabular-nums;">' + activeScore + '/9</span>'
+                      : '') +
+                  '</div>' +
                   '<div style="font-size:0.72rem;font-weight:700;color:#1e4e8c;">' + escapeHtml(subline) + '</div>' +
                 '</div>' +
-                '<div class="eval-rating-group">' +
-                  ['below_standard', 'standard', 'exceeding']
-                    .map(
-                      val =>
-                        '<button type="button" class="eval-rate-btn' +
-                        (cell.rating === val ? ' active-' + val : '') +
-                        '" data-sec="' +
-                        sec.sectionKey +
-                        '" data-field="' +
-                        f.key +
-                        '" data-val="' +
-                        val +
-                        '">' +
-                        ratingLabel(val) +
-                        '</button>'
-                    )
-                    .join('') +
-                '</div>' +
+                buttonsGroupHtml +
               '</div>' +
               '<input type="text" class="input eval-criterion-note-input" data-sec="' +
               sec.sectionKey +
@@ -341,7 +378,8 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
 
   const stampText = workingEval.evaluatedByName
     ? 'Last saved by ' + workingEval.evaluatedByName + (workingEval.evaluatedAt ? ' on ' + workingEval.evaluatedAt : '')
-    : 'Not saved yet — select ratings below and click Save Review Window.';
+    : 'Not saved yet — click a 1–9 score below and click Save Review Window.';
+  const winAvgInfo = computeEvaluationAverage(workingEval);
 
   bodyEl.innerHTML =
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">' +
@@ -372,6 +410,12 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
           '<option value="draft"' + (workingEval.status === 'draft' ? ' selected' : '') + '>Draft (In Progress)</option>' +
           '<option value="completed"' + (workingEval.status === 'completed' ? ' selected' : '') + '>Completed</option>' +
         '</select>' +
+      '</div>' +
+      '<div style="display:flex;flex-direction:column;justify-content:center;">' +
+        '<span class="label" style="margin-bottom:4px;">Window Average (1–9)</span>' +
+        '<span class="rating-pill-chip rating-pill-' + (winAvgInfo ? winAvgInfo.tier : 'unrated') + '" style="font-size:0.78rem;padding:4px 10px;width:fit-content;font-variant-numeric:tabular-nums;">' +
+          (winAvgInfo ? 'Avg: ' + winAvgInfo.avg.toFixed(1) + ' / 9 (' + winAvgInfo.count + '/9 rated)' : 'No scores yet') +
+        '</span>' +
       '</div>' +
     '</div>' +
     sectionsHtml +
@@ -405,9 +449,10 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     btn.onclick = () => {
       const sec = btn.getAttribute('data-sec') || '';
       const field = btn.getAttribute('data-field') || '';
-      const val = btn.getAttribute('data-val');
-      const curr = workingEval[sec][field].rating;
-      workingEval[sec][field].rating = curr === val ? null : val;
+      const parsedScore = parseInt(btn.getAttribute('data-val') || '', 10);
+      if (!Number.isFinite(parsedScore) || parsedScore < 1 || parsedScore > 9) return;
+      const curr = normalizeRubricScore(workingEval[sec][field].rating);
+      workingEval[sec][field].rating = curr === parsedScore ? null : parsedScore;
       if (!player.evaluations) player.evaluations = {};
       player.evaluations[activeEvalWindowTab] = workingEval;
       renderEvalWorkspace();
@@ -522,6 +567,7 @@ export function printPlayerFeedbackHandout(params: {
     player.evaluations && player.evaluations[printWinId]
   );
   const printSections = getRubricSectionsForRole(printEvalDoc.rubricRole);
+  const printAvgInfo = computeEvaluationAverage(printEvalDoc);
   const printEvalHtml =
     countEvaluationRatedFields(printEvalDoc) > 0
       ? '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:10px;">' +
@@ -529,7 +575,10 @@ export function printPlayerFeedbackHandout(params: {
             '<h4 style="margin:0;color:#0A2647;font-size:0.84rem;">Rubric Review: ' +
               escapeHtml(printWinMeta.label) + ' (' + escapeHtml(getRubricRoleLabel(printEvalDoc.rubricRole)) + ')' +
             '</h4>' +
-            '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(printEvalDoc.seasonYear) + '</span>' +
+            '<span style="font-size:0.7rem;color:#334155;font-weight:800;font-variant-numeric:tabular-nums;">' +
+              escapeHtml(printEvalDoc.seasonYear) +
+              (printAvgInfo ? ' &bull; Avg: ' + printAvgInfo.avg.toFixed(1) + ' / 9' : '') +
+            '</span>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
             printSections
@@ -545,7 +594,7 @@ export function printPlayerFeedbackHandout(params: {
                         return (
                           '<div style="display:flex;justify-content:space-between;gap:4px;font-size:0.72rem;margin-bottom:2px;">' +
                             '<span style="color:#334155;">' + escapeHtml(f.label) + '</span>' +
-                            '<strong style="color:#0A2647;">' + escapeHtml(ratingLabel(cell.rating)) + '</strong>' +
+                            '<strong style="color:#0A2647;font-variant-numeric:tabular-nums;">' + escapeHtml(ratingLabel(cell.rating)) + '</strong>' +
                           '</div>'
                         );
                       })

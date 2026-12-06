@@ -6,6 +6,7 @@ export interface SmartBootParams {
   paramName: string;
   paramToken: string;
   paramCodes: string;
+  paramRole: string;
   isSmartInviteLink: boolean;
 }
 
@@ -16,6 +17,7 @@ export function parseSmartBootParams(): SmartBootParams {
   const paramName = (urlParams.get('name') || '').trim();
   const paramToken = (urlParams.get('token') || '').trim().toUpperCase();
   const paramCodes = (urlParams.get('codes') || '').trim().toUpperCase();
+  const paramRole = (urlParams.get('role') || '').trim();
   const isSmartInviteLink = paramMode === 'register' || Boolean(paramCodes) || Boolean(paramToken);
   return {
     paramMode,
@@ -23,6 +25,7 @@ export function parseSmartBootParams(): SmartBootParams {
     paramName,
     paramToken,
     paramCodes,
+    paramRole,
     isSmartInviteLink
   };
 }
@@ -345,6 +348,8 @@ export interface EscapeCloseCallbacks {
   closeVideoPlayer: () => void;
   closeNotificationsModal: () => void;
   closeLargeFieldModal: () => void;
+  closePlayerLearningSuiteModal?: () => void;
+  closeRoleOnboardingModal?: () => void;
 }
 
 export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
@@ -359,6 +364,12 @@ export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
     if (document.getElementById('deleteCalendarEventModal')?.classList.contains('open')) cbs.closeDeleteCalendarEventModal();
     if (document.getElementById('calendarAddEventModal')?.classList.contains('open')) cbs.closeCalendarAddEventModal();
     if (document.getElementById('playerAttendanceModal')?.classList.contains('open')) cbs.closePlayerAttProfile();
+    if (document.getElementById('playerLearningSuiteModal')?.classList.contains('open') && typeof cbs.closePlayerLearningSuiteModal === 'function') {
+      cbs.closePlayerLearningSuiteModal();
+    }
+    if (document.getElementById('roleOnboardingModal')?.classList.contains('open') && typeof cbs.closeRoleOnboardingModal === 'function') {
+      cbs.closeRoleOnboardingModal();
+    }
     if (document.getElementById('trialPlayerModal')?.classList.contains('open')) cbs.closeTrialModal();
     if (document.getElementById('seasonManagerModal')?.classList.contains('open')) cbs.closeSeasonModal();
     if (document.getElementById('clubCallUpModal')?.classList.contains('open')) cbs.closeCallUpModal();

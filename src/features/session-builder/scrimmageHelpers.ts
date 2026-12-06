@@ -6,7 +6,7 @@ import {
   getSlotCanonicalRoleGroup,
   normalizePlayerPosToken
 } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 
 export interface ScrimmagePoolPlayer {
   name: string;
@@ -230,9 +230,10 @@ export function renderScrimmageSidePitchHtml(
             '<div class="pitch-token scrimmage-pitch-token ' + tokenClass + '"' +
               (isReadOnly ? '' : ' draggable="true"') +
               ' data-part-idx="' + partIdx + '" data-side="' + sideKey + '" data-slot-idx="' + sIdx + '" data-player="' + escapeHtml(tok.playerName || '') + '"' +
+              (hasPlayer ? ' title="' + escapeHtml(tok.playerName || '') + '"' : '') +
               ' style="left:' + tok.x + '%;top:' + tok.y + '%;' + emptyStyle + roStyle + '">' +
               '<span style="opacity:0.78;font-size:0.62rem;margin-right:3px;">' + escapeHtml(tok.pos) + '</span>' +
-              (hasPlayer ? escapeHtml(tok.playerName) : '<span style="font-style:italic;opacity:0.72;">Open</span>') +
+              (hasPlayer ? escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.72;">Open</span>') +
               (isCallUpTok
                 ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>'
                 : isTrialTok

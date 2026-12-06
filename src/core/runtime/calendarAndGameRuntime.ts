@@ -52,6 +52,7 @@ export interface CalendarAndGameRuntimeDeps {
   syncAllClubTeamsFromCloud?: () => Promise<void>;
   openLargeFieldModal?: (opts: { mode: 'scrimmage' | 'gameday'; partIdx?: number; side?: 'navy' | 'white' }) => void;
   refreshLargeFieldModal?: () => void;
+  openPlayerLearningSuite?: (initialSession?: any, initialTab?: 'session' | 'progress') => void;
 }
 
 export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndGameRuntimeDeps) {
@@ -204,6 +205,10 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function duplicateSessionObject(sourceSession: any) {
+    if (state.currentUserRole === 'Player') {
+      showToast('Players have read-only access to Sessions, Team Goals, and Film.');
+      return;
+    }
     duplicateSessionIntoBuilder(sourceSession, {
       rosterPlayers: state.rosterPlayers,
       resetEditingState: () => {
@@ -422,6 +427,11 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function loadSessionIntoBuilder(s: any) {
+    if (state.currentUserRole === 'Player' && typeof deps.openPlayerLearningSuite === 'function') {
+      if (s && s.id) state.currentEditingSessionId = s.id;
+      deps.openPlayerLearningSuite(s || null, 'session');
+      return;
+    }
     loadSessionIntoBuilderView(s, {
       initLoadedSessionState: sess => {
         state.currentEditingSessionId = sess.id;

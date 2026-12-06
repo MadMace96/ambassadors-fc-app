@@ -1,7 +1,7 @@
 import { SCRIMMAGE_FORMATIONS, SCRIMMAGE_PINNY_PALETTES } from '../../shared/constants.ts';
 import type { FormationSlot, PlayerRecord, SessionPart } from '../../shared/contracts.ts';
 import { normalizePlayerPosToken, parseSingleRosterEntry } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { bindScrimmageDragDropEvents } from './scrimmageDragDrop.ts';
 import {
   assignPlayerToMatchingScrimmageSlot,
@@ -201,8 +201,8 @@ export function renderScrimmagePanelHtml(
                       const chipKindClass = p.isCallUp ? ' guest-chip' : p.isTrial ? ' trial-chip' : p.isGuest ? ' guest-chip' : '';
                       const footShort = p.preferredFoot ? (p.preferredFoot === 'Two-Footed' ? '2F' : p.preferredFoot.charAt(0) + 'F') : '';
                       return (
-                        '<div class="scrimmage-bench-chip' + chipKindClass + (isPicked ? ' selected-bench-chip' : '') + '"' + (isReadOnly ? '' : ' draggable="true"') + ' data-part-idx="' + idx + '" data-player="' + escapeHtml(p.name) + '">' +
-                          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(p.name) + '</span>' +
+                        '<div class="scrimmage-bench-chip' + chipKindClass + (isPicked ? ' selected-bench-chip' : '') + '"' + (isReadOnly ? '' : ' draggable="true"') + ' data-part-idx="' + idx + '" data-player="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+                          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
                           '<div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
                             (p.isCallUp ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>' : p.isTrial ? '<span class="trial-badge">TRIAL</span>' : p.isGuest ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 5px;">GUEST</span>' : '') +
                             (footShort ? '<span style="font-size:0.6rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 4px;border-radius:4px;" title="Preferred Foot: ' + escapeHtml(p.preferredFoot) + '">' + escapeHtml(footShort) + '</span>' : '') +

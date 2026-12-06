@@ -106,7 +106,7 @@ export function renderCalendarNextUpBannerView(params: {
           (isGame
             ? isPlayerView ? 'Match Info' : 'Open Lineup & Subbing'
             : isPlayerView
-              ? 'View Session Plan'
+              ? 'Open Learning Suite'
               : targetEv.isDraft ? 'Build Session Plan' : 'Open Session Plan') +
         '</button>' +
         (!isPlayerView

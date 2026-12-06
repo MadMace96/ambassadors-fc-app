@@ -7,7 +7,7 @@ import {
   normalizePlayerAttendanceModel,
   normalizePlayerPosToken
 } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 
 export interface GameDayRendererContext {
   activeHalf: number;
@@ -275,7 +275,9 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               (hasPlayer ? 'team-navy' : 'team-white') +
               '" data-tok-idx="' +
               idx +
-              '" style="left:' +
+              '"' +
+              (hasPlayer ? ' title="' + escapeHtml(tok.playerName) + '"' : '') +
+              ' style="left:' +
               tok.x +
               '%;top:' +
               tok.y +
@@ -284,7 +286,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               escapeHtml(tok.pos) +
               '</span>' +
               (hasPlayer
-                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(tok.playerName)
+                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName))
                 : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
               (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
               (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
@@ -432,10 +434,10 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
                   ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>'
                   : '';
                 return (
-                  '<span class="bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '">' +
+                  '<span class="bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
                     '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
                       (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
-                      escapeHtml(p.name) +
+                      escapeHtml(formatPlayerShortName(p.name)) +
                     '</span>' +
                     callUpTag +
                     fitBadge +
@@ -478,7 +480,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
       .map(t => {
         const m = playerMetaByName.get(String(t.playerName || '').trim().toLowerCase());
         const fTag = m && m.fitnessStatus === 'limited' ? ' [LIMITED]' : '';
-        return '<option value="' + escapeHtml(t.playerName) + '">' + escapeHtml(t.playerName) + ' (' + escapeHtml(t.pos) + fTag + ')</option>';
+        return '<option value="' + escapeHtml(t.playerName) + '">' + escapeHtml(formatPlayerShortName(t.playerName)) + ' (' + escapeHtml(t.pos) + fTag + ')</option>';
       })
       .join('');
   }
@@ -486,7 +488,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     subOnSel.innerHTML = benchPlayers
       .map(p => {
         const fTag = p.fitnessStatus && p.fitnessStatus !== 'fit' ? ' [' + String(p.fitnessStatus).toUpperCase() + ']' : '';
-        return '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + fTag + '</option>';
+        return '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(formatPlayerShortName(p.name)) + fTag + '</option>';
       })
       .join('');
   }

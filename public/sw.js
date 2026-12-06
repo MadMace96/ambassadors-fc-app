@@ -1,4 +1,4 @@
-const AFC_SHELL_CACHE = 'afc-app-shell-v3-2-1';
+const AFC_SHELL_CACHE = 'afc-app-shell-v4-0-0';
 const AFC_MEDIA_CACHE = 'afc-offline-media-v3';
 const SHELL_PRECACHE_URLS = [
   '/',

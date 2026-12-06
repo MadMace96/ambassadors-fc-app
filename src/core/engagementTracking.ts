@@ -1,4 +1,4 @@
-import type { PlayerRecord, SessionRecord } from '../shared/contracts.ts';
+import type { PlayerRecord, PlayerReflectionEntry, SessionRecord } from '../shared/contracts.ts';
 import { canonicalDrillMediaId, getDrillVideoVariations } from '../shared/utils/media.ts';
 
 export const CLUB_ENGAGEMENT_STORAGE_KEY = 'afc_club_engagement';
@@ -38,11 +38,12 @@ export interface VideoWatchBucket {
 export interface ClubEngagementStore {
   reviews: Record<string, SessionReviewBucket>;
   watches: Record<string, VideoWatchBucket>;
+  playerReflections?: Record<string, PlayerReflectionEntry[]>;
   updatedAt: number;
 }
 
 export function createEmptyEngagementStore(): ClubEngagementStore {
-  return { reviews: {}, watches: {}, updatedAt: 0 };
+  return { reviews: {}, watches: {}, playerReflections: {}, updatedAt: 0 };
 }
 
 export function loadClubEngagementLocal(): ClubEngagementStore {
@@ -52,6 +53,7 @@ export function loadClubEngagementLocal(): ClubEngagementStore {
       return {
         reviews: raw.reviews && typeof raw.reviews === 'object' ? raw.reviews : {},
         watches: raw.watches && typeof raw.watches === 'object' ? raw.watches : {},
+        playerReflections: raw.playerReflections && typeof raw.playerReflections === 'object' ? raw.playerReflections : {},
         updatedAt: Number(raw.updatedAt || 0)
       };
     }
@@ -157,8 +159,40 @@ export function mergeEngagementStores(
         }
       });
     });
+
+    const refls = src.playerReflections && typeof src.playerReflections === 'object' ? src.playerReflections : {};
+    if (!base.playerReflections) base.playerReflections = {};
+    Object.keys(refls).forEach(teamKey => {
+      const list = Array.isArray(refls[teamKey]) ? refls[teamKey] : [];
+      if (!base.playerReflections![teamKey]) base.playerReflections![teamKey] = [];
+      const seen = new Set(base.playerReflections![teamKey].map(r => r && r.id).filter(Boolean));
+      list.forEach((entry: any) => {
+        if (!entry || !entry.id || seen.has(entry.id)) return;
+        seen.add(entry.id);
+        base.playerReflections![teamKey].push(entry);
+      });
+      base.playerReflections![teamKey].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      base.playerReflections![teamKey] = base.playerReflections![teamKey].slice(0, 60);
+    });
   });
   return base;
+}
+
+export function appendPlayerReflectionEntry(
+  store: ClubEngagementStore,
+  entry: PlayerReflectionEntry
+): ClubEngagementStore {
+  const teamKey = String(entry.teamName || 'Club').trim();
+  const prevMap = { ...(store.playerReflections || {}) };
+  const prevList = Array.isArray(prevMap[teamKey]) ? prevMap[teamKey] : [];
+  prevMap[teamKey] = [entry, ...prevList].slice(0, 60);
+  const nextStore: ClubEngagementStore = {
+    ...store,
+    playerReflections: prevMap,
+    updatedAt: Date.now()
+  };
+  saveClubEngagementLocal(nextStore);
+  return nextStore;
 }
 
 export function normalizeVideoEngagementKey(item: Record<string, any> | null | undefined): string {

@@ -89,6 +89,80 @@ export function getBaseAppUrl(): string {
   return 'https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/';
 }
 
+export function formatPlayerShortName(fullName: unknown): string {
+  const clean = String(fullName || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const parts = clean.split(' ').filter(Boolean);
+  if (parts.length === 1) return parts[0];
+  const last = parts[parts.length - 1].replace(/\.$/, '');
+  const initial = last ? last.charAt(0).toUpperCase() : '';
+  return initial ? `${parts[0]} ${initial}.` : parts[0];
+}
+
+export function validateAndFormatDob(rawDob: unknown): {
+  valid: boolean;
+  iso: string;
+  formatted: string;
+  age: number | null;
+  error?: string;
+} {
+  const iso = String(rawDob || '').trim();
+  if (!iso) {
+    return { valid: true, iso: '', formatted: '', age: null };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return { valid: false, iso, formatted: '', age: null, error: 'Enter a valid Date of Birth (YYYY-MM-DD).' };
+  }
+  const [yStr, mStr, dStr] = iso.split('-');
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  const day = parseInt(dStr, 10);
+  const dt = new Date(year, month - 1, day, 12, 0, 0);
+  if (
+    isNaN(dt.getTime()) ||
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day
+  ) {
+    return { valid: false, iso, formatted: '', age: null, error: 'Date of Birth is not a valid calendar date.' };
+  }
+  const now = new Date();
+  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+  if (year < 1920) {
+    return { valid: false, iso, formatted: '', age: null, error: 'Date of Birth year must be 1920 or later.' };
+  }
+  if (dt.getTime() > todayMid.getTime()) {
+    return { valid: false, iso, formatted: '', age: null, error: 'Date of Birth cannot be in the future.' };
+  }
+  let age = now.getFullYear() - year;
+  const mDiff = now.getMonth() + 1 - month;
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < day)) {
+    age -= 1;
+  }
+  const formatted = dt.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  return { valid: true, iso, formatted, age: Math.max(0, age) };
+}
+
+export function normalizeSchoolName(rawSchool: unknown): {
+  valid: boolean;
+  value: string;
+  error?: string;
+} {
+  const collapsed = String(rawSchool || '').replace(/\s+/g, ' ').trim();
+  if (!collapsed) return { valid: true, value: '' };
+  if (collapsed.length > 80) {
+    return { valid: false, value: collapsed.slice(0, 80), error: 'School name must be 80 characters or fewer.' };
+  }
+  if (!/[A-Za-z0-9]/.test(collapsed)) {
+    return { valid: false, value: collapsed, error: 'Enter a valid school name.' };
+  }
+  return { valid: true, value: collapsed };
+}
+
 export function generateUniqueInviteToken(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = 'INV-';

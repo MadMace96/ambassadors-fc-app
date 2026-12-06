@@ -38,12 +38,23 @@ export interface SmartInviteBootParams {
   paramEmail: string;
   paramName: string;
   paramCodes: string;
+  paramRole?: string;
+}
+
+const ALLOWED_INVITE_BOOT_ROLES = ['Head Coach', 'Assistant Coach', 'Team Manager', 'Player'] as const;
+
+function resolveAllowedBootRole(rawRole?: string): string | null {
+  const clean = String(rawRole || '').trim().toLowerCase();
+  if (!clean) return null;
+  const hit = ALLOWED_INVITE_BOOT_ROLES.find(r => r.toLowerCase() === clean);
+  return hit || null;
 }
 
 export function initAuthDomHandlers(
   ctx: AuthDomContext,
   inviteBoot: SmartInviteBootParams
 ): void {
+  const requestedBootRole = resolveAllowedBootRole(inviteBoot.paramRole);
   const previewBypassWrap = document.getElementById('previewBypassWrap');
   const previewBypassBtn = document.getElementById('previewBypassLoginBtn');
   if (previewBypassWrap && isHostedPreviewEnvironment()) {
@@ -202,8 +213,9 @@ export function initAuthDomHandlers(
                 const alreadyApproved = existingProf.approvalStatus === 'approved' && Array.isArray(existingProf.teams) && existingProf.teams.length > 0;
                 const needsApproval = secSettings.requireAdminApproval !== false && !hasValidInvite && !alreadyApproved;
                 const seedPerms = ctx.computeUserPermissions(gEmail);
-                const effRole = existingProf.role || seedPerms.role || 'Assistant Coach';
+                const effRole = existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
                 const isTM = effRole === 'Team Manager';
+                const isPlayerReg = effRole === 'Player';
                 if (needsApproval) {
                   ctx.saveUserAccessProfile(gEmail, {
                     name: res.user.displayName || gEmail.split('@')[0],
@@ -221,7 +233,11 @@ export function initAuthDomHandlers(
                     role: effRole,
                     teams: mergedTeams,
                     approvalStatus: 'approved',
-                    libraryAccess: isTM ? { drills: false, videos: false } : { drills: true, videos: true }
+                    libraryAccess: isTM
+                      ? { drills: false, videos: false }
+                      : isPlayerReg
+                        ? { drills: false, videos: true }
+                        : { drills: true, videos: true }
                   });
                 }
               }
@@ -321,7 +337,15 @@ export function initAuthDomHandlers(
     const inviteBanner = document.getElementById('invitePrefillBanner');
     const emailField = document.getElementById('authEmailInput') as HTMLInputElement | null;
     const nameField = document.getElementById('authNameInput') as HTMLInputElement | null;
-    if (inviteBanner) inviteBanner.style.display = 'block';
+    if (inviteBanner) {
+      inviteBanner.style.display = 'block';
+      if (!ctx.getActiveUrlInviteToken() && (inviteBoot.paramCodes || requestedBootRole)) {
+        inviteBanner.textContent =
+          '✓ Onboarding Link Ready' +
+          (requestedBootRole ? ' (' + requestedBootRole + ')' : '') +
+          (inviteBoot.paramCodes ? ' — Team Code(s) pre-filled below.' : ' — Complete registration below.');
+      }
+    }
     if (emailField && inviteBoot.paramEmail) emailField.value = inviteBoot.paramEmail;
     if (nameField && inviteBoot.paramName) nameField.value = inviteBoot.paramName;
     if (teamCodeInput && inviteBoot.paramCodes) teamCodeInput.value = inviteBoot.paramCodes;
@@ -455,8 +479,9 @@ export function initAuthDomHandlers(
           if (isRegister && finalEmail.toLowerCase() !== CLUB_ADMIN_EMAIL.toLowerCase()) {
             const existingProf = ctx.getUserAccessRegistry()[finalEmail.toLowerCase()] || {};
             const seedPerms = ctx.computeUserPermissions(finalEmail);
-            const effRole = existingProf.role || seedPerms.role || 'Assistant Coach';
+            const effRole = existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
             const isTM = effRole === 'Team Manager';
+            const isPlayerReg = effRole === 'Player';
             const requiresApproval = ctx.getClubSecuritySettings().requireAdminApproval !== false && !hasValidInviteAccess;
 
             if (requiresApproval) {
@@ -479,7 +504,9 @@ export function initAuthDomHandlers(
                 approvalStatus: 'approved',
                 libraryAccess: isTM
                   ? { drills: false, videos: false }
-                  : { drills: mergedTeams.length > 0, videos: mergedTeams.length > 0 }
+                  : isPlayerReg
+                    ? { drills: false, videos: mergedTeams.length > 0 }
+                    : { drills: mergedTeams.length > 0, videos: mergedTeams.length > 0 }
               });
             }
           }
@@ -511,8 +538,9 @@ export function initAuthDomHandlers(
         let pendingPreviewCreated = false;
         if (isRegister && validatedRegTeams.length > 0) {
           const seedPerms = ctx.computeUserPermissions(emailVal);
-          const effRole = seedPerms.role || 'Assistant Coach';
+          const effRole = requestedBootRole || seedPerms.role || 'Assistant Coach';
           const isTM = effRole === 'Team Manager';
+          const isPlayerReg = effRole === 'Player';
           const requiresApproval = ctx.getClubSecuritySettings().requireAdminApproval !== false && !hasValidInviteAccess;
           if (requiresApproval) {
             pendingPreviewCreated = true;
@@ -531,7 +559,7 @@ export function initAuthDomHandlers(
               role: effRole,
               teams: validatedRegTeams,
               approvalStatus: 'approved',
-              libraryAccess: isTM ? { drills: false, videos: false } : { drills: true, videos: true }
+              libraryAccess: isTM ? { drills: false, videos: false } : isPlayerReg ? { drills: false, videos: true } : { drills: true, videos: true }
             });
           }
         }

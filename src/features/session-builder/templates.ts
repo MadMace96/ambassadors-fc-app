@@ -183,6 +183,7 @@ export interface WarmupPresetTemplate {
 }
 
 const CUSTOM_WARMUP_TEMPLATES_STORAGE_KEY = 'afc_custom_warmup_templates';
+const HIDDEN_BUILTIN_WARMUPS_STORAGE_KEY = 'afc_hidden_builtin_warmups';
 
 export const WARMUP_PRESET_TEMPLATES: WarmupPresetTemplate[] = [
   {
@@ -222,6 +223,16 @@ export const WARMUP_PRESET_TEMPLATES: WarmupPresetTemplate[] = [
     notes: '• Y-shape passing diamond (12-15 yd legs)\n• Up-back-through pattern with dynamic lunge/skip return\n• Switch rotation direction at halfway mark'
   }
 ];
+
+export function loadHiddenBuiltinWarmupIds(): string[] {
+  try {
+    const raw = localStorage.getItem(HIDDEN_BUILTIN_WARMUPS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(x => String(x || '')).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function loadCustomWarmupTemplates(): WarmupPresetTemplate[] {
   try {
@@ -273,7 +284,44 @@ export function saveCustomWarmupTemplate(tpl: {
   return next;
 }
 
+export function deleteWarmupPresetTemplate(presetId: string): { removedCustom: boolean; hiddenBuiltin: boolean } {
+  const cleanId = String(presetId || '').trim();
+  if (!cleanId) return { removedCustom: false, hiddenBuiltin: false };
+  const customList = loadCustomWarmupTemplates();
+  const nextCustom = customList.filter(t => t.id !== cleanId);
+  if (nextCustom.length !== customList.length) {
+    try {
+      localStorage.setItem(CUSTOM_WARMUP_TEMPLATES_STORAGE_KEY, JSON.stringify(nextCustom));
+    } catch {
+      // ignore storage errors
+    }
+    return { removedCustom: true, hiddenBuiltin: false };
+  }
+  const isBuiltin = WARMUP_PRESET_TEMPLATES.some(t => t.id === cleanId);
+  if (isBuiltin) {
+    const hidden = new Set(loadHiddenBuiltinWarmupIds());
+    hidden.add(cleanId);
+    try {
+      localStorage.setItem(HIDDEN_BUILTIN_WARMUPS_STORAGE_KEY, JSON.stringify(Array.from(hidden)));
+    } catch {
+      // ignore storage errors
+    }
+    return { removedCustom: false, hiddenBuiltin: true };
+  }
+  return { removedCustom: false, hiddenBuiltin: false };
+}
+
+export function restoreHiddenBuiltinWarmups(): void {
+  try {
+    localStorage.removeItem(HIDDEN_BUILTIN_WARMUPS_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function getAllWarmupTemplates(): WarmupPresetTemplate[] {
-  return [...loadCustomWarmupTemplates(), ...WARMUP_PRESET_TEMPLATES];
+  const hiddenSet = new Set(loadHiddenBuiltinWarmupIds());
+  const builtins = WARMUP_PRESET_TEMPLATES.filter(t => !hiddenSet.has(t.id));
+  return [...loadCustomWarmupTemplates(), ...builtins];
 }
 

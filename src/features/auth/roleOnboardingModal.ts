@@ -1,0 +1,625 @@
+import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  getRoleOnboardingGuide,
+  resolveRoleOnboardingKey,
+  ROLE_ONBOARDING_GUIDES,
+  ROLE_ONBOARDING_ORDER,
+  RUBRIC_TIER_LEGEND,
+  type OnboardingActionTarget,
+  type OnboardingPreviewTab,
+  type RoleOnboardingKey
+} from './roleOnboardingData.ts';
+
+const SEEN_ROLE_INTROS_STORAGE_KEY = 'afc_seen_role_intros_v1';
+
+export interface RoleOnboardingModalContext {
+  currentUser: { email?: string; displayName?: string } | null;
+  effectiveRole: string;
+  isBaseAdmin?: boolean;
+  onPreviewPage?: (tab: OnboardingPreviewTab) => void;
+  onNavigateTarget?: (target: OnboardingActionTarget) => void;
+  showToast?: (msg: string) => void;
+}
+
+let activeModalRoleKey: RoleOnboardingKey = 'Head Coach';
+let activeStageIndex = 0;
+let detailsExpanded = false;
+let lastOnboardingContext: RoleOnboardingModalContext | null = null;
+let listenersBound = false;
+let currentHighlightedEl: HTMLElement | null = null;
+let currentTargetSelectors: string[] = [];
+let repositionRafId = 0;
+
+function readSeenRoleMap(): Record<string, number> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SEEN_ROLE_INTROS_STORAGE_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function markRoleOnboardingSeen(email: string, roleKey: RoleOnboardingKey): void {
+  const cleanEmail = String(email || 'guest').trim().toLowerCase() || 'guest';
+  const map = readSeenRoleMap();
+  map[`${cleanEmail}::${roleKey}`] = Date.now();
+  try {
+    localStorage.setItem(SEEN_ROLE_INTROS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function hasSeenRoleOnboarding(email: string, roleKey: RoleOnboardingKey): boolean {
+  const cleanEmail = String(email || 'guest').trim().toLowerCase() || 'guest';
+  const map = readSeenRoleMap();
+  return Boolean(map[`${cleanEmail}::${roleKey}`]);
+}
+
+function clearTargetHighlight(): void {
+  if (currentHighlightedEl) {
+    currentHighlightedEl.classList.remove('afc-tour-target-highlight');
+    currentHighlightedEl = null;
+  }
+  if (typeof document !== 'undefined') {
+    document.querySelectorAll('.afc-tour-target-highlight, .nav-tab.tour-spotlight-tab').forEach(el => {
+      el.classList.remove('afc-tour-target-highlight', 'tour-spotlight-tab');
+    });
+  }
+}
+
+function findVisibleTarget(selectors: string[]): HTMLElement | null {
+  if (typeof document === 'undefined' || !Array.isArray(selectors)) return null;
+  for (const sel of selectors) {
+    try {
+      const el = document.querySelector(sel) as HTMLElement | null;
+      if (!el) continue;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) return el;
+    } catch {
+      // ignore invalid selector
+    }
+  }
+  return null;
+}
+
+function positionTourPopover(): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  const host = document.getElementById('roleOnboardingModal');
+  const pop = document.getElementById('roleOnboardingPopover');
+  const arrow = document.getElementById('roleIntroArrow');
+  if (!host || !pop || !host.classList.contains('open')) return;
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const popRect = pop.getBoundingClientRect();
+  const popW = popRect.width || Math.min(400, vw - 24);
+  const popH = popRect.height || 260;
+  const margin = 12;
+
+  const targetEl = findVisibleTarget(currentTargetSelectors);
+  if (!targetEl) {
+    // Fallback centered bottom-clean dock if no target visible
+    pop.style.left = Math.max(margin, Math.round((vw - popW) / 2)) + 'px';
+    pop.style.top = Math.max(margin, Math.round(vh - popH - 28)) + 'px';
+    if (arrow) arrow.style.display = 'none';
+    return;
+  }
+
+  const tRect = targetEl.getBoundingClientRect();
+  const spaceBelow = vh - tRect.bottom - margin;
+  const spaceAbove = tRect.top - margin;
+
+  let placement: 'below' | 'above' | 'right' | 'center' = 'below';
+  if (spaceBelow >= Math.min(popH + 14, 240)) {
+    placement = 'below';
+  } else if (spaceAbove >= Math.min(popH + 14, 240)) {
+    placement = 'above';
+  } else if (vw - tRect.right - margin >= popW + 14) {
+    placement = 'right';
+  } else {
+    placement = 'center';
+  }
+
+  let left = Math.round(tRect.left + tRect.width / 2 - popW / 2);
+  let top = Math.round(tRect.bottom + 12);
+
+  if (placement === 'above') {
+    top = Math.round(tRect.top - popH - 12);
+  } else if (placement === 'right') {
+    left = Math.round(tRect.right + 12);
+    top = Math.round(tRect.top + tRect.height / 2 - popH / 2);
+  } else if (placement === 'center') {
+    left = Math.round((vw - popW) / 2);
+    top = Math.round(vh - popH - 18);
+  }
+
+  // Clamp cleanly inside viewport bounds
+  left = Math.max(margin, Math.min(vw - popW - margin, left));
+  top = Math.max(margin, Math.min(vh - popH - margin, top));
+
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+
+  if (arrow) {
+    if (placement === 'below' || placement === 'above') {
+      const targetCenterX = tRect.left + tRect.width / 2;
+      const arrowLeft = Math.max(18, Math.min(popW - 28, Math.round(targetCenterX - left - 6)));
+      arrow.style.display = 'block';
+      arrow.className = 'afc-tour-arrow ' + (placement === 'below' ? 'arrow-top' : 'arrow-bottom');
+      arrow.style.left = arrowLeft + 'px';
+      arrow.style.top = '';
+    } else if (placement === 'right') {
+      const targetCenterY = tRect.top + tRect.height / 2;
+      const arrowTop = Math.max(18, Math.min(popH - 28, Math.round(targetCenterY - top - 6)));
+      arrow.style.display = 'block';
+      arrow.className = 'afc-tour-arrow arrow-left';
+      arrow.style.top = arrowTop + 'px';
+      arrow.style.left = '';
+    } else {
+      arrow.style.display = 'none';
+    }
+  }
+}
+
+function schedulePopoverReposition(): void {
+  if (typeof window === 'undefined') return;
+  if (repositionRafId) window.cancelAnimationFrame(repositionRafId);
+  repositionRafId = window.requestAnimationFrame(() => {
+    repositionRafId = 0;
+    positionTourPopover();
+  });
+}
+
+function focusAndHighlightStageTarget(tabKey: OnboardingPreviewTab, selectors: string[]): void {
+  clearTargetHighlight();
+  if (typeof document === 'undefined') return;
+
+  const navTabEl = document.querySelector(`.nav-tab[data-tab="${tabKey}"]`) as HTMLElement | null;
+  if (navTabEl && navTabEl.style.display !== 'none') {
+    navTabEl.classList.add('tour-spotlight-tab');
+  }
+
+  const fallbackNav = `.nav-tab[data-tab="${tabKey}"]`;
+  currentTargetSelectors = [...selectors, fallbackNav];
+
+  const resolved = findVisibleTarget(currentTargetSelectors);
+  if (resolved) {
+    currentHighlightedEl = resolved;
+    resolved.classList.add('afc-tour-target-highlight');
+    const r = resolved.getBoundingClientRect();
+    const outOfView = r.top < 56 || r.bottom > window.innerHeight - 160;
+    if (outOfView) {
+      resolved.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      setTimeout(schedulePopoverReposition, 220);
+      setTimeout(schedulePopoverReposition, 420);
+    }
+  }
+  schedulePopoverReposition();
+}
+
+export function closeRoleOnboardingModal(): void {
+  clearTargetHighlight();
+  currentTargetSelectors = [];
+  const modal = document.getElementById('roleOnboardingModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function bindTourListeners(): void {
+  if (listenersBound || typeof document === 'undefined' || typeof window === 'undefined') return;
+  listenersBound = true;
+
+  document.addEventListener('keydown', e => {
+    const modal = document.getElementById('roleOnboardingModal');
+    if (!modal || !modal.classList.contains('open') || !lastOnboardingContext) return;
+    const tag = String((e.target as HTMLElement | null)?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepTourStage(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepTourStage(-1);
+    }
+  });
+
+  window.addEventListener('resize', schedulePopoverReposition, { passive: true });
+  window.addEventListener('scroll', schedulePopoverReposition, { passive: true, capture: true });
+}
+
+function stepTourStage(delta: number): void {
+  if (!lastOnboardingContext) return;
+  const guide = ROLE_ONBOARDING_GUIDES[activeModalRoleKey] || getRoleOnboardingGuide(lastOnboardingContext.effectiveRole);
+  const stages = guide.stages || [];
+  if (!stages.length) return;
+  const nextIdx = activeStageIndex + delta;
+  if (nextIdx >= 0 && nextIdx < stages.length) {
+    activeStageIndex = nextIdx;
+    detailsExpanded = false;
+    renderRoleOnboardingPopover(lastOnboardingContext, true);
+  }
+}
+
+function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgroundTab: boolean): void {
+  const modal = document.getElementById('roleOnboardingModal');
+  const stepBadgeEl = document.getElementById('roleIntroStepBadge');
+  const activeBadgeEl = document.getElementById('roleIntroActiveBadge');
+  const roleSelectEl = document.getElementById('roleIntroRoleSelect') as HTMLSelectElement | null;
+  const bodyEl = document.getElementById('roleIntroModalBody');
+  const prevBtn = document.getElementById('roleIntroPrevBtn') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('roleIntroNextBtn') as HTMLButtonElement | null;
+  const jumpPageBtn = document.getElementById('roleIntroJumpPageBtn') as HTMLButtonElement | null;
+  const acknowledgeBtn = document.getElementById('roleIntroAcknowledgeBtn') as HTMLButtonElement | null;
+  if (!modal || !bodyEl) return;
+
+  const userEffectiveKey = resolveRoleOnboardingKey(ctx.effectiveRole);
+  const canSwitchAllRoles = Boolean(ctx.isBaseAdmin || userEffectiveKey !== 'Player');
+  if (!canSwitchAllRoles) {
+    activeModalRoleKey = 'Player';
+  }
+  const guide = ROLE_ONBOARDING_GUIDES[activeModalRoleKey] || getRoleOnboardingGuide(ctx.effectiveRole);
+  const stages = guide.stages || [];
+  if (activeStageIndex < 0) activeStageIndex = 0;
+  if (activeStageIndex >= stages.length) activeStageIndex = Math.max(0, stages.length - 1);
+  const stage = stages[activeStageIndex] || stages[0];
+  const isFirstStage = activeStageIndex === 0;
+  const isLastStage = activeStageIndex >= stages.length - 1;
+
+  if (stepBadgeEl) {
+    stepBadgeEl.textContent = 'Step ' + (activeStageIndex + 1) + ' of ' + stages.length;
+  }
+  if (activeBadgeEl) {
+    activeBadgeEl.textContent = guide.navLabel + ' · ' + guide.badgeText;
+  }
+
+  if (roleSelectEl) {
+    if (canSwitchAllRoles) {
+      roleSelectEl.style.display = 'inline-block';
+      roleSelectEl.innerHTML = ROLE_ONBOARDING_ORDER.map(rk => {
+        const g = ROLE_ONBOARDING_GUIDES[rk];
+        return (
+          '<option value="' +
+          escapeHtml(rk) +
+          '"' +
+          (rk === guide.roleKey ? ' selected' : '') +
+          '>' +
+          escapeHtml(g.navLabel) +
+          (rk === userEffectiveKey ? ' (Active)' : '') +
+          '</option>'
+        );
+      }).join('');
+      roleSelectEl.onchange = () => {
+        activeModalRoleKey = resolveRoleOnboardingKey(roleSelectEl.value || 'Head Coach');
+        activeStageIndex = 0;
+        detailsExpanded = false;
+        renderRoleOnboardingPopover(ctx, true);
+      };
+    } else {
+      roleSelectEl.style.display = 'none';
+    }
+  }
+
+  const safeTab: OnboardingPreviewTab =
+    stage && userEffectiveKey === 'Player' && (stage.previewTab === 'builder' || stage.previewTab === 'gameday' || stage.previewTab === 'drills' || stage.previewTab === 'roster')
+      ? 'calendar'
+      : (stage && stage.previewTab) || 'calendar';
+
+  if (syncBackgroundTab && stage && typeof ctx.onPreviewPage === 'function') {
+    ctx.onPreviewPage(safeTab);
+  }
+
+  // Group stages sequentially by tab so users can walk tab-by-tab and big feature by big feature
+  const tabGroups: Array<{
+    previewTab: OnboardingPreviewTab;
+    tabLabel: string;
+    firstIndex: number;
+    stageIndices: number[];
+  }> = [];
+  stages.forEach((st, idx) => {
+    const lastGroup = tabGroups[tabGroups.length - 1];
+    if (lastGroup && lastGroup.previewTab === st.previewTab && lastGroup.tabLabel === st.tabLabel) {
+      lastGroup.stageIndices.push(idx);
+    } else {
+      tabGroups.push({
+        previewTab: st.previewTab,
+        tabLabel: st.tabLabel,
+        firstIndex: idx,
+        stageIndices: [idx]
+      });
+    }
+  });
+
+  const activeTabGroup =
+    tabGroups.find(grp => grp.stageIndices.includes(activeStageIndex)) || tabGroups[0];
+  const featurePosInTab = activeTabGroup
+    ? Math.max(0, activeTabGroup.stageIndices.indexOf(activeStageIndex))
+    : 0;
+  const featureCountInTab = activeTabGroup ? activeTabGroup.stageIndices.length : 1;
+
+  const tabStripHtml =
+    '<div class="afc-tour-tab-strip" role="tablist" aria-label="Tour Tabs">' +
+      tabGroups
+        .map((grp, grpIdx) => {
+          const isCurrentTab = activeTabGroup === grp;
+          const lastIdxInGroup = grp.stageIndices[grp.stageIndices.length - 1] ?? 0;
+          const isDoneTab = !isCurrentTab && lastIdxInGroup < activeStageIndex;
+          const cls = isCurrentTab
+            ? 'afc-tour-tab-pill is-current'
+            : isDoneTab
+              ? 'afc-tour-tab-pill is-done'
+              : 'afc-tour-tab-pill';
+          return (
+            '<button type="button" class="' +
+            cls +
+            '" data-stage-idx="' +
+            grp.firstIndex +
+            '" title="' +
+            escapeHtml('Jump to ' + grp.tabLabel + ' (' + grp.stageIndices.length + ' feature' + (grp.stageIndices.length === 1 ? '' : 's') + ')') +
+            '">' +
+            (isDoneTab ? '&#10003; ' : (grpIdx + 1) + '. ') +
+            escapeHtml(grp.tabLabel) +
+            '</button>'
+          );
+        })
+        .join('') +
+    '</div>';
+
+  const dotsHtml =
+    '<div class="afc-tour-dots" role="tablist" aria-label="Tab Feature Progress">' +
+      (activeTabGroup ? activeTabGroup.stageIndices : [])
+        .map((idx, localIdx) => {
+          const st = stages[idx];
+          const cls =
+            idx === activeStageIndex
+              ? 'afc-tour-dot is-current'
+              : idx < activeStageIndex
+                ? 'afc-tour-dot is-done'
+                : 'afc-tour-dot';
+          return (
+            '<button type="button" class="' +
+            cls +
+            '" data-stage-idx="' +
+            idx +
+            '" title="' +
+            escapeHtml((localIdx + 1) + '. ' + (st ? st.stepLabel + ' — ' + st.headline : '')) +
+            '"></button>'
+          );
+        })
+        .join('') +
+      '<span class="afc-tour-page-chip">' +
+        escapeHtml(
+          (stage ? stage.tabLabel : '') +
+            ' · Feature ' +
+            (featurePosInTab + 1) +
+            ' of ' +
+            featureCountInTab
+        ) +
+      '</span>' +
+    '</div>';
+
+  let sampleContentHtml = '';
+  if (stage && stage.variant === 'timeline') {
+    sampleContentHtml =
+      '<div class="afc-tour-sample-panel">' +
+        '<div class="role-intro-disclaimer" style="margin-bottom:8px;"><strong>Sample (' + escapeHtml(guide.exampleTeamLabel) + '):</strong> ' + escapeHtml(guide.exampleDisclaimer) + '</div>' +
+        '<div class="afc-tour-mini-list">' +
+          guide.exampleTimeline
+            .map(
+              blk =>
+                '<div class="afc-tour-mini-row"><strong>' +
+                escapeHtml(blk.windowLabel + ' · ' + blk.phaseTitle) +
+                '</strong><span>' +
+                escapeHtml(blk.detail) +
+                '</span></div>'
+            )
+            .join('') +
+        '</div>' +
+      '</div>';
+  } else if (stage && stage.variant === 'rubric-table') {
+    sampleContentHtml =
+      '<div class="afc-tour-sample-panel">' +
+        '<div class="afc-tour-tier-pills">' +
+          RUBRIC_TIER_LEGEND.map(
+            t =>
+              '<span class="afc-tour-tier-tag tier-' +
+              t.tone +
+              '">' +
+              escapeHtml(t.range + ' · ' + t.label) +
+              '</span>'
+          ).join('') +
+        '</div>' +
+        '<div class="perm-table-wrap" style="margin-top:6px;">' +
+          '<table class="perm-table role-intro-table">' +
+            '<thead><tr>' +
+              guide.exampleTableHeaders.slice(0, 3).map(h => '<th>' + escapeHtml(h) + '</th>').join('') +
+            '</tr></thead>' +
+            '<tbody>' +
+              guide.exampleTableRows
+                .map(
+                  row =>
+                    '<tr>' +
+                      '<td><strong>' + escapeHtml(row.subject) + '</strong></td>' +
+                      '<td>' + escapeHtml(row.metricOrStatus) + '</td>' +
+                      '<td>' + escapeHtml(row.tierOrScope) + '</td>' +
+                    '</tr>'
+                )
+                .join('') +
+            '</tbody>' +
+          '</table>' +
+        '</div>' +
+      '</div>';
+  } else if (stage && stage.variant === 'checkin') {
+    sampleContentHtml =
+      '<div class="afc-tour-sample-panel">' +
+        '<div style="font-size:0.73rem;font-weight:800;margin-bottom:4px;">Quick Check-In Questions:</div>' +
+        '<ul class="role-intro-check-list" style="margin:0;">' +
+          guide.checkInQuestions.map(q => '<li>' + escapeHtml(q) + '</li>').join('') +
+        '</ul>' +
+      '</div>';
+  }
+
+  const hasExpandableDetails = Boolean(sampleContentHtml);
+  const expandToggleLabel =
+    stage && stage.variant === 'checkin'
+      ? detailsExpanded
+        ? 'Hide Check-In Questions'
+        : 'Show Check-In Questions'
+      : detailsExpanded
+        ? 'Hide Sample Preview'
+        : 'View Sample & Rubric Tiers';
+
+  bodyEl.innerHTML =
+    tabStripHtml +
+    dotsHtml +
+    (stage
+      ? '<h3 class="afc-tour-title">' + escapeHtml(stage.headline) + '</h3>' +
+        '<p class="afc-tour-desc">' + escapeHtml(stage.summary) + '</p>' +
+        '<div class="afc-tour-prompt-box">' +
+          '<div class="afc-tour-prompt-label">What to do here</div>' +
+          '<div class="afc-tour-prompt-text">' + escapeHtml(stage.actionPrompt) + '</div>' +
+        '</div>' +
+        (stage.bullets.length
+          ? '<ul class="afc-tour-bullets">' +
+              stage.bullets.map(b => '<li>' + escapeHtml(b) + '</li>').join('') +
+            '</ul>'
+          : '') +
+        (hasExpandableDetails
+          ? '<div style="margin-top:8px;">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="roleIntroToggleDetailsBtn" style="font-size:0.71rem;padding:3px 9px;">' +
+                escapeHtml(expandToggleLabel) +
+              '</button>' +
+              (detailsExpanded ? sampleContentHtml : '') +
+            '</div>'
+          : '')
+      : '');
+
+  bodyEl.querySelectorAll('.afc-tour-dot, .afc-tour-tab-pill').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const idx = Number(btn.getAttribute('data-stage-idx'));
+      if (!Number.isNaN(idx) && idx >= 0 && idx < stages.length) {
+        activeStageIndex = idx;
+        detailsExpanded = false;
+        renderRoleOnboardingPopover(ctx, true);
+      }
+    };
+  });
+
+  const toggleDetailsBtn = document.getElementById('roleIntroToggleDetailsBtn');
+  if (toggleDetailsBtn) {
+    toggleDetailsBtn.onclick = () => {
+      detailsExpanded = !detailsExpanded;
+      renderRoleOnboardingPopover(ctx, false);
+      schedulePopoverReposition();
+    };
+  }
+
+  const userEmail = String((ctx.currentUser && ctx.currentUser.email) || '');
+
+  if (prevBtn) {
+    prevBtn.disabled = isFirstStage;
+    prevBtn.onclick = () => stepTourStage(-1);
+  }
+
+  if (jumpPageBtn) {
+    const safeJumpTarget =
+      stage && stage.jumpTarget === 'builder' && userEffectiveKey === 'Player'
+        ? 'learning-suite'
+        : stage && stage.jumpTarget;
+    if (safeJumpTarget) {
+      jumpPageBtn.style.display = 'inline-flex';
+      jumpPageBtn.textContent =
+        stage.jumpTarget === 'builder' && userEffectiveKey === 'Player'
+          ? 'Open Learning Suite'
+          : stage.jumpLabel || 'Open';
+      jumpPageBtn.onclick = () => {
+        markRoleOnboardingSeen(userEmail, guide.roleKey);
+        closeRoleOnboardingModal();
+        if (typeof ctx.onNavigateTarget === 'function') {
+          ctx.onNavigateTarget(safeJumpTarget);
+        }
+      };
+    } else {
+      jumpPageBtn.style.display = 'none';
+      jumpPageBtn.onclick = null;
+    }
+  }
+
+  if (acknowledgeBtn) {
+    acknowledgeBtn.textContent = hasSeenRoleOnboarding(userEmail, guide.roleKey) ? 'Close' : 'Skip';
+    acknowledgeBtn.onclick = () => {
+      markRoleOnboardingSeen(userEmail, guide.roleKey);
+      closeRoleOnboardingModal();
+      if (ctx.showToast) {
+        ctx.showToast('Saved ' + guide.navLabel + ' onboarding guide.');
+      }
+    };
+  }
+
+  if (nextBtn) {
+    const finalTarget =
+      guide.primaryActionTarget === 'builder' && userEffectiveKey === 'Player'
+        ? 'learning-suite'
+        : guide.primaryActionTarget;
+    nextBtn.innerHTML = isLastStage ? 'Finish &#10003;' : 'Next &rarr;';
+    nextBtn.onclick = () => {
+      if (!isLastStage) {
+        stepTourStage(1);
+        return;
+      }
+      markRoleOnboardingSeen(userEmail, guide.roleKey);
+      closeRoleOnboardingModal();
+      if (typeof ctx.onNavigateTarget === 'function') {
+        ctx.onNavigateTarget(finalTarget);
+      }
+    };
+  }
+
+  if (stage) {
+    setTimeout(() => {
+      focusAndHighlightStageTarget(safeTab, stage.targetSelectors || []);
+    }, 30);
+  }
+}
+
+export function openRoleOnboardingModal(
+  ctx: RoleOnboardingModalContext,
+  options?: { initialRole?: string; initialStageIndex?: number }
+): void {
+  bindTourListeners();
+  lastOnboardingContext = ctx;
+  const userEffectiveKey = resolveRoleOnboardingKey(ctx.effectiveRole);
+  const canSwitch = Boolean(ctx.isBaseAdmin || userEffectiveKey !== 'Player');
+  activeModalRoleKey = canSwitch
+    ? resolveRoleOnboardingKey(options?.initialRole || ctx.effectiveRole)
+    : 'Player';
+  activeStageIndex = typeof options?.initialStageIndex === 'number' ? options.initialStageIndex : 0;
+  detailsExpanded = false;
+
+  const modal = document.getElementById('roleOnboardingModal');
+  if (modal) modal.classList.add('open');
+
+  renderRoleOnboardingPopover(ctx, true);
+
+  const closeBtn = document.getElementById('closeRoleOnboardingModalBtn');
+  if (closeBtn) {
+    closeBtn.onclick = () => {
+      const em = String((lastOnboardingContext?.currentUser && lastOnboardingContext.currentUser.email) || '');
+      markRoleOnboardingSeen(em, activeModalRoleKey);
+      closeRoleOnboardingModal();
+    };
+  }
+}
+
+export function maybePromptRoleOnboardingOnEnter(ctx: RoleOnboardingModalContext): void {
+  const email = String((ctx.currentUser && ctx.currentUser.email) || '').trim().toLowerCase();
+  if (!email) return;
+  const roleKey = resolveRoleOnboardingKey(ctx.effectiveRole);
+  if (hasSeenRoleOnboarding(email, roleKey)) return;
+  markRoleOnboardingSeen(email, roleKey);
+  setTimeout(() => {
+    openRoleOnboardingModal(ctx, { initialRole: roleKey, initialStageIndex: 0 });
+  }, 150);
+}

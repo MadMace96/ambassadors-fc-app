@@ -50,7 +50,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
         const catBadge =
           fb.category === 'Game Evaluation'
             ? 'badge-emerald'
-            : fb.category === '1-on-1 Check-In'
+            : fb.category === '1-on-1 Check-In' || fb.category === 'Player Reflection'
               ? 'badge-amber'
               : 'badge-navy';
         return (

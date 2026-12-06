@@ -51,6 +51,7 @@ export interface AuthRuntimeDeps {
   refreshNotificationsBadge: () => void;
   loadSessionIntoBuilder?: (s: any) => void;
   syncAllClubTeamsFromCloud?: () => Promise<any>;
+  maybePromptRoleOnboarding?: () => void;
 }
 
 export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
@@ -205,6 +206,9 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       renderSettingsPanel: () => deps.renderSettingsPanel(),
       updateStickyActionBar: () => deps.updateStickyActionBar(),
       refreshNotificationsBadge: () => deps.refreshNotificationsBadge(),
+      maybePromptRoleOnboarding: () => {
+        if (typeof deps.maybePromptRoleOnboarding === 'function') deps.maybePromptRoleOnboarding();
+      },
       showToast
     };
   }

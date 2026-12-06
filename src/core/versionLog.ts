@@ -46,8 +46,8 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
     badge: 'Roster',
     features: [
       'Team-isolated rosters with live Game Day sync & Attendance Summary',
-      'Longitudinal 3-window Position Rubric Matrix (CB/FB/CM/AM/ST/GK)',
-      'Player-scoped Veo Film Repository & timestamped coaching notes',
+      'Longitudinal 3-window 1–9 Position Rubric Matrix (Below / Std / Exceeding)',
+      'Player-scoped Veo Film Repository & 360° Coaching/Reflection Feedback Log',
       'Multi-year season IDP history & white 1-page printable handouts'
     ]
   },
@@ -56,9 +56,9 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
     badge: 'Libraries',
     features: [
       'Live Google Sheet drill sync with diagrams & batch tagging memory',
-      'Admin drill editor, bulk CSV/text importer & custom display order',
+      'Admin drill editor, removable warm-up presets & custom display order',
       'Private in-app Vimeo & YouTube film player with scrubbed timeline controls',
-      'Player session review & full-video watch engagement tracking'
+      'Player Learning Suite & full-video watch engagement tracking'
     ]
   },
   {
@@ -75,15 +75,20 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
     category: 'Access Control, Offline Sync & Shell',
     badge: 'Security & Sync',
     features: [
-      'Editable team details/colors, join codes & single-use invite links',
-      'Admin approval queue & live 5-Role View Switcher (incl. Player mode)',
+      'Editable team details/colors, shareable onboarding links & single-use invites',
+      'Signed-in user avatar & profile editor + strict Player Learning Suite lockout',
       'Offline-first IndexedDB v3.0 stores & background Firestore outbox queue',
-      'Light, System Auto & Discord dark-gray themes + installable PWA shell'
+      'Settings Light/System/Discord dark-gray theme toggle & PWA v4.0 shell'
     ]
   }
 ];
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
+  {
+    version: '4.0.0',
+    date: '2026-12-06',
+    note: 'v4.0 Release — Player Learning Suite, 1–9 Rubric Matrix & Profile Polish: Upgraded Player Evaluations to a 1–9 numeric scale (1–3 Below Standard, 4–6 Standard, 7–9 Exceeding Standard) with numeric averages, progression deltas, and gap drill matching; added removable Warm-Up Preset templates with Restore Built-Ins; standardized pitch player tokens to First Name + Last Initial; added True Full-Bleed toggle inside the Enlarged Tactical Field; exposed personal avatar/DOB/bio (plus School for Player profiles) editing & Light/Dark Theme toggle in Settings; added Quick App Access & Shareable Onboarding Links with role pre-assignment; and launched the v4.0 Player Learning Suite (strict Session Builder lockout, read-only session viewer with video & diagrams, interactive Player Self-Reflections synced to 360° logs, and My 1–9 Progress viewer).'
+  },
   {
     version: '3.2.0',
     date: '2026-12-04',
@@ -201,6 +206,11 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '3.2.0',
     date: '2026-12-04',
     note: 'Tactical Field Modal, Role Switcher, Watch Tracking & Soft Dark Mode (v3.2.0): Added Player read-only access with Tactical/Technical YouTube film viewing; added the Admin 5-Role View Switcher (Club Admin, Head Coach, Assistant Coach, Team Manager, Player) with a persistent preview banner; tracked Player session review & full-video watch tallies; filtered hidden teams out of workspace dropdowns; unlocked read-only Scrimmage Lineup Rearrangement without altering training plans; added the Enlarged Scrimmage & Game Day Tactical Field Modal with right-hand roster; bumped app shell caching to v3.2.0; and introduced System Auto, Light, and soft-gray Dark Modes.'
+  },
+  {
+    version: '4.0.0',
+    date: '2026-12-06',
+    note: 'v4.0 Release — Player Learning Suite, 1–9 Rubric Matrix & Profile Polish: Upgraded Player Evaluations to a 1–9 numeric scale (1–3 Below Standard, 4–6 Standard, 7–9 Exceeding Standard) with numeric averages, progression deltas, and gap drill matching; added removable Warm-Up Preset templates with Restore Built-Ins; standardized pitch player tokens to First Name + Last Initial; added True Full-Bleed toggle inside the Enlarged Tactical Field; exposed personal avatar/DOB/bio (plus School for Player profiles) editing & Light/Dark Theme toggle in Settings; added Quick App Access & Shareable Onboarding Links with role pre-assignment; and launched the v4.0 Player Learning Suite (strict Session Builder lockout, read-only session viewer with video & diagrams, interactive Player Self-Reflections synced to 360° logs, and My 1–9 Progress viewer).'
   }
 ];
 

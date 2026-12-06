@@ -32,6 +32,11 @@ export interface SettingsViewContext {
     libraryAccess: { drills: boolean; videos: boolean };
   };
   saveUserAccessProfile: (email: string, profile: Record<string, any>) => void;
+  syncUserRegistrationToCloud?: (
+    email: string,
+    profileUpdates?: Record<string, any> | null,
+    inviteToken?: string
+  ) => Promise<boolean> | void;
   removeClubAccessRecord: (email: string) => void;
   ensureInviteToken: (inviteRecord: Record<string, any>) => string;
   isInviteTokenRevoked: (token: string) => boolean;
@@ -57,6 +62,14 @@ export interface SettingsViewContext {
   updateTeamColor?: (teamName: string, colorHex: string) => { ok: boolean; error?: string };
   deleteTeamFromClub?: (teamName: string) => { ok: boolean; error?: string };
   openCustomConfirmModal?: (opts: any) => void;
+  openRoleOnboardingGuide?: (initialRole?: string) => void;
+  onSyncPersonalProfileToRoster?: (profilePatch: {
+    email: string;
+    displayName: string;
+    dob?: string;
+    school?: string;
+    avatarUrl?: string;
+  }) => void;
   copyTextToClipboard: (text: string) => void;
   showToast: (msg: string) => void;
 }

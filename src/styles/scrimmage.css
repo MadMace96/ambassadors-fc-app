@@ -609,20 +609,47 @@ a.creator-tag-chip:hover {
   border-radius: 8px;
   padding: 5px 8px;
 }
-@media (max-width: 860px) and (orientation: landscape) {
-  .scrimmage-large-modal-box {
-    height: 94vh;
-    padding: 10px 12px;
-    gap: 8px;
+.scrimmage-large-modal-box.is-fullbleed {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: 10px 14px;
+  gap: 8px;
+}
+.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .scrimmage-pitch,
+.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .tactical-pitch {
+  width: min(100%, 620px);
+  max-height: calc(100dvh - 140px);
+  min-height: 280px;
+}
+body.large-field-fullbleed #toastContainer,
+body.large-field-fullbleed #stickyBottomActionBar {
+  display: none !important;
+}
+@media (max-width: 980px) and (orientation: landscape) {
+  .scrimmage-large-modal-box,
+  .scrimmage-large-modal-box.is-fullbleed {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding: 8px 12px;
+    gap: 6px;
   }
   .scrimmage-large-body {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 275px);
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 285px);
     gap: 10px;
+  }
+  .scrimmage-large-pitch-stage {
+    padding: 6px;
   }
   .scrimmage-large-pitch-stage .scrimmage-pitch,
   .scrimmage-large-pitch-stage .tactical-pitch {
-    min-height: 250px;
-    max-height: calc(94vh - 135px);
+    min-height: 230px;
+    max-height: calc(100dvh - 125px);
   }
 }
 @media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {

@@ -6,6 +6,7 @@ import {
   normalizePlayerAttendanceModel,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
+import { formatPlayerShortName, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { getPlayerAttendanceStats, SIDE_SPECIFIC_POSITIONS } from './playerAttendance.ts';
 import { printPlayerFeedbackHandout, renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
@@ -94,13 +95,24 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   const refreshModalHeader = () => {
     if (badgeEl) badgeEl.textContent = activeTeamName || 'Team Roster';
-    if (nameEl) nameEl.textContent = (player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : '') + player.name;
+    if (nameEl) {
+      const shortLbl = formatPlayerShortName(player.name);
+      nameEl.textContent =
+        (player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : '') +
+        player.name +
+        (shortLbl && shortLbl !== player.name ? ' (' + shortLbl + ')' : '');
+    }
     if (posEl) {
+      const dobInfo = validateAndFormatDob(player.dob);
+      const dobStr = dobInfo.valid && dobInfo.formatted ? ' • DOB: ' + dobInfo.formatted : '';
+      const schoolStr = player.school ? ' • ' + String(player.school) : '';
       posEl.textContent =
         'Positions: ' +
         (player.positions && player.positions.length ? player.positions.join(', ') : 'Unassigned') +
         ' • Rubric Role: ' +
         (player.rubricRole || resolveRubricRoleFromPositions(player.positions)) +
+        dobStr +
+        schoolStr +
         (player.fitnessNote ? ' • ' + player.fitnessNote : '');
     }
     if (fitBadgeEl) {
@@ -131,14 +143,38 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   const jerseyInp = document.getElementById('profileEditJerseyInput') as HTMLInputElement | null;
   const nameInp = document.getElementById('profileEditNameInput') as HTMLInputElement | null;
+  const dobInp = document.getElementById('profileEditDobInput') as HTMLInputElement | null;
+  const dobHintEl = document.getElementById('profileEditDobHint') as HTMLElement | null;
+  const schoolInp = document.getElementById('profileEditSchoolInput') as HTMLInputElement | null;
   const footSel = document.getElementById('profileEditFootSelect') as HTMLSelectElement | null;
   const fitSel = document.getElementById('profileEditFitnessSelect') as HTMLSelectElement | null;
   const fitNoteInp = document.getElementById('profileEditFitnessNoteInput') as HTMLInputElement | null;
   const posInp = document.getElementById('profileEditPositionsInput') as HTMLInputElement | null;
   const posGrid = document.getElementById('profilePositionPickerGrid');
 
+  const updateRosterDobHint = (rawDob: string) => {
+    if (!dobHintEl) return;
+    const res = validateAndFormatDob(rawDob);
+    if (!res.valid) {
+      dobHintEl.className = 'profile-validation-hint is-error';
+      dobHintEl.textContent = res.error || 'Invalid Date of Birth';
+    } else if (res.formatted) {
+      dobHintEl.className = 'profile-validation-hint is-valid';
+      dobHintEl.textContent = res.formatted + (res.age !== null ? ' · Age ' + res.age : '');
+    } else {
+      dobHintEl.className = 'profile-validation-hint';
+      dobHintEl.textContent = '';
+    }
+  };
+
   if (jerseyInp) jerseyInp.value = player.jerseyNumber || '';
   if (nameInp) nameInp.value = player.name || '';
+  if (dobInp) {
+    dobInp.value = player.dob || '';
+    updateRosterDobHint(dobInp.value);
+    dobInp.oninput = () => updateRosterDobHint(dobInp.value);
+  }
+  if (schoolInp) schoolInp.value = player.school || '';
   if (footSel) footSel.value = player.preferredFoot || '';
   if (fitSel) fitSel.value = player.fitnessStatus || 'fit';
   if (fitNoteInp) fitNoteInp.value = player.fitnessNote || '';
@@ -216,17 +252,32 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   const saveProfileBtn = document.getElementById('savePlayerProfileDetailsBtn');
   if (saveProfileBtn) {
     saveProfileBtn.onclick = () => {
-      const nextName = (nameInp ? nameInp.value : '').trim();
+      const nextName = (nameInp ? nameInp.value : '').replace(/\s+/g, ' ').trim();
       if (!nextName) {
         showToast('Player name cannot be blank.');
+        return;
+      }
+      const dobCheck = validateAndFormatDob(dobInp ? dobInp.value : '');
+      if (!dobCheck.valid) {
+        updateRosterDobHint(dobInp ? dobInp.value : '');
+        showToast(dobCheck.error || 'Please enter a valid Date of Birth.');
+        return;
+      }
+      const schoolCheck = normalizeSchoolName(schoolInp ? schoolInp.value : '');
+      if (!schoolCheck.valid) {
+        showToast(schoolCheck.error || 'Please enter a valid school name.');
         return;
       }
       const prevName = player.name;
       const nextJersey = (jerseyInp ? jerseyInp.value : '').replace(/^#/, '').trim();
       const nextPos = normalizePositionTagList(posInp ? posInp.value : '');
       player.name = nextName;
+      player.dob = dobCheck.iso;
+      player.school = schoolCheck.value;
+      if (schoolInp) schoolInp.value = schoolCheck.value;
       player.jerseyNumber = nextJersey;
       player.positions = nextPos;
+      player.updatedAt = Date.now();
       const resolvedRole = resolveRubricRoleFromPositions(player.positions);
       player.rubricRole = resolvedRole;
       if (player.evaluations && typeof player.evaluations === 'object') {
@@ -254,7 +305,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       renderGameRoster();
       renderGamePitch();
       renderSubLogList();
-      showToast('Saved profile & #' + (nextJersey || '—') + ' for ' + nextName + ' (synced to Game Day)!');
+      showToast('Saved profile & #' + (nextJersey || '—') + ' for ' + formatPlayerShortName(nextName) + ' (synced to Game Day)!');
     };
   }
 

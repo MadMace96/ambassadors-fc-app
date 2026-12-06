@@ -12,6 +12,8 @@ import type {
 import {
   countEvaluationRatedFields,
   getRubricSectionsForRole,
+  getRubricTierKey,
+  normalizeRubricScore,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { hasVisibleDrillContent } from './drillMediaHelpers.ts';
@@ -99,7 +101,7 @@ export function computeSquadRubricGaps(rosterPlayers: PlayerRecord[] = []) {
       const grp = ((latestDoc as Record<string, any>)[sec.sectionKey] || {}) as Record<string, any>;
       sec.fields.forEach(f => {
         const cell = grp[f.key];
-        if (cell && cell.rating === 'below_standard') {
+        if (cell && getRubricTierKey(cell.rating) === 'below_standard') {
           belowCount++;
           const label = f.label + (cell.criterion ? ' (' + cell.criterion + ')' : '');
           counts.set(label, (counts.get(label) || 0) + 1);
@@ -127,15 +129,21 @@ export function matchDrillsForPlayerRubricGaps(
   });
   if (latestDoc) {
     const role = (latestDoc as Record<string, any>).rubricRole || resolveRubricRoleFromPositions(player.positions);
+    const gapEntries: Array<{ text: string; score: number }> = [];
     getRubricSectionsForRole(role).forEach(sec => {
       const grp = ((latestDoc as Record<string, any>)[sec.sectionKey] || {}) as Record<string, any>;
       sec.fields.forEach(f => {
         const cell = grp[f.key];
-        if (cell && cell.rating === 'below_standard') {
-          gaps.push(f.label + (cell.criterion ? ': ' + cell.criterion : ''));
+        if (cell && getRubricTierKey(cell.rating) === 'below_standard') {
+          const numScore = normalizeRubricScore(cell.rating) || 2;
+          gapEntries.push({
+            text: f.label + (cell.criterion ? ': ' + cell.criterion : '') + ' (' + numScore + '/9)',
+            score: numScore
+          });
         }
       });
     });
+    gapEntries.sort((a, b) => a.score - b.score).forEach(g => gaps.push(g.text));
   }
   if (player.nextLevelFocus && String(player.nextLevelFocus).trim()) {
     gaps.push(String(player.nextLevelFocus).trim());
@@ -257,7 +265,9 @@ export function computeRecommendedDrillsFromSignals(params: {
       getRubricSectionsForRole(role).forEach(sec => {
         const grp = ((latestDoc as Record<string, any>)[sec.sectionKey] || {}) as Record<string, any>;
         sec.fields.forEach(f => {
-          if (grp[f.key] && grp[f.key].rating === 'below_standard') {
+          if (grp[f.key] && getRubricTierKey(grp[f.key].rating) === 'below_standard') {
+            const numScore = normalizeRubricScore(grp[f.key].rating) || 2;
+            const weight = numScore <= 1 ? 1.5 : numScore <= 2 ? 1.25 : 1;
             let topicId = '';
             if (role === 'GK') topicId = 'goalkeeping';
             else if (f.key === 'finalThirdTechnique') topicId = 'finishing';
@@ -266,7 +276,7 @@ export function computeRecommendedDrillsFromSignals(params: {
             else if (f.key === 'passing' || f.key === 'passesAndImprovising') topicId = 'passing';
             else if (f.key === 'tackling' || f.key === 'defensiveStructure' || f.key === 'pressure') topicId = 'pressing';
             else if (f.key === 'movement') topicId = 'possession';
-            if (topicId) evalTrendCounts[topicId] = (evalTrendCounts[topicId] || 0) + 1;
+            if (topicId) evalTrendCounts[topicId] = (evalTrendCounts[topicId] || 0) + weight;
           }
         });
       });

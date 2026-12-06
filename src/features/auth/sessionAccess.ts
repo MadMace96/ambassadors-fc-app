@@ -69,6 +69,7 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   renderSettingsPanel: () => void;
   updateStickyActionBar: () => void;
   refreshNotificationsBadge?: () => void;
+  maybePromptRoleOnboarding?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -176,6 +177,29 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
       (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
   }
 
+  const cleanEmailKey = String(currentUser.email || '').trim().toLowerCase();
+  const userProf = cleanEmailKey ? ctx.userAccessRegistry[cleanEmailKey] : null;
+  const userAvatarImg = document.getElementById('navUserAvatarImg') as HTMLImageElement | null;
+  const userStatusDot = document.getElementById('navSignedInDot') as HTMLElement | null;
+  const avatarSrc = userProf && userProf.avatarUrl ? String(userProf.avatarUrl).trim() : '';
+  if (userAvatarImg) {
+    if (avatarSrc) {
+      userAvatarImg.src = avatarSrc;
+      userAvatarImg.style.display = 'inline-block';
+    } else {
+      userAvatarImg.removeAttribute('src');
+      userAvatarImg.style.display = 'none';
+    }
+  }
+  if (userStatusDot) {
+    userStatusDot.style.display = avatarSrc ? 'none' : 'inline-block';
+  }
+
+  const playerSuiteBtn = document.getElementById('openPlayerLearningSuiteBtn');
+  if (playerSuiteBtn) {
+    playerSuiteBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
+  }
+
   const previewBanner = document.getElementById('adminRolePreviewBanner');
   if (previewBanner) {
     const activePreviewRole = getEffectiveAdminPreviewRole(ctx.adminViewModePrefs);
@@ -220,6 +244,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
               ? 'Returned to Club Admin Mode.'
               : 'Previewing app as ' + nextRole + '.'
           );
+          if (typeof ctx.maybePromptRoleOnboarding === 'function') {
+            ctx.maybePromptRoleOnboarding();
+          }
         };
       });
     } else {
@@ -278,7 +305,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
 
   if (builderNavBtn) {
-    builderNavBtn.textContent = isPlayerView ? 'Session Plan' : 'Session Builder';
+    builderNavBtn.textContent = 'Session Builder';
+    builderNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   }
   if (gamedayNavBtn) {
     gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
@@ -297,7 +325,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
 
   let activeTabKey = ctx.getActiveTabKey();
   if (
-    (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
+    (isPlayerView && (activeTabKey === 'builder' || activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
     (activeTabKey === 'drills' && !userLibraryAccess.drills && isTeamManager) ||
     (activeTabKey === 'videos' && !userLibraryAccess.videos && isTeamManager)
   ) {
@@ -401,7 +429,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   const isPlayerView = role === 'Player';
   let tabKey = rawTabKey;
   if (
-    (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
+    (isPlayerView && (tabKey === 'builder' || tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
     (tabKey === 'drills' && !libAccess.drills && role === 'Team Manager') ||
     (tabKey === 'videos' && !libAccess.videos && role === 'Team Manager')
   ) {
@@ -453,24 +481,6 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     ctx.renderGamePitch();
   }
   if (tabKey === 'builder') {
-    if (isPlayerView && typeof ctx.getSavedSessions === 'function' && typeof ctx.loadSessionIntoBuilder === 'function') {
-      const sessions = ctx.getSavedSessions();
-      const curId = typeof ctx.getCurrentEditingSessionId === 'function' ? ctx.getCurrentEditingSessionId() : null;
-      const curExists = Boolean(curId && sessions.some(s => s.id === curId));
-      if (!curExists && sessions.length > 0) {
-        const todayIso = getLocalTodayIso();
-        const sorted = [...sessions].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-        const withParts = sorted.filter(s => Array.isArray(s.parts) && s.parts.length > 0);
-        const pool = withParts.length > 0 ? withParts : sorted;
-        const todaySess = pool.find(s => s.date === todayIso);
-        const upcomingSess = pool.find(s => String(s.date || '') > todayIso);
-        const pick = todaySess || upcomingSess || pool[pool.length - 1];
-        if (pick) {
-          ctx.loadSessionIntoBuilder(pick);
-          return;
-        }
-      }
-    }
     ctx.renderRoster();
     ctx.renderSessionGameNotesBanner();
     ctx.renderSessionParts();
@@ -641,6 +651,9 @@ export function enterWorkspaceAsCoachTask(
   ctx.renderVideoLibrary();
   ctx.renderSettingsPanel();
   switchTabView(ctx.getActiveTabKey(), ctx);
+  if (!isBypass && typeof ctx.maybePromptRoleOnboarding === 'function') {
+    ctx.maybePromptRoleOnboarding();
+  }
 }
 
 export function signOutCoachTask(ctx: SessionAccessContext): void {

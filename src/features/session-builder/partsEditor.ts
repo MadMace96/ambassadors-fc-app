@@ -19,7 +19,15 @@ import {
   renderTeamTalkBodyHtml
 } from './teamTalkPanel.ts';
 import { openCustomPromptModal } from '../../core/uiFeedback.ts';
-import { getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, saveCustomWarmupTemplate } from './templates.ts';
+import {
+  deleteWarmupPresetTemplate,
+  getAllWarmupTemplates,
+  getSessionPartTypeDisplayLabel,
+  isTeamTalkPart,
+  loadHiddenBuiltinWarmupIds,
+  restoreHiddenBuiltinWarmups,
+  saveCustomWarmupTemplate
+} from './templates.ts';
 
 export interface SessionPartsEditorContext extends TeamTalkContext, ScrimmageBoardContext {
   currentUserRole?: string;
@@ -385,6 +393,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
             : ''
           : '<div><label class="label">' + notesLabel + '</label><div class="part-bullet-mount" data-part-idx="' + idx + '" data-field="notes"></div></div>';
 
+        const hiddenBuiltinCount = loadHiddenBuiltinWarmupIds().length;
         const warmupTemplateBarHtml =
           isWarmup && !isReadOnly
             ? '<div class="warmup-template-bar no-clean-preview">' +
@@ -401,6 +410,10 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                 '</select>' +
                 '<button type="button" class="btn btn-outline btn-sm apply-warmup-template-btn" data-part-idx="' + idx + '">Apply Preset</button>' +
                 '<button type="button" class="btn btn-outline btn-sm save-warmup-template-btn" data-part-idx="' + idx + '">+ Save Preset</button>' +
+                '<button type="button" class="btn btn-outline btn-sm remove-warmup-template-btn" data-part-idx="' + idx + '" title="Remove selected custom or built-in warm-up preset" style="color:#dc2626;border-color:#fca5a5;">Remove Preset</button>' +
+                (hiddenBuiltinCount > 0
+                  ? '<button type="button" class="btn btn-outline btn-sm restore-warmup-presets-btn" title="Restore dismissed built-in warm-up presets">Restore Built-Ins (' + hiddenBuiltinCount + ')</button>'
+                  : '') +
               '</div>'
             : '';
 
@@ -730,6 +743,30 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           ctx.showToast('Warm-Up preset "' + cleanName + '" saved.');
         }
       );
+    };
+  });
+  container.querySelectorAll('.remove-warmup-template-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
+      const sel = container.querySelector('.warmup-template-select[data-part-idx="' + pIdx + '"]') as HTMLSelectElement | null;
+      const tplId = sel ? sel.value : '';
+      if (!tplId) {
+        ctx.showToast('Select a warm-up preset in the dropdown first, then click Remove Preset.');
+        return;
+      }
+      const res = deleteWarmupPresetTemplate(tplId);
+      ctx.renderSessionParts();
+      if (res.removedCustom) ctx.showToast('Deleted custom warm-up preset.');
+      else if (res.hiddenBuiltin) ctx.showToast('Removed built-in preset from dropdown (you can Restore Built-Ins anytime).');
+    };
+  });
+  container.querySelectorAll('.restore-warmup-presets-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      restoreHiddenBuiltinWarmups();
+      ctx.renderSessionParts();
+      ctx.showToast('Restored built-in warm-up presets.');
     };
   });
   container.querySelectorAll('.remove-part-btn').forEach(node => {

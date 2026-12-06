@@ -1,7 +1,35 @@
 export type AttendanceStatus = 'present' | 'absent';
 export type FitnessStatus = 'fit' | 'limited' | 'injured' | 'out_of_town';
 export type RubricRole = 'CB' | 'FB' | 'CM' | 'AM' | 'ST' | 'GK';
-export type EvalRating = 'below_standard' | 'standard' | 'exceeding' | null;
+export type EvalNumericRating = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+export type EvalTierKey = 'below_standard' | 'standard' | 'exceeding';
+export type EvalRating = EvalNumericRating | EvalTierKey | null;
+
+export interface UserAccessProfileRecord {
+  email?: string;
+  name?: string;
+  role?: string;
+  teams?: string[];
+  teamCodes?: string[];
+  avatarUrl?: string;
+  dob?: string;
+  school?: string;
+  bio?: string;
+  status?: string;
+  updatedAt?: number;
+}
+
+export interface PlayerReflectionEntry {
+  id: string;
+  sessionId?: string;
+  sessionTitle?: string;
+  teamName: string;
+  playerName: string;
+  playerEmail?: string;
+  note: string;
+  confidence?: number;
+  createdAt: number;
+}
 
 export interface ClubBrandingConfig {
   clubName: string;
@@ -56,6 +84,10 @@ export interface PlayerRecord {
   id: string;
   playerIdentityId?: string;
   name: string;
+  email?: string;
+  avatarUrl?: string;
+  dob?: string;
+  school?: string;
   jerseyNumber?: string;
   preferredFoot?: string;
   positions: string[];

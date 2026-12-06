@@ -4,7 +4,71 @@ import {
   GK_EVAL_RUBRIC_SECTIONS,
   RUBRIC_MATRIX
 } from '../constants.ts';
-import type { EvalRating, FormationSlot, RubricRole, SetPieceMap } from '../contracts.ts';
+import type { EvalNumericRating, EvalRating, EvalTierKey, FormationSlot, RubricRole, SetPieceMap } from '../contracts.ts';
+
+export function normalizeRubricScore(val: unknown): EvalNumericRating | null {
+  if (val === 'below_standard') return 2;
+  if (val === 'standard') return 5;
+  if (val === 'exceeding') return 8;
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    const rounded = Math.round(val);
+    if (rounded >= 1 && rounded <= 9) return rounded as EvalNumericRating;
+    return null;
+  }
+  if (typeof val === 'string' && /^[1-9]$/.test(val.trim())) {
+    return Number(val.trim()) as EvalNumericRating;
+  }
+  return null;
+}
+
+export function getRubricTierKey(val: unknown): EvalTierKey | 'unrated' {
+  const score = normalizeRubricScore(val);
+  if (score === null) return 'unrated';
+  if (score <= 3) return 'below_standard';
+  if (score <= 6) return 'standard';
+  return 'exceeding';
+}
+
+export function getRubricTierLabel(tier: EvalTierKey | 'unrated'): string {
+  if (tier === 'below_standard') return 'Below Standard (1-3)';
+  if (tier === 'standard') return 'Standard (4-6)';
+  if (tier === 'exceeding') return 'Exceeding Standard (7-9)';
+  return 'Unrated';
+}
+
+export function formatRubricRatingLabel(val: unknown): string {
+  const score = normalizeRubricScore(val);
+  if (score === null) return 'Unrated';
+  const tier = getRubricTierKey(score);
+  const shortTier = tier === 'below_standard' ? 'Below Standard' : tier === 'standard' ? 'Standard' : 'Exceeding';
+  return `${score}/9 (${shortTier})`;
+}
+
+export function computeEvaluationAverage(evalDoc: unknown): {
+  avg: number;
+  count: number;
+  tier: EvalTierKey;
+} | null {
+  if (!evalDoc || typeof evalDoc !== 'object') return null;
+  const doc = evalDoc as Record<string, any>;
+  const role = typeof doc.rubricRole === 'string' ? doc.rubricRole : 'CM';
+  let sum = 0;
+  let count = 0;
+  getRubricSectionsForRole(role).forEach(sec => {
+    const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
+    sec.fields.forEach(f => {
+      const s = normalizeRubricScore(grp[f.key] && grp[f.key].rating);
+      if (s !== null) {
+        sum += s;
+        count++;
+      }
+    });
+  });
+  if (count === 0) return null;
+  const avg = Math.round((sum / count) * 10) / 10;
+  const tier = avg <= 3.5 ? 'below_standard' : avg <= 6.5 ? 'standard' : 'exceeding';
+  return { avg, count, tier };
+}
 
 export function getRubricSectionsForRole(rubricRole: unknown) {
   return rubricRole === 'GK' ? GK_EVAL_RUBRIC_SECTIONS : EVAL_RUBRIC_SECTIONS;
@@ -42,8 +106,7 @@ export function createBlankEvaluationWindow(
   const role: RubricRole = (rubricRole && rubricRole in RUBRIC_MATRIX) ? (rubricRole as RubricRole) : 'CM';
   const matrix = RUBRIC_MATRIX[role];
   const src = existingWin && typeof existingWin === 'object' ? existingWin : {};
-  const validRating = (val: unknown): EvalRating =>
-    (val === 'below_standard' || val === 'standard' || val === 'exceeding') ? val : null;
+  const validRating = (val: unknown): EvalRating => normalizeRubricScore(val);
 
   const sameRoleInSrc = !src.rubricRole || src.rubricRole === role;
 
@@ -82,13 +145,14 @@ export function createBlankEvaluationWindow(
 
 export function countEvaluationRatedFields(evalDoc: unknown): number {
   if (!evalDoc || typeof evalDoc !== 'object') return 0;
-  const doc = evalDoc as Record<string, Record<string, { rating?: unknown }>>;
+  const doc = evalDoc as Record<string, any>;
+  const role = typeof doc.rubricRole === 'string' ? doc.rubricRole : 'CM';
   let count = 0;
-  EVAL_RUBRIC_SECTIONS.forEach(sec => {
-    const grp = doc[sec.sectionKey] || {};
+  getRubricSectionsForRole(role).forEach(sec => {
+    const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
     sec.fields.forEach(f => {
       const r = grp[f.key] && grp[f.key].rating;
-      if (r === 'below_standard' || r === 'standard' || r === 'exceeding') count++;
+      if (normalizeRubricScore(r) !== null) count++;
     });
   });
   return count;
@@ -178,14 +242,17 @@ export function getPlayerReviewReadiness(player: Record<string, any> | null | un
       latestRatedWin = doc;
     }
   });
+  let latestAvgScore: number | null = null;
   if (latestRatedWin) {
     const role = latestRatedWin.rubricRole || resolveRubricRoleFromPositions(player?.positions);
     getRubricSectionsForRole(role).forEach(sec => {
       const grp = latestRatedWin[sec.sectionKey] || {};
       sec.fields.forEach(f => {
-        if (grp[f.key] && grp[f.key].rating === 'below_standard') belowStandardCount++;
+        if (grp[f.key] && getRubricTierKey(grp[f.key].rating) === 'below_standard') belowStandardCount++;
       });
     });
+    const avgInfo = computeEvaluationAverage(latestRatedWin);
+    latestAvgScore = avgInfo ? avgInfo.avg : null;
   }
   const totalWindows = EVAL_WINDOW_META.length;
   return {
@@ -194,8 +261,9 @@ export function getPlayerReviewReadiness(player: Record<string, any> | null | un
     hasAnyReview: completedCount > 0,
     isFullyReviewed: completedCount >= totalWindows,
     belowStandardCount,
+    latestAvgScore,
     pillClass: completedCount === 0 ? 'review-none' : (completedCount >= totalWindows ? 'review-complete' : 'review-partial'),
-    label: completedCount + '/' + totalWindows + ' Reviews'
+    label: completedCount + '/' + totalWindows + ' Reviews' + (latestAvgScore !== null ? ' · ' + latestAvgScore.toFixed(1) + '/9' : '')
   };
 }
 

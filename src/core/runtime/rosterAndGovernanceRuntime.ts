@@ -1,5 +1,12 @@
-import { ensureInviteToken, getInviteTeamsArray } from '../../features/auth/index.ts';
-import { hasVisibleDrillContent } from '../../features/drills/index.ts';
+import {
+  closeRoleOnboardingModal,
+  ensureInviteToken,
+  getInviteTeamsArray,
+  maybePromptRoleOnboardingOnEnter,
+  openRoleOnboardingModal,
+  type RoleOnboardingModalContext
+} from '../../features/auth/index.ts';
+import { hasVisibleDrillContent, openEnlargedDiagramModalView } from '../../features/drills/index.ts';
 import {
   applyClubBrandingThemeView,
   buildFullClubBackupPayload as buildFullClubBackupPayloadBase,
@@ -17,10 +24,22 @@ import {
 import type { ClubActivityNotification, ClubNotificationKind } from '../../shared/contracts.ts';
 import { normalizeHexColor, saveCalendarHiddenTeams } from '../../features/calendar/index.ts';
 import {
+  closePlayerLearningSuiteModal as closePlayerLearningSuiteModalBase,
+  openPlayerLearningSuiteModal,
   openPlayerProfileModalController,
   recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase,
-  renderRosterView
+  renderPlayerLearningSuiteModal,
+  renderRosterView,
+  type LearningSuiteSubtab,
+  type PlayerLearningSuiteContext
 } from '../../features/roster/index.ts';
+import { getLocalTodayIso } from '../../shared/utils/text.ts';
+import {
+  appendPlayerReflectionEntry,
+  getSessionReviewSummary,
+  hasUserReviewedSession,
+  toggleSessionReviewedForUser
+} from '../engagementTracking.ts';
 import { getTeamDocSlug } from '../snapshotMerge.ts';
 import type { AppState } from '../appState.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
@@ -64,6 +83,13 @@ export interface RosterAndGovernanceRuntimeDeps {
   ensureFirebaseAuthReady: () => Promise<boolean>;
   getTeamDocRefs: (teamName: string) => any;
   loadTeamStateFromStorage: (teamName: string) => void;
+  openDrillVideoInModal?: (part: Record<string, any>, opts?: Record<string, any>) => void;
+  syncUserRegistrationToCloud?: (
+    email: string,
+    profileUpdates?: Record<string, any> | null,
+    inviteToken?: string
+  ) => Promise<boolean>;
+  switchTab?: (tabKey: string) => void;
 }
 
 export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAndGovernanceRuntimeDeps) {
@@ -178,6 +204,173 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       },
       onTabChange: switchPlayerProfileTab
     });
+  }
+
+  function buildPlayerLearningSuiteContext(): PlayerLearningSuiteContext {
+    const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+    const displayName = String((state.currentUser && state.currentUser.displayName) || (email ? email.split('@')[0] : 'Player')).trim();
+    return {
+      currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole,
+      activeTeamName: state.activeTeamName,
+      userTeams: state.userTeams,
+      savedSessions: state.savedSessions as any[],
+      rosterPlayers: state.rosterPlayers as any[],
+      clubEngagement: state.clubEngagement,
+      getCurrentEditingSessionId: () => state.currentEditingSessionId,
+      onSelectTeam: teamName => {
+        deps.loadTeamStateFromStorage(teamName);
+        renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext());
+      },
+      onSelectSession: sess => {
+        if (sess && sess.id) state.currentEditingSessionId = sess.id;
+      },
+      isSessionReviewed: sessId => hasUserReviewedSession(state.clubEngagement, sessId, email),
+      getSessionReviewSummary: sessId => getSessionReviewSummary(state.clubEngagement, sessId),
+      onToggleSessionReview: sessId => {
+        if (!email) {
+          showToast('Sign in to mark sessions reviewed.');
+          return;
+        }
+        const res = toggleSessionReviewedForUser(state.clubEngagement, {
+          sessionId: sessId,
+          teamName: state.activeTeamName || '',
+          email,
+          name: displayName,
+          role: state.currentUserRole || 'Player'
+        });
+        state.clubEngagement = res.store;
+        void deps.persistCurrentTeamState();
+        showToast(res.reviewed ? 'Marked session as reviewed!' : 'Removed session review mark.');
+      },
+      openDrillVideoInModal: (part, opts) => {
+        if (typeof deps.openDrillVideoInModal === 'function') {
+          deps.openDrillVideoInModal(part, opts);
+        }
+      },
+      openEnlargedDiagramModal: part => {
+        openEnlargedDiagramModalView(part);
+      },
+      onSubmitPlayerReflection: async ({ player, session, confidence, note }) => {
+        const todayIso = getLocalTodayIso();
+        const nowTs = Date.now();
+        const playerLabel = (player && player.name) || displayName;
+        if (player) {
+          if (!Array.isArray((player as any).feedbackLog)) (player as any).feedbackLog = [];
+          (player as any).feedbackLog.unshift({
+            id: 'fb_' + nowTs,
+            date: todayIso,
+            author: playerLabel,
+            category: 'Player Reflection',
+            note:
+              '[Confidence ' +
+              confidence +
+              '/5]' +
+              (session && session.title ? ' [' + session.title + ']' : '') +
+              ' ' +
+              note
+          });
+        }
+        state.clubEngagement = appendPlayerReflectionEntry(state.clubEngagement, {
+          id: 'refl_' + nowTs,
+          teamName: state.activeTeamName || 'Club',
+          sessionId: (session && session.id) || '',
+          sessionTitle: (session && session.title) || 'Training Session',
+          playerName: playerLabel,
+          playerEmail: email,
+          confidence,
+          note,
+          createdAt: nowTs
+        });
+        await deps.persistCurrentTeamState({ immediate: true });
+        renderRoster();
+        showToast('Reflection sent to your coach and added to your 360° log!');
+      },
+      onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
+      showToast
+    };
+  }
+
+  function openPlayerLearningSuite(initialSession?: any, initialTab: LearningSuiteSubtab = 'session') {
+    openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab);
+  }
+
+  function closePlayerLearningSuiteModal() {
+    closePlayerLearningSuiteModalBase();
+  }
+
+  function buildRoleOnboardingContext(): RoleOnboardingModalContext {
+    const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+    const basePerms = email ? deps.computeUserPermissions(email, { skipAdminPreview: true }) : null;
+    const isBaseAdmin = Boolean(
+      state.isClubAdmin || (basePerms && (basePerms.isAdmin || basePerms.role === 'Club Admin'))
+    );
+    return {
+      currentUser: state.currentUser,
+      effectiveRole: state.currentUserRole || 'Head Coach',
+      isBaseAdmin,
+      onPreviewPage: tab => {
+        if (typeof deps.switchTab === 'function') {
+          deps.switchTab(tab);
+        }
+      },
+      onNavigateTarget: target => {
+        if (target === 'learning-suite') {
+          openPlayerLearningSuite(null, 'session');
+          return;
+        }
+        if (typeof deps.switchTab === 'function') {
+          deps.switchTab(target);
+        }
+      },
+      showToast
+    };
+  }
+
+  function openRoleOnboardingGuide(initialRole?: string) {
+    openRoleOnboardingModal(buildRoleOnboardingContext(), {
+      initialRole: initialRole || state.currentUserRole || 'Head Coach',
+      initialStageIndex: 0
+    });
+  }
+
+  function closeRoleOnboarding() {
+    closeRoleOnboardingModal();
+  }
+
+  function maybePromptRoleOnboarding() {
+    const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+    if (!email) return;
+    const perms = deps.computeUserPermissions(email);
+    if (!perms || perms.approvalStatus === 'pending' || perms.approvalStatus === 'denied') return;
+    maybePromptRoleOnboardingOnEnter(buildRoleOnboardingContext());
+  }
+
+  function syncPersonalProfileToRoster(patch: {
+    email: string;
+    displayName: string;
+    dob?: string;
+    school?: string;
+    avatarUrl?: string;
+  }) {
+    const cleanEmail = String(patch.email || '').trim().toLowerCase();
+    const normName = String(patch.displayName || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const matched = (state.rosterPlayers || []).find((p: any) => {
+      if (!p) return false;
+      const pEmail = String(p.email || '').trim().toLowerCase();
+      if (cleanEmail && pEmail && pEmail === cleanEmail) return true;
+      const pName = String(p.name || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      return Boolean(normName && pName && pName === normName);
+    }) as Record<string, any> | undefined;
+    if (!matched) return;
+    if (cleanEmail && !matched.email) matched.email = cleanEmail;
+    if (typeof patch.dob === 'string') matched.dob = patch.dob;
+    if (typeof patch.school === 'string') matched.school = patch.school;
+    if (typeof patch.avatarUrl === 'string') matched.avatarUrl = patch.avatarUrl;
+    matched.updatedAt = Date.now();
+    syncPlayerToPermanentRegistry(matched, state.activeTeamName);
+    deps.syncMasterRosterToGameDay();
+    renderRoster();
   }
 
   function renderRoster() {
@@ -500,6 +693,10 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       buildMergedUsersDirectory: () => deps.buildMergedUsersDirectory(),
       computeUserPermissions: (email, options) => deps.computeUserPermissions(email, options),
       saveUserAccessProfile: (email, updates) => deps.saveUserAccessProfile(email, updates),
+      syncUserRegistrationToCloud: (email, profileUpdates, inviteToken) =>
+        typeof deps.syncUserRegistrationToCloud === 'function'
+          ? deps.syncUserRegistrationToCloud(email, profileUpdates, inviteToken)
+          : Promise.resolve(false),
       removeClubAccessRecord: rawEmail => deps.removeClubAccessRecord(rawEmail),
       ensureInviteToken,
       isInviteTokenRevoked: token => deps.isInviteTokenRevoked(token),
@@ -522,6 +719,8 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       updateTeamColor,
       deleteTeamFromClub,
       openCustomConfirmModal,
+      openRoleOnboardingGuide,
+      onSyncPersonalProfileToRoster: syncPersonalProfileToRoster,
       copyTextToClipboard,
       showToast
     });
@@ -637,6 +836,11 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     renderDocGovernanceSettings,
     buildFullClubBackupPayload,
     restoreFullClubBackupPayload,
+    openPlayerLearningSuite,
+    closePlayerLearningSuiteModal,
+    openRoleOnboardingGuide,
+    closeRoleOnboarding,
+    maybePromptRoleOnboarding,
     refreshNotificationsBadge,
     publishActivityNotification
   };

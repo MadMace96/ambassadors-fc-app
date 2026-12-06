@@ -418,6 +418,11 @@ onDomReady(() => {
     showToast
   });
 
+  const openPlsBtn = document.getElementById('openPlayerLearningSuiteBtn');
+  if (openPlsBtn) {
+    openPlsBtn.onclick = () => rt.openPlayerLearningSuite(null, 'session');
+  }
+
   initGlobalEscapeModalCloser({
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
     closeInBuilderVideoPickerModal: rt.closeInBuilderVideoPickerModal,
@@ -433,6 +438,8 @@ onDomReady(() => {
     closeDiagramLightbox,
     closeVideoPlayer,
     closeNotificationsModal,
-    closeLargeFieldModal: rt.closeLargeFieldModal
+    closeLargeFieldModal: rt.closeLargeFieldModal,
+    closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
+    closeRoleOnboardingModal: rt.closeRoleOnboarding
   });
 });

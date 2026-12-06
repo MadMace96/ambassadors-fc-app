@@ -7,7 +7,7 @@ import {
   normalizePlayerPosToken,
   parseSingleRosterEntry
 } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { assignPlayerToMatchingScrimmageSlot, buildDefaultScrimmageSlots, ensureScrimmagePartState, getScrimmagePinnyPalette, getScrimmagePoolPlayers, renderScrimmageSidePitchHtml } from './scrimmageHelpers.ts';
 
 export type LargeFieldOpenOptions =
@@ -122,11 +122,27 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   let controlsBound = false;
   let isInternalRender = false;
 
+  let isFullbleed = false;
+
   const getModalEl = () => document.getElementById('scrimmageLargeFieldModal');
 
   const isOpen = (): boolean => Boolean(getModalEl()?.classList.contains('open') && activeState);
 
+  function syncFullbleedClasses(): void {
+    const modal = getModalEl();
+    const box = modal ? (modal.querySelector('.scrimmage-large-modal-box') as HTMLElement | null) : null;
+    if (box) box.classList.toggle('is-fullbleed', isFullbleed);
+    document.body.classList.toggle('large-field-fullbleed', isFullbleed);
+    const fbBtn = document.getElementById('toggleLargeFieldFullbleedBtn');
+    if (fbBtn) {
+      fbBtn.textContent = isFullbleed ? '✕ Exit Full Screen' : '⛶ Full Screen';
+      fbBtn.className = 'btn btn-sm ' + (isFullbleed ? 'btn-primary' : 'btn-outline');
+    }
+  }
+
   function closeLargeFieldModal(): void {
+    isFullbleed = false;
+    syncFullbleedClasses();
     const modal = getModalEl();
     if (modal) modal.classList.remove('open');
     const prevMode = activeState?.mode;
@@ -141,8 +157,15 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const modal = getModalEl();
     const closeBtn = document.getElementById('closeLargeFieldModalBtn');
     const doneBtn = document.getElementById('doneLargeFieldModalBtn');
+    const fbBtn = document.getElementById('toggleLargeFieldFullbleedBtn');
     if (closeBtn) closeBtn.onclick = closeLargeFieldModal;
     if (doneBtn) doneBtn.onclick = closeLargeFieldModal;
+    if (fbBtn) {
+      fbBtn.onclick = () => {
+        isFullbleed = !isFullbleed;
+        syncFullbleedClasses();
+      };
+    }
     if (modal) {
       modal.addEventListener('click', e => {
         if (e.target === modal) closeLargeFieldModal();
@@ -343,8 +366,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         const footShort = p.preferredFoot ? (p.preferredFoot === 'Two-Footed' ? '2F' : p.preferredFoot.charAt(0) + 'F') : '';
         return (
           '<div class="scrimmage-bench-chip lf-bench-chip' + chipKindClass + (isPicked ? ' selected-bench-chip' : '') + '"' +
-            (isReadOnly ? '' : ' draggable="true"') + ' data-player="' + escapeHtml(p.name) + '">' +
-            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(p.name) + '</span>' +
+            (isReadOnly ? '' : ' draggable="true"') + ' data-player="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
             '<div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
               (p.isCallUp ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>' : p.isTrial ? '<span class="trial-badge">TRIAL</span>' : p.isGuest ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 5px;">GUEST</span>' : '') +
               (footShort ? '<span style="font-size:0.6rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 4px;border-radius:4px;">' + escapeHtml(footShort) + '</span>' : '') +
@@ -362,9 +385,9 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
               const slot = slots.find(s => s.playerName === name);
               return (
                 '<div class="lf-assigned-row">' +
-                  '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                  '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(name) + '">' +
                     (slot ? '<span style="opacity:0.65;margin-right:4px;">' + escapeHtml(slot.pos) + '</span>' : '') +
-                    escapeHtml(name) +
+                    escapeHtml(formatPlayerShortName(name)) +
                   '</span>' +
                   (!isReadOnly
                     ? '<div style="display:flex;gap:4px;flex-shrink:0;">' +
@@ -980,9 +1003,9 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
               const isCallUpTok = Boolean(meta && meta.isCallUp);
               const isLimitedTok = Boolean(meta && meta.fitnessStatus === 'limited');
               return (
-                '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + '" data-tok-idx="' + idx + '" style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
+                '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + '" data-tok-idx="' + idx + '"' + (hasPlayer ? ' title="' + escapeHtml(tok.playerName || '') + '"' : '') + ' style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
                   '<span style="opacity:0.78;font-size:0.66rem;margin-right:4px;">' + escapeHtml(tok.pos) + '</span>' +
-                  (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(tok.playerName) : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
+                  (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
                   (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
                   (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
                 '</div>'
@@ -1017,9 +1040,9 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
                       : '';
                   const callUpTag = p.isCallUp ? '<span class="callup-badge">CALL-UP</span>' : '';
                   return (
-                    '<span class="bench-chip lf-game-bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" style="width:100%;justify-content:space-between;">' +
+                    '<span class="bench-chip lf-game-bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '" style="width:100%;justify-content:space-between;">' +
                       '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-                        (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(p.name) +
+                        (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(formatPlayerShortName(p.name)) +
                       '</span>' +
                       '<span style="display:inline-flex;align-items:center;gap:4px;">' +
                         callUpTag + fitBadge +
@@ -1038,8 +1061,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
               ? assignedTokens
                   .map(t =>
                     '<div class="lf-assigned-row">' +
-                      '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-                        '<span style="opacity:0.65;margin-right:4px;">' + escapeHtml(t.pos) + '</span>' + escapeHtml(t.playerName) +
+                      '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(t.playerName) + '">' +
+                        '<span style="opacity:0.65;margin-right:4px;">' + escapeHtml(t.pos) + '</span>' + escapeHtml(formatPlayerShortName(t.playerName)) +
                       '</span>' +
                       '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:1px 6px;font-size:0.64rem;">Bench</button>' +
                     '</div>'

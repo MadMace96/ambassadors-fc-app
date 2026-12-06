@@ -26,6 +26,10 @@ export function duplicateSessionIntoBuilder(
   ctx: DuplicateSessionContext
 ): void {
   if (!sourceSession) return;
+  if (typeof document !== 'undefined' && document.body && document.body.classList.contains('player-readonly-mode')) {
+    ctx.showToast('Session Builder is locked in Player View.');
+    return;
+  }
   ctx.resetEditingState();
   const baseTitle = String(sourceSession.title || 'Training Session').replace(/\s*\(Copy\)$/i, '');
   const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
@@ -60,6 +64,9 @@ export function openCalendarAddEventModalView(
   defaultKind: string,
   ctx: { userTeams: string[]; activeTeamName: string }
 ): void {
+  if (typeof document !== 'undefined' && document.body && document.body.classList.contains('player-readonly-mode')) {
+    return;
+  }
   const modal = document.getElementById('calendarAddEventModal');
   const teamSel = document.getElementById('calEvTeamSelect') as HTMLSelectElement | null;
   const dateInp = document.getElementById('calEvDateInput') as HTMLInputElement | null;

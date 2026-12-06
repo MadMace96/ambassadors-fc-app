@@ -1,7 +1,7 @@
 import type { ClubBrandingConfig, DrillRecord, FormationSlot, RubricRole } from './contracts.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
-export const APP_VERSION = '3.2.0';
+export const APP_VERSION = '4.0.0';
 export const GOOGLE_SHEET_ID = '1gdpFb4qxZpsMU9gX80SfMsXdhd_doKlUPOTRy2NHe8w';
 export const DRILLS_GOOGLE_SHEET_ID = '1MKB8hdLU_Vi_DBW4frUbDRec084x519yXw4IruDQhH4';
 export const DRILLS_DEFAULT_GIDS = ['1745720320', '0'];

@@ -367,20 +367,49 @@ html[data-resolved-theme="dark"] .roster-review-pill.review-none {
   color: #fcd34d;
   border-color: #785a23;
 }
+html[data-resolved-theme="dark"] .eval-tier-group {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .eval-tier-group.tier-below_standard {
+  background: #2f1a1e;
+  border-color: #7f2e3a;
+}
+html[data-resolved-theme="dark"] .eval-tier-group.tier-standard {
+  background: #22293a;
+  border-color: #3f4b6e;
+}
+html[data-resolved-theme="dark"] .eval-tier-group.tier-exceeding {
+  background: #172b21;
+  border-color: #2c6e49;
+}
+html[data-resolved-theme="dark"] .eval-tier-label {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .eval-rate-num-btn {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border-strong);
+}
 html[data-resolved-theme="dark"] .fitness-injured,
 html[data-resolved-theme="dark"] .rating-pill-below_standard,
 html[data-resolved-theme="dark"] .eval-rate-btn.active-below_standard {
-  background: #422126;
-  color: #fca5a5;
-  border-color: #7f2e3a;
+  background: #991b1b;
+  color: #fee2e2;
+  border-color: #ef4444;
 }
 html[data-resolved-theme="dark"] .fitness-out_of_town,
 html[data-resolved-theme="dark"] .rating-pill-standard,
 html[data-resolved-theme="dark"] .eval-rate-btn.active-standard,
 html[data-resolved-theme="dark"] .roster-review-pill.review-partial {
-  background: var(--dark-bg-elevated);
-  color: var(--dark-text-secondary);
-  border-color: var(--dark-border-strong);
+  background: #2563eb;
+  color: #eff6ff;
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .eval-rate-btn.active-exceeding {
+  background: #059669;
+  color: #ecfdf5;
+  border-color: #34d399;
 }
 html[data-resolved-theme="dark"] .rating-pill-unrated,
 html[data-resolved-theme="dark"] .jersey-num-pill.unassigned {
@@ -804,6 +833,151 @@ html[data-resolved-theme="dark"] .version-accordion-body {
 }
 html[data-resolved-theme="dark"] .feature-category-list li {
   color: var(--dark-text-secondary);
+}
+
+/* v4.0 Player Learning Suite, Personal Profile Editor & Shareable Links in Dark Mode */
+html[data-resolved-theme="dark"] .user-profile-editor {
+  border-top-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .user-avatar-thumb {
+  background: var(--dark-bg-canvas);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .user-avatar-fallback {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] #shareableOnboardingCard {
+  background: var(--dark-bg-muted) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--dark-text-primary) !important;
+}
+html[data-resolved-theme="dark"] #shareableLinkResultBox {
+  background: #1b3828 !important;
+  border-color: #2c6e49 !important;
+  color: #bbf7d0 !important;
+}
+html[data-resolved-theme="dark"] #playerLearningSuiteModal .pls-modal-box {
+  background: var(--dark-bg-surface);
+  border: 1px solid var(--dark-border);
+}
+html[data-resolved-theme="dark"] .pls-modal-header,
+html[data-resolved-theme="dark"] .pls-modal-footer,
+html[data-resolved-theme="dark"] .pls-part-header {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .pls-part-card {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border-strong);
+}
+
+/* Role-Based App Intro Modal Dark Theme */
+html[data-resolved-theme="dark"] .profile-validation-hint {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .profile-validation-hint.is-error {
+  color: #fca5a5;
+}
+html[data-resolved-theme="dark"] .profile-validation-hint.is-valid {
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .afc-tour-popover {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-accent-sky);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+}
+html[data-resolved-theme="dark"] .afc-tour-arrow,
+html[data-resolved-theme="dark"] .afc-tour-arrow.arrow-top,
+html[data-resolved-theme="dark"] .afc-tour-arrow.arrow-bottom {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-accent-sky);
+}
+html[data-resolved-theme="dark"] .afc-tour-header,
+html[data-resolved-theme="dark"] .afc-tour-footer {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .afc-tour-role-select {
+  background: var(--dark-bg-canvas);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .afc-tour-tab-strip {
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .afc-tour-tab-pill {
+  background: var(--dark-bg-canvas);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .afc-tour-tab-pill:hover {
+  background: var(--dark-bg-hover);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .afc-tour-tab-pill.is-done {
+  background: #172b21;
+  border-color: #2c6e49;
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .afc-tour-tab-pill.is-current {
+  background: var(--dark-accent-sky);
+  border-color: var(--dark-accent-sky);
+  color: #0f172a;
+}
+html[data-resolved-theme="dark"] .afc-tour-dot {
+  background: var(--dark-bg-elevated);
+}
+html[data-resolved-theme="dark"] .afc-tour-dot.is-current {
+  background: var(--dark-accent-sky);
+}
+html[data-resolved-theme="dark"] .afc-tour-page-chip,
+html[data-resolved-theme="dark"] .afc-tour-desc,
+html[data-resolved-theme="dark"] .afc-tour-bullets,
+html[data-resolved-theme="dark"] .afc-tour-mini-row,
+html[data-resolved-theme="dark"] .role-intro-check-list {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .afc-tour-title,
+html[data-resolved-theme="dark"] .afc-tour-mini-row strong {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .afc-tour-prompt-box {
+  background: #172b21;
+  border-color: #2c6e49;
+}
+html[data-resolved-theme="dark"] .afc-tour-prompt-label {
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .afc-tour-prompt-text {
+  color: #d1fae5;
+}
+html[data-resolved-theme="dark"] .afc-tour-sample-panel {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .afc-tour-tier-tag.tier-below {
+  background: #352125;
+  border-color: #7f2f38;
+  color: #fca5a5;
+}
+html[data-resolved-theme="dark"] .afc-tour-tier-tag.tier-standard {
+  background: #202b3c;
+  border-color: #3b5377;
+  color: #93c5fd;
+}
+html[data-resolved-theme="dark"] .afc-tour-tier-tag.tier-exceeding {
+  background: #1a3329;
+  border-color: #2c6e49;
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .role-intro-disclaimer {
+  background: #3a301d;
+  border-color: #785d28;
+  color: #fde68a;
 }
 
 @media print {

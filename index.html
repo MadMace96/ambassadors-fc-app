@@ -194,7 +194,8 @@
         <button type="button" class="nav-tab" data-tab="settings" title="Account, Sync & Permissions">
           &#9881; Settings
           <span id="navSignedInIndicator" style="display:none;align-items:center;gap:4px;background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.5);padding:2px 6px;border-radius:999px;font-size:0.66rem;font-weight:800;">
-            <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+            <span id="navSignedInDot" style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+            <img id="navUserAvatarImg" alt="" style="display:none;width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45);" />
             <span id="navUserBadgeText"></span>
           </span>
         </button>
@@ -266,6 +267,7 @@
             <span id="calendarMonthLabel" style="font-weight:800;font-size:0.88rem;color:#0A2647;min-width:145px;text-align:center;">November 2026</span>
             <button type="button" class="btn btn-outline btn-sm" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
             <button type="button" class="btn btn-primary btn-sm" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
+            <button type="button" class="btn btn-emerald btn-sm" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
           </div>
         </div>
         <div class="card-body">
@@ -796,15 +798,58 @@
         <div class="card-body">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
                 <h3 style="margin:0;font-size:0.88rem;font-weight:800;color:#0A2647;">Signed-In Account</h3>
-                <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v3.2.0</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm" id="openRoleIntroFromSettingsBtn" style="padding:3px 9px;font-size:0.72rem;">Role Guide &amp; Intro</button>
+                  <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v4.0.0</span>
+                </div>
               </div>
-              <div style="font-size:0.9rem;font-weight:800;color:#0f172a;" id="settingsCoachNameText">Staff</div>
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+                <div style="font-size:0.9rem;font-weight:800;color:#0f172a;" id="settingsCoachNameText">Staff</div>
+                <span id="userProfileFormattedNameLine" style="font-size:0.72rem;font-weight:700;color:#64748b;"></span>
+              </div>
               <div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;" id="settingsCoachEmailText">email@domain.com</div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                 <span id="settingsRoleBadge" class="badge badge-navy">Assistant Coach</span>
                 <span id="settingsLibraryBadge" class="badge badge-emerald">Libraries Unlocked</span>
+              </div>
+
+              <div id="userPersonalProfileSection" class="user-profile-editor">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                  <img id="userProfileAvatarPreview" src="" alt="Personal Profile Avatar" class="user-avatar-thumb" style="display:none;" />
+                  <div id="userProfileAvatarFallback" class="user-avatar-thumb user-avatar-fallback">?</div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:0.78rem;font-weight:800;color:#0A2647;">Personal Profile &amp; Photo</div>
+                    <div id="userProfileAvatarStatus" style="font-size:0.7rem;color:#64748b;">No personal photo uploaded</div>
+                    <div style="font-size:0.67rem;color:#64748b;margin-top:1px;">Stored on your personal account only — separate from Club Crest branding.</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;">
+                      <button type="button" class="btn btn-outline btn-sm" id="uploadUserAvatarBtn" style="padding:3px 9px;font-size:0.72rem;">Upload Photo</button>
+                      <button type="button" class="btn btn-outline btn-sm" id="removeUserAvatarBtn" style="display:none;padding:3px 9px;font-size:0.72rem;">Remove</button>
+                    </div>
+                  </div>
+                  <input type="file" id="userProfileAvatarFileInput" accept="image/*" style="display:none;" />
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+                  <div>
+                    <label class="label" for="userProfileDobInput" style="font-size:0.7rem;">Date of Birth</label>
+                    <input type="date" id="userProfileDobInput" class="input" style="padding:5px 8px;font-size:0.78rem;" />
+                    <div id="userProfileDobFormattedHint" class="profile-validation-hint"></div>
+                  </div>
+                  <div id="userProfileSchoolWrap" style="display:none;">
+                    <label class="label" for="userProfileSchoolInput" style="font-size:0.7rem;">School</label>
+                    <input type="text" id="userProfileSchoolInput" class="input" placeholder="e.g. Lincoln High School" maxlength="80" style="padding:5px 8px;font-size:0.78rem;" />
+                    <div id="userProfileSchoolHint" class="profile-validation-hint"></div>
+                  </div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label class="label" for="userProfileBioInput" style="font-size:0.7rem;">Bio / Position Note</label>
+                  <textarea id="userProfileBioInput" class="textarea" rows="2" placeholder="Playing position, coaching focus, or personal note..." maxlength="240" style="padding:5px 8px;font-size:0.78rem;"></textarea>
+                </div>
+                <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="saveUserPersonalProfileBtn">Save Profile</button>
+                </div>
               </div>
             </div>
 
@@ -821,8 +866,8 @@
             </div>
           </div>
 
-          <!-- Appearance & Activity Alerts (hidden in UI while retaining DOM hooks & system dark mode detection) -->
-          <div id="settingsAppearanceAndAlertsRow" style="display:none;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px;">
+          <!-- Appearance Theme Toggle & Activity Alerts -->
+          <div id="settingsAppearanceAndAlertsRow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px;">
             <div id="themeAppearanceCard" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
@@ -909,6 +954,40 @@
                 <span>Require Club Admin Approval for Uninvited Self-Registrations</span>
               </label>
               <div id="pendingApprovalsQueueContainer" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <!-- Quick App Access & Shareable Onboarding Links (v4.0) -->
+            <div id="shareableOnboardingCard" class="shareable-onboarding-card" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:18px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <div>
+                  <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Quick App Access &amp; Shareable Onboarding Links</h3>
+                  <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">Generate a pre-filled registration link for players or staff with pre-selected teams and role — great for team group chats.</p>
+                </div>
+                <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;"></span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
+                <div>
+                  <label class="label" for="shareableRoleSelect">Onboarding Role</label>
+                  <select id="shareableRoleSelect" class="select">
+                    <option value="Player">Player (Learning Suite &amp; Film)</option>
+                    <option value="Assistant Coach">Assistant Coach</option>
+                    <option value="Head Coach">Head Coach</option>
+                    <option value="Team Manager">Team Manager (Attendance &amp; Schedules)</option>
+                  </select>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="generateShareableLinkBtn">&#128279; Generate Registration Link</button>
+                  <button type="button" class="btn btn-emerald btn-sm" id="copyShareableLinkBtn" style="display:none;">Copy Link</button>
+                </div>
+              </div>
+              <div>
+                <label class="label" style="margin-bottom:5px;">Pre-Selected Team(s):</label>
+                <div id="shareableTeamsContainer" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+              </div>
+              <div id="shareableLinkResultBox" style="display:none;margin-top:10px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:9px;padding:8px 11px;">
+                <div style="font-size:0.72rem;font-weight:800;color:#065f46;margin-bottom:4px;">Ready to Share (Pre-fills Teams &amp; Role on Sign-Up):</div>
+                <div id="shareableLinkUrlText" style="font-family:monospace;font-size:0.72rem;background:#ffffff;border:1px solid #a7f3d0;border-radius:6px;padding:5px 8px;word-break:break-all;color:#0A2647;"></div>
+              </div>
             </div>
 
             <!-- Invite Coach / Team Manager Form -->
@@ -1084,7 +1163,7 @@
                   <span class="version-accordion-subtitle">Expand to view completed features by category &amp; release history</span>
                 </div>
                 <div class="version-accordion-meta">
-                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v3.2.0</span>
+                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.0.0</span>
                   <span id="adminFeatureCountBadge" class="badge badge-emerald">7 Categories</span>
                   <span class="version-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
@@ -1261,6 +1340,18 @@
             <div>
               <label class="label" for="profileEditNameInput">Player Name</label>
               <input type="text" id="profileEditNameInput" class="input" placeholder="First &amp; Last Name" style="font-weight:800;">
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <div>
+              <label class="label" for="profileEditDobInput">Date of Birth</label>
+              <input type="date" id="profileEditDobInput" class="input">
+              <div id="profileEditDobHint" class="profile-validation-hint"></div>
+            </div>
+            <div>
+              <label class="label" for="profileEditSchoolInput">School</label>
+              <input type="text" id="profileEditSchoolInput" class="input" maxlength="80" placeholder="e.g. Lincoln High School">
             </div>
           </div>
 
@@ -2247,6 +2338,7 @@
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <div id="largeFieldSideTabs" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           <div id="largeFieldToolbarControls" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="toggleLargeFieldFullbleedBtn" title="Toggle Full-Bleed Tactical Field">&#9974; Full Screen</button>
           <button type="button" class="btn btn-outline btn-sm" id="closeLargeFieldModalBtn" aria-label="Close Enlarged Field View">&times;</button>
         </div>
       </div>
@@ -2323,12 +2415,69 @@
     </div>
   </div>
 
+  <!-- Player Learning Suite Modal (v4.0) -->
+  <div id="playerLearningSuiteModal" class="modal-backdrop">
+    <div class="modal-box pls-modal-box" role="dialog" aria-modal="true" aria-label="Player Learning Suite">
+      <div class="pls-modal-header">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-emerald">Player Learning Suite</span>
+            <select id="plsTeamSelect" class="select" style="display:none;width:auto;padding:3px 8px;font-size:0.75rem;font-weight:700;"></select>
+          </div>
+          <h2 id="plsModalTitle" style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Training Session Plan</h2>
+          <div id="plsModalSubtitle" style="font-size:0.76rem;color:#64748b;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="plsSubtabButtons" style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary pls-subtab-btn" data-pls-tab="session">Session Plan &amp; Reflections</button>
+            <button type="button" class="btn btn-sm btn-outline pls-subtab-btn" data-pls-tab="progress">My 1–9 Progress &amp; Goals</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="openRoleIntroFromPlsBtn">Player Guide</button>
+          <button type="button" class="btn btn-outline btn-sm" id="closePlayerLearningSuiteBtn" aria-label="Close Learning Suite">&times;</button>
+        </div>
+      </div>
+      <div id="plsModalBody" class="pls-modal-body"></div>
+      <div class="pls-modal-footer">
+        <span style="font-size:0.74rem;color:#64748b;">Read-only Player Hub &bull; Videos &amp; reflections sync automatically with your coach.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="donePlayerLearningSuiteBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Role-Based Guided Pop-Up Walkthrough (Anchored Coach-Mark Popover) -->
+  <div id="roleOnboardingModal" class="afc-tour-layer" role="dialog" aria-modal="false" aria-label="Guided Page Walkthrough Pop-Up">
+    <div id="roleOnboardingPopover" class="afc-tour-popover">
+      <div id="roleIntroArrow" class="afc-tour-arrow" aria-hidden="true"></div>
+      <div class="afc-tour-header">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1;">
+          <span class="badge badge-navy" id="roleIntroStepBadge" style="font-size:0.68rem;">Step 1 of 6</span>
+          <span id="roleIntroActiveBadge" style="font-size:0.7rem;font-weight:800;color:#059669;white-space:nowrap;"></span>
+          <select id="roleIntroRoleSelect" class="afc-tour-role-select" aria-label="Switch Role Guide" style="display:none;"></select>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="closeRoleOnboardingModalBtn" aria-label="Close Guided Tour" style="padding:2px 8px;line-height:1.2;">&times;</button>
+      </div>
+      <div id="roleIntroModalBody" class="afc-tour-body"></div>
+      <div class="afc-tour-footer">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="roleIntroAcknowledgeBtn" style="padding:4px 9px;font-size:0.73rem;">Skip</button>
+          <button type="button" class="btn btn-outline btn-sm" id="roleIntroJumpPageBtn" style="display:none;padding:4px 9px;font-size:0.73rem;">Open</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="roleIntroPrevBtn" style="padding:4px 10px;font-size:0.74rem;">&larr; Back</button>
+          <button type="button" class="btn btn-primary btn-sm" id="roleIntroNextBtn" style="padding:4px 12px;font-size:0.74rem;">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer"></div>
 
   <script>
     if ('caches' in window) {
       caches.delete('afc-app-shell-v3-0').catch(function () {});
       caches.delete('afc-app-shell-v3-1').catch(function () {});
+      caches.delete('afc-app-shell-v3-2').catch(function () {});
+      caches.delete('afc-app-shell-v3-2-1').catch(function () {});
     }
     if ('serviceWorker' in navigator && window.location.protocol !== 'blob:') {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (r) {
