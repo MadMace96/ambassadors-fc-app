@@ -123,27 +123,19 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   let controlsBound = false;
   let isInternalRender = false;
 
-  let isFullbleed = false;
-
   const getModalEl = () => document.getElementById('scrimmageLargeFieldModal');
 
   const isOpen = (): boolean => Boolean(getModalEl()?.classList.contains('open') && activeState);
 
-  function syncFullbleedClasses(): void {
+  function syncFullbleedClasses(active: boolean): void {
     const modal = getModalEl();
     const box = modal ? (modal.querySelector('.scrimmage-large-modal-box') as HTMLElement | null) : null;
-    if (box) box.classList.toggle('is-fullbleed', isFullbleed);
-    document.body.classList.toggle('large-field-fullbleed', isFullbleed);
-    const fbBtn = document.getElementById('toggleLargeFieldFullbleedBtn');
-    if (fbBtn) {
-      fbBtn.textContent = isFullbleed ? '✕ Exit Full Screen' : '⛶ Full Screen';
-      fbBtn.className = 'btn btn-sm ' + (isFullbleed ? 'btn-primary' : 'btn-outline');
-    }
+    if (box) box.classList.toggle('is-fullbleed', active);
+    document.body.classList.toggle('large-field-fullbleed', active);
   }
 
   function closeLargeFieldModal(): void {
-    isFullbleed = false;
-    syncFullbleedClasses();
+    syncFullbleedClasses(false);
     ctx.setSelectedBenchPlayer(null);
     ctx.setSelectedBenchPartIdx(-1);
     const modal = getModalEl();
@@ -160,15 +152,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const modal = getModalEl();
     const closeBtn = document.getElementById('closeLargeFieldModalBtn');
     const doneBtn = document.getElementById('doneLargeFieldModalBtn');
-    const fbBtn = document.getElementById('toggleLargeFieldFullbleedBtn');
     if (closeBtn) closeBtn.onclick = closeLargeFieldModal;
     if (doneBtn) doneBtn.onclick = closeLargeFieldModal;
-    if (fbBtn) {
-      fbBtn.onclick = () => {
-        isFullbleed = !isFullbleed;
-        syncFullbleedClasses();
-      };
-    }
     if (modal) {
       modal.addEventListener('click', e => {
         if (e.target === modal) closeLargeFieldModal();
@@ -201,17 +186,14 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const availableNamesSet = new Set(poolPlayers.map(p => p.name));
     ensureScrimmagePartState(part, availableNamesSet, rosterPlayers);
 
-    const isNavy = opts.side === 'navy';
     const navyPalette = getScrimmagePinnyPalette(part.scrimmageNavyColor, 'navy');
     const whitePalette = getScrimmagePinnyPalette(part.scrimmageWhiteColor, 'white');
-    const sidePalette = isNavy ? navyPalette : whitePalette;
-    const otherPalette = isNavy ? whitePalette : navyPalette;
     const navyList: string[] = part.scrimmageNavy || [];
     const whiteList: string[] = part.scrimmageWhite || [];
-    const sideList = isNavy ? navyList : whiteList;
-    const otherSide: 'navy' | 'white' = isNavy ? 'white' : 'navy';
-    const formation = isNavy ? (part.scrimmageNavyFormation || '4-2-2') : (part.scrimmageWhiteFormation || '4-2-2');
-    const slots: FormationSlot[] = isNavy ? (part.scrimmageNavySlots || []) : (part.scrimmageWhiteSlots || []);
+    const navyFormation = part.scrimmageNavyFormation || '4-2-2';
+    const whiteFormation = part.scrimmageWhiteFormation || '4-2-2';
+    const navySlots: FormationSlot[] = part.scrimmageNavySlots || [];
+    const whiteSlots: FormationSlot[] = part.scrimmageWhiteSlots || [];
 
     const assignedSet = new Set([...navyList, ...whiteList]);
     const unassignedPool = poolPlayers.filter(p => !assignedSet.has(p.name));
@@ -224,26 +206,32 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         ? selectedPlayer
         : '';
 
+    const modalBodyEl = document.getElementById('largeFieldModalBody');
     const modeBadge = document.getElementById('largeFieldModalModeBadge');
     const titleEl = document.getElementById('largeFieldModalTitle');
     const sideTabsEl = document.getElementById('largeFieldSideTabs');
     const toolbarEl = document.getElementById('largeFieldToolbarControls');
-    const pitchStage = document.getElementById('largeFieldPitchStage');
+    const pitchStageLeft = document.getElementById('largeFieldPitchStage');
     const sidebarEl = document.getElementById('largeFieldSidebar');
+    const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
     const footerStatus = document.getElementById('largeFieldFooterStatus');
 
+    if (modalBodyEl) {
+      modalBodyEl.className = 'scrimmage-large-body is-dual-scrimmage';
+    }
     if (modeBadge) {
-      modeBadge.textContent = isReadOnly ? 'SCRIMMAGE FIELD (VIEW ONLY)' : 'SCRIMMAGE TACTICAL EDITOR';
-      modeBadge.className = 'badge ' + (isNavy ? 'badge-navy' : 'badge-amber');
+      modeBadge.textContent = isReadOnly ? 'SCRIMMAGE (VIEW ONLY)' : 'SCRIMMAGE EDITOR';
+      modeBadge.className = 'badge badge-navy';
     }
     if (titleEl) {
-      titleEl.textContent = (part.title || 'Small-Sided Scrimmage') + ' — ' + sidePalette.label;
+      titleEl.textContent = part.title || 'Small-Sided Scrimmage';
     }
 
     if (sideTabsEl) {
+      const isNavyPortrait = opts.side !== 'white';
       sideTabsEl.innerHTML =
-        '<button type="button" class="btn btn-sm ' + (isNavy ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchNavyBtn">' + escapeHtml(navyPalette.label) + ' (' + navyList.length + ')</button>' +
-        '<button type="button" class="btn btn-sm ' + (!isNavy ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchWhiteBtn">' + escapeHtml(whitePalette.label) + ' (' + whiteList.length + ')</button>';
+        '<button type="button" class="btn btn-sm ' + (isNavyPortrait ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchNavyBtn">' + escapeHtml(navyPalette.label) + ' (' + navyList.length + ')</button>' +
+        '<button type="button" class="btn btn-sm ' + (!isNavyPortrait ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchWhiteBtn">' + escapeHtml(whitePalette.label) + ' (' + whiteList.length + ')</button>';
       const navyBtn = document.getElementById('lfSwitchNavyBtn');
       const whiteBtn = document.getElementById('lfSwitchWhiteBtn');
       if (navyBtn) {
@@ -262,49 +250,13 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
 
     if (toolbarEl) {
       toolbarEl.innerHTML = isReadOnly
-        ? '<span class="badge badge-navy">' + escapeHtml(sidePalette.shortLabel) + ' • ' + escapeHtml(formation) + '</span>'
-        : '<div class="team-shape-picker" style="padding:3px 8px;font-size:0.74rem;">' +
-            'Pinny: <select id="lfPinnyColorSelect" style="font-size:0.76rem;">' +
-              SCRIMMAGE_PINNY_PALETTES.map(c => '<option value="' + escapeHtml(c.key) + '"' + (sidePalette.key === c.key ? ' selected' : '') + '>' + escapeHtml(c.label) + '</option>').join('') +
-            '</select>' +
-          '</div>' +
-          '<div class="team-shape-picker" style="padding:3px 8px;font-size:0.74rem;">' +
-            'Shape: <select id="lfFormationSelect" style="font-size:0.76rem;">' +
-              SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (formation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
-            '</select>' +
-          '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="lfAutoSplitBtn">Auto-Split Fields</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="lfClearSideBtn">Clear Field</button>' +
+        ? '<span class="badge badge-navy">' + escapeHtml(navyPalette.shortLabel) + ' (' + navyList.length + ') vs ' + escapeHtml(whitePalette.shortLabel) + ' (' + whiteList.length + ')</span>'
+        : '<button type="button" class="btn btn-primary btn-sm" id="lfAutoSplitBtn">Auto-Split Fields</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="lfClearBothBtn">Clear Both</button>' +
           (isSaveOnly
-            ? '<button type="button" class="btn btn-emerald btn-sm" id="lfSaveLineupOnlyBtn">&#10003; Save Scrimmage Lineup</button>'
+            ? '<button type="button" class="btn btn-emerald btn-sm" id="lfSaveLineupOnlyBtn">&#10003; Save Lineup</button>'
             : '');
 
-      const pSel = document.getElementById('lfPinnyColorSelect') as HTMLSelectElement | null;
-      if (pSel) {
-        pSel.onchange = () => {
-          if (isNavy) part.scrimmageNavyColor = pSel.value;
-          else part.scrimmageWhiteColor = pSel.value;
-          ctx.markSessionDirty(true);
-          syncUnderlyingBoard();
-          render();
-        };
-      }
-      const fSel = document.getElementById('lfFormationSelect') as HTMLSelectElement | null;
-      if (fSel) {
-        fSel.onchange = () => {
-          const nextForm = fSel.value;
-          if (isNavy) {
-            part.scrimmageNavyFormation = nextForm;
-            part.scrimmageNavySlots = buildDefaultScrimmageSlots(nextForm, 'navy', part.scrimmageNavy || [], part, rosterPlayers);
-          } else {
-            part.scrimmageWhiteFormation = nextForm;
-            part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(nextForm, 'white', part.scrimmageWhite || [], part, rosterPlayers);
-          }
-          ctx.markSessionDirty(true);
-          syncUnderlyingBoard();
-          render();
-        };
-      }
       const autoBtn = document.getElementById('lfAutoSplitBtn');
       if (autoBtn) {
         autoBtn.onclick = () => {
@@ -330,23 +282,20 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
           ctx.markSessionDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Auto-split players onto Navy (' + nList.length + ') & White (' + wList.length + ')!');
+          ctx.showToast('Auto-split players onto ' + navyPalette.label + ' (' + nList.length + ') & ' + whitePalette.label + ' (' + wList.length + ')!');
         };
       }
-      const clrBtn = document.getElementById('lfClearSideBtn');
-      if (clrBtn) {
-        clrBtn.onclick = () => {
-          if (isNavy) {
-            part.scrimmageNavy = [];
-            part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation || '4-2-2', 'navy', [], part, rosterPlayers);
-          } else {
-            part.scrimmageWhite = [];
-            part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation || '4-2-2', 'white', [], part, rosterPlayers);
-          }
+      const clrBothBtn = document.getElementById('lfClearBothBtn');
+      if (clrBothBtn) {
+        clrBothBtn.onclick = () => {
+          part.scrimmageNavy = [];
+          part.scrimmageWhite = [];
+          part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation || '4-2-2', 'navy', [], part, rosterPlayers);
+          part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation || '4-2-2', 'white', [], part, rosterPlayers);
           ctx.markSessionDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Cleared ' + (isNavy ? 'Navy Bibs' : 'White / Pinnies') + ' back to bench.');
+          ctx.showToast('Cleared both fields back to bench.');
         };
       }
       const saveOnlyBtn = document.getElementById('lfSaveLineupOnlyBtn');
@@ -358,9 +307,96 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       }
     }
 
-    if (pitchStage) {
-      pitchStage.innerHTML = renderScrimmageSidePitchHtml(opts.partIdx, opts.side, formation, slots, poolPlayers, isReadOnly, sidePalette.key);
+    const buildSideStageHtml = (side: 'navy' | 'white') => {
+      const isNavy = side === 'navy';
+      const pal = isNavy ? navyPalette : whitePalette;
+      const list = isNavy ? navyList : whiteList;
+      const form = isNavy ? navyFormation : whiteFormation;
+      const slots = isNavy ? navySlots : whiteSlots;
+      const sideTitle = (pal.key === 'navy' ? 'NAVY BIBS' : pal.key === 'white' ? 'WHITE / PINNIES' : pal.label.toUpperCase()) + ' (' + list.length + ')';
+      return (
+        '<div class="lf-side-stage-header" style="border-top:3px solid ' + escapeHtml(pal.accentColor) + ';">' +
+          '<span class="lf-side-title">' + escapeHtml(sideTitle) + '</span>' +
+          '<div class="lf-side-pickers">' +
+            (isReadOnly
+              ? '<span class="badge badge-navy">' + escapeHtml(pal.shortLabel) + ' • ' + escapeHtml(form) + '</span>'
+              : '<div class="team-shape-picker lf-compact-picker">' +
+                  '<select class="lf-side-color-select" data-side="' + side + '" aria-label="' + escapeHtml(pal.label) + ' Pinny Color">' +
+                    SCRIMMAGE_PINNY_PALETTES.map(c => '<option value="' + escapeHtml(c.key) + '"' + (pal.key === c.key ? ' selected' : '') + '>' + escapeHtml(c.label) + '</option>').join('') +
+                  '</select>' +
+                '</div>' +
+                '<div class="team-shape-picker lf-compact-picker">' +
+                  '<select class="lf-side-formation-select" data-side="' + side + '" aria-label="' + escapeHtml(pal.label) + ' Formation">' +
+                    SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (form === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
+                  '</select>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm lf-clear-side-btn" data-side="' + side + '" title="Clear ' + escapeHtml(pal.label) + ' back to bench">Clear</button>') +
+          '</div>' +
+        '</div>' +
+        '<div class="lf-pitch-canvas-wrap">' +
+          renderScrimmageSidePitchHtml(opts.partIdx, side, form, slots, poolPlayers, isReadOnly, pal.key) +
+        '</div>'
+      );
+    };
+
+    if (pitchStageLeft) {
+      pitchStageLeft.style.display = '';
+      pitchStageLeft.className = 'scrimmage-large-pitch-stage is-left-stage' + (opts.side !== 'white' ? ' is-active-portrait-side' : '');
+      pitchStageLeft.innerHTML = buildSideStageHtml('navy');
     }
+    if (pitchStageRight) {
+      pitchStageRight.style.display = '';
+      pitchStageRight.className = 'scrimmage-large-pitch-stage is-right-stage' + (opts.side === 'white' ? ' is-active-portrait-side' : '');
+      pitchStageRight.innerHTML = buildSideStageHtml('white');
+    }
+
+    [pitchStageLeft, pitchStageRight].forEach(stageEl => {
+      if (!stageEl || isReadOnly) return;
+      stageEl.querySelectorAll('.lf-side-color-select').forEach(node => {
+        const sel = node as HTMLSelectElement;
+        sel.onchange = () => {
+          const s = sel.getAttribute('data-side') === 'white' ? 'white' : 'navy';
+          if (s === 'navy') part.scrimmageNavyColor = sel.value;
+          else part.scrimmageWhiteColor = sel.value;
+          ctx.markSessionDirty(true);
+          syncUnderlyingBoard();
+          render();
+        };
+      });
+      stageEl.querySelectorAll('.lf-side-formation-select').forEach(node => {
+        const sel = node as HTMLSelectElement;
+        sel.onchange = () => {
+          const s = sel.getAttribute('data-side') === 'white' ? 'white' : 'navy';
+          const nextForm = sel.value;
+          if (s === 'navy') {
+            part.scrimmageNavyFormation = nextForm;
+            part.scrimmageNavySlots = buildDefaultScrimmageSlots(nextForm, 'navy', part.scrimmageNavy || [], part, rosterPlayers);
+          } else {
+            part.scrimmageWhiteFormation = nextForm;
+            part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(nextForm, 'white', part.scrimmageWhite || [], part, rosterPlayers);
+          }
+          ctx.markSessionDirty(true);
+          syncUnderlyingBoard();
+          render();
+        };
+      });
+      stageEl.querySelectorAll('.lf-clear-side-btn').forEach(node => {
+        (node as HTMLButtonElement).onclick = () => {
+          const s = node.getAttribute('data-side') === 'white' ? 'white' : 'navy';
+          if (s === 'navy') {
+            part.scrimmageNavy = [];
+            part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation || '4-2-2', 'navy', [], part, rosterPlayers);
+          } else {
+            part.scrimmageWhite = [];
+            part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation || '4-2-2', 'white', [], part, rosterPlayers);
+          }
+          ctx.markSessionDirty(true);
+          syncUnderlyingBoard();
+          render();
+          ctx.showToast('Cleared ' + (s === 'navy' ? navyPalette.label : whitePalette.label) + ' back to bench.');
+        };
+      });
+    });
 
     if (sidebarEl) {
       const renderChip = (p: ReturnType<typeof getScrimmagePoolPlayers>[number]) => {
@@ -382,68 +418,77 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         );
       };
 
-      const onSidePlayersHtml = sideList.length
-        ? sideList
-            .map(name => {
-              const slot = slots.find(s => s.playerName === name);
-              return (
-                '<div class="lf-assigned-row">' +
-                  '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(name) + '">' +
-                    (slot ? '<span style="opacity:0.65;margin-right:4px;">' + escapeHtml(slot.pos) + '</span>' : '') +
-                    escapeHtml(formatPlayerShortName(name)) +
-                  '</span>' +
-                  (!isReadOnly
-                    ? '<div style="display:flex;gap:4px;flex-shrink:0;">' +
-                        '<button type="button" class="btn btn-outline btn-sm lf-swap-side-btn" data-player="' + escapeHtml(name) + '" style="padding:1px 6px;font-size:0.64rem;" title="Move to ' + escapeHtml(otherPalette.label) + '">&harr; ' + escapeHtml(otherPalette.shortLabel) + '</button>' +
-                        '<button type="button" class="btn btn-outline btn-sm lf-bench-player-btn" data-player="' + escapeHtml(name) + '" style="padding:1px 6px;font-size:0.64rem;" title="Return to Bench">Bench</button>' +
-                      '</div>'
-                    : '') +
-                '</div>'
-              );
-            })
-            .join('')
-        : '<div style="font-size:0.72rem;color:#94a3b8;padding:4px 0;">No players on ' + (isNavy ? 'Navy' : 'White') + ' field yet.</div>';
+      const renderSideAssignedRows = (side: 'navy' | 'white') => {
+        const list = side === 'navy' ? navyList : whiteList;
+        const slots = side === 'navy' ? navySlots : whiteSlots;
+        const pal = side === 'navy' ? navyPalette : whitePalette;
+        const otherPal = side === 'navy' ? whitePalette : navyPalette;
+        const otherSide: 'navy' | 'white' = side === 'navy' ? 'white' : 'navy';
+        if (!list.length) {
+          return '<div style="font-size:0.7rem;color:#94a3b8;padding:3px 0;">None assigned yet.</div>';
+        }
+        return list
+          .map(name => {
+            const slot = slots.find(s => s.playerName === name);
+            return (
+              '<div class="lf-assigned-row">' +
+                '<span style="font-weight:700;font-size:0.72rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(name) + '">' +
+                  (slot ? '<span style="opacity:0.65;margin-right:3px;">' + escapeHtml(slot.pos) + '</span>' : '') +
+                  escapeHtml(formatPlayerShortName(name)) +
+                '</span>' +
+                (!isReadOnly
+                  ? '<div style="display:flex;gap:3px;flex-shrink:0;">' +
+                      '<button type="button" class="btn btn-outline btn-sm lf-swap-side-btn" data-player="' + escapeHtml(name) + '" data-target-side="' + otherSide + '" style="padding:1px 5px;font-size:0.62rem;" title="Move from ' + escapeHtml(pal.label) + ' to ' + escapeHtml(otherPal.label) + '">&harr; ' + escapeHtml(otherPal.shortLabel) + '</button>' +
+                      '<button type="button" class="btn btn-outline btn-sm lf-bench-player-btn" data-player="' + escapeHtml(name) + '" style="padding:1px 5px;font-size:0.62rem;" title="Return to Bench">Bench</button>' +
+                    '</div>'
+                  : '') +
+              '</div>'
+            );
+          })
+          .join('');
+      };
 
       sidebarEl.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:2px solid #cbd5e1;padding-bottom:6px;">' +
-          '<span style="font-size:0.8rem;font-weight:900;text-transform:uppercase;color:#0A2647;">Bench / Available Roster</span>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:2px solid #cbd5e1;padding-bottom:5px;flex-shrink:0;">' +
+          '<span style="font-size:0.76rem;font-weight:900;text-transform:uppercase;color:#0A2647;">Bench / Roster</span>' +
           '<span class="badge badge-emerald">' + unassignedPool.length + ' / ' + poolPlayers.length + '</span>' +
         '</div>' +
         (activeBenchPick
-          ? '<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:7px 9px;font-size:0.74rem;font-weight:800;color:#0A2647;display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span>Selected: <strong>' + escapeHtml(formatPlayerShortName(activeBenchPick)) + '</strong> — tap pitch spot</span>' +
-              '<button type="button" class="btn btn-outline btn-sm" id="lfCancelPickBtn" style="padding:2px 6px;font-size:0.66rem;">Cancel</button>' +
+          ? '<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:6px 8px;font-size:0.71rem;font-weight:800;color:#0A2647;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-shrink:0;">' +
+              '<span>Picked: <strong>' + escapeHtml(formatPlayerShortName(activeBenchPick)) + '</strong> — tap either field</span>' +
+              '<button type="button" class="btn btn-outline btn-sm" id="lfCancelPickBtn" style="padding:2px 6px;font-size:0.64rem;">Cancel</button>' +
             '</div>'
           : '') +
         (!isReadOnly
-          ? '<div style="display:flex;flex-direction:column;gap:5px;">' +
-              '<div style="display:flex;gap:5px;">' +
-                '<button type="button" class="btn btn-primary btn-sm" id="lfOpenTrialBtn" style="flex:1;font-size:0.72rem;background:#b45309;">+ Trial</button>' +
-                '<button type="button" class="btn btn-outline btn-sm" id="lfOpenCallUpBtn" style="flex:1;font-size:0.72rem;border-color:#0369a1;color:#0369a1;">+ Call-Up</button>' +
+          ? '<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">' +
+              '<div style="display:flex;gap:4px;">' +
+                '<button type="button" class="btn btn-primary btn-sm" id="lfOpenTrialBtn" style="flex:1;font-size:0.69rem;padding:4px 6px;background:#b45309;">+ Trial</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" id="lfOpenCallUpBtn" style="flex:1;font-size:0.69rem;padding:4px 6px;border-color:#0369a1;color:#0369a1;">+ Call-Up</button>' +
               '</div>' +
-              '<div style="display:flex;gap:5px;">' +
-                '<input type="text" class="input" id="lfGuestInput" placeholder="Quick guest (e.g. Coach Mason)" style="padding:5px 8px;font-size:0.73rem;">' +
-                '<button type="button" class="btn btn-outline btn-sm" id="lfAddGuestBtn" style="white-space:nowrap;">+ Guest</button>' +
+              '<div style="display:flex;gap:4px;">' +
+                '<input type="text" class="input" id="lfGuestInput" placeholder="Quick guest" style="padding:4px 7px;font-size:0.71rem;">' +
+                '<button type="button" class="btn btn-outline btn-sm" id="lfAddGuestBtn" style="white-space:nowrap;padding:4px 7px;font-size:0.69rem;">+ Guest</button>' +
               '</div>' +
             '</div>'
           : '') +
-        '<div id="lfBenchChipsList" style="display:flex;flex-direction:column;gap:5px;flex:1;overflow-y:auto;min-height:110px;">' +
+        '<div id="lfBenchChipsList" style="display:flex;flex-direction:column;gap:4px;flex:1;min-height:80px;">' +
           (poolPlayers.length === 0
-            ? '<div style="font-size:0.75rem;color:#94a3b8;text-align:center;padding:18px 6px;">Mark players Present in Session Attendance.</div>'
+            ? '<div style="font-size:0.72rem;color:#94a3b8;text-align:center;padding:12px 4px;">Mark players Present in Session Attendance.</div>'
             : unassignedPool.length === 0
-              ? '<div style="font-size:0.74rem;color:#64748b;text-align:center;padding:12px 6px;border:1px dashed #cbd5e1;border-radius:8px;">All available players are on a field.</div>'
+              ? '<div style="font-size:0.71rem;color:#64748b;text-align:center;padding:10px 4px;border:1px dashed #cbd5e1;border-radius:8px;">All players on a field.</div>'
               : unassignedPool.map(renderChip).join('')) +
         '</div>' +
-        '<div style="border-top:1px solid #e2e8f0;padding-top:8px;">' +
-          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:5px;">' +
-            'On ' + escapeHtml(sidePalette.label) + ' Field (' + sideList.length + ')' +
+        '<div style="border-top:1px solid #e2e8f0;padding-top:6px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div>' +
+            '<div style="font-size:0.68rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:3px;">On ' + escapeHtml(navyPalette.label) + ' (' + navyList.length + ')</div>' +
+            '<div style="display:flex;flex-direction:column;gap:3px;">' + renderSideAssignedRows('navy') + '</div>' +
           '</div>' +
-          '<div style="display:flex;flex-direction:column;gap:4px;max-height:155px;overflow-y:auto;">' +
-            onSidePlayersHtml +
+          '<div>' +
+            '<div style="font-size:0.68rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:3px;">On ' + escapeHtml(whitePalette.label) + ' (' + whiteList.length + ')</div>' +
+            '<div style="display:flex;flex-direction:column;gap:3px;">' + renderSideAssignedRows('white') + '</div>' +
           '</div>' +
         '</div>';
 
-      // Bind sidebar quick actions
       const cancelPickBtn = document.getElementById('lfCancelPickBtn');
       if (cancelPickBtn) {
         cancelPickBtn.onclick = () => {
@@ -542,47 +587,58 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       sidebarEl.querySelectorAll('.lf-swap-side-btn').forEach(node => {
         (node as HTMLButtonElement).onclick = () => {
           const name = node.getAttribute('data-player') || '';
-          assignPlayerToScrimmageSideLocal(part, otherSide, name, null, rosterPlayers);
+          const targetSide = node.getAttribute('data-target-side') === 'white' ? 'white' : 'navy';
+          assignPlayerToScrimmageSideLocal(part, targetSide, name, null, rosterPlayers);
           ctx.markSessionDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Moved ' + formatPlayerShortName(name) + ' to ' + (otherSide === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
+          ctx.showToast('Moved ' + formatPlayerShortName(name) + ' to ' + (targetSide === 'navy' ? navyPalette.label : whitePalette.label));
         };
       });
     }
 
     if (footerStatus) {
       footerStatus.textContent = isReadOnly
-        ? 'Read-only view • Switch Navy / White tabs above to inspect both lineups.'
-        : 'Drag bench players onto any spot, tap a bench player to place, or drag tokens to customize shape.';
+        ? 'Read-only view • Both scrimmage lineups with middle roster.'
+        : 'Drag bench players onto either field, tap a bench player then tap either field, or drag tokens across fields.';
     }
 
-    if (!isReadOnly && pitchStage && sidebarEl) {
-      bindLargeScrimmageInteractions(pitchStage, sidebarEl, part, opts.partIdx, opts.side, slots);
+    if (!isReadOnly && pitchStageLeft && pitchStageRight && sidebarEl) {
+      bindLargeScrimmageInteractions([pitchStageLeft, pitchStageRight], sidebarEl, part, opts.partIdx, navySlots, whiteSlots);
     }
   }
 
   function bindLargeScrimmageInteractions(
-    pitchStage: HTMLElement,
+    pitchStages: HTMLElement[],
     sidebarEl: HTMLElement,
     part: SessionPart & Record<string, any>,
     partIdx: number,
-    side: 'navy' | 'white',
-    slots: FormationSlot[]
+    navySlots: FormationSlot[],
+    whiteSlots: FormationSlot[]
   ): void {
     const rosterPlayers = ctx.getRosterPlayers();
-    const pitchEl = pitchStage.querySelector('.scrimmage-pitch') as HTMLElement | null;
-    if (!pitchEl) return;
+    const getSlotsForSide = (s: 'navy' | 'white') => (s === 'white' ? whiteSlots : navySlots);
+    const getSideLabel = (s: 'navy' | 'white') =>
+      getScrimmagePinnyPalette(s === 'white' ? part.scrimmageWhiteColor : part.scrimmageNavyColor, s).label;
 
-    if (ctx.getSelectedBenchPartIdx() === partIdx && ctx.getSelectedBenchPlayer()) {
-      pitchEl.classList.add('awaiting-bench-tap');
-    }
+    const pitchEntries: Array<{ pitchEl: HTMLElement; side: 'navy' | 'white'; slots: FormationSlot[] }> = [];
+    pitchStages.forEach(stage => {
+      stage.querySelectorAll('.scrimmage-pitch').forEach(node => {
+        const pitchEl = node as HTMLElement;
+        const side: 'navy' | 'white' = pitchEl.getAttribute('data-side') === 'white' ? 'white' : 'navy';
+        if (ctx.getSelectedBenchPartIdx() === partIdx && ctx.getSelectedBenchPlayer()) {
+          pitchEl.classList.add('awaiting-bench-tap');
+        }
+        pitchEntries.push({ pitchEl, side, slots: getSlotsForSide(side) });
+      });
+    });
 
-    const placeAtCoords = (playerName: string, clientX: number, clientY: number) => {
+    const placeAtCoords = (pitchEl: HTMLElement, side: 'navy' | 'white', playerName: string, clientX: number, clientY: number) => {
       const rect = pitchEl.getBoundingClientRect();
       const pctX = Math.round(Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100)) * 10) / 10;
       const pctY = Math.round(Math.max(6, Math.min(94, ((clientY - rect.top) / rect.height) * 100)) * 10) / 10;
-      const openBefore = new Set(slots.filter(s => !s.playerName).map(s => s.id));
+      const sideSlots = getSlotsForSide(side);
+      const openBefore = new Set(sideSlots.filter(s => !s.playerName).map(s => s.id));
       assignPlayerToScrimmageSideLocal(part, side, playerName, null, rosterPlayers);
       const refreshed = side === 'navy' ? part.scrimmageNavySlots : part.scrimmageWhiteSlots;
       const placed =
@@ -624,7 +680,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       ctx.markSessionDirty(true);
       syncUnderlyingBoard();
       render();
-      ctx.showToast('Moved ' + name + ' to Bench');
+      ctx.showToast('Moved ' + formatPlayerShortName(name) + ' to Bench');
     };
 
     sidebarEl.querySelectorAll('.lf-bench-chip').forEach(node => {
@@ -670,7 +726,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         if (!moved && Math.hypot(pt.clientX - sx, pt.clientY - sy) > 8) {
           moved = true;
           ghost = document.createElement('div');
-          ghost.textContent = playerName;
+          ghost.textContent = formatPlayerShortName(playerName);
           ghost.style.cssText = 'position:fixed;z-index:500;pointer-events:none;background:#0A2647;color:#ffffff;border:2px solid #38bdf8;border-radius:999px;padding:6px 12px;font-size:0.78rem;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,0.35);transform:translate(-50%,-50%);';
           document.body.appendChild(ghost);
         }
@@ -691,15 +747,17 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         const tokUnder = elUnder?.closest('.scrimmage-pitch-token') as HTMLElement | null;
         const pitchUnder = elUnder?.closest('.scrimmage-pitch') as HTMLElement | null;
         if (tokUnder) {
+          const targetSide: 'navy' | 'white' = tokUnder.getAttribute('data-side') === 'white' ? 'white' : 'navy';
           const targetSlotIdx = parseInt(tokUnder.getAttribute('data-slot-idx') || '-1', 10);
-          assignPlayerToScrimmageSideLocal(part, side, playerName, targetSlotIdx, rosterPlayers);
+          assignPlayerToScrimmageSideLocal(part, targetSide, playerName, targetSlotIdx, rosterPlayers);
           ctx.markSessionDirty(true);
           ctx.setSelectedBenchPlayer(null);
           ctx.setSelectedBenchPartIdx(-1);
           syncUnderlyingBoard();
           render();
         } else if (pitchUnder) {
-          placeAtCoords(playerName, pt.clientX, pt.clientY);
+          const targetSide: 'navy' | 'white' = pitchUnder.getAttribute('data-side') === 'white' ? 'white' : 'navy';
+          placeAtCoords(pitchUnder, targetSide, playerName, pt.clientX, pt.clientY);
           ctx.setSelectedBenchPlayer(null);
           ctx.setSelectedBenchPartIdx(-1);
           syncUnderlyingBoard();
@@ -708,151 +766,167 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       });
     });
 
-    pitchEl.onclick = e => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('.scrimmage-pitch-token')) return;
-      const pick = ctx.getSelectedBenchPlayer();
-      if (ctx.getSelectedBenchPartIdx() !== partIdx || !pick) return;
-      placeAtCoords(pick, e.clientX, e.clientY);
-      ctx.setSelectedBenchPlayer(null);
-      ctx.setSelectedBenchPartIdx(-1);
-      syncUnderlyingBoard();
-      render();
-      ctx.showToast('Placed ' + pick + ' on ' + (side === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
-    };
-
-    pitchEl.ondragover = e => {
-      e.preventDefault();
-      pitchEl.classList.add('drag-over-pitch');
-    };
-    pitchEl.ondragleave = e => {
-      if (!pitchEl.contains(e.relatedTarget as Node | null)) pitchEl.classList.remove('drag-over-pitch');
-    };
-    pitchEl.ondrop = e => {
-      e.preventDefault();
-      pitchEl.classList.remove('drag-over-pitch');
-      if (e.target && (e.target as HTMLElement).closest('.scrimmage-pitch-token')) return;
-      const { meta, name } = parsePayload(e.dataTransfer);
-      const rect = pitchEl.getBoundingClientRect();
-      const pctX = Math.round(Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
-      const pctY = Math.round(Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
-      if (meta && meta.fromSide === side && typeof meta.fromSlotIdx === 'number' && slots[meta.fromSlotIdx]) {
-        slots[meta.fromSlotIdx].x = pctX;
-        slots[meta.fromSlotIdx].y = pctY;
-        ctx.markSessionDirty(true);
-        syncUnderlyingBoard();
-        render();
-        return;
-      }
-      if (!name) return;
-      placeAtCoords(name, e.clientX, e.clientY);
-      ctx.setSelectedBenchPlayer(null);
-      ctx.setSelectedBenchPartIdx(-1);
-      syncUnderlyingBoard();
-      render();
-      ctx.showToast('Placed ' + name + ' on ' + (side === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
-    };
-
-    pitchEl.querySelectorAll('.scrimmage-pitch-token').forEach(node => {
-      const tokEl = node as HTMLElement;
-      const sIdx = parseInt(tokEl.getAttribute('data-slot-idx') || '-1', 10);
-      const slot = slots[sIdx];
-      const tokName = slot && slot.playerName ? slot.playerName : '';
-
-      tokEl.onclick = e => {
+    pitchEntries.forEach(({ pitchEl, side, slots }) => {
+      pitchEl.onclick = e => {
+        const target = e.target as HTMLElement | null;
+        if (target && target.closest('.scrimmage-pitch-token')) return;
         const pick = ctx.getSelectedBenchPlayer();
         if (ctx.getSelectedBenchPartIdx() !== partIdx || !pick) return;
-        e.stopPropagation();
-        assignPlayerToScrimmageSideLocal(part, side, pick, sIdx, rosterPlayers);
-        ctx.markSessionDirty(true);
+        placeAtCoords(pitchEl, side, pick, e.clientX, e.clientY);
         ctx.setSelectedBenchPlayer(null);
         ctx.setSelectedBenchPartIdx(-1);
         syncUnderlyingBoard();
         render();
-        ctx.showToast('Placed ' + pick + ' at ' + (slot ? slot.pos : ''));
+        ctx.showToast('Placed ' + formatPlayerShortName(pick) + ' on ' + getSideLabel(side));
       };
 
-      tokEl.addEventListener('dragstart', e => {
-        const dt = (e as DragEvent).dataTransfer;
-        if (dt) {
-          dt.effectAllowed = 'move';
-          dt.setData('text/plain', tokName);
-          dt.setData('application/x-afc-scrim', JSON.stringify({ partIdx, playerName: tokName, fromSide: side, fromSlotIdx: sIdx }));
-        }
-      });
-      tokEl.addEventListener('dragover', e => {
+      pitchEl.ondragover = e => {
         e.preventDefault();
-        e.stopPropagation();
-        tokEl.style.transform = 'translate(-50%, -50%) scale(1.12)';
-      });
-      tokEl.addEventListener('dragleave', () => {
-        tokEl.style.transform = 'translate(-50%, -50%)';
-      });
-      tokEl.addEventListener('drop', e => {
+        pitchEl.classList.add('drag-over-pitch');
+      };
+      pitchEl.ondragleave = e => {
+        if (!pitchEl.contains(e.relatedTarget as Node | null)) pitchEl.classList.remove('drag-over-pitch');
+      };
+      pitchEl.ondrop = e => {
         e.preventDefault();
-        e.stopPropagation();
         pitchEl.classList.remove('drag-over-pitch');
-        tokEl.style.transform = 'translate(-50%, -50%)';
-        const { meta, name } = parsePayload((e as DragEvent).dataTransfer);
-        if (meta && meta.fromSide === side && typeof meta.fromSlotIdx === 'number' && slot) {
-          if (meta.fromSlotIdx === sIdx) return;
-          const prevOccupant = slot.playerName || '';
-          slot.playerName = name;
-          const fromSlot = slots[meta.fromSlotIdx];
-          if (fromSlot) fromSlot.playerName = prevOccupant;
+        if (e.target && (e.target as HTMLElement).closest('.scrimmage-pitch-token')) return;
+        const { meta, name } = parsePayload(e.dataTransfer);
+        const rect = pitchEl.getBoundingClientRect();
+        const pctX = Math.round(Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+        const pctY = Math.round(Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+        if (meta && meta.fromSide === side && typeof meta.fromSlotIdx === 'number' && slots[meta.fromSlotIdx]) {
+          slots[meta.fromSlotIdx].x = pctX;
+          slots[meta.fromSlotIdx].y = pctY;
           ctx.markSessionDirty(true);
           syncUnderlyingBoard();
           render();
           return;
         }
         if (!name) return;
-        assignPlayerToScrimmageSideLocal(part, side, name, sIdx, rosterPlayers);
-        ctx.markSessionDirty(true);
+        placeAtCoords(pitchEl, side, name, e.clientX, e.clientY);
+        ctx.setSelectedBenchPlayer(null);
+        ctx.setSelectedBenchPartIdx(-1);
         syncUnderlyingBoard();
         render();
-      });
+        ctx.showToast('Placed ' + formatPlayerShortName(name) + ' on ' + getSideLabel(side));
+      };
 
-      let td = false, tm = false, tx = 0, ty = 0;
-      tokEl.addEventListener('touchstart', e => {
-        const pt = (e as TouchEvent).touches[0];
-        td = true; tm = false; tx = pt.clientX; ty = pt.clientY;
-        tokEl.style.zIndex = '40';
-      }, { passive: true });
-      tokEl.addEventListener('touchmove', e => {
-        if (!td || !slot) return;
-        const pt = (e as TouchEvent).touches[0];
-        if (Math.hypot(pt.clientX - tx, pt.clientY - ty) > 4) tm = true;
-        const rect = pitchEl.getBoundingClientRect();
-        const pctX = ((pt.clientX - rect.left) / rect.width) * 100;
-        const pctY = ((pt.clientY - rect.top) / rect.height) * 100;
-        if (pctX >= 0 && pctX <= 100 && pctY >= 0 && pctY <= 100) {
-          slot.x = Math.round(Math.max(8, Math.min(92, pctX)) * 10) / 10;
-          slot.y = Math.round(Math.max(6, Math.min(94, pctY)) * 10) / 10;
-          tokEl.style.left = slot.x + '%';
-          tokEl.style.top = slot.y + '%';
-        }
-      }, { passive: true });
-      tokEl.addEventListener('touchend', e => {
-        if (!td) return;
-        td = false;
-        tokEl.style.zIndex = '10';
-        if (!tm || !slot) return;
-        ctx.markSessionDirty(true);
-        const pt = (e as TouchEvent).changedTouches?.[0];
-        if (!pt) {
-          syncUnderlyingBoard();
-          return;
-        }
-        const elUnder = document.elementFromPoint(pt.clientX, pt.clientY);
-        if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && slot.playerName) {
-          const removed = slot.playerName;
-          movePlayerToBenchLocal(part, removed);
+      pitchEl.querySelectorAll('.scrimmage-pitch-token').forEach(node => {
+        const tokEl = node as HTMLElement;
+        const sIdx = parseInt(tokEl.getAttribute('data-slot-idx') || '-1', 10);
+        const slot = slots[sIdx];
+        const tokName = slot && slot.playerName ? slot.playerName : '';
+
+        tokEl.onclick = e => {
+          const pick = ctx.getSelectedBenchPlayer();
+          if (ctx.getSelectedBenchPartIdx() !== partIdx || !pick) return;
+          e.stopPropagation();
+          assignPlayerToScrimmageSideLocal(part, side, pick, sIdx, rosterPlayers);
+          ctx.markSessionDirty(true);
+          ctx.setSelectedBenchPlayer(null);
+          ctx.setSelectedBenchPartIdx(-1);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Moved ' + removed + ' to Bench');
-        } else {
+          ctx.showToast('Placed ' + formatPlayerShortName(pick) + ' at ' + (slot ? slot.pos : ''));
+        };
+
+        tokEl.addEventListener('dragstart', e => {
+          const dt = (e as DragEvent).dataTransfer;
+          if (dt) {
+            dt.effectAllowed = 'move';
+            dt.setData('text/plain', tokName);
+            dt.setData('application/x-afc-scrim', JSON.stringify({ partIdx, playerName: tokName, fromSide: side, fromSlotIdx: sIdx }));
+          }
+        });
+        tokEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          tokEl.style.transform = 'translate(-50%, -50%) scale(1.12)';
+        });
+        tokEl.addEventListener('dragleave', () => {
+          tokEl.style.transform = 'translate(-50%, -50%)';
+        });
+        tokEl.addEventListener('drop', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          pitchEl.classList.remove('drag-over-pitch');
+          tokEl.style.transform = 'translate(-50%, -50%)';
+          const { meta, name } = parsePayload((e as DragEvent).dataTransfer);
+          if (meta && meta.fromSide === side && typeof meta.fromSlotIdx === 'number' && slot) {
+            if (meta.fromSlotIdx === sIdx) return;
+            const prevOccupant = slot.playerName || '';
+            slot.playerName = name;
+            const fromSlot = slots[meta.fromSlotIdx];
+            if (fromSlot) fromSlot.playerName = prevOccupant;
+            ctx.markSessionDirty(true);
+            syncUnderlyingBoard();
+            render();
+            return;
+          }
+          if (!name) return;
+          assignPlayerToScrimmageSideLocal(part, side, name, sIdx, rosterPlayers);
+          ctx.markSessionDirty(true);
           syncUnderlyingBoard();
-        }
+          render();
+        });
+
+        let td = false, tm = false, tx = 0, ty = 0;
+        tokEl.addEventListener('touchstart', e => {
+          const pt = (e as TouchEvent).touches[0];
+          td = true; tm = false; tx = pt.clientX; ty = pt.clientY;
+          tokEl.style.zIndex = '40';
+        }, { passive: true });
+        tokEl.addEventListener('touchmove', e => {
+          if (!td || !slot) return;
+          const pt = (e as TouchEvent).touches[0];
+          if (Math.hypot(pt.clientX - tx, pt.clientY - ty) > 4) tm = true;
+          const rect = pitchEl.getBoundingClientRect();
+          const pctX = ((pt.clientX - rect.left) / rect.width) * 100;
+          const pctY = ((pt.clientY - rect.top) / rect.height) * 100;
+          if (pctX >= 0 && pctX <= 100 && pctY >= 0 && pctY <= 100) {
+            slot.x = Math.round(Math.max(8, Math.min(92, pctX)) * 10) / 10;
+            slot.y = Math.round(Math.max(6, Math.min(94, pctY)) * 10) / 10;
+            tokEl.style.left = slot.x + '%';
+            tokEl.style.top = slot.y + '%';
+          }
+        }, { passive: true });
+        tokEl.addEventListener('touchend', e => {
+          if (!td) return;
+          td = false;
+          tokEl.style.zIndex = '10';
+          if (!tm || !slot) return;
+          ctx.markSessionDirty(true);
+          const pt = (e as TouchEvent).changedTouches?.[0];
+          if (!pt) {
+            syncUnderlyingBoard();
+            return;
+          }
+          const elUnder = document.elementFromPoint(pt.clientX, pt.clientY);
+          const otherPitch = elUnder?.closest('.scrimmage-pitch') as HTMLElement | null;
+          const otherSide = otherPitch ? (otherPitch.getAttribute('data-side') === 'white' ? 'white' : 'navy') : null;
+          if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && slot.playerName) {
+            const removed = slot.playerName;
+            movePlayerToBenchLocal(part, removed);
+            syncUnderlyingBoard();
+            render();
+            ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
+          } else if (otherPitch && otherSide && otherSide !== side && slot.playerName) {
+            const movedPlayer = slot.playerName;
+            const tokUnder = elUnder?.closest('.scrimmage-pitch-token') as HTMLElement | null;
+            if (tokUnder) {
+              const targetSlotIdx = parseInt(tokUnder.getAttribute('data-slot-idx') || '-1', 10);
+              assignPlayerToScrimmageSideLocal(part, otherSide, movedPlayer, targetSlotIdx, rosterPlayers);
+            } else {
+              placeAtCoords(otherPitch, otherSide, movedPlayer, pt.clientX, pt.clientY);
+            }
+            syncUnderlyingBoard();
+            render();
+            ctx.showToast('Moved ' + formatPlayerShortName(movedPlayer) + ' to ' + getSideLabel(otherSide));
+          } else {
+            syncUnderlyingBoard();
+          }
+        });
       });
     });
   }
@@ -867,13 +941,27 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const oppFormation = ctx.getOpponentFormation() || '4-2-2';
     const showOverlay = ctx.getShowOpponentOverlay();
 
+    const modalBodyEl = document.getElementById('largeFieldModalBody');
     const modeBadge = document.getElementById('largeFieldModalModeBadge');
     const titleEl = document.getElementById('largeFieldModalTitle');
     const sideTabsEl = document.getElementById('largeFieldSideTabs');
     const toolbarEl = document.getElementById('largeFieldToolbarControls');
     const pitchStage = document.getElementById('largeFieldPitchStage');
     const sidebarEl = document.getElementById('largeFieldSidebar');
+    const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
     const footerStatus = document.getElementById('largeFieldFooterStatus');
+
+    if (modalBodyEl) {
+      modalBodyEl.className = 'scrimmage-large-body';
+    }
+    if (pitchStage) {
+      pitchStage.style.display = '';
+      pitchStage.className = 'scrimmage-large-pitch-stage';
+    }
+    if (pitchStageRight) {
+      pitchStageRight.style.display = 'none';
+      pitchStageRight.innerHTML = '';
+    }
 
     if (modeBadge) {
       modeBadge.textContent = 'GAME DAY LINEUP';
@@ -1231,6 +1319,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     activeState = opts;
     const modal = getModalEl();
     if (modal) modal.classList.add('open');
+    syncFullbleedClasses(true);
     render();
   }
 

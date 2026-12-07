@@ -112,23 +112,29 @@ export function renderScrimmagePanelHtml(
       ? selectedPlayer
       : '';
 
+  const wholeScreenBtnHtml =
+    '<button type="button" class="btn btn-outline btn-sm open-large-scrimmage-btn" data-part-idx="' + idx + '" data-side="navy" title="Open Whole Screen tactical view">&#9974; Whole Screen</button>';
+
   const headerActionsHtml = canSaveScrimmageOnly
     ? isReadOnly
-      ? '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
-          '<button type="button" class="btn btn-primary btn-sm toggle-scrimmage-edit-btn" data-part-idx="' + idx + '">&#9998; Rearrange Lineups</button>' +
+      ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          '<button type="button" class="btn btn-primary btn-sm toggle-scrimmage-edit-btn no-clean-preview" data-part-idx="' + idx + '">&#9998; Rearrange Lineups</button>' +
+          wholeScreenBtnHtml +
         '</div>'
       : '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
           '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill Fields</button>' +
           '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear Fields to Bench</button>' +
           '<button type="button" class="btn btn-emerald btn-sm save-scrimmage-lineup-only-btn" data-part-idx="' + idx + '">&#10003; Save Scrimmage Lineup</button>' +
+          wholeScreenBtnHtml +
           '<button type="button" class="btn btn-outline btn-sm cancel-scrimmage-edit-btn" data-part-idx="' + idx + '">Done</button>' +
         '</div>'
     : !isReadOnly
       ? '<div style="display:flex;flex-wrap:wrap;gap:6px;" class="no-clean-preview">' +
           '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill Fields</button>' +
           '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear Fields to Bench</button>' +
+          wholeScreenBtnHtml +
         '</div>'
-      : '';
+      : '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + wholeScreenBtnHtml + '</div>';
 
   const navyPalette = getScrimmagePinnyPalette(part.scrimmageNavyColor, 'navy');
   const whitePalette = getScrimmagePinnyPalette(part.scrimmageWhiteColor, 'white');
@@ -140,7 +146,7 @@ export function renderScrimmagePanelHtml(
       '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">' +
         '<div>' +
           '<span style="font-size:0.84rem;font-weight:900;color:#0A2647;">&#9917; Scrimmage Lineups &amp; Side-by-Side Tactical Fields</span>' +
-          (!isReadOnly ? '<div class="no-clean-preview" style="font-size:0.72rem;color:#64748b;">Drag (or tap on iPad/tablet) any bench player onto ' + escapeHtml(navyPalette.label) + ' or ' + escapeHtml(whitePalette.label) + ' field, drag tokens to customize shape, or click a field to open a larger view.</div>' : '') +
+          (!isReadOnly ? '<div class="no-clean-preview" style="font-size:0.72rem;color:#64748b;">Drag (or tap on iPad/tablet) any bench player onto ' + escapeHtml(navyPalette.label) + ' or ' + escapeHtml(whitePalette.label) + ' field, drag tokens to customize shape, or tap Whole Screen for sideline control.</div>' : '') +
         '</div>' +
         headerActionsHtml +
       '</div>' +
@@ -167,7 +173,6 @@ export function renderScrimmagePanelHtml(
                       SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageNavyFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
                     '</select>' +
                   '</div>') +
-              '<button type="button" class="btn btn-outline btn-sm open-large-scrimmage-btn no-clean-preview" data-part-idx="' + idx + '" data-side="navy" style="padding:2px 7px;font-size:0.7rem;" title="Open larger field view with right-hand roster">&#10530; Larger View</button>' +
             '</div>' +
           '</div>' +
           renderScrimmageSidePitchHtml(idx, 'navy', part.scrimmageNavyFormation || '4-2-2', part.scrimmageNavySlots || [], poolPlayers, isReadOnly, navyPalette.key) +
@@ -232,7 +237,6 @@ export function renderScrimmagePanelHtml(
                       SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (part.scrimmageWhiteFormation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
                     '</select>' +
                   '</div>') +
-              '<button type="button" class="btn btn-outline btn-sm open-large-scrimmage-btn no-clean-preview" data-part-idx="' + idx + '" data-side="white" style="padding:2px 7px;font-size:0.7rem;" title="Open larger field view with right-hand roster">&#10530; Larger View</button>' +
             '</div>' +
           '</div>' +
           renderScrimmageSidePitchHtml(idx, 'white', part.scrimmageWhiteFormation || '4-2-2', part.scrimmageWhiteSlots || [], poolPlayers, isReadOnly, whitePalette.key) +

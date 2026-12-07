@@ -72,8 +72,15 @@ function findVisibleTarget(selectors: string[]): HTMLElement | null {
   if (typeof document === 'undefined' || !Array.isArray(selectors)) return null;
   for (const sel of selectors) {
     try {
-      const el = document.querySelector(sel) as HTMLElement | null;
+      let el = document.querySelector(sel) as HTMLElement | null;
       if (!el) continue;
+      if (
+        el.dataset.richEnhanced === 'true' &&
+        el.nextElementSibling &&
+        el.nextElementSibling.classList.contains('rich-textarea-host')
+      ) {
+        el = el.nextElementSibling as HTMLElement;
+      }
       const style = window.getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       const rect = el.getBoundingClientRect();

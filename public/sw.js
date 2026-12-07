@@ -1,6 +1,9 @@
-const AFC_SHELL_CACHE = 'afc-app-shell-v4-0-0';
+const AFC_BUILD_ID = '__AFC_BUILD_ID__';
+const AFC_SHELL_CACHE = 'afc-shell-' + AFC_BUILD_ID;
 const AFC_MEDIA_CACHE = 'afc-offline-media-v3';
-const SHELL_PRECACHE_URLS = [
+const BUILD_PRECACHE_ASSETS = /*__AFC_PRECACHE_ASSETS__*/ [];
+
+const BASE_SHELL_PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
@@ -12,31 +15,60 @@ const SHELL_PRECACHE_URLS = [
   '/apple-touch-icon.png'
 ];
 
+const ENTRY_DOC_PATHS = new Set(['/', '/index.html', '/manifest.webmanifest']);
+
+function isHashedBuildAssetPath(pathname) {
+  return /^\/assets\/.+-[a-zA-Z0-9_-]{6,}\.(?:js|mjs|css|woff2?|png|svg|webp)$/i.test(pathname);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(AFC_SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_PRECACHE_URLS).catch(() => {}))
+      .then(async (cache) => {
+        const allUrls = Array.from(new Set([...BASE_SHELL_PRECACHE_URLS, ...BUILD_PRECACHE_ASSETS])).filter(Boolean);
+        await Promise.allSettled(
+          allUrls.map(async (assetUrl) => {
+            const req = ENTRY_DOC_PATHS.has(assetUrl)
+              ? new Request(assetUrl, { cache: 'no-store' })
+              : new Request(assetUrl, { cache: 'no-cache' });
+            const resp = await fetch(req);
+            if (resp && resp.ok) {
+              await cache.put(assetUrl, resp);
+            }
+          })
+        );
+      })
       .then(() => self.skipWaiting())
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
+    self.clients.claim()
+      .then(() => caches.keys())
       .then((keys) => Promise.all(
         keys.map((key) => {
-          if (key !== AFC_SHELL_CACHE && key !== AFC_MEDIA_CACHE) {
+          const isOldShellCache =
+            key !== AFC_SHELL_CACHE &&
+            key !== AFC_MEDIA_CACHE &&
+            (key.startsWith('afc-shell-') || key.startsWith('afc-app-shell-'));
+          if (isOldShellCache) {
             return caches.delete(key);
           }
           return Promise.resolve();
         })
       ))
-      .then(() => self.clients.claim())
       .then(async () => {
         const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         allClients.forEach((client) => {
           try {
-            client.postMessage({ type: 'AFC_SW_UPDATED', cache: AFC_SHELL_CACHE });
+            client.postMessage({ type: 'AFC_SW_UPDATED', buildId: AFC_BUILD_ID, cache: AFC_SHELL_CACHE });
           } catch {}
         });
       })
@@ -45,18 +77,23 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  // Never intercept or cache API mutations or non-GET requests
   if (!req || req.method !== 'GET') return;
 
   let url;
   try {
     url = new URL(req.url);
-  } catch (e) {
+  } catch {
     return;
   }
 
-  // Never intercept API routes, Vite internal dev endpoints, or Firestore/Firebase auth/sync traffic
+  const isSameOrigin = url.origin === self.location.origin;
+
+  // Never cache service worker script itself, API endpoints, Vite dev internals, or Firebase/Firestore traffic
   if (
+    (isSameOrigin && url.pathname === '/sw.js') ||
     url.pathname.startsWith('/api/') ||
+    url.pathname === '/firebase-applet-config.json' ||
     url.pathname.startsWith('/@vite/') ||
     url.pathname.startsWith('/@fs/') ||
     url.pathname.startsWith('/node_modules/')
@@ -67,33 +104,68 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (HTML app shell): Network-first with instant cached fallback for cold-boot offline launch
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
-    if (url.origin === self.location.origin) {
-      event.respondWith(
-        fetch(req)
-          .then((resp) => {
-            if (resp && resp.ok) {
-              const copy = resp.clone();
-              caches.open(AFC_SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
-            }
-            return resp;
-          })
-          .catch(async () => {
-            const cached = await caches.match(req) || await caches.match('/') || await caches.match('/index.html');
-            return cached || Response.error();
-          })
-      );
-      return;
-    }
+  // Entry HTML documents: Network-First bypassing long-lived HTTP cache, with offline shell fallback
+  if (isSameOrigin && (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html'))) {
+    event.respondWith(
+      fetch(new Request(req, { cache: 'no-store' }))
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(AFC_SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(async () => {
+          const cached =
+            await caches.match(req) ||
+            await caches.match('/index.html') ||
+            await caches.match('/');
+          return cached || Response.error();
+        })
+    );
+    return;
   }
 
-  const isSameOrigin = url.origin === self.location.origin;
+  // Web App Manifest: Network-First so install identity updates stay fresh, with offline fallback
+  if (isSameOrigin && url.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(new Request(req, { cache: 'no-cache' }))
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const copy = resp.clone();
+            caches.open(AFC_SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(async () => (await caches.match(req)) || Response.error())
+    );
+    return;
+  }
 
-  // Same-origin application modules & stylesheets (/src/*, .ts, .tsx, .js, .mjs, .css): Network-First with offline fallback
+  // Content-hashed production build assets (/assets/*-<hash>.*): Cache-First for instant offline launches
+  if (isSameOrigin && isHashedBuildAssetPath(url.pathname)) {
+    event.respondWith(
+      caches.open(AFC_SHELL_CACHE).then(async (cache) => {
+        const cachedResp = await cache.match(req);
+        if (cachedResp) return cachedResp;
+        try {
+          const netResp = await fetch(req);
+          if (netResp && netResp.ok) {
+            cache.put(req, netResp.clone()).catch(() => {});
+          }
+          return netResp;
+        } catch {
+          return Response.error();
+        }
+      })
+    );
+    return;
+  }
+
+  // Unhashed same-origin modules/stylesheets (/src/*, etc.): Network-First with offline fallback
   if (isSameOrigin && (url.pathname.startsWith('/src/') || /\.(?:[tj]sx?|mjs|css)(\?|$)/i.test(url.pathname))) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-cache' }))
         .then((netResp) => {
           if (netResp && netResp.ok) {
             const copy = netResp.clone();
@@ -101,34 +173,31 @@ self.addEventListener('fetch', (event) => {
           }
           return netResp;
         })
-        .catch(async () => {
-          const cached = await caches.match(req);
-          return cached || Response.error();
-        })
+        .catch(async () => (await caches.match(req)) || Response.error())
     );
     return;
   }
 
-  // Same-origin static assets & cached Firebase/Font scripts/drill GIFs: Stale-While-Revalidate / Cache-First
+  // Same-origin static assets (icons/crests) & approved remote fonts/Firebase SDK/drill media: Stale-While-Revalidate
   const isCacheableRemoteAsset =
     /^fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname) ||
     /^www\.gstatic\.com$/i.test(url.hostname) ||
     /^(raw\.githubusercontent\.com|i\.ytimg\.com)$/i.test(url.hostname) ||
-    (/\.(png|jpg|jpeg|gif|webp|svg|woff2?|css|js)(\?|$)/i.test(url.pathname));
+    /\.(png|jpg|jpeg|gif|webp|svg|woff2?|css|js)(\?|$)/i.test(url.pathname);
 
   if (isSameOrigin || isCacheableRemoteAsset) {
     event.respondWith(
       caches.match(req).then((cachedResp) => {
         const networkPromise = fetch(req)
           .then((netResp) => {
-            if (netResp && (netResp.ok || netResp.type === 'opaque')) {
+            if (netResp && (netResp.ok || (!isSameOrigin && netResp.type === 'opaque'))) {
               const cacheName = isSameOrigin ? AFC_SHELL_CACHE : AFC_MEDIA_CACHE;
               const copy = netResp.clone();
               caches.open(cacheName).then((c) => c.put(req, copy)).catch(() => {});
             }
             return netResp;
           })
-          .catch(() => cachedResp);
+          .catch(() => cachedResp || Response.error());
         return cachedResp || networkPromise;
       })
     );

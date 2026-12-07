@@ -14,6 +14,7 @@ import {
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts';
 import type { AttendanceStatsSummary } from './playerAttendance.ts';
 
 export function ratingLabel(r: unknown): string {
@@ -209,8 +210,8 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
               '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">' + winSummaries + '</div>' +
               (entry.superpowers || entry.nextLevelFocus
                 ? '<div style="margin-top:6px;font-size:0.73rem;color:#334155;background:#f8fafc;border-radius:7px;padding:6px 8px;">' +
-                    (entry.superpowers ? '<div><strong>Strengths:</strong> ' + escapeHtml(entry.superpowers) + '</div>' : '') +
-                    (entry.nextLevelFocus ? '<div><strong>Focus:</strong> ' + escapeHtml(entry.nextLevelFocus) + '</div>' : '') +
+                    (entry.superpowers ? '<div><strong>Strengths:</strong> ' + renderRichTextDisplayHtml(entry.superpowers) + '</div>' : '') +
+                    (entry.nextLevelFocus ? '<div><strong>Focus:</strong> ' + renderRichTextDisplayHtml(entry.nextLevelFocus) + '</div>' : '') +
                   '</div>'
                 : '') +
             '</div>'
@@ -641,7 +642,7 @@ export function printPlayerFeedbackHandout(params: {
               '<div style="font-size:0.7rem;font-weight:800;color:#1e4e8c;">' +
                 escapeHtml(fb.category) + ' • ' + escapeHtml(fb.date) + ' (' + escapeHtml(fb.author || 'AFC Staff') + ')' +
               '</div>' +
-              '<div style="font-size:0.78rem;color:#0f172a;margin-top:1px;">' + escapeHtml(fb.note) + '</div>' +
+              '<div style="font-size:0.78rem;color:#0f172a;margin-top:1px;">' + renderRichTextDisplayHtml(fb.note) + '</div>' +
             '</div>'
         )
         .join('')
@@ -751,8 +752,8 @@ export function printPlayerFeedbackHandout(params: {
     '</div>' +
     printEvalHtml +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' +
-      '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><h4 style="margin:0 0 4px;color:#065f46;font-size:0.84rem;">Superpowers / Strengths</h4><div style="font-size:0.78rem;white-space:pre-line;">' + escapeHtml(player.superpowers || '—') + '</div></div>' +
-      '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><h4 style="margin:0 0 4px;color:#1e4e8c;font-size:0.84rem;">Next Level Focus</h4><div style="font-size:0.78rem;white-space:pre-line;">' + escapeHtml(player.nextLevelFocus || '—') + '</div></div>' +
+      '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><h4 style="margin:0 0 4px;color:#065f46;font-size:0.84rem;">Superpowers / Strengths</h4><div style="font-size:0.78rem;">' + renderRichTextDisplayHtml(player.superpowers || '', '—') + '</div></div>' +
+      '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;"><h4 style="margin:0 0 4px;color:#1e4e8c;font-size:0.84rem;">Next Level Focus</h4><div style="font-size:0.78rem;">' + renderRichTextDisplayHtml(player.nextLevelFocus || '', '—') + '</div></div>' +
     '</div>' +
     '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:10px;">' +
       '<h4 style="margin:0 0 2px;color:#0A2647;font-size:0.84rem;">Season Development Goals</h4>' +

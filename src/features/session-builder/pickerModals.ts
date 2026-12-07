@@ -2,6 +2,7 @@ import { getDrillVideoMeta, getDrillVideoVariations, resolveDrillMediaUrl } from
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent, isSessionAlignedWithDocTheme, renderDrillCreatorTagHtml, renderDrillExtraLinksHtml, renderDrillVariationChipsHtml, renderDrillVideoThumbHtml, hydrateVimeoThumbCards } from '../drills/curriculumAnalytics.ts';
 import { sortDrillsByOrder } from '../drills/drillOrdering.ts';
+import { appendRichBulletLines, richTextToPlainText } from './bulletEditor.ts';
 import { createTeamTalkStandardPart, ensureStandardTeamTalkPart, getSessionPartTypeDisplayLabel, isTeamTalkPart } from './templates.ts';
 
 export interface BuilderPickerContext {
@@ -110,7 +111,12 @@ export function renderSessionGameNotesBannerView(ctx: BuilderPickerContext): voi
         topicBadges +
       '</div>' +
       (rec.noteSnippet
-        ? '<div style="font-size:0.75rem;color:#334155;font-style:italic;">"' + escapeHtml(rec.noteSnippet.slice(0, 140)) + (rec.noteSnippet.length > 140 ? '…' : '') + '"</div>'
+        ? (() => {
+            const plainSnippet = richTextToPlainText(rec.noteSnippet).replace(/\s+/g, ' ').trim();
+            return plainSnippet
+              ? '<div style="font-size:0.75rem;color:#334155;font-style:italic;">"' + escapeHtml(plainSnippet.slice(0, 140)) + (plainSnippet.length > 140 ? '…' : '') + '"</div>'
+              : '';
+          })()
         : '') +
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
@@ -193,7 +199,20 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
     const varLabels = Array.isArray(d.videoVariations)
       ? d.videoVariations.map((v: any) => String((v && v.label) || '')).filter(Boolean)
       : [];
-    return [d.title, d.category, d.subCategory, d.coachingPoints, d.notes, d.channelName, d.extraLinks, ...varLabels, ...(Array.isArray(d.tags) ? d.tags : [])].join(' ').toLowerCase().includes(query);
+    return [
+      d.title,
+      d.category,
+      d.subCategory,
+      richTextToPlainText(d.coachingPoints),
+      richTextToPlainText(d.notes),
+      d.channelName,
+      d.extraLinks,
+      ...varLabels,
+      ...(Array.isArray(d.tags) ? d.tags : [])
+    ]
+      .join(' ')
+      .toLowerCase()
+      .includes(query);
   });
 
   const recInfo = ctx.computeRecommendedDrillsFromGameNotes();
@@ -546,8 +565,8 @@ export function insertVideoClipIntoSessionTask(
   });
 
   if (cueText && String(cueText).trim()) {
-    const line = '• [Film: ' + (videoItem.title || 'Clip') + '] ' + String(cueText).trim();
-    part.coachingPoints = part.coachingPoints ? (part.coachingPoints + '\n' + line) : line;
+    const line = '[Film: ' + (videoItem.title || 'Clip') + '] ' + String(cueText).trim();
+    part.coachingPoints = appendRichBulletLines(part.coachingPoints || '', [line]).html;
   }
 
   ctx.markSessionDirty(true);

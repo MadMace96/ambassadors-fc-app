@@ -11,15 +11,46 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
-const APP_VERSION = '4.0.0';
+
+function readAppVersion(): string {
+  try {
+    const constPath = path.resolve(__dirname, 'src/shared/constants.ts');
+    const raw = fs.readFileSync(constPath, 'utf8');
+    const match = raw.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    if (match && match[1]) return match[1].trim();
+  } catch {
+    // ignore fallback
+  }
+  return '4.1.0';
+}
+
+function readProductionBuildId(distDir: string): string {
+  try {
+    const swPath = path.join(distDir, 'sw.js');
+    if (fs.existsSync(swPath)) {
+      const raw = fs.readFileSync(swPath, 'utf8');
+      const match = raw.match(/AFC_BUILD_ID\s*=\s*['"]([^'"]+)['"]/);
+      if (match && match[1] && !match[1].includes('__AFC_BUILD_ID__')) {
+        return match[1].trim();
+      }
+    }
+  } catch {
+    // ignore fallback
+  }
+  return '';
+}
+
+const APP_VERSION = readAppVersion();
 
 async function startServer() {
   const app = express();
+  const distDir = path.resolve(__dirname, 'dist');
+  const buildId = isProduction ? readProductionBuildId(distDir) : `dev-${APP_VERSION}`;
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/app-version', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({ version: APP_VERSION, serverTime: Date.now() });
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.json({ version: APP_VERSION, buildId: buildId || APP_VERSION, serverTime: Date.now() });
   });
 
   registerAiSynthesisRoutes(app);
@@ -30,6 +61,7 @@ async function startServer() {
   app.get('/firebase-applet-config.json', (_req, res) => {
     const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
     if (fs.existsSync(cfgPath)) {
+      res.setHeader('Cache-Control', 'no-store');
       res.type('application/json').sendFile(cfgPath);
     } else {
       res.status(404).json({ error: 'Workspace config not provisioned.' });
@@ -37,6 +69,18 @@ async function startServer() {
   });
 
   if (!isProduction) {
+    app.use((req, res, next) => {
+      if (req.path === '/' || req.path === '/index.html') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      } else if (req.path === '/sw.js') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      } else if (req.path === '/manifest.webmanifest') {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      }
+      next();
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -44,10 +88,31 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('*', (_req, res) => {
+      app.use(express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (normalized.endsWith('/sw.js')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+          } else if (normalized.endsWith('/index.html')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          } else if (normalized.endsWith('/manifest.webmanifest')) {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+          } else if (/\/assets\/.+-[a-zA-Z0-9_-]{6,}\.[a-z0-9]+$/i.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+          }
+        }
+      }));
+      app.get('*', (req, res) => {
+        if (req.path.startsWith('/api/')) {
+          res.status(404).json({ error: 'Not found' });
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.sendFile(path.join(distDir, 'index.html'));
       });
     }

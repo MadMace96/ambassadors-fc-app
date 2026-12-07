@@ -10,6 +10,7 @@ import {
 } from '../../shared/utils/index.ts';
 import { parseClockInputToSeconds } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
+import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
 
 export interface GameDayDomContext {
   getActiveTeamName: () => string;
@@ -69,6 +70,10 @@ export interface GameDayDomContext {
 }
 
 export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
+  ['halftimeTalkInput', 'postGameNotesInput', 'setPieceNotesInput'].forEach(id => {
+    mountRichTextTextarea(id, { minHeight: 78 });
+  });
+
   ['gameOpponentInput', 'gameDateInput', 'gameTimeInput', 'gameLocationInput', 'gameGoalsForInput', 'gameGoalsAgainstInput', 'halftimeTalkInput', 'postGameNotesInput'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {

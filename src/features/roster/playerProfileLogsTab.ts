@@ -1,4 +1,10 @@
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import {
+  mountRichTextTextarea,
+  renderRichTextDisplayHtml,
+  richTextToPlainText,
+  sanitizeRichTextHtml
+} from '../session-builder/bulletEditor.ts';
 
 export interface PlayerLogsTabDeps {
   player: Record<string, any>;
@@ -33,6 +39,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
   const fbCountEl = document.getElementById('playerProfileFeedbackCount');
   const fbCatSel = document.getElementById('newFeedbackCategorySelect') as HTMLSelectElement | null;
   const fbNoteInp = document.getElementById('newFeedbackNoteInput') as HTMLTextAreaElement | null;
+  mountRichTextTextarea(fbNoteInp, { minHeight: 72, compact: true });
   const addFbBtn = document.getElementById('addPlayerFeedbackBtn');
   const fbListEl = document.getElementById('playerFeedbackLogList');
 
@@ -62,7 +69,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
               '</div>' +
               '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>' +
             '</div>' +
-            '<div style="font-size:0.82rem;color:#1e293b;line-height:1.45;white-space:pre-line;">' + escapeHtml(fb.note || '') + '</div>' +
+            '<div style="font-size:0.82rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
           '</div>'
         );
       })
@@ -82,11 +89,12 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
 
   if (addFbBtn && fbNoteInp) {
     addFbBtn.onclick = () => {
-      const noteText = fbNoteInp.value.trim();
-      if (!noteText) {
+      const rawNote = fbNoteInp.value || '';
+      if (!richTextToPlainText(rawNote)) {
         showToast('Enter a coaching feedback note first.');
         return;
       }
+      const noteText = sanitizeRichTextHtml(rawNote);
       const authorName =
         (currentUser && (currentUser.displayName || currentUser.email)) ||
         ((document.getElementById('sessionCoachInput') as HTMLInputElement | null) || {}).value ||

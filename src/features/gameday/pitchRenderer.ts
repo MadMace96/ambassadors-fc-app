@@ -164,7 +164,13 @@ export function renderSetPieceLabView(ctx: GameDayRendererContext): void {
   if (primarySel) primarySel.innerHTML = buildOptions(sp.primaryTaker || '', 'Select Primary Taker...');
   if (backupSel) backupSel.innerHTML = buildOptions(sp.backupTaker || '', 'Select Backup Taker...');
   if (rolesInp && rolesInp !== document.activeElement) rolesInp.value = sp.targetRoles || '';
-  if (notesInp && notesInp !== document.activeElement) notesInp.value = sp.notes || '';
+  if (notesInp) {
+    const richHost = notesInp.nextElementSibling;
+    const isEditingNotes =
+      notesInp === document.activeElement ||
+      Boolean(richHost && richHost.classList.contains('rich-textarea-host') && richHost.contains(document.activeElement));
+    if (!isEditingNotes) notesInp.value = sp.notes || '';
+  }
 
   const scenarioLabelMap: Record<string, string> = {
     att_corner: 'Attacking Corner Zone',

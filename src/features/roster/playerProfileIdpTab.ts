@@ -1,4 +1,9 @@
 import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  mountRichTextTextarea,
+  richTextToPlainText,
+  sanitizeRichTextHtml
+} from '../session-builder/bulletEditor.ts';
 
 export interface PlayerIdpTabDeps {
   player: Record<string, any>;
@@ -32,6 +37,8 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
 
   if (superpowersInp) superpowersInp.value = player.superpowers || '';
   if (focusInp) focusInp.value = player.nextLevelFocus || '';
+  mountRichTextTextarea(superpowersInp, { minHeight: 88 });
+  mountRichTextTextarea(focusInp, { minHeight: 88 });
 
   const renderGoalsList = () => {
     if (!goalsListEl) return;
@@ -160,8 +167,8 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
 
   if (saveIdpBtn) {
     saveIdpBtn.onclick = () => {
-      player.superpowers = superpowersInp ? superpowersInp.value.trim() : '';
-      player.nextLevelFocus = focusInp ? focusInp.value.trim() : '';
+      player.superpowers = superpowersInp ? sanitizeRichTextHtml(superpowersInp.value) : '';
+      player.nextLevelFocus = focusInp ? sanitizeRichTextHtml(focusInp.value) : '';
       persistCurrentTeamState();
       renderPlayerIdpRecommendations();
       showToast('Saved Superpowers & Next Level Focus!');
@@ -190,7 +197,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
             subCategory: d.subCategory,
             duration: d.duration,
             tags: d.tags || [],
-            coachingPoints: String(d.coachingPoints || '').slice(0, 220)
+            coachingPoints: richTextToPlainText(d.coachingPoints || '').slice(0, 220)
           }));
         const resp = await fetch('/api/synthesize-session', {
           method: 'POST',
@@ -200,7 +207,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
             playerName: player.name,
             rubricRole: player.rubricRole || 'CM',
             positions: player.positions || [],
-            nextLevelFocus: player.nextLevelFocus || matched.gaps.join(', ') || 'Technical & Tactical Growth',
+            nextLevelFocus: richTextToPlainText(player.nextLevelFocus || '') || matched.gaps.join(', ') || 'Technical & Tactical Growth',
             belowStandardCriteria: matched.gaps,
             drillCatalog: candidateDrills
           })

@@ -397,9 +397,9 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         pageName: 'Game Day · Interactive Lineup Pitch',
         previewTab: 'gameday',
         targetSelectors: ['#gameFormationSelect', '#gamePitchContainer', '#openLargeGamePitchBtn'],
-        headline: '1st/2nd Half Formations & Larger Split-Screen View',
+        headline: '1st/2nd Half Formations & Whole-Screen Pitch View',
         summary: 'Drag First Name L. players onto 7v7, 9v9, or 11v11 tactical slots, toggle opponent shape overlays, and copy 1st to 2nd half.',
-        actionPrompt: 'Pick a Formation, click Auto-Fill Roster or drag bench tokens onto the pitch, and use Larger View for big-screen sideline control.',
+        actionPrompt: 'Pick a Formation, click Auto-Fill Roster or drag bench tokens onto the pitch, and use Whole Screen for big-screen sideline control.',
         bullets: [
           'Switch cleanly between 1st Half and 2nd Half starting XI.',
           'Works offline in IndexedDB with zero field signal.'

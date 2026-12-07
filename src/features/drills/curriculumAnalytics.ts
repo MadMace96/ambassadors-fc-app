@@ -17,6 +17,7 @@ import {
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { hasVisibleDrillContent } from './drillMediaHelpers.ts';
+import { richTextToPlainText } from '../session-builder/bulletEditor.ts';
 
 export * from './drillMediaHelpers.ts';
 
@@ -41,13 +42,13 @@ export function isSessionAlignedWithDocTheme(
   const parts: Array<Record<string, any>> = Array.isArray(sessionObj.parts) ? sessionObj.parts : [];
   const blob = [
     sessionObj.title || '',
-    sessionObj.sessionCoachingPoints || '',
+    richTextToPlainText(sessionObj.sessionCoachingPoints || ''),
     ...parts.map(p =>
       [
         p.title || '',
         p.category || '',
-        p.coachingPoints || '',
-        p.notes || '',
+        richTextToPlainText(p.coachingPoints || ''),
+        richTextToPlainText(p.notes || ''),
         Array.isArray(p.tags) ? p.tags.join(' ') : ''
       ].join(' ')
     )
@@ -87,8 +88,9 @@ export function computeSquadRubricGaps(rosterPlayers: PlayerRecord[] = []) {
   let belowCount = 0;
   (Array.isArray(rosterPlayers) ? rosterPlayers : []).forEach(p => {
     if (!p) return;
-    if (p.nextLevelFocus && String(p.nextLevelFocus).trim()) {
-      focuses.add(String(p.nextLevelFocus).trim());
+    const focusPlain = richTextToPlainText(p.nextLevelFocus || '').replace(/\s+/g, ' ').trim();
+    if (focusPlain) {
+      focuses.add(focusPlain);
     }
     const evals = p.evaluations && typeof p.evaluations === 'object' ? p.evaluations : {};
     let latestDoc: Record<string, any> | null = null;
@@ -145,8 +147,9 @@ export function matchDrillsForPlayerRubricGaps(
     });
     gapEntries.sort((a, b) => a.score - b.score).forEach(g => gaps.push(g.text));
   }
-  if (player.nextLevelFocus && String(player.nextLevelFocus).trim()) {
-    gaps.push(String(player.nextLevelFocus).trim());
+  const playerFocusPlain = richTextToPlainText(player.nextLevelFocus || '').replace(/\s+/g, ' ').trim();
+  if (playerFocusPlain) {
+    gaps.push(playerFocusPlain);
   }
   (Array.isArray(player.developmentGoals) ? player.developmentGoals : []).forEach(g => {
     if (g && !g.achieved && g.text) gaps.push(String(g.text).trim());
@@ -170,7 +173,7 @@ export function matchDrillsForPlayerRubricGaps(
     .map(d => {
       const hayTitle = String(d.title || '').toLowerCase();
       const hayTags = (Array.isArray(d.tags) ? d.tags.join(' ') : '').toLowerCase() + ' ' + String(d.subCategory || '').toLowerCase();
-      const hayBody = String(d.coachingPoints || '').toLowerCase() + ' ' + String(d.notes || '').toLowerCase();
+      const hayBody = (richTextToPlainText(d.coachingPoints || '') + ' ' + richTextToPlainText(d.notes || '')).toLowerCase();
       let score = 0;
       const reasons: string[] = [];
       GAME_NOTE_TOPIC_RULES.forEach(rule => {
@@ -219,12 +222,12 @@ export function computeRecommendedDrillsFromSignals(params: {
     drillLibrary = []
   } = params;
 
-  const liveTalk = String(liveHalftimeTalk || '').trim();
-  const livePost = String(livePostGameNotes || '').trim();
+  const liveTalk = richTextToPlainText(liveHalftimeTalk || '').replace(/\s+/g, ' ').trim();
+  const livePost = richTextToPlainText(livePostGameNotes || '').replace(/\s+/g, ' ').trim();
   const liveCombined = [livePost, liveTalk].filter(Boolean).join(' • ');
 
   const sortedGames = (Array.isArray(savedGames) ? savedGames : [])
-    .filter(g => g && ((g.postGameNotes && String(g.postGameNotes).trim()) || (g.halftimeTalk && String(g.halftimeTalk).trim())))
+    .filter(g => g && (richTextToPlainText(g.postGameNotes || '') || richTextToPlainText(g.halftimeTalk || '')))
     .slice()
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 
@@ -240,14 +243,13 @@ export function computeRecommendedDrillsFromSignals(params: {
   }
 
   sortedGames.slice(0, 3).forEach((g, gIdx) => {
-    const gText = [g.postGameNotes || '', g.halftimeTalk || '']
-      .map(s => String(s).trim())
-      .filter(Boolean)
-      .join(' • ');
+    const gPostPlain = richTextToPlainText(g.postGameNotes || '').replace(/\s+/g, ' ').trim();
+    const gTalkPlain = richTextToPlainText(g.halftimeTalk || '').replace(/\s+/g, ' ').trim();
+    const gText = [gPostPlain, gTalkPlain].filter(Boolean).join(' • ');
     if (!gText) return;
     if (!sourceLabel) {
       sourceLabel = 'Recent Game Notes' + (g.opponent ? ' (vs ' + g.opponent + (g.date ? ', ' + g.date : '') + ')' : '');
-      noteSnippet = (g.postGameNotes || g.halftimeTalk || '').trim();
+      noteSnippet = gPostPlain || gTalkPlain;
     }
     if (currentEditingGameId && g.id === currentEditingGameId && liveCombined) return;
     textBuckets.push({ text: gText, weight: gIdx === 0 ? 1.25 : 0.75 });
@@ -343,7 +345,7 @@ export function computeRecommendedDrillsFromSignals(params: {
     const subL = String(d.subCategory || '').toLowerCase();
     const tagsArr = Array.isArray(d.tags) ? d.tags.map(t => String(t).toLowerCase()) : [];
     const tagsL = tagsArr.join(' ');
-    const bodyL = (String(d.coachingPoints || '') + ' ' + String(d.notes || '')).toLowerCase();
+    const bodyL = (richTextToPlainText(d.coachingPoints || '') + ' ' + richTextToPlainText(d.notes || '')).toLowerCase();
 
     let score = 0;
     const matchedTopics: string[] = [];

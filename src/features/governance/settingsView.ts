@@ -9,6 +9,7 @@ import {
   validateAndFormatDob
 } from '../../shared/utils/text.ts';
 import { renderAccessibleTeamsSection, renderCoachInvitesSection } from './settingsInvitesAndTeams.ts';
+import { mountRichTextTextarea, sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
 import {
   approvePendingUserAction as approvePendingUserBase,
   denyPendingUserAction as denyPendingUserBase,
@@ -164,6 +165,11 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     bioInput.placeholder = isPlayerProfile
       ? 'Playing position, goals, or personal note...'
       : 'Coaching background, licensing, or personal note...';
+    mountRichTextTextarea(bioInput, {
+      minHeight: 58,
+      compact: true,
+      placeholder: bioInput.placeholder
+    });
   }
 
   const compressAvatarFile = (file: File): Promise<string> =>
@@ -263,7 +269,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
       }
       const profilePatch: Record<string, any> = {
         dob: dobCheck.iso,
-        bio: bioInput ? bioInput.value.replace(/\s+/g, ' ').trim() : ''
+        bio: bioInput ? sanitizeRichTextHtml(bioInput.value) : ''
       };
       if (isPlayerProfile) {
         const schoolCheck = normalizeSchoolName(schoolInput ? schoolInput.value : '');

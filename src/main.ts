@@ -120,7 +120,9 @@ onDomReady(() => {
     bootParams.isSmartInviteLink
   );
 
-  initPwaInstallControls(openCustomConfirmModal, showToast);
+  initPwaInstallControls(openCustomConfirmModal, showToast, {
+    flushPendingPersistence: () => (rt.persistTeamScheduler.hasPending() ? rt.persistTeamScheduler.flush() : undefined)
+  });
 
   initBulkImporterModalController({
     getIsClubAdmin: () => state.isClubAdmin,

@@ -539,13 +539,13 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
       headerEl.addEventListener('mousedown', e => {
         const target = e.target as HTMLElement | null;
-        const isInteractiveControl = Boolean(target && target.closest('button, select, input, textarea, a'));
+        const isInteractiveControl = Boolean(target && target.closest('button, select, input, textarea, a, [contenteditable="true"]'));
         headerEl.setAttribute('draggable', isInteractiveControl ? 'false' : 'true');
       });
       headerEl.addEventListener('mouseup', () => headerEl.setAttribute('draggable', 'true'));
       headerEl.addEventListener('dragstart', e => {
         const target = e.target as HTMLElement | null;
-        if (target && target.closest && target.closest('button, select, input, textarea')) {
+        if (target && target.closest && target.closest('button, select, input, textarea, [contenteditable="true"]')) {
           e.preventDefault();
           return;
         }

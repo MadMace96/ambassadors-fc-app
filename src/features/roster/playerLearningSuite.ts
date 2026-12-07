@@ -21,7 +21,13 @@ import {
   renderDrillVariationChipsHtml,
   renderDrillVideoThumbHtml
 } from '../drills/curriculumAnalytics.ts';
-import { renderBulletListHtml } from '../session-builder/bulletEditor.ts';
+import {
+  mountRichTextTextarea,
+  renderBulletListHtml,
+  renderRichTextDisplayHtml,
+  richTextToPlainText,
+  sanitizeRichTextHtml
+} from '../session-builder/bulletEditor.ts';
 import { getActiveRosterGoalsSummary } from '../session-builder/teamTalkPanel.ts';
 
 export type LearningSuiteSubtab = 'session' | 'progress';
@@ -302,9 +308,9 @@ function renderMyProgressViewHtml(
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">' +
         '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
           '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#059669;margin-bottom:5px;">Superpowers</div>' +
-          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + escapeHtml(player.superpowers || 'No superpowers recorded yet.') + '</div>' +
+          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.superpowers || '', 'No superpowers recorded yet.') + '</div>' +
           '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#1e4e8c;margin:10px 0 5px;">Next-Level Focus</div>' +
-          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + escapeHtml(player.nextLevelFocus || 'No next-level focus set yet.') + '</div>' +
+          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.nextLevelFocus || '', 'No next-level focus set yet.') + '</div>' +
         '</div>' +
         '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
           '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:6px;">Season Development Goals (' + goals.length + ')</div>' +
@@ -426,7 +432,7 @@ function renderMyProgressViewHtml(
                       '">' + escapeHtml(fb.category || 'Note') + '</span>' +
                       '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'AFC Staff') + '</span>' +
                     '</div>' +
-                    '<div style="font-size:0.79rem;color:#1e293b;line-height:1.4;white-space:pre-line;">' + escapeHtml(fb.note || '') + '</div>' +
+                    '<div style="font-size:0.79rem;color:#1e293b;line-height:1.4;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
                   '</div>'
               )
               .join('') +
@@ -638,7 +644,7 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
                         '<span>' + escapeHtml(formatPlayerShortName(r.playerName || 'Player')) + (r.confidence ? ' • Confidence ' + r.confidence + '/5' : '') + '</span>' +
                         '<span>' + escapeHtml(r.sessionTitle || '') + '</span>' +
                       '</div>' +
-                      '<div style="color:#0f172a;">' + escapeHtml(r.note || '') + '</div>' +
+                      '<div style="color:#0f172a;">' + renderRichTextDisplayHtml(r.note || '') + '</div>' +
                     '</div>'
                 )
                 .join('') +
@@ -647,6 +653,7 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
       '</div>' +
     '</div>';
 
+  mountRichTextTextarea('plsReflectionNoteInput', { minHeight: 74, compact: true });
   const partsContainer = document.getElementById('plsPartsListContainer');
   if (partsContainer) hydrateVimeoThumbCards(partsContainer);
 
@@ -710,11 +717,12 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
   const noteInput = document.getElementById('plsReflectionNoteInput') as HTMLTextAreaElement | null;
   if (submitRefBtn && noteInput) {
     submitRefBtn.onclick = async () => {
-      const noteText = noteInput.value.trim();
-      if (!noteText) {
+      const rawNote = noteInput.value || '';
+      if (!richTextToPlainText(rawNote)) {
         ctx.showToast('Write a quick reflection note before submitting.');
         return;
       }
+      const noteText = sanitizeRichTextHtml(rawNote);
       await ctx.onSubmitPlayerReflection({
         player: matchedPlayer,
         session: currentSession,

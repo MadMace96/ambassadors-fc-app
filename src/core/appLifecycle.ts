@@ -30,16 +30,56 @@ export function parseSmartBootParams(): SmartBootParams {
   };
 }
 
+export interface PwaInstallControlOptions {
+  flushPendingPersistence?: () => Promise<any> | void;
+}
+
+const SW_RELOAD_GUARD_KEY = 'afc_sw_controller_reloaded_at';
+
 export function initPwaInstallControls(
   openCustomConfirmModal: (opts: any) => void,
-  showToast: (msg: string) => void
+  showToast: (msg: string) => void,
+  opts?: PwaInstallControlOptions
 ): void {
   let swUpdatePromptShown = false;
-  let initialServerVersion: string | null = null;
+  let initialServerBuildKey: string | null = null;
   let lastVersionCheckAt = 0;
+  let lastSwUpdateCheckAt = 0;
+  let swRegistration: ServiceWorkerRegistration | null = null;
+  let hadControllerAtBoot =
+    typeof navigator !== 'undefined' && 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller);
+  let hasReloadedForSw = false;
+
+  const flushBeforeReload = async () => {
+    if (typeof opts?.flushPendingPersistence !== 'function') return;
+    try {
+      await Promise.race([
+        Promise.resolve(opts.flushPendingPersistence()),
+        new Promise<void>(resolve => setTimeout(resolve, 600))
+      ]);
+    } catch {
+      /* ensure reload never stalls if flush fails */
+    }
+  };
+
+  const safeReloadForSwUpdate = async () => {
+    if (hasReloadedForSw) return;
+    try {
+      const lastReloadTs = Number(sessionStorage.getItem(SW_RELOAD_GUARD_KEY) || '0');
+      if (lastReloadTs && Date.now() - lastReloadTs < 8000) {
+        return;
+      }
+      sessionStorage.setItem(SW_RELOAD_GUARD_KEY, String(Date.now()));
+    } catch {
+      /* ignore restricted sessionStorage */
+    }
+    hasReloadedForSw = true;
+    await flushBeforeReload();
+    window.location.reload();
+  };
 
   const promptReloadForUpdate = (reasonText: string) => {
-    if (swUpdatePromptShown) return;
+    if (swUpdatePromptShown || hasReloadedForSw) return;
     swUpdatePromptShown = true;
     openCustomConfirmModal({
       title: 'App Update Available',
@@ -48,9 +88,27 @@ export function initPwaInstallControls(
       confirmLabel: 'Reload App Window',
       confirmBtnClass: 'btn btn-emerald btn-sm',
       onConfirm: () => {
-        window.location.reload();
+        void safeReloadForSwUpdate();
       }
     });
+  };
+
+  const checkForSwUpdate = async (force = false) => {
+    if (!swRegistration || window.location.protocol === 'blob:') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (!force && now - lastSwUpdateCheckAt < 30000) return;
+    lastSwUpdateCheckAt = now;
+    try {
+      if (typeof swRegistration.update === 'function') {
+        await swRegistration.update();
+      }
+      if (swRegistration.waiting && navigator.serviceWorker.controller) {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+    } catch {
+      /* offline or transient fetch failure — preserve offline mode without errors */
+    }
   };
 
   const checkLiveServerVersion = async (force = false) => {
@@ -64,15 +122,23 @@ export function initPwaInstallControls(
       if (!resp.ok) return;
       const data = await resp.json();
       const serverVer = String((data && data.version) || '').trim();
-      if (!serverVer) return;
-      const verBadge = document.getElementById('appVersionBadge');
-      if (verBadge && verBadge.textContent !== 'v' + serverVer) {
-        verBadge.textContent = 'v' + serverVer;
+      const buildKey = String((data && (data.buildId || data.version)) || '').trim();
+      if (serverVer) {
+        const verBadge = document.getElementById('appVersionBadge');
+        if (verBadge && verBadge.textContent !== 'v' + serverVer) {
+          verBadge.textContent = 'v' + serverVer;
+        }
       }
-      if (!initialServerVersion) {
-        initialServerVersion = serverVer;
-      } else if (serverVer !== initialServerVersion) {
-        promptReloadForUpdate('Server updated to v' + serverVer + '.');
+      if (!buildKey) return;
+      if (!initialServerBuildKey) {
+        initialServerBuildKey = buildKey;
+      } else if (buildKey !== initialServerBuildKey) {
+        initialServerBuildKey = buildKey;
+        if (swRegistration) {
+          void checkForSwUpdate(true);
+        } else {
+          promptReloadForUpdate('Server updated to v' + (serverVer || buildKey) + '.');
+        }
       }
     } catch {
       /* offline or sandboxed preview — ignore silently */
@@ -80,22 +146,34 @@ export function initPwaInstallControls(
   };
 
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.location.protocol !== 'blob:') {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadControllerAtBoot) {
+        hadControllerAtBoot = true;
+        return;
+      }
+      void safeReloadForSwUpdate();
+    });
+
     navigator.serviceWorker
       .register('/sw.js', { updateViaCache: 'none' })
       .then(reg => {
         if (!reg) return;
+        swRegistration = reg;
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
         reg.addEventListener('updatefound', () => {
           const worker = reg.installing;
           if (!worker) return;
           worker.addEventListener('statechange', () => {
             if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-              promptReloadForUpdate('A refreshed Ambassadors FC Training App build is ready.');
+              try {
+                worker.postMessage({ type: 'SKIP_WAITING' });
+              } catch {}
             }
           });
         });
-        if (typeof reg.update === 'function') {
-          reg.update().catch(() => {});
-        }
+        void checkForSwUpdate(true);
       })
       .catch(() => {});
 
@@ -194,11 +272,28 @@ export function initPwaInstallControls(
     showToast('Ambassadors FC installed for desktop & sideline launch!');
   });
   window.addEventListener('online', () => {
+    void checkForSwUpdate(true);
     void checkLiveServerVersion(true);
   });
   window.addEventListener('focus', () => {
+    void checkForSwUpdate(false);
     void checkLiveServerVersion(false);
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void checkForSwUpdate(false);
+      void checkLiveServerVersion(false);
+    }
+  });
+
+  if (typeof window !== 'undefined' && window.location.protocol !== 'blob:') {
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        void checkForSwUpdate(false);
+        void checkLiveServerVersion(false);
+      }
+    }, 5 * 60 * 1000);
+  }
 
   renderPwaInstallUI();
   void checkLiveServerVersion(true);

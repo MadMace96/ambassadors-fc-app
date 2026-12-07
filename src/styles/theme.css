@@ -118,7 +118,7 @@ html[data-resolved-theme="dark"] .scrimmage-builder-panel,
 html[data-resolved-theme="dark"] .scrimmage-large-pitch-stage,
 html[data-resolved-theme="dark"] .scrimmage-large-sidebar,
 html[data-resolved-theme="dark"] .bench-dock,
-html[data-resolved-theme="dark"] .bullet-editor-wrap,
+html[data-resolved-theme="dark"] .rich-editor-toolbar,
 html[data-resolved-theme="dark"] .readonly-bullet-box,
 html[data-resolved-theme="dark"] .eval-phase-card,
 html[data-resolved-theme="dark"] .session-ref-box,
@@ -137,6 +137,15 @@ html[data-resolved-theme="dark"] .scrimmage-large-header,
 html[data-resolved-theme="dark"] .scrimmage-large-footer {
   border-color: var(--dark-border);
 }
+html[data-resolved-theme="dark"] .scrimmage-large-title,
+html[data-resolved-theme="dark"] .lf-side-title {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .lf-side-stage-header {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
 
 /* Inputs, Selects, Textareas & Pickers */
 html[data-resolved-theme="dark"] .input,
@@ -145,14 +154,33 @@ html[data-resolved-theme="dark"] .textarea,
 html[data-resolved-theme="dark"] .part-title-input,
 html[data-resolved-theme="dark"] .duration-pill,
 html[data-resolved-theme="dark"] .duration-pill input,
-html[data-resolved-theme="dark"] .bullet-item-input,
-html[data-resolved-theme="dark"] .bullet-row-btn,
+html[data-resolved-theme="dark"] .rich-editor-wrap,
+html[data-resolved-theme="dark"] .rich-tool-btn,
 html[data-resolved-theme="dark"] .team-shape-picker,
 html[data-resolved-theme="dark"] .team-shape-picker select,
 html[data-resolved-theme="dark"] .inline-team-code-input {
   background: var(--dark-bg-canvas);
   color: var(--dark-text-primary);
   border-color: var(--dark-border-strong);
+}
+
+html[data-resolved-theme="dark"] .rich-tool-btn:hover:not(:disabled) {
+  background: var(--dark-bg-elevated);
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .rich-tool-btn.is-active {
+  background: #5865f2;
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .rich-tool-sep {
+  background: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .rich-editor-surface {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .rich-editor-surface.is-empty::before {
+  color: var(--dark-text-muted);
 }
 
 html[data-resolved-theme="dark"] .input::placeholder,
@@ -163,7 +191,7 @@ html[data-resolved-theme="dark"] .textarea::placeholder {
 html[data-resolved-theme="dark"] .input:focus,
 html[data-resolved-theme="dark"] .select:focus,
 html[data-resolved-theme="dark"] .textarea:focus,
-html[data-resolved-theme="dark"] .bullet-item-input:focus {
+html[data-resolved-theme="dark"] .rich-editor-wrap:focus-within {
   border-color: #7c85f5;
   box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.25);
 }
@@ -172,6 +200,8 @@ html[data-resolved-theme="dark"] .label,
 html[data-resolved-theme="dark"] .bench-label,
 html[data-resolved-theme="dark"] .calendar-weekday,
 html[data-resolved-theme="dark"] .calendar-day-num,
+html[data-resolved-theme="dark"] .rich-editor-surface ul ul li,
+html[data-resolved-theme="dark"] .readonly-rich-content ul ul li,
 html[data-resolved-theme="dark"] .readonly-bullet-list ul li,
 html[data-resolved-theme="dark"] .warmup-template-label {
   color: var(--dark-text-secondary);

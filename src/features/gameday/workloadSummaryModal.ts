@@ -1,5 +1,6 @@
 import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
 import { getLocalTodayIso } from '../../shared/utils/index.ts';
+import { mountRichTextTextarea, richTextToPlainText, sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
 import { ensureStandardTeamTalkPart, isTeamTalkPart } from '../session-builder/templates.ts';
 import {
   buildWorkloadReportCsv,
@@ -29,6 +30,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const loadRangeSel = document.getElementById('loadSummaryRangeSelect') as HTMLSelectElement | null;
   const closeLoadBtn = document.getElementById('closeLoadSummaryModalBtn');
   const doneLoadBtn = document.getElementById('doneLoadSummaryModalBtn');
+  mountRichTextTextarea('loadSummaryCarryoverNotesInput', { minHeight: 68, compact: true });
   let latestWorkloadReport: any = null;
 
   const closeLoadModal = () => { if (loadModal) loadModal.classList.remove('open'); };
@@ -82,7 +84,8 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const pushFocusBtn = document.getElementById('pushLoadToSessionFocusBtn');
   if (pushFocusBtn) {
     pushFocusBtn.onclick = () => {
-      const noteText = ((document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '').trim();
+      const rawNote = (document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '';
+      const noteText = richTextToPlainText(rawNote).replace(/\s+/g, ' ').trim();
       if (!noteText) return ctx.showToast('Enter a carryover attendance/focus note first.');
       const nextParts = ensureStandardTeamTalkPart(ctx.getCurrentSessionParts(), '');
       ctx.setCurrentSessionParts(nextParts);
@@ -99,8 +102,10 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const pushIdpBtn = document.getElementById('pushLoadToPlayerIdpsBtn');
   if (pushIdpBtn) {
     pushIdpBtn.onclick = () => {
-      const noteText = ((document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '').trim();
-      if (!noteText) return ctx.showToast('Enter an attendance summary note first.');
+      const rawNote = (document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '';
+      const plainText = richTextToPlainText(rawNote).trim();
+      if (!plainText) return ctx.showToast('Enter an attendance summary note first.');
+      const cleanHtml = sanitizeRichTextHtml(rawNote);
       const curUser = ctx.getCurrentUser();
       const author = (curUser && (curUser.displayName || curUser.email)) || 'AFC Staff';
       const today = getLocalTodayIso();
@@ -113,7 +118,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
           date: today,
           author,
           category: 'Training Note',
-          note: '[Attendance Summary] ' + noteText
+          note: cleanHtml ? '<p><b>[Attendance Summary]</b></p>' + cleanHtml : '[Attendance Summary] ' + plainText
         });
         updated++;
       });

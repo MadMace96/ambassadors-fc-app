@@ -11,13 +11,13 @@
   margin-top: 12px;
   align-items: start;
 }
-@media (max-width: 980px) and (orientation: portrait), (max-width: 560px) {
+@media (max-width: 980px) and (orientation: portrait), (max-width: 560px) and (orientation: portrait) {
   .scrimmage-teams-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 980px) and (orientation: landscape) {
+@media (max-width: 1080px) and (orientation: landscape) {
   .scrimmage-builder-panel { padding: 10px; }
   .scrimmage-teams-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(145px, 185px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(145px, 195px) minmax(0, 1fr);
     gap: 8px;
   }
   .scrimmage-side-box,
@@ -520,24 +520,27 @@ a.creator-tag-chip:hover {
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
 }
 
-/* Enlarged Scrimmage & Game Day Tactical Field Modal (3.1.12) */
+/* Whole Screen Scrimmage & Game Day Tactical Field Modal */
 #scrimmageLargeFieldModal {
   z-index: 205;
+  padding: 0;
 }
 #trialPlayerModal,
 #clubCallUpModal,
 #customModalBackdrop {
   z-index: 225;
 }
-.scrimmage-large-modal-box {
-  max-width: min(1140px, 96vw);
-  width: 96vw;
-  height: min(88vh, 840px);
-  max-height: 92vh;
-  padding: 16px 18px;
+#scrimmageLargeFieldModal .scrimmage-large-modal-box,
+#scrimmageLargeFieldModal .scrimmage-large-modal-box.is-fullbleed {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   overflow: hidden;
 }
 .scrimmage-large-header {
@@ -545,53 +548,138 @@ a.creator-tag-chip:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
+  gap: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid #e2e8f0;
   flex-shrink: 0;
 }
+.scrimmage-large-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.scrimmage-large-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.scrimmage-large-header-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 .scrimmage-large-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 12px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
+.scrimmage-large-body.is-dual-scrimmage {
+  grid-template-columns: minmax(0, 1fr) minmax(215px, 280px) minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 861px), (orientation: landscape) {
+  .scrimmage-large-body.is-dual-scrimmage {
+    grid-template-columns: minmax(0, 1fr) minmax(205px, 275px) minmax(0, 1fr);
+  }
+  .scrimmage-large-modal-box:has(.scrimmage-large-body.is-dual-scrimmage) #largeFieldSideTabs {
+    display: none !important;
+  }
+}
 .scrimmage-large-pitch-stage {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: 12px;
+  padding: 10px;
+  gap: 6px;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
+}
+.is-dual-scrimmage .scrimmage-large-pitch-stage {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 8px;
+}
+.lf-side-stage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px 2px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.lf-side-title {
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: #0A2647;
+  white-space: nowrap;
+}
+.lf-side-pickers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.lf-compact-picker {
+  padding: 1px 6px !important;
+  font-size: 0.7rem !important;
+}
+.lf-compact-picker select {
+  font-size: 0.72rem !important;
+}
+.lf-clear-side-btn {
+  padding: 2px 6px !important;
+  font-size: 0.68rem !important;
+}
+.lf-pitch-canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 .scrimmage-large-pitch-stage .scrimmage-pitch {
   width: auto;
-  max-width: min(100%, 540px);
-  height: min(100%, 620px);
-  min-height: 300px;
-  max-height: 620px;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   aspect-ratio: 100 / 124;
   margin: 0 auto;
 }
 .scrimmage-large-pitch-stage .tactical-pitch {
   width: auto;
-  max-width: min(100%, 540px);
-  height: min(100%, 640px);
-  min-height: 300px;
-  max-height: 640px;
+  max-width: min(100%, 640px);
+  height: min(100%, calc(100dvh - 134px));
+  min-height: 240px;
+  max-height: calc(100dvh - 134px);
   aspect-ratio: 100 / 128;
   margin: 0 auto;
 }
 .scrimmage-large-sidebar {
   background: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  padding: 12px;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
   overflow-y: auto;
   min-height: 0;
 }
@@ -601,7 +689,7 @@ a.creator-tag-chip:hover {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid #e2e8f0;
   flex-shrink: 0;
 }
@@ -613,102 +701,126 @@ a.creator-tag-chip:hover {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 5px 8px;
-}
-.scrimmage-large-modal-box.is-fullbleed {
-  width: 100vw;
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  border-radius: 0;
-  padding: 10px 14px;
-  gap: 8px;
-}
-.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage {
-  overflow: hidden;
-  padding: 8px;
-}
-.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .scrimmage-pitch {
-  width: auto;
-  max-width: min(100%, 640px);
-  height: min(100%, calc(100dvh - 134px));
-  max-height: calc(100dvh - 134px);
-  min-height: 240px;
-  aspect-ratio: 100 / 124;
-}
-.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .tactical-pitch {
-  width: auto;
-  max-width: min(100%, 640px);
-  height: min(100%, calc(100dvh - 134px));
-  max-height: calc(100dvh - 134px);
-  min-height: 240px;
-  aspect-ratio: 100 / 128;
+  padding: 4px 7px;
 }
 body.large-field-fullbleed #toastContainer,
 body.large-field-fullbleed #stickyBottomActionBar {
   display: none !important;
 }
-@media (orientation: landscape) and (max-height: 780px), (max-width: 1080px) and (orientation: landscape) {
-  .scrimmage-large-modal-box,
-  .scrimmage-large-modal-box.is-fullbleed {
-    width: 100vw;
-    max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-    padding: 8px 12px;
-    gap: 6px;
+@media (orientation: landscape) and (max-height: 620px), (max-width: 1080px) and (orientation: landscape) {
+  #scrimmageLargeFieldModal .scrimmage-large-modal-box,
+  #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-fullbleed {
+    padding: 6px 8px;
+    gap: 5px;
   }
   .scrimmage-large-header {
-    padding-bottom: 6px;
-    gap: 6px;
+    padding-bottom: 5px;
+    gap: 5px;
+  }
+  .scrimmage-large-title {
+    font-size: 0.86rem;
   }
   .scrimmage-large-footer {
-    padding-top: 6px;
-    gap: 6px;
+    display: none;
   }
   .scrimmage-large-body {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 270px);
+    gap: 8px;
   }
-  .scrimmage-large-pitch-stage {
-    padding: 6px;
-    overflow: hidden;
+  .scrimmage-large-body.is-dual-scrimmage {
+    grid-template-columns: minmax(0, 1fr) minmax(172px, 220px) minmax(0, 1fr);
+    gap: 6px;
   }
-  .scrimmage-large-pitch-stage .scrimmage-pitch {
-    width: auto;
+  .scrimmage-large-pitch-stage,
+  .is-dual-scrimmage .scrimmage-large-pitch-stage {
+    padding: 5px;
+    gap: 4px;
+  }
+  .lf-side-stage-header {
+    padding: 3px 5px 2px;
+    gap: 4px;
+  }
+  .lf-side-title {
+    font-size: 0.68rem;
+  }
+  .scrimmage-large-sidebar {
+    padding: 7px;
+    gap: 5px;
+  }
+  .is-dual-scrimmage .scrimmage-large-pitch-stage .scrimmage-pitch {
+    width: 100%;
+    height: 100%;
     max-width: 100%;
-    height: min(100%, calc(100dvh - 122px));
-    min-height: 200px;
-    max-height: calc(100dvh - 122px);
-    aspect-ratio: 100 / 124;
+    max-height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-token {
+    padding: 2px 6px;
+    font-size: 0.61rem;
+    line-height: 1.2;
+  }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-border { inset: 10px; }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-halfway { left: 10px; right: 10px; }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-box-top,
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-six-top { top: 10px; }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-box-bottom,
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-six-bottom { bottom: 10px; }
+  .scrimmage-large-pitch-stage .scrimmage-pitch .pitch-shape-badge {
+    right: 12px;
+    bottom: 12px;
+    font-size: 0.56rem;
+    padding: 1px 6px;
   }
   .scrimmage-large-pitch-stage .tactical-pitch {
     width: auto;
     max-width: 100%;
-    height: min(100%, calc(100dvh - 122px));
-    min-height: 200px;
-    max-height: calc(100dvh - 122px);
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
     aspect-ratio: 100 / 128;
   }
-}
-@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
-  .scrimmage-large-modal-box {
-    height: 92vh;
-    padding: 12px;
+  .scrimmage-large-pitch-stage .tactical-pitch .pitch-token {
+    padding: 3px 7px;
+    font-size: 0.64rem;
   }
-  .scrimmage-large-body {
+}
+@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) and (orientation: portrait) {
+  #scrimmageLargeFieldModal .scrimmage-large-modal-box,
+  #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-fullbleed {
+    padding: 10px;
+    gap: 8px;
+  }
+  .scrimmage-large-body,
+  .scrimmage-large-body.is-dual-scrimmage {
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(180px, 1fr);
+    grid-template-rows: auto minmax(200px, 1fr);
     overflow-y: auto;
+  }
+  .scrimmage-large-body.is-dual-scrimmage .scrimmage-large-pitch-stage:not(.is-active-portrait-side) {
+    display: none !important;
   }
   .scrimmage-large-pitch-stage {
     overflow: visible;
   }
-  .scrimmage-large-pitch-stage .scrimmage-pitch,
-  .scrimmage-large-pitch-stage .tactical-pitch {
-    min-height: 410px;
+  .scrimmage-large-pitch-stage .scrimmage-pitch {
+    width: 100%;
+    height: auto;
+    min-height: 360px;
     max-height: none;
+    aspect-ratio: 100 / 124;
+  }
+  .scrimmage-large-pitch-stage .tactical-pitch {
+    width: 100%;
+    height: auto;
+    min-height: 400px;
+    max-height: none;
+  }
+}
+@media print {
+  .open-large-scrimmage-btn,
+  #openLargeGamePitchBtn {
+    display: none !important;
   }
 }
 

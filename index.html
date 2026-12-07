@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0A2647" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Ambassadors FC" />
@@ -391,7 +392,7 @@
             <button type="button" class="btn btn-outline btn-sm" id="autoFillGameHalfBtn">Auto-Fill Roster</button>
             <button type="button" class="btn btn-outline btn-sm" id="copyHalf1ToHalf2Btn">Copy 1st &rarr; 2nd Half</button>
             <button type="button" class="btn btn-outline btn-sm" id="clearGamePlaceholdersBtn">Reset Placeholders</button>
-            <button type="button" class="btn btn-outline btn-sm" id="openLargeGamePitchBtn" title="Open enlarged pitch view with right-hand roster">&#10530; Larger View</button>
+            <button type="button" class="btn btn-outline btn-sm" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
           </div>
         </div>
         <div class="card-body">
@@ -2345,24 +2346,24 @@
     </div>
   </div>
 
-  <!-- Enlarged Scrimmage & Game Day Tactical Field Modal (3.1.12) -->
+  <!-- Whole Screen Scrimmage & Game Day Tactical Field Modal -->
   <div id="scrimmageLargeFieldModal" class="modal-backdrop">
-    <div class="modal-box scrimmage-large-modal-box" role="dialog" aria-modal="true" aria-label="Enlarged Tactical Field Editor">
+    <div class="modal-box scrimmage-large-modal-box is-fullbleed" role="dialog" aria-modal="true" aria-label="Whole Screen Tactical Field">
       <div class="scrimmage-large-header">
-        <div style="min-width:200px;">
+        <div class="scrimmage-large-title-wrap">
           <span class="badge badge-navy" id="largeFieldModalModeBadge">TACTICAL FIELD</span>
-          <h2 id="largeFieldModalTitle" style="margin:3px 0 0;font-size:1.05rem;font-weight:900;color:#0A2647;">Enlarged Field View</h2>
+          <h2 id="largeFieldModalTitle" class="scrimmage-large-title">Whole Screen Field View</h2>
         </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div class="scrimmage-large-header-controls">
           <div id="largeFieldSideTabs" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
           <div id="largeFieldToolbarControls" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"></div>
-          <button type="button" class="btn btn-outline btn-sm" id="toggleLargeFieldFullbleedBtn" title="Toggle Full-Bleed Tactical Field">&#9974; Full Screen</button>
-          <button type="button" class="btn btn-outline btn-sm" id="closeLargeFieldModalBtn" aria-label="Close Enlarged Field View">&times;</button>
+          <button type="button" class="btn btn-primary btn-sm" id="closeLargeFieldModalBtn" aria-label="Exit Whole Screen">&#10005; Exit Whole Screen</button>
         </div>
       </div>
-      <div class="scrimmage-large-body">
+      <div id="largeFieldModalBody" class="scrimmage-large-body">
         <div id="largeFieldPitchStage" class="scrimmage-large-pitch-stage"></div>
         <aside id="largeFieldSidebar" class="scrimmage-large-sidebar"></aside>
+        <div id="largeFieldPitchStageRight" class="scrimmage-large-pitch-stage is-right-stage" style="display:none;"></div>
       </div>
       <div class="scrimmage-large-footer">
         <span id="largeFieldFooterStatus" style="font-size:0.75rem;color:#64748b;font-weight:600;"></span>
@@ -2490,19 +2491,6 @@
 
   <div id="toastContainer"></div>
 
-  <script>
-    if ('caches' in window) {
-      caches.delete('afc-app-shell-v3-0').catch(function () {});
-      caches.delete('afc-app-shell-v3-1').catch(function () {});
-      caches.delete('afc-app-shell-v3-2').catch(function () {});
-      caches.delete('afc-app-shell-v3-2-1').catch(function () {});
-    }
-    if ('serviceWorker' in navigator && window.location.protocol !== 'blob:') {
-      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (r) {
-        if (r && r.update) r.update().catch(function () {});
-      }).catch(function () {});
-    }
-  </script>
   <!-- Main JavaScript App Entry Point -->
   <script type="module" src="/src/main.ts"></script>
 </body>

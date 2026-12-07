@@ -5,7 +5,7 @@ import {
   removeUrlFromReferenceLinks
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
-import { renderBulletListHtml, parseBulletItems, serializeBulletItems } from './bulletEditor.ts';
+import { appendRichBulletLines, renderBulletListHtml } from './bulletEditor.ts';
 
 export interface RosterGoalSummaryItem {
   text: string;
@@ -164,13 +164,12 @@ export function appendCoachingLineToPartTask(
   if (!part || !lineText) return;
   const stripped = String(lineText).replace(/^\s*[-*•]\s*/, '').trim();
   if (!stripped) return;
-  const items = parseBulletItems(part.coachingPoints || '');
-  if (items.some(it => it.text.toLowerCase() === stripped.toLowerCase())) {
+  const res = appendRichBulletLines(part.coachingPoints || '', [stripped]);
+  if (res.addedCount === 0) {
     ctx.showToast('Already included in Coaching Points.');
     return;
   }
-  items.push({ text: stripped, level: 0 });
-  part.coachingPoints = serializeBulletItems(items);
+  part.coachingPoints = res.html;
   ctx.markSessionDirty(true);
   ctx.renderSessionParts();
 }
@@ -193,18 +192,15 @@ export function autoDraftTeamTalkCoachingPointsTask(partIdx: number, ctx: TeamTa
     ctx.showToast('Add player goals in the Roster or attach/watch a Team Talk video first.');
     return;
   }
-  const existingItems = parseBulletItems(part.coachingPoints || '');
-  const existingLower = new Set(existingItems.map(it => it.text.toLowerCase()));
-  const newOnes = lines.filter(l => !existingLower.has(l.toLowerCase()));
-  if (newOnes.length === 0) {
+  const res = appendRichBulletLines(part.coachingPoints || '', lines);
+  if (res.addedCount === 0) {
     ctx.showToast('Goals & film references are already in Coaching Points.');
     return;
   }
-  newOnes.forEach(l => existingItems.push({ text: l, level: 0 }));
-  part.coachingPoints = serializeBulletItems(existingItems);
+  part.coachingPoints = res.html;
   ctx.markSessionDirty(true);
   ctx.renderSessionParts();
-  ctx.showToast('Added ' + newOnes.length + ' goal & film coaching point' + (newOnes.length === 1 ? '' : 's') + '!');
+  ctx.showToast('Added ' + res.addedCount + ' goal & film coaching point' + (res.addedCount === 1 ? '' : 's') + '!');
 }
 
 export function renderTeamTalkBodyHtml(
