@@ -1,7 +1,7 @@
 import type { ClubBrandingConfig, DrillRecord, FormationSlot, RubricRole } from './contracts.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
-export const APP_VERSION = '4.0.0';
+export const APP_VERSION = '4.1.0';
 export const GOOGLE_SHEET_ID = '1gdpFb4qxZpsMU9gX80SfMsXdhd_doKlUPOTRy2NHe8w';
 export const DRILLS_GOOGLE_SHEET_ID = '1MKB8hdLU_Vi_DBW4frUbDRec084x519yXw4IruDQhH4';
 export const DRILLS_DEFAULT_GIDS = ['1745720320', '0'];
@@ -315,4 +315,17 @@ export const SCRIMMAGE_PINNY_PALETTES: PinnyPaletteOption[] = [
   { key: 'blue', label: 'Royal Blue Pinnies', shortLabel: 'BLUE', accentColor: '#2563eb', headerBg: '#dbeafe', headerText: '#1e3a8a', tokenClass: 'pinny-blue' },
   { key: 'red', label: 'Red Pinnies', shortLabel: 'RED', accentColor: '#dc2626', headerBg: '#fee2e2', headerText: '#7f1d1d', tokenClass: 'pinny-red' },
   { key: 'black', label: 'Black Pinnies', shortLabel: 'BLACK', accentColor: '#1e293b', headerBg: '#cbd5e1', headerText: '#0f172a', tokenClass: 'pinny-black' }
+];
+
+export const MATCH_STAT_TAG_CATEGORIES: Array<{
+  key: string;
+  label: string;
+  highLeverage?: boolean;
+}> = [
+  { key: 'key_pass', label: 'Key Pass', highLeverage: true },
+  { key: 'tackle_duel', label: 'Tackle / Duel Won', highLeverage: false },
+  { key: 'shot_conversion', label: 'Shot / Conversion', highLeverage: true },
+  { key: 'high_leverage', label: 'High-Leverage Action', highLeverage: true },
+  { key: 'transition_recovery', label: 'Transition Recovery', highLeverage: false },
+  { key: 'set_piece_impact', label: 'Set-Piece Impact', highLeverage: true }
 ];

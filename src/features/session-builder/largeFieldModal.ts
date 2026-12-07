@@ -38,6 +38,7 @@ export interface LargeFieldModalContext {
   setActiveHalf: (half: number) => void;
   getGameLineups: () => Record<number, Array<Record<string, any>>>;
   getGameRosterPlayers: () => Array<Record<string, any>>;
+  getIncludeTrainOnlyInGame?: () => boolean;
   getOpponentFormation: () => string;
   getShowOpponentOverlay: () => boolean;
   setShowOpponentOverlay: (show: boolean) => void;
@@ -143,6 +144,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   function closeLargeFieldModal(): void {
     isFullbleed = false;
     syncFullbleedClasses();
+    ctx.setSelectedBenchPlayer(null);
+    ctx.setSelectedBenchPartIdx(-1);
     const modal = getModalEl();
     if (modal) modal.classList.remove('open');
     const prevMode = activeState?.mode;
@@ -408,7 +411,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         '</div>' +
         (activeBenchPick
           ? '<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:7px 9px;font-size:0.74rem;font-weight:800;color:#0A2647;display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<span>Selected: <strong>' + escapeHtml(activeBenchPick) + '</strong> — tap pitch spot</span>' +
+              '<span>Selected: <strong>' + escapeHtml(formatPlayerShortName(activeBenchPick)) + '</strong> — tap pitch spot</span>' +
               '<button type="button" class="btn btn-outline btn-sm" id="lfCancelPickBtn" style="padding:2px 6px;font-size:0.66rem;">Cancel</button>' +
             '</div>'
           : '') +
@@ -543,7 +546,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
           ctx.markSessionDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Moved ' + name + ' to ' + (otherSide === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
+          ctx.showToast('Moved ' + formatPlayerShortName(name) + ' to ' + (otherSide === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
         };
       });
     }
@@ -857,7 +860,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   function renderGameDayModal(): void {
     const activeHalf = ctx.getActiveHalf();
     const tokens = ctx.getGameLineups()[activeHalf] || [];
-    const gameRoster = ctx.getGameRosterPlayers();
+    const includeTrainOnly = typeof ctx.getIncludeTrainOnlyInGame === 'function' ? ctx.getIncludeTrainOnlyInGame() : false;
+    const gameRoster = ctx.getGameRosterPlayers().filter(p => p && (includeTrainOnly || !p.trainOnly));
     const gameFormSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
     const formationName = (gameFormSel && gameFormSel.value) || '4-2-2';
     const oppFormation = ctx.getOpponentFormation() || '4-2-2';
@@ -1098,12 +1102,12 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
           const exactSlot = tokens.find(t => !t.playerName && pTags.some((tag: string) => doesPosMatchExactChannel(tag, t.pos)));
           const roleSlot = exactSlot || tokens.find(t => !t.playerName && pGroups.includes(getSlotCanonicalRoleGroup(t.pos)));
           const openSlot = roleSlot || tokens.find(t => !t.playerName);
-          if (openSlot && pName) {
+            if (openSlot && pName) {
             openSlot.playerName = pName;
             ctx.markGameDirty(true);
             syncUnderlyingBoard();
             render();
-            ctx.showToast('Assigned ' + pName + ' to ' + openSlot.pos);
+            ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + openSlot.pos);
           } else if (pName) {
             ctx.showToast('All pitch spots filled — drag onto a position spot to swap.');
           }
@@ -1141,7 +1145,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
             ctx.markGameDirty(true);
             syncUnderlyingBoard();
             render();
-            ctx.showToast('Assigned ' + droppedPlayer + ' to ' + tokens[idx].pos);
+            ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + tokens[idx].pos);
           }
         });
 

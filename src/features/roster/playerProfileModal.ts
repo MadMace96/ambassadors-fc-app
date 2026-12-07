@@ -106,11 +106,13 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const dobInfo = validateAndFormatDob(player.dob);
       const dobStr = dobInfo.valid && dobInfo.formatted ? ' • DOB: ' + dobInfo.formatted : '';
       const schoolStr = player.school ? ' • ' + String(player.school) : '';
+      const trainOnlyStr = player.trainOnly ? ' • TRAIN ONLY' : '';
       posEl.textContent =
         'Positions: ' +
         (player.positions && player.positions.length ? player.positions.join(', ') : 'Unassigned') +
         ' • Rubric Role: ' +
         (player.rubricRole || resolveRubricRoleFromPositions(player.positions)) +
+        trainOnlyStr +
         dobStr +
         schoolStr +
         (player.fitnessNote ? ' • ' + player.fitnessNote : '');
@@ -149,6 +151,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   const footSel = document.getElementById('profileEditFootSelect') as HTMLSelectElement | null;
   const fitSel = document.getElementById('profileEditFitnessSelect') as HTMLSelectElement | null;
   const fitNoteInp = document.getElementById('profileEditFitnessNoteInput') as HTMLInputElement | null;
+  const trainOnlyChk = document.getElementById('profileEditTrainOnlyCheckbox') as HTMLInputElement | null;
   const posInp = document.getElementById('profileEditPositionsInput') as HTMLInputElement | null;
   const posGrid = document.getElementById('profilePositionPickerGrid');
 
@@ -178,6 +181,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (footSel) footSel.value = player.preferredFoot || '';
   if (fitSel) fitSel.value = player.fitnessStatus || 'fit';
   if (fitNoteInp) fitNoteInp.value = player.fitnessNote || '';
+  if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
   if (posInp) posInp.value = Array.isArray(player.positions) ? player.positions.join(', ') : '';
 
   const normalizePositionTagList = (rawStr: unknown): string[] =>
@@ -294,6 +298,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       player.preferredFoot = footSel ? footSel.value : '';
       player.fitnessStatus = fitSel ? fitSel.value : 'fit';
       player.fitnessNote = (fitNoteInp ? fitNoteInp.value : '').trim();
+      player.trainOnly = Boolean(trainOnlyChk ? trainOnlyChk.checked : player.trainOnly);
 
       syncMasterRosterToGameDay({ renamedFrom: prevName, renamedTo: nextName });
       persistCurrentTeamState();

@@ -4,6 +4,7 @@ import { escapeHtml, getLocalTodayIso } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 import { createCalendarFeedSyncController } from './calendarFeedSyncModal.ts';
 import { createRecurringTrainingController } from './calendarRecurringModal.ts';
+import { setSelectedMobileCalendarDateIso } from './calendarView.ts';
 
 export interface CalendarDomContext {
   getCalendarViewMode: () => string;
@@ -80,6 +81,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
   }
   if (todayCalBtn) {
     todayCalBtn.onclick = () => {
+      setSelectedMobileCalendarDateIso(getLocalTodayIso());
       ctx.setCalendarCursorDate(new Date());
       ctx.renderCalendar();
     };

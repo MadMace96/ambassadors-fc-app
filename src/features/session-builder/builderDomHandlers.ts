@@ -42,6 +42,7 @@ export interface BuilderDomContext {
   buildDefaultScrimmageSlots: (formationName: string, sideKey: string, assignedNames: string[], part: any) => any[];
   getScrimmagePoolPlayers: (part: any) => any[];
   openDeleteCalendarEventModal: (kind: 'session' | 'game', id: string) => void;
+  openInBuilderDrillDrawer?: (opts?: { targetPartIdx?: number; presetCategory?: string }) => void;
   closeInBuilderDrillDrawer: () => void;
   renderInBuilderDrillDrawerList: () => void;
   closeInBuilderVideoPickerModal: () => void;
@@ -125,6 +126,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   const drawerTagSel = document.getElementById('drawerDrillTagFilter') as HTMLSelectElement | null;
   const drawerTargetSel = document.getElementById('drawerInsertTargetSelect');
 
+  const openBuilderDrillSearchBtn = document.getElementById('openBuilderDrillSearchBtn');
+  if (openBuilderDrillSearchBtn && typeof ctx.openInBuilderDrillDrawer === 'function') {
+    openBuilderDrillSearchBtn.onclick = () => ctx.openInBuilderDrillDrawer!({ targetPartIdx: -1 });
+  }
   if (closeDrawerBtn) closeDrawerBtn.onclick = ctx.closeInBuilderDrillDrawer;
   if (doneDrawerBtn) doneDrawerBtn.onclick = ctx.closeInBuilderDrillDrawer;
   if (drawerBackdrop) {

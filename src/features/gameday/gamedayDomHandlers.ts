@@ -1,13 +1,15 @@
-import type { ClubNotificationKind } from '../../shared/contracts.ts';
+import type { ClubNotificationKind, MatchStatTag } from '../../shared/contracts.ts';
 import { FORMATIONS } from '../../shared/constants.ts';
 import {
   assignPlayersToSlotsByPosition,
   createDefaultSetPieces,
+  formatPlayerShortName,
   getLocalTodayIso,
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
 import { parseClockInputToSeconds } from './clock.ts';
+import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
 
 export interface GameDayDomContext {
   getActiveTeamName: () => string;
@@ -18,6 +20,9 @@ export interface GameDayDomContext {
   getGameRosterPlayers: () => any[];
   getGameLineups: () => Record<number, any[]>;
   getGameSubLogs: () => any[];
+  getGameMatchStatTags?: () => MatchStatTag[];
+  getIncludeTrainOnlyInGame?: () => boolean;
+  setIncludeTrainOnlyInGame?: (val: boolean) => void;
   getActiveHalf: () => number;
   setActiveHalf: (half: number) => void;
   getOpponentFormation: () => string;
@@ -111,6 +116,8 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         setPieces: JSON.parse(JSON.stringify(ctx.getGameSetPieces() || createDefaultSetPieces())),
         lineups: JSON.parse(JSON.stringify(ctx.getGameLineups())),
         subLogs: JSON.parse(JSON.stringify(ctx.getGameSubLogs())),
+        matchStatTags: JSON.parse(JSON.stringify(ctx.getGameMatchStatTags ? ctx.getGameMatchStatTags() : [])),
+        includeTrainOnlyOverride: Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame()),
         halftimeTalk: (document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null)?.value || '',
         postGameNotes: (document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null)?.value || '',
         notifiedScheduledAt: shouldNotifyGame ? Date.now() : (prevGame && prevGame.notifiedScheduledAt ? prevGame.notifiedScheduledAt : 0),
@@ -186,12 +193,14 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       const curLineups = ctx.getGameLineups();
       curLineups[1] = copiedLineups[1] || [];
       curLineups[2] = copiedLineups[2] || [];
+      const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
+      const eligiblePlayers = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
       const availNames = new Set(
-        ctx.getGameRosterPlayers()
+        eligiblePlayers
           .filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present')
           .map(p => p.name)
       );
-      if (availNames.size > 0) {
+      if (availNames.size > 0 || !includeTrainOnly) {
         [1, 2].forEach(h => {
           (curLineups[h] || []).forEach(slot => {
             if (slot.playerName && !availNames.has(slot.playerName)) {
@@ -306,7 +315,8 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   if (autoFillBtn) {
     autoFillBtn.onclick = () => {
       const curHalf = ctx.getActiveHalf();
-      const gameRoster = ctx.getGameRosterPlayers();
+      const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
+      const gameRoster = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
       const present = gameRoster.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present');
       const skipped = present.filter(p => p.fitnessStatus === 'injured' || p.fitnessStatus === 'out_of_town');
       const eligible = present
@@ -374,14 +384,46 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       ctx.markGameDirty(true);
       ctx.renderSubLogList();
       ctx.renderGamePitch();
-      ctx.showToast('Subbed ' + onName + ' ON for ' + offName + ' (' + min + ')');
+      ctx.showToast('Subbed ' + formatPlayerShortName(onName) + ' ON for ' + formatPlayerShortName(offName) + ' (' + min + ')');
+    };
+  }
+
+  const includeTrainOnlyChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
+  if (includeTrainOnlyChk) {
+    includeTrainOnlyChk.onchange = () => {
+      const enabled = Boolean(includeTrainOnlyChk.checked);
+      if (typeof ctx.setIncludeTrainOnlyInGame === 'function') ctx.setIncludeTrainOnlyInGame(enabled);
+      if (!enabled) {
+        const trainOnlyNames = new Set(
+          ctx.getGameRosterPlayers()
+            .filter(p => p && p.trainOnly)
+            .map(p => String(p.name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        if (trainOnlyNames.size > 0) {
+          const curLineups = ctx.getGameLineups();
+          [1, 2].forEach(h => {
+            (curLineups[h] || []).forEach(slot => {
+              if (slot.playerName && trainOnlyNames.has(String(slot.playerName).trim().toLowerCase())) {
+                slot.playerName = '';
+              }
+            });
+          });
+        }
+      }
+      ctx.markGameDirty(true);
+      ctx.persistCurrentTeamState();
+      ctx.renderGameRoster();
+      ctx.renderGamePitch();
+      ctx.showToast(enabled ? 'Included Train-Only players for this match.' : 'Excluded Train-Only players from Game Day lineups.');
     };
   }
 
   const markAllGameBtn = document.getElementById('markAllGamePresentBtn');
   if (markAllGameBtn) {
     markAllGameBtn.onclick = () => {
-      ctx.getGameRosterPlayers().forEach(p => {
+      const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
+      getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly).forEach(p => {
         p.present = true;
         p.attendanceStatus = 'present';
         p.absenceReason = '';

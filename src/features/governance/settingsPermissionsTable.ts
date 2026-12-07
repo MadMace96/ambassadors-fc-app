@@ -150,7 +150,157 @@ export function renderLivePermissionsTableSection(
     'Suspended / No Access'
   ];
 
-  container.innerHTML =
+  const renderUserRowHtml = (u: Record<string, any>): string => {
+    const isPrimary = Boolean(u.isPrimaryAdmin);
+    const isAdminRow = u.role === 'Club Admin';
+    const isSuspendedRow = u.role === 'Suspended / No Access';
+    const isTeamManagerRow = u.role === 'Team Manager';
+    const isPlayerRow = u.role === 'Player';
+
+    let inviteStatusHtml = '';
+    if (isPrimary) {
+      inviteStatusHtml = '<span class="badge badge-navy">DEVELOPER</span>';
+    } else if (u.approvalStatus === 'pending') {
+      inviteStatusHtml =
+        '<div>' +
+          '<span class="badge badge-amber">&#9203; Pending Approval</span>' +
+          (Array.isArray(u.requestedTeams) && u.requestedTeams.length
+            ? '<div style="font-size:0.67rem;color:#92400e;font-weight:700;margin-top:3px;">Req: ' +
+              escapeHtml(u.requestedTeams.join(', ')) +
+              '</div>'
+            : '') +
+        '</div>';
+    } else if (u.approvalStatus === 'denied') {
+      inviteStatusHtml = '<span class="badge badge-red">&#128683; Declined</span>';
+    } else if (u.inviteAccepted) {
+      inviteStatusHtml =
+        '<div>' +
+          '<span class="badge badge-emerald">&#10003; Accepted</span>' +
+          (u.acceptedAt
+            ? '<div style="font-size:0.68rem;color:#047857;font-weight:700;margin-top:3px;">Joined ' +
+              escapeHtml(u.acceptedAt) +
+              '</div>'
+            : '') +
+        '</div>';
+    } else {
+      inviteStatusHtml =
+        '<div>' +
+          '<span class="badge badge-amber">&#9203; Pending Invite</span>' +
+          (u.invitedAt
+            ? '<div style="font-size:0.68rem;color:#92400e;font-weight:700;margin-top:3px;">Sent ' +
+              escapeHtml(u.invitedAt) +
+              '</div>'
+            : '') +
+        '</div>';
+    }
+
+    const roleCell = isPrimary
+      ? '<span class="badge badge-navy">Club Admin</span>'
+      : '<select class="select perm-role-select" data-email="' +
+        escapeHtml(u.email) +
+        '" style="padding:4px 8px;font-size:0.75rem;min-width:155px;">' +
+        ROLES_LIST.map(
+          r => '<option value="' + escapeHtml(r) + '"' + (u.role === r ? ' selected' : '') + '>' + escapeHtml(r) + '</option>'
+        ).join('') +
+        '</select>';
+
+    const userTeamsList = Array.isArray(u.teams) ? u.teams : [];
+    const teamsCell =
+      isPrimary || isAdminRow
+        ? '<span class="badge badge-emerald">All Club Teams</span>'
+        : isSuspendedRow || u.approvalStatus === 'denied'
+          ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Access Suspended</span>'
+          : u.approvalStatus === 'pending'
+            ? '<span style="font-size:0.72rem;color:#92400e;font-weight:700;">Awaiting Approval (' +
+              escapeHtml((u.requestedTeams || []).join(', ') || 'No team') +
+              ')</span>'
+            : '<div style="display:flex;flex-wrap:wrap;">' +
+              ctx.clubTeamsRegistry
+                .map(t => {
+                  const hasTeam = userTeamsList.includes(t.name);
+                  return (
+                    '<label class="perm-mini-check' +
+                    (hasTeam ? ' checked' : '') +
+                    '">' +
+                      '<input type="checkbox" class="perm-team-cb" data-email="' +
+                      escapeHtml(u.email) +
+                      '" data-team="' +
+                      escapeHtml(t.name) +
+                      '"' +
+                      (hasTeam ? ' checked' : '') +
+                      '>' +
+                      '<span>' +
+                      escapeHtml(t.name) +
+                      '</span>' +
+                    '</label>'
+                  );
+                })
+                .join('') +
+              '</div>';
+
+    const libCell =
+      isPrimary || isAdminRow
+        ? '<span class="badge badge-emerald">Drills + Videos</span>'
+        : isSuspendedRow || u.approvalStatus === 'pending' || u.approvalStatus === 'denied'
+          ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Locked</span>'
+          : isPlayerRow
+            ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & YouTube tactical/technical videos">YouTube Tactical Videos (Read-Only)</span>'
+            : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
+              ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
+              : '<div style="display:flex;flex-wrap:wrap;">' +
+                '<label class="perm-mini-check' +
+                (u.libraryAccess.drills ? ' checked' : '') +
+                '">' +
+                  '<input type="checkbox" class="perm-lib-cb" data-email="' +
+                  escapeHtml(u.email) +
+                  '" data-lib="drills"' +
+                  (u.libraryAccess.drills ? ' checked' : '') +
+                  '>' +
+                  '<span>Drill Library</span>' +
+                '</label>' +
+                '<label class="perm-mini-check' +
+                (u.libraryAccess.videos ? ' checked' : '') +
+                '">' +
+                  '<input type="checkbox" class="perm-lib-cb" data-email="' +
+                  escapeHtml(u.email) +
+                  '" data-lib="videos"' +
+                  (u.libraryAccess.videos ? ' checked' : '') +
+                  '>' +
+                  '<span>Video Library</span>' +
+                '</label>' +
+                '</div>';
+
+    const actionsCell = isPrimary
+      ? '<span style="font-size:0.7rem;color:#64748b;">Protected</span>'
+      : u.approvalStatus === 'pending'
+        ? '<div style="display:flex;flex-wrap:wrap;gap:4px;">' +
+          '<button type="button" class="btn btn-emerald btn-sm approve-pending-user-btn" data-email="' +
+          escapeHtml(u.email) +
+          '" style="padding:3px 8px;font-size:0.7rem;">&#10003; Approve</button>' +
+          '<button type="button" class="btn btn-danger btn-sm deny-pending-user-btn" data-email="' +
+          escapeHtml(u.email) +
+          '" style="padding:3px 8px;font-size:0.7rem;">Deny</button>' +
+          '</div>'
+        : '<button type="button" class="btn btn-danger btn-sm perm-remove-user-btn" data-email="' +
+          escapeHtml(u.email) +
+          '" style="padding:3px 8px;font-size:0.7rem;">Remove</button>';
+
+    return (
+      '<tr>' +
+        '<td>' +
+          '<div style="font-weight:800;color:#0A2647;">' + escapeHtml(u.name) + '</div>' +
+          '<div style="font-size:0.71rem;color:#64748b;">' + escapeHtml(u.email) + '</div>' +
+        '</td>' +
+        '<td>' + inviteStatusHtml + '</td>' +
+        '<td>' + roleCell + '</td>' +
+        '<td>' + teamsCell + '</td>' +
+        '<td>' + libCell + '</td>' +
+        '<td>' + actionsCell + '</td>' +
+      '</tr>'
+    );
+  };
+
+  const renderGroupTableHtml = (groupUsers: Array<Record<string, any>>): string =>
     '<div class="perm-table-wrap">' +
       '<table class="perm-table">' +
         '<thead>' +
@@ -164,158 +314,122 @@ export function renderLivePermissionsTableSection(
           '</tr>' +
         '</thead>' +
         '<tbody>' +
-          users
-            .map(u => {
-              const isPrimary = u.isPrimaryAdmin;
-              const isAdminRow = u.role === 'Club Admin';
-              const isSuspendedRow = u.role === 'Suspended / No Access';
-              const isTeamManagerRow = u.role === 'Team Manager';
-              const isPlayerRow = u.role === 'Player';
-
-              let inviteStatusHtml = '';
-              if (isPrimary) {
-                inviteStatusHtml = '<span class="badge badge-navy">DEVELOPER</span>';
-              } else if (u.approvalStatus === 'pending') {
-                inviteStatusHtml =
-                  '<div>' +
-                    '<span class="badge badge-amber">&#9203; Pending Approval</span>' +
-                    (Array.isArray(u.requestedTeams) && u.requestedTeams.length
-                      ? '<div style="font-size:0.67rem;color:#92400e;font-weight:700;margin-top:3px;">Req: ' +
-                        escapeHtml(u.requestedTeams.join(', ')) +
-                        '</div>'
-                      : '') +
-                  '</div>';
-              } else if (u.approvalStatus === 'denied') {
-                inviteStatusHtml = '<span class="badge badge-red">&#128683; Declined</span>';
-              } else if (u.inviteAccepted) {
-                inviteStatusHtml =
-                  '<div>' +
-                    '<span class="badge badge-emerald">&#10003; Accepted</span>' +
-                    (u.acceptedAt
-                      ? '<div style="font-size:0.68rem;color:#047857;font-weight:700;margin-top:3px;">Joined ' +
-                        escapeHtml(u.acceptedAt) +
-                        '</div>'
-                      : '') +
-                  '</div>';
-              } else {
-                inviteStatusHtml =
-                  '<div>' +
-                    '<span class="badge badge-amber">&#9203; Pending Invite</span>' +
-                    (u.invitedAt
-                      ? '<div style="font-size:0.68rem;color:#92400e;font-weight:700;margin-top:3px;">Sent ' +
-                        escapeHtml(u.invitedAt) +
-                        '</div>'
-                      : '') +
-                  '</div>';
-              }
-
-              const roleCell = isPrimary
-                ? '<span class="badge badge-navy">Club Admin</span>'
-                : '<select class="select perm-role-select" data-email="' +
-                  escapeHtml(u.email) +
-                  '" style="padding:4px 8px;font-size:0.75rem;min-width:155px;">' +
-                  ROLES_LIST.map(
-                    r => '<option value="' + escapeHtml(r) + '"' + (u.role === r ? ' selected' : '') + '>' + escapeHtml(r) + '</option>'
-                  ).join('') +
-                  '</select>';
-
-              const teamsCell =
-                isPrimary || isAdminRow
-                  ? '<span class="badge badge-emerald">All Club Teams</span>'
-                  : isSuspendedRow || u.approvalStatus === 'denied'
-                    ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Access Suspended</span>'
-                    : u.approvalStatus === 'pending'
-                      ? '<span style="font-size:0.72rem;color:#92400e;font-weight:700;">Awaiting Approval (' +
-                        escapeHtml((u.requestedTeams || []).join(', ') || 'No team') +
-                        ')</span>'
-                      : '<div style="display:flex;flex-wrap:wrap;">' +
-                        ctx.clubTeamsRegistry
-                          .map(t => {
-                            const hasTeam = u.teams.includes(t.name);
-                            return (
-                              '<label class="perm-mini-check' +
-                              (hasTeam ? ' checked' : '') +
-                              '">' +
-                                '<input type="checkbox" class="perm-team-cb" data-email="' +
-                                escapeHtml(u.email) +
-                                '" data-team="' +
-                                escapeHtml(t.name) +
-                                '"' +
-                                (hasTeam ? ' checked' : '') +
-                                '>' +
-                                '<span>' +
-                                escapeHtml(t.name) +
-                                '</span>' +
-                              '</label>'
-                            );
-                          })
-                          .join('') +
-                        '</div>';
-
-              const libCell =
-                isPrimary || isAdminRow
-                  ? '<span class="badge badge-emerald">Drills + Videos</span>'
-                  : isSuspendedRow || u.approvalStatus === 'pending' || u.approvalStatus === 'denied'
-                    ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Locked</span>'
-                    : isPlayerRow
-                      ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & YouTube tactical/technical videos">YouTube Tactical Videos (Read-Only)</span>'
-                      : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
-                        ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
-                        : '<div style="display:flex;flex-wrap:wrap;">' +
-                          '<label class="perm-mini-check' +
-                          (u.libraryAccess.drills ? ' checked' : '') +
-                          '">' +
-                            '<input type="checkbox" class="perm-lib-cb" data-email="' +
-                            escapeHtml(u.email) +
-                            '" data-lib="drills"' +
-                            (u.libraryAccess.drills ? ' checked' : '') +
-                            '>' +
-                            '<span>Drill Library</span>' +
-                          '</label>' +
-                          '<label class="perm-mini-check' +
-                          (u.libraryAccess.videos ? ' checked' : '') +
-                          '">' +
-                            '<input type="checkbox" class="perm-lib-cb" data-email="' +
-                            escapeHtml(u.email) +
-                            '" data-lib="videos"' +
-                            (u.libraryAccess.videos ? ' checked' : '') +
-                            '>' +
-                            '<span>Video Library</span>' +
-                          '</label>' +
-                          '</div>';
-
-              const actionsCell = isPrimary
-                ? '<span style="font-size:0.7rem;color:#64748b;">Protected</span>'
-                : u.approvalStatus === 'pending'
-                  ? '<div style="display:flex;flex-wrap:wrap;gap:4px;">' +
-                    '<button type="button" class="btn btn-emerald btn-sm approve-pending-user-btn" data-email="' +
-                    escapeHtml(u.email) +
-                    '" style="padding:3px 8px;font-size:0.7rem;">&#10003; Approve</button>' +
-                    '<button type="button" class="btn btn-danger btn-sm deny-pending-user-btn" data-email="' +
-                    escapeHtml(u.email) +
-                    '" style="padding:3px 8px;font-size:0.7rem;">Deny</button>' +
-                    '</div>'
-                  : '<button type="button" class="btn btn-danger btn-sm perm-remove-user-btn" data-email="' +
-                    escapeHtml(u.email) +
-                    '" style="padding:3px 8px;font-size:0.7rem;">Remove</button>';
-
-              return (
-                '<tr>' +
-                  '<td>' +
-                    '<div style="font-weight:800;color:#0A2647;">' + escapeHtml(u.name) + '</div>' +
-                    '<div style="font-size:0.71rem;color:#64748b;">' + escapeHtml(u.email) + '</div>' +
-                  '</td>' +
-                  '<td>' + inviteStatusHtml + '</td>' +
-                  '<td>' + roleCell + '</td>' +
-                  '<td>' + teamsCell + '</td>' +
-                  '<td>' + libCell + '</td>' +
-                  '<td>' + actionsCell + '</td>' +
-                '</tr>'
-              );
-            })
-            .join('') +
+          groupUsers.map(renderUserRowHtml).join('') +
         '</tbody>' +
       '</table>' +
+    '</div>';
+
+  const isPendingUser = (u: Record<string, any>): boolean =>
+    !u.isPrimaryAdmin &&
+    u.approvalStatus !== 'denied' &&
+    u.role !== 'Suspended / No Access' &&
+    (u.approvalStatus === 'pending' || !u.inviteAccepted);
+
+  const isClubAdminOrDev = (u: Record<string, any>): boolean =>
+    Boolean(u.isPrimaryAdmin || u.role === 'Club Admin');
+
+  const assignedEmails = new Set<string>();
+  const clubWideAdmins = users.filter(u => isClubAdminOrDev(u));
+  clubWideAdmins.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
+
+  const teamCardsHtml = ctx.clubTeamsRegistry
+    .map(team => {
+      const teamName = String(team.name || '').trim();
+      const teamCode = String(team.code || '').trim();
+      const teamColor = String(team.color || '#0A2647').trim();
+
+      const activeMembers = users.filter(u => {
+        if (isClubAdminOrDev(u)) return false;
+        if (u.approvalStatus === 'denied' || u.role === 'Suspended / No Access') return false;
+        if (isPendingUser(u)) return false;
+        const uTeams = Array.isArray(u.teams) ? u.teams : [];
+        return uTeams.includes(teamName);
+      });
+
+      const pendingMembers = users.filter(u => {
+        if (isClubAdminOrDev(u)) return false;
+        if (!isPendingUser(u)) return false;
+        const reqTeams = Array.isArray(u.requestedTeams) ? u.requestedTeams : [];
+        const uTeams = Array.isArray(u.teams) ? u.teams : [];
+        return reqTeams.includes(teamName) || uTeams.includes(teamName);
+      });
+
+      activeMembers.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
+      pendingMembers.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
+
+      return (
+        '<div class="perm-team-group-card">' +
+          '<div class="perm-team-group-header">' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+              '<span style="width:10px;height:10px;border-radius:50%;background:' + escapeHtml(teamColor) + ';display:inline-block;flex-shrink:0;"></span>' +
+              '<strong style="font-size:0.88rem;color:#0A2647;">' + escapeHtml(teamName) + '</strong>' +
+              '<span class="badge badge-navy" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Code: ' +
+                escapeHtml(teamCode || 'Unset') +
+              '</span>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-variant-numeric:tabular-nums;">' +
+              '<span class="badge badge-emerald">' + activeMembers.length + ' Active</span>' +
+              (pendingMembers.length > 0
+                ? '<span class="badge badge-amber">' + pendingMembers.length + ' Pending</span>'
+                : '<span class="badge" style="background:#f1f5f9;color:#64748b;">0 Pending</span>') +
+            '</div>' +
+          '</div>' +
+          '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:10px;">' +
+            '<div>' +
+              '<div class="perm-subgroup-hdr">Active Team Members (' + activeMembers.length + ')</div>' +
+              (activeMembers.length > 0
+                ? renderGroupTableHtml(activeMembers)
+                : '<div style="font-size:0.75rem;color:#64748b;padding:6px 2px;">No active team members assigned to ' + escapeHtml(teamName) + ' yet.</div>') +
+            '</div>' +
+            '<div>' +
+              '<div class="perm-subgroup-hdr">Pending Approvals &amp; Invites (' + pendingMembers.length + ')</div>' +
+              (pendingMembers.length > 0
+                ? renderGroupTableHtml(pendingMembers)
+                : '<div style="font-size:0.74rem;color:#64748b;padding:4px 2px;">No pending approvals or open invites for ' + escapeHtml(teamName) + '.</div>') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    })
+    .join('');
+
+  const unassignedUsers = users.filter(u => !assignedEmails.has(String(u.email || '').toLowerCase()));
+  const unassignedActive = unassignedUsers.filter(u => !isPendingUser(u));
+  const unassignedPending = unassignedUsers.filter(u => isPendingUser(u));
+
+  const clubWideCardHtml =
+    '<div class="perm-team-group-card">' +
+      '<div class="perm-team-group-header">' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+          '<strong style="font-size:0.88rem;color:#0A2647;">Club-Wide Directors &amp; Unassigned Accounts</strong>' +
+          '<span class="badge badge-navy">ALL CLUB TEAMS</span>' +
+        '</div>' +
+        '<span class="badge badge-emerald" style="font-variant-numeric:tabular-nums;">' +
+          (clubWideAdmins.length + unassignedUsers.length) +
+          ' Account' +
+          (clubWideAdmins.length + unassignedUsers.length === 1 ? '' : 's') +
+        '</span>' +
+      '</div>' +
+      '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:10px;">' +
+        (clubWideAdmins.length > 0 || unassignedActive.length > 0
+          ? '<div>' +
+              '<div class="perm-subgroup-hdr">Club Admins / Developers &amp; Suspended / Unassigned (' + (clubWideAdmins.length + unassignedActive.length) + ')</div>' +
+              renderGroupTableHtml([...clubWideAdmins, ...unassignedActive]) +
+            '</div>'
+          : '') +
+        (unassignedPending.length > 0
+          ? '<div>' +
+              '<div class="perm-subgroup-hdr">Unassigned Pending Approvals &amp; Invites (' + unassignedPending.length + ')</div>' +
+              renderGroupTableHtml(unassignedPending) +
+            '</div>'
+          : '') +
+      '</div>' +
+    '</div>';
+
+  container.innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:12px;">' +
+      clubWideCardHtml +
+      teamCardsHtml +
     '</div>';
 
   container.querySelectorAll('.perm-role-select').forEach(el => {

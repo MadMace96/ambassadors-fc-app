@@ -142,6 +142,11 @@ export function initBulkImporterModalController(ctx: BulkImporterControllerConte
   };
 
   const fetchBulkImportSource = async () => {
+    if (!ctx.getIsClubAdmin()) {
+      closeBulkImportModal();
+      ctx.showToast('Only Club Admins can bulk import links.');
+      return;
+    }
     const rawUrl = (bulkUrlInp ? bulkUrlInp.value : '').trim();
     if (!rawUrl) {
       ctx.showToast('Paste a YouTube creator URL, playlist, or sheet link first.');

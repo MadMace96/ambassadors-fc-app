@@ -6,7 +6,7 @@ import {
   mapPositionToColumnKey,
   normalizePlayerAttendanceModel
 } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 
 export interface RosterViewContext {
   rosterPlayers: Array<PlayerRecord & Record<string, any>>;
@@ -99,7 +99,8 @@ export function renderRosterView(ctx: RosterViewContext): void {
           '<div style="background:' + bg + ';border:1px solid ' + border + ';border-radius:11px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                '<span style="font-weight:800;font-size:0.84rem;color:#0A2647;">' + escapeHtml(p.name) + '</span>' +
+                '<span style="font-weight:800;font-size:0.84rem;color:#0A2647;" title="' + escapeHtml(p.name) + '">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
+                (p.trainOnly ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>' : '') +
                 (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;">' +
@@ -144,6 +145,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
           p.preferredFoot || '',
           getFitnessStatusLabel(p.fitnessStatus || 'fit'),
           readiness.label,
+          p.trainOnly ? 'train only' : '',
           ...(Array.isArray(p.positions) ? p.positions : [])
         ]
           .join(' ')
@@ -184,8 +186,8 @@ export function renderRosterView(ctx: RosterViewContext): void {
                             '<button type="button" class="jersey-num-pill edit-roster-jersey-btn' + (player.jerseyNumber ? '' : ' unassigned') + '" data-idx="' + idx + '" title="Edit Jersey # &amp; Profile">' +
                               (player.jerseyNumber ? '#' + escapeHtml(player.jerseyNumber) : '+#') +
                             '</button>' +
-                            '<button type="button" class="open-player-att-profile-btn" data-idx="' + idx + '" title="Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:800;font-size:0.81rem;color:#0A2647;text-decoration:underline dotted #94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-                              escapeHtml(player.name) +
+                            '<button type="button" class="open-player-att-profile-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:800;font-size:0.81rem;color:#0A2647;text-decoration:underline dotted #94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                              escapeHtml(formatPlayerShortName(player.name)) +
                             '</button>' +
                           '</div>' +
                           (canDeleteMasterPlayers
@@ -193,6 +195,9 @@ export function renderRosterView(ctx: RosterViewContext): void {
                             : '') +
                         '</div>' +
                         '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' +
+                          (player.trainOnly
+                            ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 6px;" title="Excluded from Game Day lineups unless overridden per match">TRAIN ONLY</span>'
+                            : '') +
                           (fitStatus !== 'fit'
                             ? '<span class="fitness-pill fitness-' + fitStatus + '" title="' + escapeHtml(player.fitnessNote || getFitnessStatusLabel(fitStatus)) + '">' + escapeHtml(getFitnessStatusLabel(fitStatus)) + '</span>'
                             : '') +

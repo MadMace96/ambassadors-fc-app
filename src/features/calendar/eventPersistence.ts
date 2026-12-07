@@ -2,6 +2,7 @@ import { FORMATIONS } from '../../shared/constants.ts';
 import type {
   FormationSlot,
   GameRecord,
+  MatchStatTag,
   PlayerRecord,
   SessionPart,
   SessionRecord,
@@ -249,6 +250,8 @@ export interface LoadGamePlannerContext {
   setActiveSetPieceScenario: (scenario: 'att_corner' | 'def_corner' | 'free_kick' | 'throw_in') => void;
   setGameLineups: (lineups: Record<number, FormationSlot[]>) => void;
   setGameSubLogs: (logs: Array<{ minute: string; off: string; on: string; half?: number }>) => void;
+  setGameMatchStatTags?: (tags: MatchStatTag[]) => void;
+  setIncludeTrainOnlyInGame?: (include: boolean) => void;
   gameRosterPlayers: Array<PlayerRecord & Record<string, any>>;
   markGameDirty: (dirty: boolean) => void;
   renderSubLogList: () => void;
@@ -303,6 +306,14 @@ export function loadGameIntoPlannerView(
     ctx.setGameLineups(cloned);
   }
   ctx.setGameSubLogs(Array.isArray(g.subLogs) ? JSON.parse(JSON.stringify(g.subLogs)) : []);
+  if (typeof ctx.setGameMatchStatTags === 'function') {
+    ctx.setGameMatchStatTags(Array.isArray(g.matchStatTags) ? JSON.parse(JSON.stringify(g.matchStatTags)) : []);
+  }
+  if (typeof ctx.setIncludeTrainOnlyInGame === 'function') {
+    ctx.setIncludeTrainOnlyInGame(Boolean(g.includeTrainOnlyOverride));
+  }
+  const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
+  if (includeChk) includeChk.checked = Boolean(g.includeTrainOnlyOverride);
   if (Array.isArray(g.attendanceSnapshot)) {
     const snapMap = new Map(g.attendanceSnapshot.map(item => [String(item.name || '').toLowerCase(), item]));
     ctx.gameRosterPlayers.forEach(p => {

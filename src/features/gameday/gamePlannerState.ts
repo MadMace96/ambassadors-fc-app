@@ -1,6 +1,7 @@
 import { FORMATIONS } from '../../shared/constants.ts';
+import type { MatchStatTag } from '../../shared/contracts.ts';
 import { createDefaultSetPieces, getLocalTodayIso } from '../../shared/utils/index.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
 
 export interface SubLogContext {
@@ -22,9 +23,9 @@ export function renderSubLogListView(ctx: SubLogContext): void {
               '<div><strong style="color:#0A2647;">' +
               escapeHtml(s.minute) +
               '</strong> • <span style="color:#dc2626;font-weight:700;">OFF: ' +
-              escapeHtml(s.off) +
+              escapeHtml(formatPlayerShortName(s.off)) +
               '</span> &rarr; <span style="color:#059669;font-weight:700;">ON: ' +
-              escapeHtml(s.on) +
+              escapeHtml(formatPlayerShortName(s.on)) +
               '</span></div>' +
               '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
               idx +
@@ -76,8 +77,11 @@ export interface ResetGamePlannerContext {
   setGameSetPieces: (sp: any) => void;
   setGameLineups: (lineups: { 1: any[]; 2: any[] }) => void;
   setGameSubLogs: (logs: any[]) => void;
+  setGameMatchStatTags?: (tags: MatchStatTag[]) => void;
+  setIncludeTrainOnlyInGame?: (include: boolean) => void;
   markGameDirty: (dirty: boolean) => void;
   renderSubLogList: () => void;
+  renderGameRoster?: () => void;
   renderGamePitch: () => void;
   renderSessionGameNotesBanner: () => void;
 }
@@ -126,8 +130,13 @@ export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void 
     2: slots.map((s: any, i: number) => ({ id: 'h2_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }))
   });
   ctx.setGameSubLogs([]);
+  if (typeof ctx.setGameMatchStatTags === 'function') ctx.setGameMatchStatTags([]);
+  if (typeof ctx.setIncludeTrainOnlyInGame === 'function') ctx.setIncludeTrainOnlyInGame(false);
+  const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
+  if (includeChk) includeChk.checked = false;
   ctx.markGameDirty(false);
   ctx.renderSubLogList();
+  if (typeof ctx.renderGameRoster === 'function') ctx.renderGameRoster();
   ctx.renderGamePitch();
   ctx.renderSessionGameNotesBanner();
 }

@@ -696,6 +696,32 @@
 .afc-tour-mini-row strong {
   color: #0A2647;
 }
+.afc-tour-search-ex-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 0.71rem;
+  color: #475569;
+}
+.afc-tour-search-ex-row strong {
+  color: #0A2647;
+  font-size: 0.73rem;
+}
+.afc-tour-filter-pill {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #1e4e8c;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
 .afc-tour-tier-pills {
   display: flex;
   flex-wrap: wrap;
@@ -892,6 +918,140 @@
   font-size: 0.77rem;
   color: #334155;
   line-height: 1.5;
+}
+
+/* v4.1 Roadmap Expansion: Rubric N/A, Gated Evaluations, Live Match Stat Tagger & Team-Grouped Settings */
+.eval-rate-na-btn {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  color: #475569;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  padding: 5px 11px;
+  font-weight: 800;
+}
+.eval-rate-na-btn:hover {
+  background: #f1f5f9;
+  color: #0A2647;
+  border-color: #64748b;
+}
+.eval-rate-na-btn.active-not_observed {
+  background: #475569;
+  color: #ffffff;
+  border-style: solid;
+  border-color: #334155;
+}
+.rating-pill-not_observed {
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+.eval-gated-card {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.stat-tagger-metric-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+.stat-tagger-metric-label {
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+.stat-tagger-metric-val {
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: #0A2647;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.stat-tagger-composer {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  padding: 11px 12px;
+}
+.stat-tagger-chip {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.stat-tagger-chip:hover {
+  background: #eff6ff;
+  border-color: #1e4e8c;
+  color: #0A2647;
+}
+.stat-tagger-chip.active {
+  background: #0A2647;
+  color: #ffffff;
+  border-color: #0A2647;
+}
+.stat-tagger-quality-btn.stat-quality-positive.active {
+  background: #059669;
+  border-color: #047857;
+  color: #ffffff;
+}
+.stat-tagger-quality-btn.stat-quality-neutral.active {
+  background: #1e4e8c;
+  border-color: #0A2647;
+  color: #ffffff;
+}
+.stat-tagger-quality-btn.stat-quality-negative.active {
+  background: #d97706;
+  border-color: #b45309;
+  color: #ffffff;
+}
+.stat-tagger-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 8px 11px;
+}
+.perm-team-group-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.perm-team-group-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 13px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.perm-subgroup-hdr {
+  font-size: 0.71rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 6px;
 }
 
 @media print {

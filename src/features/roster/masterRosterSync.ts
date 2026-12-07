@@ -51,6 +51,9 @@ export function syncMasterRosterToGameDayTask(
       merged.positions = Array.isArray(mp.positions) ? [...mp.positions] : [];
       merged.jerseyNumber = mp.jerseyNumber || '';
       merged.preferredFoot = mp.preferredFoot || '';
+      merged.dob = mp.dob || '';
+      merged.school = mp.school || '';
+      merged.trainOnly = Boolean(mp.trainOnly);
       merged.fitnessStatus = mp.fitnessStatus || 'fit';
       merged.fitnessNote = mp.fitnessNote || '';
       merged.rubricRole = mp.rubricRole || resolveRubricRoleFromPositions(mp.positions);

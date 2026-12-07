@@ -222,6 +222,146 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
     }
   }
 
+  const examplesBar = document.getElementById('drawerSearchExamplesBar');
+  if (examplesBar) {
+    type SearchRecipe = {
+      label: string;
+      cat: string;
+      sub: string;
+      tag: string;
+      q: string;
+    };
+    const recipes: SearchRecipe[] = [];
+    const seenKeys = new Set<string>();
+
+    // Example 1: Category + Subcategory
+    for (const d of validDrills) {
+      if (d.category && d.subCategory) {
+        const key = 'cat-sub:' + d.category + ':' + d.subCategory;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          recipes.push({
+            label: d.category + ' → ' + d.subCategory,
+            cat: d.category,
+            sub: d.subCategory,
+            tag: 'ALL',
+            q: ''
+          });
+          break;
+        }
+      }
+    }
+
+    // Example 2: Category + #Tag
+    for (const d of validDrills) {
+      const tags = Array.isArray(d.tags) ? d.tags.filter(Boolean) : [];
+      if (d.category && tags.length > 0) {
+        const key = 'cat-tag:' + d.category + ':' + tags[0];
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          recipes.push({
+            label: d.category + ' + #' + tags[0],
+            cat: d.category,
+            sub: 'ALL',
+            tag: tags[0],
+            q: ''
+          });
+          break;
+        }
+      }
+    }
+
+    // Example 3: Cross-category #Tag only
+    const allTagCounts = new Map<string, number>();
+    validDrills.forEach(d => {
+      (Array.isArray(d.tags) ? d.tags : []).forEach((t: string) => {
+        if (t) allTagCounts.set(t, (allTagCounts.get(t) || 0) + 1);
+      });
+    });
+    const topTag = Array.from(allTagCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (topTag) {
+      recipes.push({
+        label: 'All Categories + #' + topTag,
+        cat: 'ALL',
+        sub: 'ALL',
+        tag: topTag,
+        q: ''
+      });
+    }
+
+    // Example 4: Quick Keyword Search
+    if (validDrills.length > 0) {
+      const kwSample = validDrills.find(d => String(d.title || '').trim().split(/\s+/).length >= 2);
+      const kwWord = kwSample
+        ? String(kwSample.title || '').trim().split(/\s+/).find((w: string) => w.length >= 4 && /^[a-z0-9-]+$/i.test(w)) || ''
+        : '';
+      if (kwWord) {
+        recipes.push({
+          label: 'Keyword: "' + kwWord + '"',
+          cat: 'ALL',
+          sub: 'ALL',
+          tag: 'ALL',
+          q: kwWord
+        });
+      }
+    }
+
+    const hasActiveFilter = Boolean(query || cat !== 'ALL' || subCat !== 'ALL' || tagVal !== 'ALL');
+    if (recipes.length > 0 || hasActiveFilter) {
+      examplesBar.style.display = 'flex';
+      examplesBar.innerHTML =
+        '<span style="font-size:0.7rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.03em;">Try Search Examples:</span>' +
+        recipes
+          .slice(0, 4)
+          .map(
+            (r, rIdx) =>
+              '<button type="button" class="btn btn-outline btn-sm drawer-search-recipe-btn" data-ridx="' +
+              rIdx +
+              '" style="font-size:0.7rem;padding:2px 8px;border-radius:7px;">' +
+              escapeHtml(r.label) +
+              '</button>'
+          )
+          .join('') +
+        (hasActiveFilter
+          ? '<button type="button" class="btn btn-outline btn-sm" id="drawerResetFiltersBtn" style="font-size:0.7rem;padding:2px 8px;border-radius:7px;margin-left:auto;color:#dc2626;border-color:#fca5a5;">Reset Filters (' +
+            rankedEntries.length +
+            ')</button>'
+          : '<span style="margin-left:auto;font-size:0.71rem;font-weight:700;color:#64748b;">Showing ' +
+            rankedEntries.length +
+            ' drill' +
+            (rankedEntries.length === 1 ? '' : 's') +
+            '</span>');
+
+      examplesBar.querySelectorAll('.drawer-search-recipe-btn').forEach(node => {
+        const btn = node as HTMLButtonElement;
+        btn.onclick = () => {
+          const r = recipes[parseInt(btn.getAttribute('data-ridx') || '-1', 10)];
+          if (!r) return;
+          if (searchEl) searchEl.value = r.q;
+          if (catEl) catEl.value = r.cat;
+          renderInBuilderDrillDrawerListView(ctx);
+          if (subCatEl && r.sub !== 'ALL') subCatEl.value = r.sub;
+          if (tagEl && r.tag !== 'ALL') tagEl.value = r.tag;
+          renderInBuilderDrillDrawerListView(ctx);
+        };
+      });
+
+      const resetBtn = document.getElementById('drawerResetFiltersBtn');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          if (searchEl) searchEl.value = '';
+          if (catEl) catEl.value = 'ALL';
+          if (subCatEl) subCatEl.value = 'ALL';
+          if (tagEl) tagEl.value = 'ALL';
+          renderInBuilderDrillDrawerListView(ctx);
+        };
+      }
+    } else {
+      examplesBar.style.display = 'none';
+      examplesBar.innerHTML = '';
+    }
+  }
+
   const currentParts = ctx.getCurrentSessionParts();
   const titlesInSession = new Set(currentParts.map(p => String(p.title || '').trim().toLowerCase()));
   const isReplacing = targetSel && targetSel.value !== 'NEW';

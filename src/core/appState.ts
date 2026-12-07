@@ -14,7 +14,7 @@ import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import type { ClubActivityNotification } from '../shared/contracts.ts';
+import type { ClubActivityNotification, MatchStatTag } from '../shared/contracts.ts';
 
 export interface AppState {
   // Sync / UI tracking flags
@@ -108,6 +108,8 @@ export interface AppState {
   currentEditingGameId: string | null;
   gameLineups: { 1: any[]; 2: any[] };
   gameSubLogs: any[];
+  gameMatchStatTags: MatchStatTag[];
+  includeTrainOnlyInGame: boolean;
   currentEditingSessionId: string | null;
   currentSessionParts: any[];
   masterRosterStatusFilter: string;
@@ -348,6 +350,8 @@ export function createInitialAppState(): AppState {
     currentEditingGameId: null,
     gameLineups,
     gameSubLogs: [],
+    gameMatchStatTags: [],
+    includeTrainOnlyInGame: false,
     currentEditingSessionId: null,
     currentSessionParts: [],
     masterRosterStatusFilter: 'ALL',

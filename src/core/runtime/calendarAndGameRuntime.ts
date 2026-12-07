@@ -20,6 +20,7 @@ import {
 import {
   renderGamePitchView,
   renderGameRosterView,
+  renderMatchStatTaggerView,
   renderSetPieceLabView
 } from '../../features/gameday/index.ts';
 import {
@@ -120,6 +121,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       showOpponentOverlay: state.showOpponentOverlay,
       activeSetPieceScenario: state.activeSetPieceScenario,
       gameSetPieces: state.gameSetPieces,
+      includeTrainOnlyInGame: state.includeTrainOnlyInGame,
       onUpdateGameSetPieces: (next: any) => {
         state.gameSetPieces = next;
       },
@@ -134,8 +136,32 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
           deps.openLargeFieldModal({ mode: 'gameday' });
         }
       },
+      onRenderMatchStatTagger: () => renderMatchStatTagger(),
       showToast
     };
+  }
+
+  function renderMatchStatTagger() {
+    renderMatchStatTaggerView({
+      activeTeamName: state.activeTeamName,
+      activeHalf: state.activeHalf,
+      gameLineups: state.gameLineups,
+      gameRosterPlayers: state.gameRosterPlayers,
+      rosterPlayers: state.rosterPlayers,
+      includeTrainOnlyInGame: state.includeTrainOnlyInGame,
+      matchClockSeconds: state.matchClockSeconds,
+      matchClockInitialSeconds: state.matchClockInitialSeconds,
+      matchClockInterval: state.matchClockInterval,
+      currentUser: state.currentUser,
+      getGameMatchStatTags: () => state.gameMatchStatTags,
+      setGameMatchStatTags: next => {
+        state.gameMatchStatTags = next;
+      },
+      markGameDirty,
+      persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
+      renderRoster: () => deps.renderRoster(),
+      showToast
+    });
   }
 
   function renderSetPieceLab() {
@@ -197,8 +223,15 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       setGameSubLogs: logs => {
         state.gameSubLogs = logs;
       },
+      setGameMatchStatTags: tags => {
+        state.gameMatchStatTags = tags;
+      },
+      setIncludeTrainOnlyInGame: inc => {
+        state.includeTrainOnlyInGame = inc;
+      },
       markGameDirty,
       renderSubLogList,
+      renderGameRoster,
       renderGamePitch,
       renderSessionGameNotesBanner: () => deps.renderSessionGameNotesBanner()
     });
@@ -416,6 +449,12 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       setGameSubLogs: s => {
         state.gameSubLogs = s;
       },
+      setGameMatchStatTags: tags => {
+        state.gameMatchStatTags = tags;
+      },
+      setIncludeTrainOnlyInGame: inc => {
+        state.includeTrainOnlyInGame = inc;
+      },
       gameRosterPlayers: state.gameRosterPlayers,
       markGameDirty,
       renderSubLogList,
@@ -461,6 +500,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     renderSetPieceLab,
     renderGamePitch,
     renderGameRoster,
+    renderMatchStatTagger,
     renderSubLogList,
     updateMatchClockDisplay,
     stopMatchClock,

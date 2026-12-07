@@ -259,21 +259,23 @@
               <button type="button" class="cal-view-btn" data-cal-view="week">Week</button>
               <button type="button" class="cal-view-btn" data-cal-view="day">Day</button>
             </div>
-            <div style="display:inline-flex;align-items:center;gap:4px;">
+            <div class="cal-desktop-nav-group" style="display:inline-flex;align-items:center;gap:4px;">
               <button type="button" class="btn btn-outline btn-sm" id="prevMonthBtn">&larr;</button>
               <button type="button" class="btn btn-outline btn-sm" id="todayCalendarBtn">Today</button>
               <button type="button" class="btn btn-outline btn-sm" id="nextMonthBtn">&rarr;</button>
+              <span id="calendarMonthLabel" style="font-weight:800;font-size:0.88rem;color:#0A2647;min-width:145px;text-align:center;">November 2026</span>
             </div>
-            <span id="calendarMonthLabel" style="font-weight:800;font-size:0.88rem;color:#0A2647;min-width:145px;text-align:center;">November 2026</span>
             <button type="button" class="btn btn-outline btn-sm" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
             <button type="button" class="btn btn-primary btn-sm" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
             <button type="button" class="btn btn-emerald btn-sm" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
           </div>
         </div>
-        <div class="card-body">
+        <div class="card-body cal-card-body">
           <div id="calendarDocThemeBanner" class="doc-theme-banner" style="display:none;"></div>
           <div id="calendarTeamVisibilityBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;"></div>
-          <div id="calendarGrid" class="calendar-grid"></div>
+          <div id="calendarMobileMonthNav" class="cal-mobile-month-nav"></div>
+          <div id="calendarGrid" class="calendar-grid month-view"></div>
+          <div id="calendarMobileFooterPanel" class="cal-mobile-footer-panel"></div>
         </div>
       </div>
     </section>
@@ -449,6 +451,8 @@
         </div>
       </div>
 
+      <div id="liveMatchStatTaggerPanel" style="margin-bottom:20px;"></div>
+
       <!-- Set-Piece Lab -->
       <div class="card" id="gameSetPieceLabCard" style="margin-bottom:20px;">
         <div class="card-header">
@@ -502,7 +506,11 @@
             <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;" id="gameRosterTitle">Game Day Attendance &amp; Availability</h3>
             <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
           </div>
-          <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">
+          <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:800;color:#475569;cursor:pointer;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
+              <input type="checkbox" id="includeTrainOnlyGameCheckbox" style="width:14px;height:14px;accent-color:#0A2647;cursor:pointer;">
+              <span>Include Train-Only</span>
+            </label>
             <button type="button" class="btn btn-outline btn-sm" id="markAllGamePresentBtn">All Available</button>
             <button type="button" class="btn btn-outline btn-sm" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
             <button type="button" class="btn btn-outline btn-sm" id="openGameCallUpModalBtn" style="border-color:#0369a1;color:#0369a1;" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
@@ -604,6 +612,7 @@
       <div id="builderAddPartCard" class="no-clean-preview" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Part (Tap to Add):</span>
+          <button type="button" class="btn btn-primary btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">&#128269; Search Drills by Category &amp; #Tag</button>
         </div>
         <div id="quickAddActivityButtons" style="display:flex;flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="teamtalk">+ Team Talk</button>
@@ -1243,6 +1252,7 @@
             <option value="ALL">All #Tags</option>
           </select>
         </div>
+        <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;"></div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
       </div>
 
@@ -1380,6 +1390,14 @@
             <label class="label" for="profileEditFitnessNoteInput">Status / Return Note (Optional)</label>
             <input type="text" id="profileEditFitnessNoteInput" class="input" placeholder="e.g. Ankle sprain — light non-contact, expected full go Oct 15">
           </div>
+
+          <label style="display:flex;align-items:flex-start;gap:9px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;cursor:pointer;">
+            <input type="checkbox" id="profileEditTrainOnlyCheckbox" style="width:15px;height:15px;margin-top:2px;accent-color:#0A2647;cursor:pointer;">
+            <span style="display:flex;flex-direction:column;gap:2px;">
+              <span style="font-size:0.8rem;font-weight:800;color:#0A2647;">Train Only Player</span>
+              <span style="font-size:0.72rem;color:#64748b;">Keep active in Session Builder &amp; scrimmages while excluding from Game Day match lineups unless overridden per game.</span>
+            </span>
+          </label>
 
           <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">

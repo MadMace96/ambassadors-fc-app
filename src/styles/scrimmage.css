@@ -570,15 +570,21 @@ a.creator-tag-chip:hover {
   overflow: auto;
 }
 .scrimmage-large-pitch-stage .scrimmage-pitch {
-  width: min(100%, 540px);
-  min-height: 520px;
+  width: auto;
+  max-width: min(100%, 540px);
+  height: min(100%, 620px);
+  min-height: 300px;
   max-height: 620px;
+  aspect-ratio: 100 / 124;
   margin: 0 auto;
 }
 .scrimmage-large-pitch-stage .tactical-pitch {
-  width: min(100%, 540px);
-  min-height: 540px;
+  width: auto;
+  max-width: min(100%, 540px);
+  height: min(100%, 640px);
+  min-height: 300px;
   max-height: 640px;
+  aspect-ratio: 100 / 128;
   margin: 0 auto;
 }
 .scrimmage-large-sidebar {
@@ -618,17 +624,31 @@ a.creator-tag-chip:hover {
   padding: 10px 14px;
   gap: 8px;
 }
-.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .scrimmage-pitch,
+.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage {
+  overflow: hidden;
+  padding: 8px;
+}
+.scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .scrimmage-pitch {
+  width: auto;
+  max-width: min(100%, 640px);
+  height: min(100%, calc(100dvh - 134px));
+  max-height: calc(100dvh - 134px);
+  min-height: 240px;
+  aspect-ratio: 100 / 124;
+}
 .scrimmage-large-modal-box.is-fullbleed .scrimmage-large-pitch-stage .tactical-pitch {
-  width: min(100%, 620px);
-  max-height: calc(100dvh - 140px);
-  min-height: 280px;
+  width: auto;
+  max-width: min(100%, 640px);
+  height: min(100%, calc(100dvh - 134px));
+  max-height: calc(100dvh - 134px);
+  min-height: 240px;
+  aspect-ratio: 100 / 128;
 }
 body.large-field-fullbleed #toastContainer,
 body.large-field-fullbleed #stickyBottomActionBar {
   display: none !important;
 }
-@media (max-width: 980px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 780px), (max-width: 1080px) and (orientation: landscape) {
   .scrimmage-large-modal-box,
   .scrimmage-large-modal-box.is-fullbleed {
     width: 100vw;
@@ -639,17 +659,37 @@ body.large-field-fullbleed #stickyBottomActionBar {
     padding: 8px 12px;
     gap: 6px;
   }
+  .scrimmage-large-header {
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+  .scrimmage-large-footer {
+    padding-top: 6px;
+    gap: 6px;
+  }
   .scrimmage-large-body {
-    grid-template-columns: minmax(0, 1fr) minmax(230px, 285px);
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
     gap: 10px;
   }
   .scrimmage-large-pitch-stage {
     padding: 6px;
+    overflow: hidden;
   }
-  .scrimmage-large-pitch-stage .scrimmage-pitch,
+  .scrimmage-large-pitch-stage .scrimmage-pitch {
+    width: auto;
+    max-width: 100%;
+    height: min(100%, calc(100dvh - 122px));
+    min-height: 200px;
+    max-height: calc(100dvh - 122px);
+    aspect-ratio: 100 / 124;
+  }
   .scrimmage-large-pitch-stage .tactical-pitch {
-    min-height: 230px;
-    max-height: calc(100dvh - 125px);
+    width: auto;
+    max-width: 100%;
+    height: min(100%, calc(100dvh - 122px));
+    min-height: 200px;
+    max-height: calc(100dvh - 122px);
+    aspect-ratio: 100 / 128;
   }
 }
 @media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {

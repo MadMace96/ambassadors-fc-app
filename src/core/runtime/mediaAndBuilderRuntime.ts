@@ -677,6 +677,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     },
     getGameLineups: () => state.gameLineups,
     getGameRosterPlayers: () => state.gameRosterPlayers,
+    getIncludeTrainOnlyInGame: () => state.includeTrainOnlyInGame,
     getOpponentFormation: () => state.opponentFormation,
     getShowOpponentOverlay: () => state.showOpponentOverlay,
     setShowOpponentOverlay: show => {

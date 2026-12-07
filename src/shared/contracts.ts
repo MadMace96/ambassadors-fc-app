@@ -3,7 +3,9 @@ export type FitnessStatus = 'fit' | 'limited' | 'injured' | 'out_of_town';
 export type RubricRole = 'CB' | 'FB' | 'CM' | 'AM' | 'ST' | 'GK';
 export type EvalNumericRating = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type EvalTierKey = 'below_standard' | 'standard' | 'exceeding';
-export type EvalRating = EvalNumericRating | EvalTierKey | null;
+export type EvalRating = EvalNumericRating | EvalTierKey | 'not_observed' | null;
+export type EvalStreamKey = 'training' | 'matchday';
+export type ScoreGateState = 'draft_gated' | 'released_to_player';
 
 export interface UserAccessProfileRecord {
   email?: string;
@@ -51,6 +53,8 @@ export interface RubricCriterionCell {
 
 export interface PlayerEvaluationWindow {
   rubricRole: RubricRole;
+  stream?: EvalStreamKey;
+  scoreGateState?: ScoreGateState;
   evaluatedAt?: string;
   evaluator?: string;
   summaryNote?: string;
@@ -105,6 +109,7 @@ export interface PlayerRecord {
   veoClips?: Array<Record<string, unknown>>;
   isCallUp?: boolean;
   gameOnly?: boolean;
+  trainOnly?: boolean;
   sourceTeam?: string;
   updatedAt?: number;
 }
@@ -173,6 +178,19 @@ export interface SetPieceScenario {
 
 export type SetPieceMap = Record<'att_corner' | 'def_corner' | 'free_kick' | 'throw_in', SetPieceScenario>;
 
+export interface MatchStatTag {
+  id: string;
+  playerName: string;
+  category: string;
+  quality: 'positive' | 'neutral' | 'negative';
+  minute: string;
+  half?: number;
+  note?: string;
+  veoUrl?: string;
+  syncedTo360?: boolean;
+  createdAt: number;
+}
+
 export interface GameRecord {
   id: string;
   opponent: string;
@@ -190,6 +208,8 @@ export interface GameRecord {
   postGameNotes?: string;
   lineups?: Record<number, FormationSlot[]>;
   subLogs?: Array<{ minute: string; off: string; on: string; half?: number }>;
+  matchStatTags?: MatchStatTag[];
+  includeTrainOnlyOverride?: boolean;
   updatedAt?: number;
 }
 

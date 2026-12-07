@@ -409,6 +409,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                     .join('') +
                 '</select>' +
                 '<button type="button" class="btn btn-outline btn-sm apply-warmup-template-btn" data-part-idx="' + idx + '">Apply Preset</button>' +
+                '<button type="button" class="btn btn-outline btn-sm clear-warmup-activity-btn" data-part-idx="' + idx + '" title="Clear current warm-up title, coaching points, and dynamics">Clear</button>' +
                 '<button type="button" class="btn btn-outline btn-sm save-warmup-template-btn" data-part-idx="' + idx + '">+ Save Preset</button>' +
                 '<button type="button" class="btn btn-outline btn-sm remove-warmup-template-btn" data-part-idx="' + idx + '" title="Remove selected custom or built-in warm-up preset" style="color:#dc2626;border-color:#fca5a5;">Remove Preset</button>' +
                 (hiddenBuiltinCount > 0
@@ -716,6 +717,20 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       partObj.notes = tpl.notes;
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
+    };
+  });
+  container.querySelectorAll('.clear-warmup-activity-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
+      const partObj = parts[pIdx];
+      if (!partObj) return;
+      partObj.title = '';
+      partObj.coachingPoints = '';
+      partObj.notes = '';
+      ctx.markSessionDirty(true);
+      ctx.renderSessionParts();
+      ctx.showToast('Cleared warm-up content.');
     };
   });
   container.querySelectorAll('.save-warmup-template-btn').forEach(node => {

@@ -399,6 +399,26 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
       '</span>' +
     '</div>';
 
+  let searchExamplesHtml = '';
+  if (stage && stage.variant === 'search-examples' && Array.isArray(stage.searchExamples) && stage.searchExamples.length > 0) {
+    searchExamplesHtml =
+      '<div class="afc-tour-sample-panel afc-tour-search-examples">' +
+        '<div style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#1e4e8c;margin-bottom:6px;">Session Builder Search Examples</div>' +
+        '<div class="afc-tour-mini-list">' +
+          stage.searchExamples
+            .map(
+              ex =>
+                '<div class="afc-tour-search-ex-row">' +
+                  '<strong>' + escapeHtml(ex.title) + '</strong>' +
+                  '<code class="afc-tour-filter-pill">' + escapeHtml(ex.filterPath) + '</code>' +
+                  '<span>' + escapeHtml(ex.detail) + '</span>' +
+                '</div>'
+            )
+            .join('') +
+        '</div>' +
+      '</div>';
+  }
+
   let sampleContentHtml = '';
   if (stage && stage.variant === 'timeline') {
     sampleContentHtml =
@@ -480,6 +500,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
           '<div class="afc-tour-prompt-label">What to do here</div>' +
           '<div class="afc-tour-prompt-text">' + escapeHtml(stage.actionPrompt) + '</div>' +
         '</div>' +
+        searchExamplesHtml +
         (stage.bullets.length
           ? '<ul class="afc-tour-bullets">' +
               stage.bullets.map(b => '<li>' + escapeHtml(b) + '</li>').join('') +

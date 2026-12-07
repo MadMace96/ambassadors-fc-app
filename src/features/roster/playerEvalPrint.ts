@@ -1,6 +1,7 @@
 import { DEFAULT_CLUB_BRANDING, EVAL_WINDOW_META, RUBRIC_MATRIX } from '../../shared/constants.ts';
 import {
   computeEvaluationAverage,
+  countEvaluationNotObservedFields,
   countEvaluationRatedFields,
   createBlankEvaluationWindow,
   formatRubricRatingLabel,
@@ -8,6 +9,7 @@ import {
   getRubricRoleLabel,
   getRubricSectionsForRole,
   getRubricTierKey,
+  isNotObservedRating,
   normalizeRubricScore,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
@@ -142,7 +144,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         .map(entry => {
           const winSummaries = EVAL_WINDOW_META.map(w => {
             const doc = entry.evaluations && entry.evaluations[w.id];
-            if (!doc || countEvaluationRatedFields(doc) === 0) {
+            if (!doc || (countEvaluationRatedFields(doc) === 0 && countEvaluationNotObservedFields(doc) === 0)) {
               return (
                 '<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:7px;"><div style="font-size:0.7rem;font-weight:800;color:#64748b;">' +
                 escapeHtml(w.label) +
@@ -154,6 +156,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
             let exc = 0;
             let std = 0;
             let bel = 0;
+            let naCnt = 0;
             const weakTags: string[] = [];
             secs.forEach(s => {
               const g = doc[s.sectionKey] || {};
@@ -162,6 +165,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
                 const tier = getRubricTierKey(r);
                 if (tier === 'exceeding') exc++;
                 else if (tier === 'standard') std++;
+                else if (tier === 'not_observed') naCnt++;
                 else if (tier === 'below_standard') {
                   bel++;
                   const num = normalizeRubricScore(r);
@@ -170,10 +174,11 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
               });
             });
             const avgInfo = computeEvaluationAverage(doc);
+            const streamLbl = doc.stream === 'matchday' ? 'Matchday' : 'Training';
             return (
               '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:7px;">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-                  '<strong style="font-size:0.72rem;color:#0A2647;">' + escapeHtml(w.label) + '</strong>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:4px;">' +
+                  '<strong style="font-size:0.72rem;color:#0A2647;">' + escapeHtml(w.label) + ' · ' + escapeHtml(streamLbl) + '</strong>' +
                   '<span class="badge ' + (doc.status === 'completed' ? 'badge-emerald' : 'badge-amber') + '" style="font-size:0.6rem;font-variant-numeric:tabular-nums;">' +
                     escapeHtml(role) + (avgInfo ? ' · ' + avgInfo.avg.toFixed(1) + '/9' : '') +
                   '</span>' +
@@ -182,6 +187,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
                   '<span style="color:#059669;font-weight:800;">' + exc + ' Exceed</span> &bull; ' +
                   '<span style="color:#1e4e8c;font-weight:800;">' + std + ' Std</span> &bull; ' +
                   '<span style="color:#dc2626;font-weight:800;">' + bel + ' Focus</span>' +
+                  (naCnt > 0 ? ' &bull; <span style="color:#64748b;font-weight:800;">' + naCnt + ' N/A</span>' : '') +
                 '</div>' +
                 (weakTags.length ? '<div style="font-size:0.66rem;color:#991b1b;margin-top:3px;">Work on: ' + escapeHtml(weakTags.slice(0, 3).join(', ')) + '</div>' : '') +
               '</div>'
@@ -244,6 +250,9 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
           deltaBadge = '<span style="font-size:0.7rem;color:#64748b;font-weight:700;font-variant-numeric:tabular-nums;">Baseline (' + ratedSeq[0] + '/9)</span>';
         }
         const pill = (r: unknown) => {
+          if (isNotObservedRating(r)) {
+            return '<span class="rating-pill-chip rating-pill-not_observed">N/A (Not Obs.)</span>';
+          }
           const tier = getRubricTierKey(r);
           const s = normalizeRubricScore(r);
           const shortTxt = s !== null ? s + '/9 · ' + (tier === 'below_standard' ? 'Below' : tier === 'standard' ? 'Std' : 'Exceed') : 'Unrated';
@@ -263,19 +272,36 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     const avg1 = computeEvaluationAverage(docs.session_1);
     const avg2 = computeEvaluationAverage(docs.session_2);
     const avg3 = computeEvaluationAverage(docs.session_3);
+    const winList = [
+      { id: 'S1', doc: docs.session_1, avg: avg1 },
+      { id: 'S2', doc: docs.session_2, avg: avg2 },
+      { id: 'S3', doc: docs.session_3, avg: avg3 }
+    ];
+    const trainingAvgs = winList.filter(w => w.doc.stream !== 'matchday' && w.avg).map(w => w.avg!.avg);
+    const matchdayAvgs = winList.filter(w => w.doc.stream === 'matchday' && w.avg).map(w => w.avg!.avg);
+    const mean = (arr: number[]) => (arr.length ? (arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : '');
     const avgParts = [
-      avg1 ? 'S1 Avg: ' + avg1.avg.toFixed(1) + '/9' : '',
-      avg2 ? 'S2 Avg: ' + avg2.avg.toFixed(1) + '/9' : '',
-      avg3 ? 'S3 Avg: ' + avg3.avg.toFixed(1) + '/9' : ''
+      avg1 ? 'S1: ' + avg1.avg.toFixed(1) + '/9' + (avg1.notObservedCount ? ' (' + avg1.notObservedCount + ' N/A)' : '') : '',
+      avg2 ? 'S2: ' + avg2.avg.toFixed(1) + '/9' + (avg2.notObservedCount ? ' (' + avg2.notObservedCount + ' N/A)' : '') : '',
+      avg3 ? 'S3: ' + avg3.avg.toFixed(1) + '/9' + (avg3.notObservedCount ? ' (' + avg3.notObservedCount + ' N/A)' : '') : ''
     ].filter(Boolean);
+    const colHdr = (label: string, doc: any) => {
+      const streamLbl = doc.stream === 'matchday' ? 'Matchday' : 'Training';
+      const gatedTag = doc.stream === 'matchday' && doc.scoreGateState === 'draft_gated' ? ' · Gated' : '';
+      return escapeHtml(label) + '<div style="font-size:0.62rem;font-weight:700;opacity:0.78;">' + escapeHtml(streamLbl + gatedTag) + '</div>';
+    };
     bodyEl.innerHTML =
-      '<div style="font-size:0.74rem;font-weight:800;color:#1e4e8c;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:7px 11px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">' +
-        '<span>Comparing 1–9 Progression for <strong>' + escapeHtml(getRubricRoleLabel(activeCompareRole)) + '</strong></span>' +
+      '<div style="font-size:0.74rem;font-weight:800;color:#1e4e8c;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 11px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">' +
+        '<span>Comparing 1–9 Progression for <strong>' + escapeHtml(getRubricRoleLabel(activeCompareRole)) + '</strong>' +
+          (trainingAvgs.length && matchdayAvgs.length
+            ? ' · Training Avg ' + mean(trainingAvgs) + '/9 vs Matchday Avg ' + mean(matchdayAvgs) + '/9'
+            : '') +
+        '</span>' +
         (avgParts.length ? '<span style="font-variant-numeric:tabular-nums;">' + escapeHtml(avgParts.join(' · ')) + '</span>' : '') +
       '</div>' +
       '<div style="overflow-x:auto;">' +
         '<table class="eval-compare-table">' +
-          '<thead><tr><th>Rubric Criterion</th><th>Session 1</th><th>Session 2</th><th>Session 3</th><th>Progression</th></tr></thead>' +
+          '<thead><tr><th>Rubric Criterion</th><th>' + colHdr('Session 1', docs.session_1) + '</th><th>' + colHdr('Session 2', docs.session_2) + '</th><th>' + colHdr('Session 3', docs.session_3) + '</th><th>Progression</th></tr></thead>' +
           '<tbody>' + rowsHtml.join('') + '</tbody>' +
         '</table>' +
       '</div>';
@@ -288,7 +314,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     existingWin &&
     existingWin.rubricRole &&
     RUBRIC_MATRIX[existingWin.rubricRole as keyof typeof RUBRIC_MATRIX] &&
-    countEvaluationRatedFields(existingWin) > 0
+    (countEvaluationRatedFields(existingWin) > 0 || countEvaluationNotObservedFields(existingWin) > 0)
       ? existingWin.rubricRole
       : player.rubricRole && RUBRIC_MATRIX[player.rubricRole as keyof typeof RUBRIC_MATRIX]
         ? player.rubricRole
@@ -307,6 +333,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
             ? 'GK Focus: ' + (cell.criterion || '—')
             : workingEval.rubricRole + ' Rubric Specification: ' + (cell.criterion || '—');
           const activeScore = normalizeRubricScore(cell.rating);
+          const isNa = isNotObservedRating(cell.rating);
           const tierGroups: Array<{ tier: 'below_standard' | 'standard' | 'exceeding'; label: string; scores: number[] }> = [
             { tier: 'below_standard', label: '1–3 Below', scores: [1, 2, 3] },
             { tier: 'standard', label: '4–6 Std', scores: [4, 5, 6] },
@@ -337,6 +364,18 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
                     '</div>'
                 )
                 .join('') +
+              '<div class="eval-tier-group tier-not_observed">' +
+                '<span class="eval-tier-label">Not Obs.</span>' +
+                '<div class="eval-tier-nums">' +
+                  '<button type="button" class="eval-rate-btn eval-rate-na-btn' +
+                  (isNa ? ' active-not_observed' : '') +
+                  '" data-sec="' + sec.sectionKey +
+                  '" data-field="' + f.key +
+                  '" data-val="not_observed" title="Skill could not be observed — excluded from average">' +
+                  'N/A' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
             '</div>';
           return (
             '<div class="eval-criterion-row">' +
@@ -344,9 +383,11 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
                 '<div style="flex:1;min-width:190px;">' +
                   '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<span style="font-size:0.84rem;font-weight:900;color:#0A2647;">' + escapeHtml(headline) + '</span>' +
-                    (activeScore !== null
-                      ? '<span class="rating-pill-chip rating-pill-' + getRubricTierKey(activeScore) + '" style="font-variant-numeric:tabular-nums;">' + activeScore + '/9</span>'
-                      : '') +
+                    (isNa
+                      ? '<span class="rating-pill-chip rating-pill-not_observed">N/A (Not Obs.)</span>'
+                      : activeScore !== null
+                        ? '<span class="rating-pill-chip rating-pill-' + getRubricTierKey(activeScore) + '" style="font-variant-numeric:tabular-nums;">' + activeScore + '/9</span>'
+                        : '') +
                   '</div>' +
                   '<div style="font-size:0.72rem;font-weight:700;color:#1e4e8c;">' + escapeHtml(subline) + '</div>' +
                 '</div>' +
@@ -380,6 +421,9 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     ? 'Last saved by ' + workingEval.evaluatedByName + (workingEval.evaluatedAt ? ' on ' + workingEval.evaluatedAt : '')
     : 'Not saved yet — click a 1–9 score below and click Save Review Window.';
   const winAvgInfo = computeEvaluationAverage(workingEval);
+  const winNaCount = countEvaluationNotObservedFields(workingEval);
+  const activeStream = workingEval.stream === 'matchday' ? 'matchday' : 'training';
+  const activeGate = workingEval.scoreGateState === 'draft_gated' ? 'draft_gated' : 'released_to_player';
 
   bodyEl.innerHTML =
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">' +
@@ -401,6 +445,20 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         '</select>' +
       '</div>' +
       '<div>' +
+        '<label class="label" for="evalWindowStreamSelect">Evaluation Stream</label>' +
+        '<select id="evalWindowStreamSelect" class="select" style="font-weight:800;">' +
+          '<option value="training"' + (activeStream === 'training' ? ' selected' : '') + '>Training Evaluation</option>' +
+          '<option value="matchday"' + (activeStream === 'matchday' ? ' selected' : '') + '>Matchday Evaluation</option>' +
+        '</select>' +
+      '</div>' +
+      '<div>' +
+        '<label class="label" for="evalScoreGateSelect">Player Score Visibility</label>' +
+        '<select id="evalScoreGateSelect" class="select" style="font-weight:800;">' +
+          '<option value="draft_gated"' + (activeGate === 'draft_gated' ? ' selected' : '') + '>Gated Draft — Hidden Until 1-on-1 Review</option>' +
+          '<option value="released_to_player"' + (activeGate === 'released_to_player' ? ' selected' : '') + '>Released to Player</option>' +
+        '</select>' +
+      '</div>' +
+      '<div>' +
         '<label class="label" for="evalSeasonYearInput">Season Year</label>' +
         '<input type="text" id="evalSeasonYearInput" class="input" value="' + escapeHtml(workingEval.seasonYear || '2026-2027') + '" placeholder="2026-2027">' +
       '</div>' +
@@ -413,11 +471,18 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       '</div>' +
       '<div style="display:flex;flex-direction:column;justify-content:center;">' +
         '<span class="label" style="margin-bottom:4px;">Window Average (1–9)</span>' +
-        '<span class="rating-pill-chip rating-pill-' + (winAvgInfo ? winAvgInfo.tier : 'unrated') + '" style="font-size:0.78rem;padding:4px 10px;width:fit-content;font-variant-numeric:tabular-nums;">' +
-          (winAvgInfo ? 'Avg: ' + winAvgInfo.avg.toFixed(1) + ' / 9 (' + winAvgInfo.count + '/9 rated)' : 'No scores yet') +
+        '<span class="rating-pill-chip rating-pill-' + (winAvgInfo ? winAvgInfo.tier : winNaCount > 0 ? 'not_observed' : 'unrated') + '" style="font-size:0.78rem;padding:4px 10px;width:fit-content;font-variant-numeric:tabular-nums;">' +
+          (winAvgInfo
+            ? 'Avg: ' + winAvgInfo.avg.toFixed(1) + ' / 9 (' + winAvgInfo.count + ' rated' + (winAvgInfo.notObservedCount ? ' · ' + winAvgInfo.notObservedCount + ' N/A' : '') + ')'
+            : winNaCount > 0
+              ? 'All N/A (' + winNaCount + ' not obs.)'
+              : 'No scores yet') +
         '</span>' +
       '</div>' +
     '</div>' +
+    (activeStream === 'matchday' && activeGate === 'draft_gated'
+      ? '<div style="font-size:0.74rem;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 11px;">Matchday numeric ratings are currently <strong>Gated</strong> — hidden from Player View until you switch visibility to Released to Player after your 1-on-1 review.</div>'
+      : '') +
     sectionsHtml +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;">' +
       '<span style="font-size:0.72rem;color:#64748b;font-weight:700;">' + escapeHtml(stampText) + '</span>' +
@@ -444,15 +509,43 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     };
   }
 
+  const streamSel = document.getElementById('evalWindowStreamSelect') as HTMLSelectElement | null;
+  if (streamSel) {
+    streamSel.onchange = () => {
+      const nextStream = streamSel.value === 'matchday' ? 'matchday' : 'training';
+      workingEval.stream = nextStream;
+      workingEval.scoreGateState = nextStream === 'matchday' ? 'draft_gated' : 'released_to_player';
+      if (!player.evaluations || typeof player.evaluations !== 'object') player.evaluations = {};
+      player.evaluations[activeEvalWindowTab] = workingEval;
+      renderEvalWorkspace();
+    };
+  }
+
+  const gateSel = document.getElementById('evalScoreGateSelect') as HTMLSelectElement | null;
+  if (gateSel) {
+    gateSel.onchange = () => {
+      workingEval.scoreGateState = gateSel.value === 'draft_gated' ? 'draft_gated' : 'released_to_player';
+      if (!player.evaluations || typeof player.evaluations !== 'object') player.evaluations = {};
+      player.evaluations[activeEvalWindowTab] = workingEval;
+      renderEvalWorkspace();
+    };
+  }
+
   bodyEl.querySelectorAll('.eval-rate-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
       const sec = btn.getAttribute('data-sec') || '';
       const field = btn.getAttribute('data-field') || '';
-      const parsedScore = parseInt(btn.getAttribute('data-val') || '', 10);
-      if (!Number.isFinite(parsedScore) || parsedScore < 1 || parsedScore > 9) return;
-      const curr = normalizeRubricScore(workingEval[sec][field].rating);
-      workingEval[sec][field].rating = curr === parsedScore ? null : parsedScore;
+      const valAttr = btn.getAttribute('data-val') || '';
+      if (valAttr === 'not_observed') {
+        const wasNa = isNotObservedRating(workingEval[sec][field].rating);
+        workingEval[sec][field].rating = wasNa ? null : 'not_observed';
+      } else {
+        const parsedScore = parseInt(valAttr, 10);
+        if (!Number.isFinite(parsedScore) || parsedScore < 1 || parsedScore > 9) return;
+        const curr = normalizeRubricScore(workingEval[sec][field].rating);
+        workingEval[sec][field].rating = curr === parsedScore ? null : parsedScore;
+      }
       if (!player.evaluations) player.evaluations = {};
       player.evaluations[activeEvalWindowTab] = workingEval;
       renderEvalWorkspace();
@@ -492,8 +585,12 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     saveEvalBtn.onclick = () => {
       const yearInp = document.getElementById('evalSeasonYearInput') as HTMLInputElement | null;
       const statusSel = document.getElementById('evalWindowStatusSelect') as HTMLSelectElement | null;
+      const streamEl = document.getElementById('evalWindowStreamSelect') as HTMLSelectElement | null;
+      const gateEl = document.getElementById('evalScoreGateSelect') as HTMLSelectElement | null;
       workingEval.seasonYear = (yearInp ? yearInp.value.trim() : '') || '2026-2027';
       workingEval.status = statusSel ? statusSel.value : 'draft';
+      workingEval.stream = streamEl && streamEl.value === 'matchday' ? 'matchday' : 'training';
+      workingEval.scoreGateState = gateEl && gateEl.value === 'draft_gated' ? 'draft_gated' : 'released_to_player';
       workingEval.evaluatedByName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Ambassadors FC Staff';
       workingEval.evaluatedAt = getLocalTodayIso();
       workingEval.updatedAt = Date.now();
@@ -551,10 +648,12 @@ export function printPlayerFeedbackHandout(params: {
     : '<div style="font-size:0.78rem;color:#64748b;">No coaching feedback entries recorded yet.</div>';
 
   let printWinId = activeEvalWindowTab !== 'compare' ? activeEvalWindowTab : 'session_1';
-  if (activeEvalWindowTab === 'compare' || countEvaluationRatedFields(player.evaluations && player.evaluations[printWinId]) === 0) {
+  const hasPrintFields = (doc: any) =>
+    countEvaluationRatedFields(doc) > 0 || countEvaluationNotObservedFields(doc) > 0;
+  if (activeEvalWindowTab === 'compare' || !hasPrintFields(player.evaluations && player.evaluations[printWinId])) {
     for (let i = EVAL_WINDOW_META.length - 1; i >= 0; i--) {
       const cand = EVAL_WINDOW_META[i].id;
-      if (countEvaluationRatedFields(player.evaluations && player.evaluations[cand]) > 0) {
+      if (hasPrintFields(player.evaluations && player.evaluations[cand])) {
         printWinId = cand;
         break;
       }
@@ -568,16 +667,17 @@ export function printPlayerFeedbackHandout(params: {
   );
   const printSections = getRubricSectionsForRole(printEvalDoc.rubricRole);
   const printAvgInfo = computeEvaluationAverage(printEvalDoc);
+  const printStreamLabel = printEvalDoc.stream === 'matchday' ? 'Matchday' : 'Training';
   const printEvalHtml =
-    countEvaluationRatedFields(printEvalDoc) > 0
+    hasPrintFields(printEvalDoc)
       ? '<div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:10px;">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
             '<h4 style="margin:0;color:#0A2647;font-size:0.84rem;">Rubric Review: ' +
-              escapeHtml(printWinMeta.label) + ' (' + escapeHtml(getRubricRoleLabel(printEvalDoc.rubricRole)) + ')' +
+              escapeHtml(printWinMeta.label) + ' · ' + escapeHtml(printStreamLabel) + ' (' + escapeHtml(getRubricRoleLabel(printEvalDoc.rubricRole)) + ')' +
             '</h4>' +
             '<span style="font-size:0.7rem;color:#334155;font-weight:800;font-variant-numeric:tabular-nums;">' +
               escapeHtml(printEvalDoc.seasonYear) +
-              (printAvgInfo ? ' &bull; Avg: ' + printAvgInfo.avg.toFixed(1) + ' / 9' : '') +
+              (printAvgInfo ? ' &bull; Avg: ' + printAvgInfo.avg.toFixed(1) + ' / 9' + (printAvgInfo.notObservedCount ? ' (' + printAvgInfo.notObservedCount + ' N/A)' : '') : '') +
             '</span>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +

@@ -23,6 +23,12 @@ export interface RoleOnboardingAuditRow {
   note: string;
 }
 
+export interface RoleOnboardingSearchExample {
+  title: string;
+  filterPath: string;
+  detail: string;
+}
+
 export type OnboardingPreviewTab =
   | 'calendar'
   | 'builder'
@@ -47,7 +53,8 @@ export interface RoleOnboardingStage {
   summary: string;
   actionPrompt: string;
   bullets: string[];
-  variant?: 'default' | 'timeline' | 'rubric-table' | 'checkin';
+  searchExamples?: RoleOnboardingSearchExample[];
+  variant?: 'default' | 'timeline' | 'rubric-table' | 'checkin' | 'search-examples';
 }
 
 export interface RoleOnboardingGuide {
@@ -100,6 +107,29 @@ export const RUBRIC_TIER_LEGEND = [
 const SHARED_APP_SUMMARY =
   'The Ambassadors FC (AFC) App is a unified coaching, roster, and player-development platform connecting session planning, sideline attendance, present-only scrimmages, matchday lineups, and 1–9 longitudinal athlete growth in one offline-first workspace.';
 
+const SESSION_BUILDER_SEARCH_EXAMPLES: RoleOnboardingSearchExample[] = [
+  {
+    title: '1. Narrow by Category → Subcategory → #Tag',
+    filterPath: 'Category: Technical → Subcategory: First Touch → #HalfTurn',
+    detail: 'Filters the whole club catalog down to tight-space receiving drills ideal for Warm-Up or Station 1.'
+  },
+  {
+    title: '2. Pair Tactical Category with a #Tag',
+    filterPath: 'Category: Tactical → #Tag: #SwitchingPlay',
+    detail: 'Pulls 6v6 / 8v8 directional games built around finding the weak-side switch under pressure.'
+  },
+  {
+    title: '3. Cross-Category #Tag + Keyword Search',
+    filterPath: 'All Categories + #1v1 (or type "pressing" in Search)',
+    detail: 'Matches title, coaching points, and tags across Technical and Fitness so you can build progressions fast.'
+  },
+  {
+    title: '4. Replace a Single Block Without Starting Over',
+    filterPath: 'Insertion Mode: Replace Part 2 + Prefix: Station 1',
+    detail: 'Swaps just one station inside an active template while keeping your existing schedule time & Team Talk.'
+  }
+];
+
 export const ROLE_ONBOARDING_ORDER: RoleOnboardingKey[] = [
   'Head Coach',
   'Assistant Coach',
@@ -113,21 +143,26 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     roleKey: 'Head Coach',
     navLabel: 'Head Coach',
     headline: 'Head Coach — Session Design, Sideline Flow & 1–9 Development',
-    subtitle: 'Lead training sessions, adapt scrimmages from physically present players, and turn observations into 360° IDPs.',
+    subtitle: 'Set up your personal profile first, then lead sessions, drill filtering, game day lineups, and 360° IDPs.',
     badgeText: 'Team Coaching Lead',
     appSummary: SHARED_APP_SUMMARY,
     rolePurpose:
-      'For a Head Coach, the app centers on preparing structured sessions quickly, adjusting seamlessly on the pitch with present-only scrimmage and game-day lineups, and converting training notes into consistent 1–9 player evaluations and printable IDPs.',
+      'For a Head Coach, the app starts with your personal account setup, then guides you through planning structured sessions, searching drills by category and #tags, running present-only scrimmages and game-day lineups, and turning notes into 1–9 IDPs.',
     coreFeatures: [
       {
-        title: 'Session Planner, Calendar & Warm-Up Presets',
+        title: 'Personal Coach Profile (Avatar & DOB)',
         description:
-          'Build, edit, duplicate, and schedule training blocks; reuse custom or built-in warm-up templates so weekly preparation stays organized.'
+          'Set up your personal photo and Date of Birth in Settings → Signed-In Account, completely separate from Club Branding.'
+      },
+      {
+        title: 'Session Planner, Search & Warm-Up Presets',
+        description:
+          'Build, edit, duplicate, and schedule training blocks; filter the Drill Picker by Category → Subcategory → #Tag and keyword search.'
       },
       {
         title: 'Drill & Video Libraries',
         description:
-          'Pull Technical, Tactical, and Fitness activities with coaching points, variations, bulk link imports, and locked inline video demonstrations.'
+          'Browse Technical, Tactical, and Fitness activities with coaching points, variations, and locked inline video demonstrations.'
       },
       {
         title: 'Present-Only Scrimmage & Game Day Builder',
@@ -140,21 +175,16 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Score across 1–3 (Below Standard), 4–6 (Standard / Developing), and 7–9 (Exceeding Standard) linked to positions, goals, and printable handouts.'
       },
       {
-        title: 'Offline-First IndexedDB & App Window',
+        title: 'Offline-First IndexedDB & Role Guardrails',
         description:
-          'Cache sessions, drills, and rosters offline with background sync queue, standalone desktop/PWA launch, and full field split-screen support.'
-      },
-      {
-        title: 'Role Guardrails & Account Profile',
-        description:
-          'Collaborate within team codes (e.g., AFC-1112), preview the restricted Player View (which hides Session Builder), and manage your personal avatar and DOB.'
+          'Cache sessions, drills, and rosters offline inside team codes (e.g., AFC-1112) while keeping Session Builder restricted in Player View.'
       }
     ],
     whatItLooksLike: [
-      'Review your Calendar Next-Up banner and team schedule before stepping onto the pitch.',
-      'Open Session Builder to use AI Synthesize or load a Standard Template and add Technical/Tactical drills.',
-      'On Game Day, set formations, manage live subs, and diagram Set-Piece Lab patterns from physically present squads.',
-      'Browse Drills & Videos offline, then turn field notes into 1–9 evaluations and printable 360° IDPs on Roster.'
+      'Complete Profile Setup first in Settings → Signed-In Account (upload personal avatar & DOB).',
+      'Check Calendar Next-Up and filter team schedules, then open Session Builder to search drills by Category and #Tags.',
+      'Manage Game Day formations, live subs, and Set-Piece Lab from physically present squads.',
+      'Review Drills & Videos offline, then log 1–9 evaluations and printable 360° IDPs on Roster.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Swap in any age group, tactical theme, drills, or players for your actual squad.',
@@ -192,13 +222,30 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       }
     ],
     checkInQuestions: [
+      'Did searching by Category → Subcategory → #Tag in Session Builder find the right drills quickly?',
       'Are the 1–3, 4–6, and 7–9 rubric brackets quick to apply between sessions?',
-      'Does limiting scrimmage picks strictly to present players plus TRIAL tags match your live field workflow?',
-      'Which warm-up presets or drill tags save your staff the most weekly prep time?'
+      'Does limiting scrimmage picks strictly to present players plus TRIAL tags match your live field workflow?'
     ],
     primaryActionLabel: 'Open Session Builder',
     primaryActionTarget: 'builder',
     stages: [
+      {
+        id: 'hc-profile-setup',
+        tabLabel: 'Profile Setup',
+        stepLabel: 'My Account',
+        pageName: 'Profile Setup · Signed-In Account',
+        previewTab: 'settings',
+        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#userProfileDobInput', '#saveUserPersonalProfileBtn'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Stay on Profile',
+        headline: 'Start Here: Create Your Personal Coach Profile',
+        summary: 'Set up your personal coach headshot, Date of Birth, and coaching bio first—strictly separate from Club Branding crests (School is only on Player profiles).',
+        actionPrompt: 'Click Upload Photo, fill in your Date of Birth and short bio, and tap Save Profile before moving to the Calendar tab.',
+        bullets: [
+          'Your personal avatar shows in top-bar staff indicators without altering official club logos.',
+          'Edits save offline in IndexedDB and sync across devices.'
+        ]
+      },
       {
         id: 'hc-cal-nextup',
         tabLabel: 'Calendar',
@@ -279,17 +326,34 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
+        id: 'hc-sb-search',
+        tabLabel: 'Session Builder',
+        stepLabel: 'Tag & Category Search',
+        pageName: 'Session Builder · Search Categories & #Tags',
+        previewTab: 'builder',
+        targetSelectors: ['#openBuilderDrillSearchBtn', '#quickAddActivityButtons', '#sessionPartsContainer'],
+        headline: 'Search Drills by Category, Subcategory & #Tags',
+        summary: 'Use the Session Builder Drill Picker to cascade from Category → Subcategory → #Tag (or type keywords like "half-turn" or "pressing") and click any Try Search Example chip.',
+        actionPrompt: 'Click Search Drills by Category & #Tag right here, then test the cascading dropdowns or one-click Try Search Examples inside the picker.',
+        bullets: [
+          'Also accessible via 📚 Pick Drill on any block or + Drills in the bottom bar.',
+          'Post-game notes automatically float ★ Recommended drills to the top.'
+        ],
+        searchExamples: SESSION_BUILDER_SEARCH_EXAMPLES,
+        variant: 'search-examples'
+      },
+      {
         id: 'hc-sb-blocks',
         tabLabel: 'Session Builder',
         stepLabel: 'Blocks',
         pageName: 'Session Builder · Drill & Activity Blocks',
         previewTab: 'builder',
         targetSelectors: ['#quickAddActivityButtons', '#sessionPartsContainer'],
-        headline: 'Build Activity Blocks & Warm-Up Presets',
-        summary: 'Add Warm-Ups, Technical/Tactical drills, Scrimmages, or Devotionals and adjust minutes, coaching points, and variations.',
-        actionPrompt: 'Tap any + Activity button to append a block, link a library drill, or load saved Warm-Up templates.',
+        headline: 'Customize Activity Blocks & Warm-Up Presets',
+        summary: 'Edit coaching points, adjust block minutes, reorder stations with drag or arrows, and reuse saved Warm-Up templates.',
+        actionPrompt: 'Tap any + Activity button or 📚 Pick Drill inside a card to organize your Warm-Up, Technical, Tactical, and Scrimmage sequence.',
         bullets: [
-          'Drag or reorder blocks cleanly while minutes auto-sum at the top.',
+          'Minutes sum automatically in the top Session Banner.',
           'Expand View Sample below for an illustrative 75-minute AFC-1112 block flow.'
         ],
         variant: 'timeline'
@@ -381,7 +445,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         jumpTarget: 'drills',
         jumpLabel: 'Browse Drills',
         headline: 'Filter Club Drills by Category & #Tags',
-        summary: 'Search Technical, Tactical, and Fitness drills synced from your club sheet and filter by sub-category or skill #tags.',
+        summary: 'Search Technical, Tactical, and Fitness drills synced from your club library and filter by sub-category or skill #tags.',
         actionPrompt: 'Type a skill keyword in Search or filter by Category and #Tag to pinpoint activities for tonight’s topic.',
         bullets: [
           'Instant offline filtering backed by IndexedDB caching.',
@@ -469,23 +533,6 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
-        id: 'hc-set-profile',
-        tabLabel: 'Settings',
-        stepLabel: 'My Account',
-        pageName: 'Settings · Signed-In Account Editor',
-        previewTab: 'settings',
-        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#saveUserPersonalProfileBtn'],
-        jumpTarget: 'settings',
-        jumpLabel: 'Open Settings',
-        headline: 'Personal Avatar & DOB (Separate from Club Branding)',
-        summary: 'Update your own coach headshot and validated Date of Birth here—strictly separate from official club crests (School is Player-only).',
-        actionPrompt: 'Upload a personal photo and enter your Date of Birth, then click Save Profile.',
-        bullets: [
-          'Non-player accounts stay focused without School clutter.',
-          'Saves offline in IndexedDB and syncs cleanly across sessions.'
-        ]
-      },
-      {
         id: 'hc-set-teams',
         tabLabel: 'Settings',
         stepLabel: 'Teams & Theme',
@@ -494,7 +541,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         targetSelectors: ['#settingsAccessibleTeamsList', '#settingsAppearanceAndAlertsRow'],
         headline: 'Team Codes, Light/Dark Theme & Practice Alerts',
         summary: 'Check assigned team workspaces (like AFC-1112), join a squad by code, switch System/Light/Dark appearance, and tune alerts.',
-        actionPrompt: 'Verify your accessible teams and appearance mode here, then click Finish to jump back to Session Builder.',
+        actionPrompt: 'Verify your accessible teams and appearance mode here, then click Finish to jump straight to Session Builder.',
         bullets: [
           'System theme auto-follows device light/dark settings.',
           'Expand Check-In Questions below before wrapping up.'
@@ -508,16 +555,21 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     roleKey: 'Assistant Coach',
     navLabel: 'Assistant Coach',
     headline: 'Assistant Coach — Station Execution & Sideline Observation',
-    subtitle: 'Stay aligned with the Head Coach plan, manage sideline groups, and log crisp 1–9 observations.',
+    subtitle: 'Create your profile first, stay aligned with Session Builder & drill tags, and log crisp 1–9 observations.',
     badgeText: 'Station & Observation Lead',
     appSummary: SHARED_APP_SUMMARY,
     rolePurpose:
-      'For an Assistant Coach, the app gives field-ready alignment with the Head Coach plan, fast attendance and present-only scrimmage support, and structured space to record player strengths and focus areas without administrative clutter.',
+      'For an Assistant Coach, the app begins with your personal profile, aligns you with the Head Coach session plan and drill #tag filters, streamlines attendance and present-only scrimmages, and captures crisp 1–9 field observations.',
     coreFeatures: [
       {
-        title: 'Shared Session Timeline & Warm-Ups',
+        title: 'Personal Profile Setup (Avatar & DOB)',
         description:
-          'Review upcoming training blocks, warm-up timing, and station coaching cues before players step onto the grass.'
+          'Keep your personal headshot and Date of Birth set up first inside Signed-In Account, completely separate from club crests.'
+      },
+      {
+        title: 'Shared Session Timeline & Drill Search',
+        description:
+          'Review upcoming training blocks and search drills by Category → Subcategory → #Tag before players step onto the grass.'
       },
       {
         title: 'Matchday Support & Live Subs',
@@ -537,19 +589,14 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       {
         title: 'Reliable Offline Sideline Sync',
         description:
-          'Keep notes, drill diagrams, and attendance accessible in IndexedDB even when field cell signal drops.'
-      },
-      {
-        title: 'Team-Scoped Permissions & Account Profile',
-        description:
-          'Work inside assigned team workspaces (e.g., AFC-1112) and manage your personal avatar and Date of Birth.'
+          'Keep notes, drill diagrams, and attendance accessible in IndexedDB within assigned team codes (e.g., AFC-1112).'
       }
     ],
     whatItLooksLike: [
-      'Open Calendar to check today’s Next-Up focus, times, and assigned teams.',
-      'Step into Session Builder to review station timings, coaching bullets, and log sideline attendance.',
+      'Start in Settings → Signed-In Account to upload your personal photo and Date of Birth.',
+      'Open Calendar to check today’s Next-Up focus, then step into Session Builder to review station cues and Category / #Tag drill filters.',
       'Support Game Day rotations, halftime notes, and live subs alongside the Head Coach.',
-      'Reference Drills and Videos offline, log 1–9 observations on Roster, and keep your photo updated in Settings.'
+      'Reference Drills and Videos offline, and log 1–9 station observations on Master Roster.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Designed to show station observation flow rather than prescribe fixed drills.',
@@ -587,13 +634,30 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       }
     ],
     checkInQuestions: [
+      'Was searching Session Builder drills by Category and #Tags intuitive for station prep?',
       'Was mapping live field execution to 1–3, 4–6, and 7–9 tiers effortless during station transitions?',
-      'Did First Name L. labels make sideline tracking faster in small-sided grids?',
-      'What shorthand note tools would help you hand observations back to the Head Coach quicker?'
+      'Did First Name L. labels make sideline tracking faster in small-sided grids?'
     ],
     primaryActionLabel: 'View Team Calendar',
     primaryActionTarget: 'calendar',
     stages: [
+      {
+        id: 'ac-profile-setup',
+        tabLabel: 'Profile Setup',
+        stepLabel: 'My Account',
+        pageName: 'Profile Setup · Signed-In Account',
+        previewTab: 'settings',
+        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#userProfileDobInput', '#saveUserPersonalProfileBtn'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Stay on Profile',
+        headline: 'Start Here: Update Personal Photo & Date of Birth',
+        summary: 'Set up your personal avatar photo, Date of Birth, and coaching bio first—strictly separate from Club Branding (School is Player-only).',
+        actionPrompt: 'Upload your personal photo, add your Date of Birth and bio, and click Save Profile before touring the rest of the tabs.',
+        bullets: [
+          'Edits persist offline and queue automatically to cloud sync.',
+          'Personal avatars never alter club crest assets.'
+        ]
+      },
       {
         id: 'ac-cal-nextup',
         tabLabel: 'Calendar',
@@ -643,6 +707,23 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Expand View Sample below for an illustrative 75-min station rhythm.'
         ],
         variant: 'timeline'
+      },
+      {
+        id: 'ac-sb-search',
+        tabLabel: 'Session Builder',
+        stepLabel: 'Tag & Category Search',
+        pageName: 'Session Builder · Search Categories & #Tags',
+        previewTab: 'builder',
+        targetSelectors: ['#openBuilderDrillSearchBtn', '#quickAddActivityButtons'],
+        headline: 'Filter Drills by Category, Subcategory & #Tags',
+        summary: 'Open the Drill Picker from Session Builder to narrow drills cleanly for your station using Category → Subcategory → #Tag and keyword search.',
+        actionPrompt: 'Click Search Drills by Category & #Tag below and try clicking one of the Try Search Examples inside the picker.',
+        bullets: [
+          'Insert into a new block or replace an existing station without altering session setup.',
+          'Supports instant keyword matching across titles and coaching cues.'
+        ],
+        searchExamples: SESSION_BUILDER_SEARCH_EXAMPLES,
+        variant: 'search-examples'
       },
       {
         id: 'ac-sb-attendance',
@@ -759,23 +840,6 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
-        id: 'ac-set-profile',
-        tabLabel: 'Settings',
-        stepLabel: 'My Account',
-        pageName: 'Settings · Signed-In Account',
-        previewTab: 'settings',
-        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#saveUserPersonalProfileBtn'],
-        jumpTarget: 'settings',
-        jumpLabel: 'Edit Profile',
-        headline: 'Update Your Personal Photo & DOB',
-        summary: 'Upload your personal coaching photo and Date of Birth here—isolated from Club Branding (School is for player profiles only).',
-        actionPrompt: 'Upload an avatar or enter your Date of Birth inside Signed-In Account, then click Save Profile.',
-        bullets: [
-          'Edits persist offline and queue automatically to cloud sync.',
-          'Personal avatars never alter club crest assets.'
-        ]
-      },
-      {
         id: 'ac-set-teams',
         tabLabel: 'Settings',
         stepLabel: 'Access & Theme',
@@ -784,10 +848,10 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         targetSelectors: ['#settingsAccessibleTeamsList', '#settingsAppearanceAndAlertsRow'],
         headline: 'Team Workspaces, Appearance & Alerts',
         summary: 'Confirm assigned teams, adjust Light / Dark / System appearance for bright sun or night fields, and verify practice notifications.',
-        actionPrompt: 'Pick your preferred theme mode below and expand Check-In Questions for a fast onboarding review.',
+        actionPrompt: 'Pick your preferred theme mode below and expand Check-In Questions before clicking Finish.',
         bullets: [
           'Discord-style Dark theme boosts contrast under stadium lights.',
-          'Expand Check-In Questions below before clicking Finish.'
+          'Expand Check-In Questions below before wrapping up.'
         ],
         variant: 'checkin'
       }
@@ -798,12 +862,17 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     roleKey: 'Team Manager',
     navLabel: 'Team Manager',
     headline: 'Team Manager — Squad Readiness, Attendance & Logistics',
-    subtitle: 'Keep attendance, excused absences, trial onboarding details, and matchday pools spotless for staff.',
+    subtitle: 'Set up your profile first, then keep attendance, excused absences, trial onboarding, and matchday pools spotless.',
     badgeText: 'Squad Operations & Logistics',
     appSummary: SHARED_APP_SUMMARY,
     rolePurpose:
-      'For a Team Manager, the app streamlines squad check-ins, excused/unexcused absence logging, TRIAL player readiness, and matchday lineup coordination so coaches can focus 100% on coaching on the pitch.',
+      'For a Team Manager, the app starts with your personal profile, streamlines squad check-ins, excused/unexcused absence logging, TRIAL player readiness, and matchday coordination so coaches can focus 100% on coaching.',
     coreFeatures: [
+      {
+        title: 'Personal Profile Setup (Avatar & DOB)',
+        description:
+          'Manage your personal avatar and Date of Birth first inside Signed-In Account without affecting club logos or crest assets.'
+      },
       {
         title: 'Team Calendar & Arrival Logistics',
         description:
@@ -828,18 +897,13 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         title: 'Focused Workspace Scope & Offline Persistence',
         description:
           'Stay focused on schedules, sessions, game logistics, and rosters (technical Drill/Video libraries stay hidden unless unlocked) with IndexedDB offline resilience.'
-      },
-      {
-        title: 'Personal Account Settings',
-        description:
-          'Manage your personal avatar and Date of Birth cleanly inside Signed-In Account without affecting club logos or crest assets.'
       }
     ],
     whatItLooksLike: [
+      'Complete Profile Setup first in Settings → Signed-In Account (upload personal photo & Date of Birth).',
       'Filter Calendar by team pills and confirm upcoming practice or game dates, field locations, and feed syncs.',
       'Check Session Builder arrival check-ins and confirm excused absence notes before scrimmages begin.',
-      'Verify Game Day kickoff times, field details, and Match Training Attendance carryover for coaches.',
-      'Manage Master Roster check-ins, TRIAL onboarding (DOB & School), Attendance Summaries, and your own Account profile.'
+      'Verify Game Day logistics, manage Master Roster TRIAL onboarding (DOB & School), and audit Attendance Summaries.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Shows squad readiness and logistics flow using sample roster details.',
@@ -884,6 +948,23 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     primaryActionLabel: 'Open Game Day & Roster',
     primaryActionTarget: 'gameday',
     stages: [
+      {
+        id: 'tm-profile-setup',
+        tabLabel: 'Profile Setup',
+        stepLabel: 'My Account',
+        pageName: 'Profile Setup · Signed-In Account',
+        previewTab: 'settings',
+        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#userProfileDobInput', '#saveUserPersonalProfileBtn'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Stay on Profile',
+        headline: 'Start Here: Set Up Your Personal Profile',
+        summary: 'Upload your personal photo and Date of Birth cleanly—strictly separate from Club Branding crests (School is only tracked on Player profiles).',
+        actionPrompt: 'Upload your personal avatar, enter your Date of Birth, and tap Save Profile before checking your team schedules.',
+        bullets: [
+          'Changes save offline first and queue automatically to cloud sync.',
+          'Non-player views stay uncluttered without School fields.'
+        ]
+      },
       {
         id: 'tm-cal-grid',
         tabLabel: 'Calendar',
@@ -1000,23 +1081,6 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
-        id: 'tm-set-profile',
-        tabLabel: 'Settings',
-        stepLabel: 'My Account',
-        pageName: 'Settings · Signed-In Account',
-        previewTab: 'settings',
-        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#saveUserPersonalProfileBtn'],
-        jumpTarget: 'settings',
-        jumpLabel: 'Edit Profile',
-        headline: 'Update Your Personal Photo & Date of Birth',
-        summary: 'Keep your manager avatar and Date of Birth updated cleanly—separate from Club Branding (School is Player-only).',
-        actionPrompt: 'Upload your personal photo or update your Date of Birth in Signed-In Account, then click Save Profile.',
-        bullets: [
-          'Changes save offline first and queue automatically to cloud sync.',
-          'Non-player views stay uncluttered without School fields.'
-        ]
-      },
-      {
         id: 'tm-set-teams',
         tabLabel: 'Settings',
         stepLabel: 'Teams & Theme',
@@ -1039,11 +1103,11 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     roleKey: 'Club Admin',
     navLabel: 'Club Admin & Dev',
     headline: 'Club Admin / Director — Governance, Role Preview & Developer Oversight',
-    subtitle: 'Oversee every coaching tab plus team codes, invites, 5-role preview, club branding, DOC standards, and backups.',
+    subtitle: 'Set up your profile first, audit every coaching tab, and govern Admin-only bulk imports, invites, role previews, branding, and backups.',
     badgeText: 'DEVELOPER · Club Governance',
     appSummary: SHARED_APP_SUMMARY,
     rolePurpose:
-      'For Club Admin / Director (alongside Developer oversight in Settings and hosting), the app lets you audit every coaching tab in real time and centralize access approvals, editable team codes, 5-role previews, DOC curriculum standards, club branding, and `.json` disaster-recovery backups.',
+      'For Club Admin / Director (alongside Developer oversight), the tour starts with your personal profile, walks through every coaching workspace including Admin-only Bulk Import Links and Session Builder search, and closes with 5-Role Preview, invites, team codes, club branding, and `.json` backups.',
     coreFeatures: [
       {
         title: 'Access Governance, Invites & DEVELOPER Badge',
@@ -1056,9 +1120,14 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Preview the exact experience seen by Club Admin, Head Coach, Assistant Coach, Team Manager, and restricted Player View (including Session Builder lockout).'
       },
       {
+        title: 'Admin-Only Bulk Link Importer & Library Governance',
+        description:
+          'Bulk-import YouTube playlists, creator feeds, or public Google Sheets strictly from Admin mode while keeping Bulk Import Links hidden for coaches and managers.'
+      },
+      {
         title: 'DOC Curriculum & 1–9 Rubric Alignment',
         description:
-          'Set monthly club curriculum themes, audit team compliance, and keep 1–3, 4–6, and 7–9 evaluation tiers calibrated across every age group.'
+          'Set monthly club curriculum themes, verify Session Builder Category & #Tag search taxonomy, and keep 1–3, 4–6, and 7–9 tiers calibrated.'
       },
       {
         title: 'Separated Club Branding & Personal Profiles',
@@ -1066,21 +1135,16 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Upload custom Club Crest images from desktop/mobile without colliding with any coach or player personal profile avatar.'
       },
       {
-        title: 'Full Club Backups & Sync Monitoring',
+        title: 'Full Club Backups & Collapsible Feature Log',
         description:
-          'Export/restore complete `.json` club snapshots, verify IndexedDB offline queues, and manage multi-season roster rollovers.'
-      },
-      {
-        title: 'Collapsible Build Version & Feature Log',
-        description:
-          'Review every delivered milestone across app categories and monitor Player Learning Suite adoption cleanly.'
+          'Export/restore complete `.json` club snapshots, manage multi-season rollovers, and inspect the collapsible Feature Grid & Version Log.'
       }
     ],
     whatItLooksLike: [
-      'Scan Calendar, Session Builder, and Game Day to verify DOC curriculum alignment and present-only scrimmage guardrails.',
-      'Manage Drills & Videos bulk link imports and tag taxonomy across coaching staffs.',
-      'Calibrate 1–9 evaluation tiers, attendance load, and Season Rollovers in Master Roster.',
-      'Govern everything in Settings: 5-Role Preview, Onboarding Links, Approval Queue, Team Codes, Branding, Backups, and Version Log.'
+      'Complete Profile Setup first in Settings → Signed-In Account while carrying Club Admin / DEVELOPER access.',
+      'Audit Calendar DOC themes and Session Builder Category → Subcategory → #Tag drill search workflows.',
+      'Manage Game Day tactical boards, Admin-only Bulk Import Links on Drills, Videos, and Roster 1–9 calibration.',
+      'Govern all settings: 5-Role Preview Switcher, Onboarding Links, Approvals, Team Codes, Branding, Backups, and Version Log.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Governance and role-visibility audit checklist across U12 Boys (AFC-1112).',
@@ -1111,20 +1175,37 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         note: 'Test Role Preview (Player) to confirm Session Builder tab and authoring routes stay locked out.'
       },
       {
-        subject: 'Profile & Onboarding',
-        metricOrStatus: 'AFC-1112 Scoped',
-        tierOrScope: 'DOB & Player School',
-        note: 'Verify invites, DEVELOPER status badge, and .json backup export remain ready for rollout.'
+        subject: 'Bulk Import & Roles',
+        metricOrStatus: 'Admin-Only Gate',
+        tierOrScope: 'Club Admin Exclusive',
+        note: 'Verify Bulk Import Links only renders and executes for Club Admin accounts.'
       }
     ],
     checkInQuestions: [
       'Do permissions across Club Admin, Head Coach, Assistant Coach, Team Manager, and Player reflect club policy?',
-      'Are 1–9 evaluation tiers clear enough to track multi-season development consistently?',
-      'Which onboarding link or backup workflow should leadership test before seasonal launch?'
+      'Are Admin-only Bulk Import Links and Session Builder Category / #Tag taxonomy working smoothly for staff?',
+      'Are 1–9 evaluation tiers clear enough to track multi-season development consistently?'
     ],
     primaryActionLabel: 'Open Governance & Role Preview',
     primaryActionTarget: 'settings',
     stages: [
+      {
+        id: 'ca-profile-setup',
+        tabLabel: 'Profile Setup',
+        stepLabel: 'Account & Dev',
+        pageName: 'Profile Setup · Signed-In Account & DEVELOPER Badge',
+        previewTab: 'settings',
+        targetSelectors: ['#userPersonalProfileSection', '#userProfileAvatarPreview', '#settingsRoleBadge', '#saveUserPersonalProfileBtn'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Stay on Profile',
+        headline: 'Start Here: Personal Profile + DEVELOPER Role',
+        summary: 'Set up your own avatar headshot and Date of Birth first—completely separate from official Club Crest uploads while carrying Club Admin / DEVELOPER privileges.',
+        actionPrompt: 'Upload your personal avatar, verify your Date of Birth, and tap Save Profile (School stays Player-only).',
+        bullets: [
+          'DEVELOPER badge surfaces cleanly in Live Permissions.',
+          'All personal profile updates persist offline in IndexedDB.'
+        ]
+      },
       {
         id: 'ca-cal-doc',
         tabLabel: 'Calendar',
@@ -1176,6 +1257,23 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         variant: 'timeline'
       },
       {
+        id: 'ca-sb-search',
+        tabLabel: 'Session Builder',
+        stepLabel: 'Tag & Category Search',
+        pageName: 'Session Builder · Category & #Tag Drill Search',
+        previewTab: 'builder',
+        targetSelectors: ['#openBuilderDrillSearchBtn', '#quickAddActivityButtons'],
+        headline: 'Verify Drill Search by Category, Subcategory & #Tags',
+        summary: 'Test how coaches cascade Category → Subcategory → #Tag inside the Session Builder Drill Picker using live clickable Try Search Examples.',
+        actionPrompt: 'Click Search Drills by Category & #Tag below and verify that your categories, subcategories, and #tags filter accurately.',
+        bullets: [
+          'Well-organized tags let coaches assemble tailored sessions in under 2 minutes.',
+          'Review the 4 coaching search examples below.'
+        ],
+        searchExamples: SESSION_BUILDER_SEARCH_EXAMPLES,
+        variant: 'search-examples'
+      },
+      {
         id: 'ca-sb-clean',
         tabLabel: 'Session Builder',
         stepLabel: 'Attendance & Print',
@@ -1225,18 +1323,18 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       {
         id: 'ca-dr-admin',
         tabLabel: 'Drills',
-        stepLabel: 'Import & Add',
-        pageName: 'Drills · Admin Bulk Import & Creation',
+        stepLabel: 'Admin Bulk Import',
+        pageName: 'Drills · Admin-Only Bulk Import & Creation',
         previewTab: 'drills',
         targetSelectors: ['#adminBulkImportDrillsBtn', '#adminAddNewDrillBtn', '#drillLibraryHeading'],
         jumpTarget: 'drills',
         jumpLabel: 'Open Drills',
-        headline: 'Bulk Import Links & Publish Club Drills',
-        summary: 'As Club Admin, bulk-import drill links from sheets or add club-standard drills with tags and progressions.',
-        actionPrompt: 'Click Bulk Import Links or + Add New Drill / Video above to expand the club curriculum across all devices.',
+        headline: 'Admin-Only Bulk Import Links & Drill Publishing',
+        summary: 'Only Club Admins see and access Bulk Import Links and + Add New Drill / Video—keeping curriculum ingestion centralized and clean.',
+        actionPrompt: 'Click Bulk Import Links to extract drills from playlists, creator channels, or public Google Sheets with default Categories & #Tags.',
         bullets: [
-          'Syncs automatically with connected Google Sheets tabs.',
-          'Admin add/bulk buttons remain gated exclusively to Club Admin.'
+          'Strictly gated to Club Admin (hidden and blocked in Coach, Manager, and Player views).',
+          'Batch Categories & #Tags feed directly into Session Builder filters.'
         ]
       },
       {
@@ -1305,32 +1403,17 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
-        id: 'ca-set-account',
-        tabLabel: 'Settings',
-        stepLabel: 'Account & Dev',
-        pageName: 'Settings · Signed-In Account & DEVELOPER Badge',
-        previewTab: 'settings',
-        targetSelectors: ['#userPersonalProfileSection', '#settingsRoleBadge', '#saveUserPersonalProfileBtn'],
-        jumpTarget: 'settings',
-        jumpLabel: 'Open Settings',
-        headline: 'Personal Profile vs. Club Branding + DEVELOPER Role',
-        summary: 'Manage your personal avatar and DOB independently from Club Crest uploads while carrying Club Admin / DEVELOPER oversight.',
-        actionPrompt: 'Update your personal photo or DOB here without altering official club branding assets.',
-        bullets: [
-          'DEVELOPER badge surfaces cleanly in Live Permissions.',
-          'School field stays hidden for staff/admin accounts.'
-        ]
-      },
-      {
         id: 'ca-set-preview',
         tabLabel: 'Settings',
         stepLabel: 'Role Preview',
         pageName: 'Settings · Live 5-Role Preview Switcher',
         previewTab: 'settings',
         targetSelectors: ['#primaryAdminModeCard', '#adminPreviewRolePills', '#adminRolePreviewBanner'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Open Settings',
         headline: 'Switch Between All 5 Roles via Role Preview',
         summary: 'Verify exact permissions and UI layout as Club Admin, Head Coach, Assistant Coach, Team Manager, or Player View.',
-        actionPrompt: 'Click Player inside Active View Role (with a team like AFC-1112 checked) to test Session Builder lockout.',
+        actionPrompt: 'Click Player inside Active View Role (with a team like AFC-1112 checked) to confirm Session Builder and Bulk Import Links stay locked out.',
         bullets: [
           'Floating top banner jumps you straight back to Club Admin Mode.',
           'Team scope checkboxes let you simulate single-squad access.'
@@ -1388,13 +1471,18 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
   Player: {
     roleKey: 'Player',
     navLabel: 'Player',
-    headline: 'Player — Training Focus, Film & Personal 1–9 Growth',
-    subtitle: 'Preview upcoming training sessions, watch assigned film, share reflections, and track your 1–9 progress.',
+    headline: 'Player — Profile Setup, Film & Personal 1–9 Growth',
+    subtitle: 'Complete your personal profile (Photo, DOB & School) first, then view training focus, film, and 1–9 progress.',
     badgeText: 'Read-Only Learning View',
     appSummary: SHARED_APP_SUMMARY,
     rolePurpose:
-      'For a Player, your workspace is built around clarity and personal growth—not administrative clutter. You see upcoming training focus areas, video clips, team schedules, and your 1–9 development feedback while Session Builder, Game Day, Drills, and Roster stay hidden.',
+      'For a Player, your walkthrough begins with your personal Player Profile (Avatar, Date of Birth, and School), then walks through Team Calendar, Learning Suite, 1–9 growth feedback, and Training Film while Session Builder, Game Day, Drills, and Roster stay hidden.',
     coreFeatures: [
+      {
+        title: 'Personal Player Profile (Avatar, DOB & School)',
+        description:
+          'Set up your personal avatar photo, Date of Birth, School, and playing bio first inside Settings without altering club branding.'
+      },
       {
         title: 'Read-Only Session Preview & Team Calendar',
         description:
@@ -1419,18 +1507,13 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         title: 'First Name L. Display & Offline Access',
         description:
           'View clean First Name L. teammate formatting and install as a mobile/desktop app window with cached offline access.'
-      },
-      {
-        title: 'Your Personal Player Profile Editor',
-        description:
-          'Update your own personal avatar photo, Date of Birth, School, and playing bio inside Settings without altering club branding.'
       }
     ],
     whatItLooksLike: [
-      'Check the Calendar or tap Open Learning Suite to see what your squad is working on before practice starts (Session Builder stays hidden).',
-      'Watch training film demos in Videos so footwork and body-shape cues stick before practice.',
+      'Start in Settings → Signed-In Account to upload your personal photo, Date of Birth, and School.',
+      'Check Calendar or tap Open Learning Suite to see what your squad is working on before practice (Session Builder stays hidden).',
       'Submit a post-session reflection and inspect your 1–9 Progress & Coaching Feedback inside the Learning Suite.',
-      'Open Settings -> Signed-In Account anytime to update your personal photo, Date of Birth, and School.'
+      'Watch training film demos in Videos so footwork and body-shape cues stick before practice.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Sample player session preview and personal feedback card (Session Builder hidden).',
@@ -1462,13 +1545,30 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       }
     ],
     checkInQuestions: [
+      'Did you complete your personal photo, Date of Birth, and School in Signed-In Account?',
       'Are your upcoming session goals and personal development priorities easy to read before practice?',
-      'Do the 1–9 ratings and coaching notes give you clear steps to focus on next session?',
-      'Have you updated your personal photo, Date of Birth, and School in Settings -> Signed-In Account?'
+      'Do the 1–9 ratings and coaching notes give you clear steps to focus on next session?'
     ],
     primaryActionLabel: 'Open Learning Suite',
     primaryActionTarget: 'learning-suite',
     stages: [
+      {
+        id: 'pl-profile-setup',
+        tabLabel: 'Profile Setup',
+        stepLabel: 'My Profile',
+        pageName: 'Profile Setup · Signed-In Player Account',
+        previewTab: 'settings',
+        targetSelectors: ['#userPersonalProfileSection', '#userProfileSchoolWrap', '#userProfileDobInput', '#saveUserPersonalProfileBtn'],
+        jumpTarget: 'settings',
+        jumpLabel: 'Stay on Profile',
+        headline: 'Start Here: Add Photo, Date of Birth & School',
+        summary: 'Complete your personal player profile first—upload your photo, enter your Date of Birth, and add your School (separate from club branding).',
+        actionPrompt: 'Upload your personal photo, enter your Date of Birth and School below, and click Save Profile before checking your schedule.',
+        bullets: [
+          'Validated DOB & School sync cleanly to your squad’s Master Roster.',
+          'Only Player accounts include the School field.'
+        ]
+      },
       {
         id: 'pl-cal-schedule',
         tabLabel: 'Calendar',
@@ -1540,27 +1640,10 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         ]
       },
       {
-        id: 'pl-set-profile',
-        tabLabel: 'Settings',
-        stepLabel: 'Player Profile',
-        pageName: 'Settings · Signed-In Player Account',
-        previewTab: 'settings',
-        targetSelectors: ['#userPersonalProfileSection', '#userProfileSchoolWrap', '#saveUserPersonalProfileBtn'],
-        jumpTarget: 'settings',
-        jumpLabel: 'Edit Profile',
-        headline: 'Update Personal Photo, Date of Birth & School',
-        summary: 'Keep your personal player avatar, Date of Birth, School, and bio current—completely separate from Club Branding crests.',
-        actionPrompt: 'Upload your profile photo, enter your Date of Birth and School below, and tap Save Profile.',
-        bullets: [
-          'Validated DOB & School sync cleanly to your squad’s Master Roster.',
-          'Only Player accounts track School in Signed-In Account.'
-        ]
-      },
-      {
         id: 'pl-set-prefs',
         tabLabel: 'Settings',
         stepLabel: 'Teams & Theme',
-        pageName: 'Settings · Team Access, Theme & Alerts',
+        pageName: 'Settings · Team Access, Theme & Practice Alerts',
         previewTab: 'settings',
         targetSelectors: ['#settingsAccessibleTeamsList', '#settingsAppearanceAndAlertsRow'],
         headline: 'Check Team Codes, Appearance & Practice Alerts',

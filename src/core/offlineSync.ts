@@ -201,6 +201,7 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
       name: p.name || '',
       preferredFoot: p.preferredFoot || '',
       fitnessStatus: p.fitnessStatus || 'fit',
+      trainOnly: Boolean(p.trainOnly),
       teamSlug: slug
     });
     teamRosterRecs.push({
@@ -333,6 +334,7 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
       name: baseP.name || '',
       preferredFoot: baseP.preferredFoot || '',
       fitnessStatus: baseP.fitnessStatus || 'fit',
+      trainOnly: Boolean(baseP.trainOnly),
       jerseyNumber: tr.jerseyNumber || '',
       positions: Array.isArray(tr.positions) ? [...tr.positions] : [],
       reviews: evalDoc.reviews || {},

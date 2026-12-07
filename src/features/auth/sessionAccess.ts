@@ -270,6 +270,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   if (addNewDrillBtn) addNewDrillBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
   const bulkImportDrillsBtn = document.getElementById('adminBulkImportDrillsBtn');
   if (bulkImportDrillsBtn) bulkImportDrillsBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  const bulkImportModal = document.getElementById('bulkImportDrillsModal');
+  if (bulkImportModal && !isClubAdmin) bulkImportModal.classList.remove('open');
   if (roleBadge) {
     roleBadge.textContent = isPendingApproval ? 'Pending Approval' : currentUserRole;
     roleBadge.className =

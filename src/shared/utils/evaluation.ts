@@ -4,9 +4,23 @@ import {
   GK_EVAL_RUBRIC_SECTIONS,
   RUBRIC_MATRIX
 } from '../constants.ts';
-import type { EvalNumericRating, EvalRating, EvalTierKey, FormationSlot, RubricRole, SetPieceMap } from '../contracts.ts';
+import type {
+  EvalNumericRating,
+  EvalRating,
+  EvalStreamKey,
+  EvalTierKey,
+  FormationSlot,
+  RubricRole,
+  ScoreGateState,
+  SetPieceMap
+} from '../contracts.ts';
+
+export function isNotObservedRating(val: unknown): boolean {
+  return val === 'not_observed';
+}
 
 export function normalizeRubricScore(val: unknown): EvalNumericRating | null {
+  if (val === 'not_observed') return null;
   if (val === 'below_standard') return 2;
   if (val === 'standard') return 5;
   if (val === 'exceeding') return 8;
@@ -21,7 +35,8 @@ export function normalizeRubricScore(val: unknown): EvalNumericRating | null {
   return null;
 }
 
-export function getRubricTierKey(val: unknown): EvalTierKey | 'unrated' {
+export function getRubricTierKey(val: unknown): EvalTierKey | 'not_observed' | 'unrated' {
+  if (isNotObservedRating(val)) return 'not_observed';
   const score = normalizeRubricScore(val);
   if (score === null) return 'unrated';
   if (score <= 3) return 'below_standard';
@@ -29,7 +44,8 @@ export function getRubricTierKey(val: unknown): EvalTierKey | 'unrated' {
   return 'exceeding';
 }
 
-export function getRubricTierLabel(tier: EvalTierKey | 'unrated'): string {
+export function getRubricTierLabel(tier: EvalTierKey | 'not_observed' | 'unrated'): string {
+  if (tier === 'not_observed') return 'N/A (Not Observed)';
   if (tier === 'below_standard') return 'Below Standard (1-3)';
   if (tier === 'standard') return 'Standard (4-6)';
   if (tier === 'exceeding') return 'Exceeding Standard (7-9)';
@@ -37,6 +53,7 @@ export function getRubricTierLabel(tier: EvalTierKey | 'unrated'): string {
 }
 
 export function formatRubricRatingLabel(val: unknown): string {
+  if (isNotObservedRating(val)) return 'N/A (Not Obs.)';
   const score = normalizeRubricScore(val);
   if (score === null) return 'Unrated';
   const tier = getRubricTierKey(score);
@@ -44,9 +61,24 @@ export function formatRubricRatingLabel(val: unknown): string {
   return `${score}/9 (${shortTier})`;
 }
 
+export function countEvaluationNotObservedFields(evalDoc: unknown): number {
+  if (!evalDoc || typeof evalDoc !== 'object') return 0;
+  const doc = evalDoc as Record<string, any>;
+  const role = typeof doc.rubricRole === 'string' ? doc.rubricRole : 'CM';
+  let count = 0;
+  getRubricSectionsForRole(role).forEach(sec => {
+    const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
+    sec.fields.forEach(f => {
+      if (isNotObservedRating(grp[f.key] && grp[f.key].rating)) count++;
+    });
+  });
+  return count;
+}
+
 export function computeEvaluationAverage(evalDoc: unknown): {
   avg: number;
   count: number;
+  notObservedCount: number;
   tier: EvalTierKey;
 } | null {
   if (!evalDoc || typeof evalDoc !== 'object') return null;
@@ -54,10 +86,16 @@ export function computeEvaluationAverage(evalDoc: unknown): {
   const role = typeof doc.rubricRole === 'string' ? doc.rubricRole : 'CM';
   let sum = 0;
   let count = 0;
+  let notObservedCount = 0;
   getRubricSectionsForRole(role).forEach(sec => {
     const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
     sec.fields.forEach(f => {
-      const s = normalizeRubricScore(grp[f.key] && grp[f.key].rating);
+      const rawRating = grp[f.key] && grp[f.key].rating;
+      if (isNotObservedRating(rawRating)) {
+        notObservedCount++;
+        return;
+      }
+      const s = normalizeRubricScore(rawRating);
       if (s !== null) {
         sum += s;
         count++;
@@ -67,7 +105,7 @@ export function computeEvaluationAverage(evalDoc: unknown): {
   if (count === 0) return null;
   const avg = Math.round((sum / count) * 10) / 10;
   const tier = avg <= 3.5 ? 'below_standard' : avg <= 6.5 ? 'standard' : 'exceeding';
-  return { avg, count, tier };
+  return { avg, count, notObservedCount, tier };
 }
 
 export function getRubricSectionsForRole(rubricRole: unknown) {
@@ -106,7 +144,15 @@ export function createBlankEvaluationWindow(
   const role: RubricRole = (rubricRole && rubricRole in RUBRIC_MATRIX) ? (rubricRole as RubricRole) : 'CM';
   const matrix = RUBRIC_MATRIX[role];
   const src = existingWin && typeof existingWin === 'object' ? existingWin : {};
-  const validRating = (val: unknown): EvalRating => normalizeRubricScore(val);
+  const validRating = (val: unknown): EvalRating =>
+    val === 'not_observed' ? 'not_observed' : normalizeRubricScore(val);
+  const stream: EvalStreamKey = src.stream === 'matchday' ? 'matchday' : 'training';
+  const scoreGateState: ScoreGateState =
+    src.scoreGateState === 'draft_gated' || src.scoreGateState === 'released_to_player'
+      ? src.scoreGateState
+      : stream === 'matchday'
+        ? 'draft_gated'
+        : 'released_to_player';
 
   const sameRoleInSrc = !src.rubricRole || src.rubricRole === role;
 
@@ -133,6 +179,8 @@ export function createBlankEvaluationWindow(
     windowId,
     seasonYear: typeof src.seasonYear === 'string' && src.seasonYear.trim() ? src.seasonYear : '2026-2027',
     rubricRole: role,
+    stream,
+    scoreGateState,
     status: src.status === 'completed' ? 'completed' : 'draft',
     technicalPrerequisite: buildGroup('technicalPrerequisite'),
     defendingPhase: buildGroup('defendingPhase'),
@@ -196,6 +244,7 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
     player.playerIdentityId = String(player.id || ('pid_' + slugN + '_' + Math.random().toString(36).slice(2, 6)));
   }
   player.isCallUp = Boolean(player.isCallUp);
+  player.trainOnly = Boolean(player.trainOnly);
   if (typeof player.homeTeam !== 'string') player.homeTeam = '';
   if (!player.evaluations || typeof player.evaluations !== 'object') {
     player.evaluations = {};
@@ -237,7 +286,7 @@ export function getPlayerReviewReadiness(player: Record<string, any> | null | un
   let belowStandardCount = 0;
   EVAL_WINDOW_META.forEach(w => {
     const doc = evals[w.id];
-    if (doc && countEvaluationRatedFields(doc) > 0) {
+    if (doc && (countEvaluationRatedFields(doc) > 0 || countEvaluationNotObservedFields(doc) > 0)) {
       completedCount++;
       latestRatedWin = doc;
     }

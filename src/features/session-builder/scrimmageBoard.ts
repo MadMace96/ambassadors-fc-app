@@ -146,7 +146,7 @@ export function renderScrimmagePanelHtml(
       '</div>' +
       (activeBenchPick
         ? '<div class="no-clean-preview" style="margin-top:8px;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:7px 11px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.76rem;font-weight:800;color:#0A2647;">' +
-            '<span>&#128070; Selected: <strong style="color:#1e4e8c;">' + escapeHtml(activeBenchPick) + '</strong> — Tap any slot or spot on <strong>' + escapeHtml(navyPalette.label) + '</strong> or <strong>' + escapeHtml(whitePalette.label) + '</strong> field to place</span>' +
+            '<span>&#128070; Selected: <strong style="color:#1e4e8c;">' + escapeHtml(formatPlayerShortName(activeBenchPick)) + '</strong> — Tap any slot or spot on <strong>' + escapeHtml(navyPalette.label) + '</strong> or <strong>' + escapeHtml(whitePalette.label) + '</strong> field to place</span>' +
             '<button type="button" class="btn btn-outline btn-sm cancel-bench-select-btn" style="padding:2px 8px;font-size:0.7rem;">Cancel</button>' +
           '</div>'
         : '') +
@@ -256,13 +256,13 @@ export function bindScrimmageBoardEvents(
     if (!Array.isArray(part.scrimmageGuests)) part.scrimmageGuests = [];
     const pool = getScrimmagePoolPlayers(part, ctx.rosterPlayers);
     if (pool.some(p => p.name.toLowerCase() === parsed.name.toLowerCase())) {
-      ctx.showToast(parsed.name + ' is already on the scrimmage bench or field.');
+      ctx.showToast(formatPlayerShortName(parsed.name) + ' is already on the scrimmage bench or field.');
       return;
     }
     part.scrimmageGuests.push({ id: 'guest_' + Date.now(), name: parsed.name, positions: parsed.positions || [] });
     ctx.markSessionDirty(true);
     ctx.renderSessionParts();
-    ctx.showToast('Added temporary guest "' + parsed.name + '" to scrimmage bench (not added to Master Roster).');
+    ctx.showToast('Added temporary guest "' + formatPlayerShortName(parsed.name) + '" to scrimmage bench (not added to Master Roster).');
   };
 
   container.querySelectorAll('.add-scrimmage-guest-btn').forEach(node => {
@@ -330,7 +330,7 @@ export function bindScrimmageBoardEvents(
       ctx.renderSessionParts();
       ctx.renderGameRoster();
       ctx.renderGamePitch();
-      ctx.showToast('Promoted "' + guestName + '" to ' + (ctx.activeTeamName || 'Team') + ' Master Roster & Game Day squad!');
+      ctx.showToast('Promoted "' + formatPlayerShortName(guestName) + '" to ' + (ctx.activeTeamName || 'Team') + ' Master Roster & Game Day squad!');
     };
   });
 
@@ -350,7 +350,7 @@ export function bindScrimmageBoardEvents(
       }
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
-      ctx.showToast('Removed temporary player ' + guestName);
+      ctx.showToast('Removed temporary player ' + formatPlayerShortName(guestName));
     };
   });
 

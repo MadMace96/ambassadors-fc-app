@@ -36,9 +36,9 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
     badge: 'Game Day',
     features: [
       'Interactive 1st & 2nd half pitch lineup with 1-tap Copy Last Game',
-      'Live match clock timer & timestamped player substitution log',
-      'Interactive Set-Piece Lab, opponent formation overlay & fitness cues',
-      'Post-game notes & training priorities linked back to Session Builder'
+      'Live match clock, substitution log & Train Only matchday toggle',
+      'Live Match Stat Tagging & Sample-Size rollup synced to Player 360°',
+      'Interactive Set-Piece Lab, opponent formation overlay & post-game priorities'
     ]
   },
   {
@@ -84,6 +84,11 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
 ];
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
+  {
+    version: '4.1.0',
+    date: '2026-12-07',
+    note: 'v4.1 Roadmap Expansion — Rubric N/A, Gated Matchday Tracking, Train Only & Live Stat Tagging: Added N/A (Not Observed) rubric rating excluded from averages across scoring, comparisons, and printable handouts; introduced Dual Evaluation Stream tracking (Training vs Matchday) with Gated Draft score privacy until 1-on-1 review; added Train Only player designation with per-match Game Day override; built Live Match Stat Tagging with sample-size vs quality weighting and one-tap Player 360° + Veo clip sync; grouped Settings Access Control by Team Code with Active vs Pending subsections; added Warm-Up quick Clear button; standardized First Name + Last Initial display; and hardened Large Tactical Field landscape/full-screen sizing.'
+  },
   {
     version: '4.0.0',
     date: '2026-12-06',
@@ -211,6 +216,11 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '4.0.0',
     date: '2026-12-06',
     note: 'v4.0 Release — Player Learning Suite, 1–9 Rubric Matrix & Profile Polish: Upgraded Player Evaluations to a 1–9 numeric scale (1–3 Below Standard, 4–6 Standard, 7–9 Exceeding Standard) with numeric averages, progression deltas, and gap drill matching; added removable Warm-Up Preset templates with Restore Built-Ins; standardized pitch player tokens to First Name + Last Initial; added True Full-Bleed toggle inside the Enlarged Tactical Field; exposed personal avatar/DOB/bio (plus School for Player profiles) editing & Light/Dark Theme toggle in Settings; added Quick App Access & Shareable Onboarding Links with role pre-assignment; and launched the v4.0 Player Learning Suite (strict Session Builder lockout, read-only session viewer with video & diagrams, interactive Player Self-Reflections synced to 360° logs, and My 1–9 Progress viewer).'
+  },
+  {
+    version: '4.1.0',
+    date: '2026-12-07',
+    note: 'v4.1 Roadmap Expansion — Rubric N/A, Gated Matchday Tracking, Train Only & Live Stat Tagging: Added N/A (Not Observed) rubric rating excluded from averages across scoring, comparisons, and printable handouts; introduced Dual Evaluation Stream tracking (Training vs Matchday) with Gated Draft score privacy until 1-on-1 review; added Train Only player designation with per-match Game Day override; built Live Match Stat Tagging with sample-size vs quality weighting and one-tap Player 360° + Veo clip sync; grouped Settings Access Control by Team Code with Active vs Pending subsections; added Warm-Up quick Clear button; standardized First Name + Last Initial display; and hardened Large Tactical Field landscape/full-screen sizing.'
   }
 ];
 

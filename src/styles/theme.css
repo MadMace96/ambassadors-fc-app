@@ -288,6 +288,44 @@ html[data-resolved-theme="dark"] .cal-day-add-btn {
   color: var(--dark-text-secondary);
   border-color: var(--dark-border-strong);
 }
+html[data-resolved-theme="dark"] .calendar-weekday.is-today-col {
+  color: #f59e0b;
+}
+html[data-resolved-theme="dark"] .cal-mobile-month-nav,
+html[data-resolved-theme="dark"] .calendar-grid.month-view .calendar-weekday,
+html[data-resolved-theme="dark"] .cal-mobile-agenda-header {
+  border-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .cal-mobile-nav-link {
+  color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .cal-mobile-nav-center {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .calendar-grid.month-view .calendar-day.empty.adjacent-month {
+  background: rgba(30, 31, 34, 0.45);
+  border-color: rgba(63, 65, 71, 0.5);
+}
+html[data-resolved-theme="dark"] .calendar-grid.month-view .calendar-day.today-cell .calendar-day-num {
+  background: #4e5058;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .calendar-grid.month-view .calendar-day.selected-day-cell {
+  border-color: #f59e0b;
+  box-shadow: inset 0 0 0 1px #f59e0b;
+  background: var(--dark-bg-elevated);
+}
+html[data-resolved-theme="dark"] .cal-mobile-dot.dot-game { background: #4ade80; }
+html[data-resolved-theme="dark"] .cal-mobile-dot.dot-practice { background: #60a5fa; }
+html[data-resolved-theme="dark"] .cal-mobile-dot.dot-draft { background: #fbbf24; }
+html[data-resolved-theme="dark"] .cal-mobile-legend {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .cal-mobile-agenda-card {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
 html[data-resolved-theme="dark"] .calendar-event {
   background: var(--ev-dark-bg, var(--dark-bg-elevated));
   color: var(--ev-dark-fg, var(--dark-text-primary));
@@ -959,6 +997,19 @@ html[data-resolved-theme="dark"] .afc-tour-sample-panel {
   background: var(--dark-bg-muted);
   border-color: var(--dark-border-strong);
 }
+html[data-resolved-theme="dark"] .afc-tour-search-ex-row {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .afc-tour-search-ex-row strong {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .afc-tour-filter-pill {
+  background: #202b3c;
+  border-color: #3b5377;
+  color: #93c5fd;
+}
 html[data-resolved-theme="dark"] .afc-tour-tier-tag.tier-below {
   background: #352125;
   border-color: #7f2f38;
@@ -978,6 +1029,76 @@ html[data-resolved-theme="dark"] .role-intro-disclaimer {
   background: #3a301d;
   border-color: #785d28;
   color: #fde68a;
+}
+
+/* v4.1 Rubric N/A, Gated Evaluations, Stat Tagger & Team Permissions in Dark Mode */
+html[data-resolved-theme="dark"] .eval-rate-na-btn {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-secondary);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .eval-rate-na-btn.active-not_observed {
+  background: #64748b;
+  color: #ffffff;
+  border-color: #94a3b8;
+}
+html[data-resolved-theme="dark"] .rating-pill-not_observed {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-secondary);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .eval-gated-card {
+  background: #3a301d;
+  border-color: #785d28;
+  color: #fde68a;
+}
+html[data-resolved-theme="dark"] .stat-tagger-metric-box,
+html[data-resolved-theme="dark"] .stat-tagger-composer,
+html[data-resolved-theme="dark"] .perm-team-group-card {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .perm-team-group-header {
+  background: var(--dark-bg-muted);
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .perm-subgroup-hdr,
+html[data-resolved-theme="dark"] .stat-tagger-metric-label {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .stat-tagger-metric-val {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .stat-tagger-chip,
+html[data-resolved-theme="dark"] .stat-tagger-log-row {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .stat-tagger-chip:hover {
+  background: var(--dark-bg-hover);
+  border-color: #6d717a;
+}
+html[data-resolved-theme="dark"] .stat-tagger-chip.active {
+  background: #5865f2;
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-positive.active {
+  background: #248046;
+  border-color: #2ea059;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-neutral.active {
+  background: #5865f2;
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-negative.active {
+  background: #b45309;
+  border-color: #d97706;
+  color: #ffffff;
 }
 
 @media print {

@@ -226,6 +226,7 @@ onDomReady(() => {
     buildDefaultScrimmageSlots: rt.buildDefaultScrimmageSlots,
     getScrimmagePoolPlayers: rt.getScrimmagePoolPlayers,
     openDeleteCalendarEventModal: rt.openDeleteCalendarEventModal,
+    openInBuilderDrillDrawer: rt.openInBuilderDrillDrawer,
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
     renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
     closeInBuilderVideoPickerModal: rt.closeInBuilderVideoPickerModal,
@@ -248,6 +249,11 @@ onDomReady(() => {
     getGameRosterPlayers: () => state.gameRosterPlayers,
     getGameLineups: () => state.gameLineups,
     getGameSubLogs: () => state.gameSubLogs,
+    getGameMatchStatTags: () => state.gameMatchStatTags,
+    getIncludeTrainOnlyInGame: () => state.includeTrainOnlyInGame,
+    setIncludeTrainOnlyInGame: val => {
+      state.includeTrainOnlyInGame = val;
+    },
     getActiveHalf: () => state.activeHalf,
     setActiveHalf: half => {
       state.activeHalf = half;
