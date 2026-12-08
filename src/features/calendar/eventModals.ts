@@ -41,10 +41,11 @@ export function duplicateSessionIntoBuilder(
   if (sessTimeEl) sessTimeEl.value = sourceSession.time || '';
   if (coachInp) coachInp.value = sourceSession.coach || 'Ambassadors FC Staff';
 
-  const clonedParts = ensureStandardTeamTalkPart(
-    Array.isArray(sourceSession.parts) ? JSON.parse(JSON.stringify(sourceSession.parts)) : [],
-    sourceSession.sessionCoachingPoints || ''
-  ) as SessionPart[];
+  const rawCloned = Array.isArray(sourceSession.parts) ? JSON.parse(JSON.stringify(sourceSession.parts)) : [];
+  const srcHidden = Array.isArray(sourceSession.hiddenPhaseTabs) ? sourceSession.hiddenPhaseTabs : [];
+  const clonedParts = (srcHidden.includes('teamtalk')
+    ? rawCloned
+    : ensureStandardTeamTalkPart(rawCloned, sourceSession.sessionCoachingPoints || '')) as SessionPart[];
   ctx.setCurrentSessionParts(clonedParts);
 
   ctx.rosterPlayers.forEach(p => {

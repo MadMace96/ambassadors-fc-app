@@ -618,8 +618,6 @@
       <div id="sessionGameNotesRecBanner" class="game-notes-rec-banner no-clean-preview" style="display:none;"></div>
       <div id="playerSessionReadOnlyOverview" style="display:none;margin-bottom:16px;"></div>
 
-      <div id="builderSequenceReorderStrip" class="builder-sequence-strip no-clean-preview" style="display:none;"></div>
-
       <div id="builderAddPartCard" class="no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:20px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Block (Tap to Add &amp; Open Phase):</span>
@@ -766,7 +764,7 @@
               <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;" id="masterRosterTitle">Team Roster</h2>
               <select id="rosterTeamSelect" class="select" style="width:auto;min-width:185px;padding:5px 10px;font-weight:800;font-size:0.82rem;color:#0A2647;background:#eff6ff;border-color:#93c5fd;" aria-label="Select Team for Roster"></select>
             </div>
-            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player card or review badge to open their 360&#176; Profile &amp; Evaluations</p>
+            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player name to open their 360&#176; Profile &amp; IDP</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             <button type="button" class="btn btn-outline btn-sm" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
@@ -944,7 +942,7 @@
             </div>
 
             <div style="display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile &amp; Sync</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile</button>
             </div>
           </div>
 
@@ -1145,7 +1143,7 @@
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-start;padding:12px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;">
+        <div class="profile-fullpage-footer" style="display:flex;justify-content:flex-start;padding:12px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;">
           <button type="button" class="btn btn-outline btn-sm" id="donePlayerAttModalBtn">&larr; Back to Roster</button>
         </div>
       </div>

@@ -134,7 +134,9 @@ export interface AppState {
   draggedSessionPartIdx: number | null;
   activeAttendanceProfilePlayerIdx: number;
   activePlayerProfileTabKey: string;
-  activeBuilderPhaseTab: 'attendance' | 'template' | 'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'fitness';
+  activeBuilderPhaseTab: string;
+  hiddenBuilderPhases: Array<'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'fitness'>;
+  builderTabOrder: string[];
   sessionReturnTab: string;
 }
 
@@ -383,6 +385,8 @@ export function createInitialAppState(): AppState {
     activeAttendanceProfilePlayerIdx: -1,
     activePlayerProfileTabKey: 'profile',
     activeBuilderPhaseTab: 'teamtalk',
+    hiddenBuilderPhases: [],
+    builderTabOrder: [],
     sessionReturnTab: 'calendar'
   };
 }

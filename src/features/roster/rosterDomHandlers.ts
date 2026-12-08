@@ -46,6 +46,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
     }
     const targetTab = ctx.getPlayerProfileReturnTab() || 'roster';
     ctx.switchTab(targetTab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
   if (closePlayerAttBtn) closePlayerAttBtn.onclick = closePlayerAttProfile;
   if (donePlayerAttBtn) donePlayerAttBtn.onclick = closePlayerAttProfile;

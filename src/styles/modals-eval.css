@@ -1095,7 +1095,7 @@
 }
 .roster-bar-header {
   display: grid;
-  grid-template-columns: 64px minmax(150px, 1.5fr) 115px minmax(120px, 1.2fr) 98px 72px minmax(185px, 1.4fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #0A2647;
@@ -1134,7 +1134,7 @@
 }
 .roster-bar-row {
   display: grid;
-  grid-template-columns: 64px minmax(150px, 1.5fr) 115px minmax(120px, 1.2fr) 98px 72px minmax(185px, 1.4fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #ffffff;
@@ -1152,6 +1152,21 @@
   min-width: 0;
   font-size: 0.8rem;
   color: #1e293b;
+}
+.roster-pos-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
+}
+.roster-pos-inline .pos-pill {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 96px;
 }
 .roster-bar-meta-label {
   display: none;

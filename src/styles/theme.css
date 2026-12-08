@@ -127,6 +127,36 @@ html[data-resolved-theme="dark"] .builder-tab-reset-btn {
   border-color: var(--dark-border-strong);
   color: var(--dark-text-muted);
 }
+html[data-resolved-theme="dark"] .builder-phase-add-btn {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-btn:hover {
+  background: var(--dark-bg-hover);
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-btn.open {
+  background: #5865f2;
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-dropdown {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border-strong);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-option {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-option:hover {
+  background: var(--dark-bg-elevated);
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-hint {
+  color: var(--dark-text-muted);
+}
 html[data-resolved-theme="dark"] .session-creator-meta {
   color: var(--dark-text-muted);
 }
@@ -558,6 +588,42 @@ html[data-resolved-theme="dark"] .perm-table tr:hover td {
 html[data-resolved-theme="dark"] .eval-phase-divider td {
   background: var(--dark-bg-muted);
   color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .roster-bar-header {
+  background: var(--dark-bg-canvas);
+  border: 1px solid var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .roster-bar-row {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .roster-bar-row:hover {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+html[data-resolved-theme="dark"] .roster-bar-cell {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .roster-bar-meta-label {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .roster-player-name-btn {
+  color: var(--dark-text-primary) !important;
+  text-decoration-color: var(--dark-border-strong) !important;
+}
+html[data-resolved-theme="dark"] .roster-player-name-btn:hover {
+  color: #ffffff !important;
+}
+html[data-resolved-theme="dark"] .roster-bar-row .roster-col-select {
+  background: var(--dark-bg-canvas) !important;
+  color: var(--dark-text-primary) !important;
+  border-color: var(--dark-border-strong) !important;
+}
+html[data-resolved-theme="dark"] .roster-bar-cell-actions {
+  border-top-color: var(--dark-border);
 }
 
 /* Banners */
@@ -1368,6 +1434,35 @@ html[data-resolved-theme="dark"] .drill-comment-reply {
 }
 html[data-resolved-theme="dark"] .drill-comment-reply-hdr {
   color: #93c5fd;
+}
+
+/* Dedicated Full-Page 360 Player Profile & Subtab Dark Theme */
+html[data-resolved-theme="dark"] .profile-fullpage-header {
+  background: var(--dark-bg-muted);
+  border-bottom-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] #playerAttModalName {
+  color: var(--dark-text-primary) !important;
+}
+html[data-resolved-theme="dark"] #playerAttModalPositions {
+  color: var(--dark-text-secondary) !important;
+}
+html[data-resolved-theme="dark"] .profile-horizontal-tabs {
+  background: var(--dark-bg-canvas);
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .profile-fullpage-footer {
+  background: var(--dark-bg-muted) !important;
+  border-top-color: var(--dark-border) !important;
+}
+html[data-resolved-theme="dark"] #profileEditTrainOnlyCheckbox {
+  accent-color: #5865f2;
+}
+html[data-resolved-theme="dark"] .veo-coaching-cue {
+  background: var(--dark-bg-muted) !important;
+  border-left-color: #60a5fa !important;
+  color: var(--dark-text-primary) !important;
 }
 
 @media print {

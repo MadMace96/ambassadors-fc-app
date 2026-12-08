@@ -3,6 +3,8 @@ import type { PlayerRecord } from '../../shared/contracts.ts';
 import {
   getFitnessStatusLabel,
   getPlayerReviewReadiness,
+  isTrainOnlyPlayer,
+  isTrainOnlyPositionToken,
   mapPositionToColumnKey,
   normalizePlayerAttendanceModel
 } from '../../shared/utils/evaluation.ts';
@@ -130,7 +132,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
       rosterPlayers.length +
       ' Players on ' +
       activeTeamName +
-      ' Roster • Click any player bar or name for Full-Page 360° Profile & IDP' +
+      ' Roster • Click any player name to open their 360° Profile & IDP' +
       (!canDeleteMasterPlayers ? ' • Roster removal protected (Head Coach / Admin only)' : '');
   }
 
@@ -145,7 +147,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
                 '<span style="font-weight:800;font-size:0.84rem;color:#0A2647;" title="' + escapeHtml(p.name) + '">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
-                (p.trainOnly ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>' : '') +
+                (isTrainOnlyPlayer(p) ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>' : '') +
                 (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;">' +
@@ -193,7 +195,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
           dobFmt || p.dob || '',
           getFitnessStatusLabel(p.fitnessStatus || 'fit'),
           readiness.label,
-          p.trainOnly ? 'train only' : '',
+          isTrainOnlyPlayer(p) ? 'train only' : '',
           ...(Array.isArray(p.positions) ? p.positions : [])
         ]
           .join(' ')
@@ -284,7 +286,10 @@ export function renderRosterView(ctx: RosterViewContext): void {
               const fitStatus = player.fitnessStatus || 'fit';
               const dobInfo = player.dob ? validateAndFormatDob(player.dob) : { valid: true, formatted: '' };
               const dobDisplay = dobInfo.valid && dobInfo.formatted ? dobInfo.formatted : player.dob || '—';
-              const posLabel = player.positions && player.positions.length ? player.positions.join('/') : 'Unassigned';
+              const rawPositions = Array.isArray(player.positions) ? player.positions : [];
+              const isTrainOnly = isTrainOnlyPlayer(player);
+              const cleanPositions = rawPositions.filter(p => !isTrainOnlyPositionToken(p));
+              const posLabel = cleanPositions.length ? cleanPositions.join('/') : (isTrainOnly ? '' : 'Unassigned');
 
               return (
                 '<div class="roster-bar-row">' +
@@ -295,14 +300,11 @@ export function renderRosterView(ctx: RosterViewContext): void {
                   '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-name">' +
                     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                      '<button type="button" class="open-player-att-profile-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:900;font-size:0.86rem;color:#0A2647;text-decoration:underline dotted #94a3b8;">' +
-                        escapeHtml(formatPlayerShortName(player.name)) +
+                      '<button type="button" class="open-player-att-profile-btn roster-player-name-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:900;font-size:0.86rem;color:#0A2647;text-decoration:underline dotted #94a3b8;">' +
+                        escapeHtml(player.name) +
                       '</button>' +
                       (footShort
                         ? '<span style="font-size:0.62rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 5px;border-radius:4px;" title="Preferred Foot: ' + escapeHtml(player.preferredFoot) + '">' + escapeHtml(footShort) + '</span>'
-                        : '') +
-                      (player.trainOnly
-                        ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 6px;">TRAIN ONLY</span>'
                         : '') +
                       (fitStatus !== 'fit'
                         ? '<span class="fitness-pill fitness-' + fitStatus + '" title="' + escapeHtml(player.fitnessNote || getFitnessStatusLabel(fitStatus)) + '">' + escapeHtml(getFitnessStatusLabel(fitStatus)) + '</span>'
@@ -311,7 +313,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
                   '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-pos">' +
                     '<span class="roster-bar-meta-label">Pos:</span>' +
-                    '<div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">' +
+                    '<div class="roster-pos-inline">' +
                       (!isPlayerRole
                         ? '<select class="roster-col-select" data-idx="' + idx + '" style="font-size:0.7rem;font-weight:800;color:#0A2647;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 5px;cursor:pointer;">' +
                             POSITION_COLUMNS.map(
@@ -320,9 +322,14 @@ export function renderRosterView(ctx: RosterViewContext): void {
                             (colKey === 'UNASSIGNED' ? '<option value="UNASSIGNED" selected>Pos...</option>' : '') +
                           '</select>'
                         : '') +
-                      '<button type="button" class="pos-pill edit-roster-player-btn" data-idx="' + idx + '" title="Edit Positions &amp; Profile" style="border:none;cursor:pointer;">' +
-                        escapeHtml(posLabel) +
-                      '</button>' +
+                      (posLabel
+                        ? '<button type="button" class="pos-pill edit-roster-player-btn" data-idx="' + idx + '" title="Edit Positions &amp; Profile" style="border:none;cursor:pointer;">' +
+                            escapeHtml(posLabel) +
+                          '</button>'
+                        : '') +
+                      (isTrainOnly
+                        ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 6px;white-space:nowrap;">TRAIN ONLY</span>'
+                        : '') +
                     '</div>' +
                   '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-school" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(player.school || '') + '">' +
@@ -344,7 +351,6 @@ export function renderRosterView(ctx: RosterViewContext): void {
                     '<button type="button" class="roster-review-pill ' + readiness.pillClass + ' open-player-review-badge-btn" data-idx="' + idx + '" title="Open 360° Evaluation Windows">' +
                       (readiness.completedCount > 0 ? '&#10003; ' : '&#9998; ') + escapeHtml(readiness.label) +
                     '</button>' +
-                    '<button type="button" class="btn btn-outline btn-sm open-player-att-profile-btn" data-idx="' + idx + '" style="padding:2px 8px;font-size:0.7rem;">Profile</button>' +
                     (canDeleteMasterPlayers
                       ? '<button type="button" class="btn btn-danger btn-sm remove-roster-player-btn" data-idx="' + idx + '" title="Remove player from Master Roster" style="padding:2px 7px;">&times;</button>'
                       : '') +

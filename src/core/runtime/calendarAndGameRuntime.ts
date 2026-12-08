@@ -29,9 +29,70 @@ import {
   stopMatchClockTask,
   updateMatchClockDisplayView
 } from '../../features/gameday/gamePlannerState.ts';
+import {
+  DEFAULT_MOVABLE_PHASE_KEYS,
+  isCustomPartTabKey,
+  loadMovablePhaseOrder,
+  resolvePartPhaseKey,
+  resolvePartTabKey,
+  type BuilderPhaseTabKey,
+  type MovableBuilderPhaseKey
+} from '../../features/session-builder/partsEditor.ts';
 import type { AppState } from '../appState.ts';
 import { getTeamDocSlug } from '../snapshotMerge.ts';
 import { openCustomPromptModal, showToast } from '../uiFeedback.ts';
+
+function sanitizeHiddenPhaseTabs(rawHidden: unknown, parts: any[] = []): MovableBuilderPhaseKey[] {
+  if (!Array.isArray(rawHidden)) return [];
+  const validSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const populatedPhases = new Set<string>(
+    (Array.isArray(parts) ? parts : []).map(p => resolvePartPhaseKey(p))
+  );
+  const out: MovableBuilderPhaseKey[] = [];
+  rawHidden.forEach(item => {
+    const k = String(item || '').trim() as MovableBuilderPhaseKey;
+    if (validSet.has(k) && !populatedPhases.has(k) && !out.includes(k)) {
+      out.push(k);
+    }
+  });
+  return out;
+}
+
+function sanitizeSessionTabOrder(rawOrder: unknown, parts: any[] = []): string[] {
+  const customKeys = new Set<string>();
+  (Array.isArray(parts) ? parts : []).forEach(p => {
+    const tk = resolvePartTabKey(p);
+    if (isCustomPartTabKey(tk)) customKeys.add(tk);
+  });
+  if (!Array.isArray(rawOrder) || rawOrder.length === 0) {
+    if (customKeys.size === 0) return [];
+    return [...Array.from(customKeys), ...loadMovablePhaseOrder()];
+  }
+  const builtInSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  rawOrder.forEach(raw => {
+    const k = String(raw || '').trim();
+    if (!k || k === 'attendance' || seen.has(k)) return;
+    if (builtInSet.has(k) || customKeys.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  DEFAULT_MOVABLE_PHASE_KEYS.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  customKeys.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  return out;
+}
 
 export interface CalendarAndGameRuntimeDeps {
   updateStickyActionBar: () => void;
@@ -251,6 +312,12 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         deps.hideSessionCloudConflictBanner();
         state.isSessionReadOnlyView = false;
         state.scrimmageEditUnlocked = false;
+        const hiddenFromSource = sanitizeHiddenPhaseTabs(sourceSession?.hiddenPhaseTabs, sourceSession?.parts);
+        state.hiddenBuilderPhases = hiddenFromSource;
+        state.builderTabOrder = sanitizeSessionTabOrder(sourceSession?.tabOrder, sourceSession?.parts);
+        state.activeBuilderPhaseTab = hiddenFromSource.includes('teamtalk')
+          ? DEFAULT_MOVABLE_PHASE_KEYS.find(k => !hiddenFromSource.includes(k)) || 'attendance'
+          : 'teamtalk';
       },
       setCurrentSessionParts: next => {
         state.currentSessionParts = next;
@@ -352,7 +419,8 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       loadSessionIntoBuilder,
       openCalendarAddEventModal,
       setActiveBuilderPhaseTab: tab => {
-        state.activeBuilderPhaseTab = tab as any;
+        const next = String(tab || '').trim();
+        state.activeBuilderPhaseTab = (next === 'template' ? 'teamtalk' : next) as BuilderPhaseTabKey;
         deps.renderSessionParts();
       },
       renderSettingsPanel: () => deps.renderSettingsPanel(),
@@ -478,7 +546,12 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     if (state.activeTabKey && state.activeTabKey !== 'builder') {
       state.sessionReturnTab = state.activeTabKey;
     }
-    state.activeBuilderPhaseTab = 'teamtalk';
+    const hiddenFromSession = sanitizeHiddenPhaseTabs(s?.hiddenPhaseTabs, s?.parts);
+    state.hiddenBuilderPhases = hiddenFromSession;
+    state.builderTabOrder = sanitizeSessionTabOrder(s?.tabOrder, s?.parts);
+    state.activeBuilderPhaseTab = hiddenFromSession.includes('teamtalk')
+      ? DEFAULT_MOVABLE_PHASE_KEYS.find(k => !hiddenFromSession.includes(k)) || 'attendance'
+      : 'teamtalk';
     loadSessionIntoBuilderView(s, {
       initLoadedSessionState: sess => {
         state.currentEditingSessionId = sess.id;

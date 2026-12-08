@@ -22,6 +22,7 @@ import {
   getScrimmagePoolPlayers as getScrimmagePoolPlayersBase,
   hideSessionCloudConflictBannerView,
   type LargeFieldOpenOptions,
+  type MovableBuilderPhaseKey,
   openInBuilderDrillDrawerView,
   openInBuilderVideoPickerModalView,
   renderInBuilderDrillDrawerListView,
@@ -29,12 +30,13 @@ import {
   renderSessionDocThemeBannerView,
   renderSessionGameNotesBannerView,
   renderSessionPartsView,
+  resolvePartPhaseKey,
   showSessionCloudConflictBannerView,
   syncLiveSessionAttendanceSnapshotTask,
   updateEditingSessionUIView,
   updateStickyActionBarView
 } from '../../features/session-builder/index.ts';
-import { appendDrillToCurrentSessionTask } from '../../features/session-builder/sessionPartActions.ts';
+import { addSessionPartToBuilderTask, appendDrillToCurrentSessionTask } from '../../features/session-builder/sessionPartActions.ts';
 import {
   getFilmDedupeKey,
   isTechnicalVideoEntry,
@@ -248,6 +250,15 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   function appendDrillToCurrentSession(d: any, options: Record<string, any> = {}) {
+    if (d) {
+      const targetPhase = resolvePartPhaseKey({ type: (d.category || 'technical').toLowerCase(), title: d.title });
+      if (targetPhase !== 'attendance') {
+        if (state.hiddenBuilderPhases.includes(targetPhase)) {
+          state.hiddenBuilderPhases = state.hiddenBuilderPhases.filter(k => k !== targetPhase);
+        }
+        state.activeBuilderPhaseTab = targetPhase;
+      }
+    }
     return appendDrillToCurrentSessionTask(state.currentSessionParts, d, options, {
       markSessionDirty,
       renderSessionParts
@@ -569,8 +580,37 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       currentEditingSessionId: state.currentEditingSessionId,
       savedSessions: state.savedSessions,
       getActiveBuilderPhaseTab: () => state.activeBuilderPhaseTab,
-      setActiveBuilderPhaseTab: (tab: BuilderPhaseTabKey) => {
+      setActiveBuilderPhaseTab: (tab: string) => {
         state.activeBuilderPhaseTab = tab;
+      },
+      getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
+      setHiddenBuilderPhases: (phases: MovableBuilderPhaseKey[]) => {
+        state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
+      },
+      getBuilderTabOrder: () => state.builderTabOrder,
+      setBuilderTabOrder: (order: string[]) => {
+        state.builderTabOrder = Array.isArray(order) ? order : [];
+      },
+      onAddPartFromPlusMenu: (partType: string) => {
+        addSessionPartToBuilderTask(partType, { fromPlusMenu: true }, {
+          getCurrentSessionParts: () => state.currentSessionParts,
+          getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
+          setHiddenBuilderPhases: phases => {
+            state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
+          },
+          getBuilderTabOrder: () => state.builderTabOrder,
+          setBuilderTabOrder: order => {
+            state.builderTabOrder = Array.isArray(order) ? order : [];
+          },
+          setActiveBuilderPhaseTab: tab => {
+            state.activeBuilderPhaseTab = tab;
+          },
+          buildDefaultScrimmageSlots,
+          markSessionDirty,
+          updateEditingSessionUI,
+          renderSessionParts,
+          showToast
+        });
       },
       updateEditingSessionUI,
       buildDefaultScrimmageSlots,

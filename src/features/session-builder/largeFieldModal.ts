@@ -8,6 +8,7 @@ import {
   parseSingleRosterEntry
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { getEligibleGameDayPlayers } from '../gameday/pitchRenderer.ts';
 import { assignPlayerToMatchingScrimmageSlot, buildDefaultScrimmageSlots, ensureScrimmagePartState, getScrimmagePinnyPalette, getScrimmagePoolPlayers, renderScrimmageSidePitchHtml } from './scrimmageHelpers.ts';
 
 export type LargeFieldOpenOptions =
@@ -935,7 +936,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const activeHalf = ctx.getActiveHalf();
     const tokens = ctx.getGameLineups()[activeHalf] || [];
     const includeTrainOnly = typeof ctx.getIncludeTrainOnlyInGame === 'function' ? ctx.getIncludeTrainOnlyInGame() : false;
-    const gameRoster = ctx.getGameRosterPlayers().filter(p => p && (includeTrainOnly || !p.trainOnly));
+    const gameRoster = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
     const gameFormSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
     const formationName = (gameFormSel && gameFormSel.value) || '4-2-2';
     const oppFormation = ctx.getOpponentFormation() || '4-2-2';

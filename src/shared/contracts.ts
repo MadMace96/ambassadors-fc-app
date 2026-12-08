@@ -128,6 +128,8 @@ export interface SessionPart {
   type: string;
   title: string;
   duration: number;
+  builderTabId?: string;
+  builderTabLabel?: string;
   category?: string;
   subCategory?: string;
   gifUrl?: string;
@@ -165,6 +167,8 @@ export interface SessionRecord {
   createdByEmail?: string;
   sessionCoachingPoints?: string;
   parts: SessionPart[];
+  hiddenPhaseTabs?: string[];
+  tabOrder?: string[];
   attendanceSnapshot?: Array<{ name: string; status: AttendanceStatus; reason?: string }>;
   isDemoSeed?: boolean;
   updatedAt?: number;

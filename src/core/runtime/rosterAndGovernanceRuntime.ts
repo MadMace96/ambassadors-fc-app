@@ -230,7 +230,16 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         state.activeAttendanceProfilePlayerIdx = idx;
         state.activePlayerProfileTabKey = tabKey || 'profile';
       },
-      onTabChange: switchPlayerProfileTab
+      onTabChange: switchPlayerProfileTab,
+      onCloseProfile: () => {
+        const playerAttModal = document.getElementById('playerAttendanceModal');
+        if (playerAttModal) {
+          playerAttModal.classList.remove('open', 'active');
+        }
+        const targetTab = state.playerProfileReturnTab || 'roster';
+        if (typeof deps.switchTab === 'function') deps.switchTab(targetTab);
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
     });
   }
 

@@ -653,7 +653,8 @@ export function enterWorkspaceAsCoachTask(
   applyAccessControlUIView(ctx);
   ctx.attachFirestoreClubSync();
   const userTeams = ctx.getUserTeams();
-  if (userTeams.length > 0) {
+  const activeAfterAccess = ctx.getActiveTeamName();
+  if (userTeams.length > 0 && (!activeAfterAccess || !userTeams.includes(activeAfterAccess))) {
     ctx.loadTeamStateFromStorage(userTeams[0]);
   }
   ctx.renderDrillLibrary();

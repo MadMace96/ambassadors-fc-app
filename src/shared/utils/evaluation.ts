@@ -206,6 +206,17 @@ export function countEvaluationRatedFields(evalDoc: unknown): number {
   return count;
 }
 
+export function isTrainOnlyPositionToken(pos: unknown): boolean {
+  return /^train[\s_-]?only$/i.test(String(pos || '').trim());
+}
+
+export function isTrainOnlyPlayer(player: unknown): boolean {
+  if (!player || typeof player !== 'object') return false;
+  const p = player as Record<string, any>;
+  if (Boolean(p.trainOnly)) return true;
+  return Array.isArray(p.positions) && p.positions.some(isTrainOnlyPositionToken);
+}
+
 export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p: T): T {
   if (!p) return p;
   const player = p as Record<string, any>;
@@ -229,14 +240,19 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
   if (typeof player.nextLevelFocus !== 'string') player.nextLevelFocus = '';
   if (!Array.isArray(player.developmentGoals)) player.developmentGoals = [];
   if (!Array.isArray(player.feedbackLog)) player.feedbackLog = [];
+  const hadTrainOnlyPos = Array.isArray(player.positions)
+    ? player.positions.some(isTrainOnlyPositionToken)
+    : false;
   if (Array.isArray(player.positions)) {
     player.positions = Array.from(new Set(
-      player.positions.map((pos: unknown) => {
-        const up = String(pos || '').trim().toUpperCase();
-        if (up === 'LWB') return 'LB';
-        if (up === 'RWB') return 'RB';
-        return up;
-      }).filter(Boolean)
+      player.positions
+        .map((pos: unknown) => {
+          const up = String(pos || '').trim().toUpperCase();
+          if (up === 'LWB') return 'LB';
+          if (up === 'RWB') return 'RB';
+          return up;
+        })
+        .filter((pos: string) => Boolean(pos) && !isTrainOnlyPositionToken(pos))
     ));
   }
   if (!player.rubricRole || !(player.rubricRole in RUBRIC_MATRIX)) {
@@ -247,7 +263,7 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
     player.playerIdentityId = String(player.id || ('pid_' + slugN + '_' + Math.random().toString(36).slice(2, 6)));
   }
   player.isCallUp = Boolean(player.isCallUp);
-  player.trainOnly = Boolean(player.trainOnly);
+  player.trainOnly = Boolean(player.trainOnly) || hadTrainOnlyPos;
   if (typeof player.homeTeam !== 'string') player.homeTeam = '';
   if (!player.evaluations || typeof player.evaluations !== 'object') {
     player.evaluations = {};
@@ -409,10 +425,13 @@ export function parseSingleRosterEntry(entry: unknown) {
     ? posRaw.split(/[,/|&]+/).map(p => p.trim()).filter(Boolean)
     : [];
   const positions: string[] = [];
+  let trainOnly = false;
   rawPosTokens.forEach(tok => {
     const numTok = tok.match(/^#?(\d{1,3})$/);
     if (numTok) {
       if (!jerseyNumber) jerseyNumber = numTok[1];
+    } else if (isTrainOnlyPositionToken(tok)) {
+      trainOnly = true;
     } else {
       positions.push(tok.toUpperCase());
     }
@@ -424,6 +443,7 @@ export function parseSingleRosterEntry(entry: unknown) {
     name,
     jerseyNumber,
     positions,
+    trainOnly,
     present: true,
     attendanceStatus: 'present',
     absenceReason: '',

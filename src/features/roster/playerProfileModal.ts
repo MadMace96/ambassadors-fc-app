@@ -3,6 +3,8 @@ import {
   countEvaluationRatedFields,
   createBlankEvaluationWindow,
   getFitnessStatusLabel,
+  isTrainOnlyPlayer,
+  isTrainOnlyPositionToken,
   normalizePlayerAttendanceModel,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
@@ -46,6 +48,7 @@ export interface PlayerProfileModalContext {
   showToast: (msg: string) => void;
   onStateSync: (playerIdx: number, tabKey: string) => void;
   onTabChange: (tabKey: string) => void;
+  onCloseProfile?: () => void;
 }
 
 export function openPlayerProfileModalController(ctx: PlayerProfileModalContext): void {
@@ -81,7 +84,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     openCustomPromptModal,
     showToast,
     onStateSync,
-    onTabChange
+    onTabChange,
+    onCloseProfile
   } = ctx;
 
   const player = rosterPlayers[playerIdx];
@@ -116,12 +120,15 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const dobStr = dobInfo.valid && dobInfo.formatted ? ' • DOB: ' + dobInfo.formatted : '';
       const schoolStr = player.school ? ' • ' + String(player.school) : '';
       const gradeStr = player.grade ? ' • Grade ' + String(player.grade) : '';
-      const trainOnlyStr = player.trainOnly ? ' • TRAIN ONLY' : '';
+      const trainOnlyStr = isTrainOnlyPlayer(player) ? ' • TRAIN ONLY' : '';
+      const cleanPos = Array.isArray(player.positions)
+        ? player.positions.filter((pos: string) => !isTrainOnlyPositionToken(pos))
+        : [];
       posEl.textContent =
         'Positions: ' +
-        (player.positions && player.positions.length ? player.positions.join(', ') : 'Unassigned') +
+        (cleanPos.length ? cleanPos.join(', ') : 'Unassigned') +
         ' • Rubric Role: ' +
-        (player.rubricRole || resolveRubricRoleFromPositions(player.positions)) +
+        (player.rubricRole || resolveRubricRoleFromPositions(cleanPos)) +
         trainOnlyStr +
         dobStr +
         schoolStr +
@@ -213,8 +220,12 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (footSel) footSel.value = player.preferredFoot || '';
   if (fitSel) fitSel.value = player.fitnessStatus || 'fit';
   if (fitNoteInp) fitNoteInp.value = player.fitnessNote || '';
-  if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
-  if (posInp) posInp.value = Array.isArray(player.positions) ? player.positions.join(', ') : '';
+  if (trainOnlyChk) trainOnlyChk.checked = isTrainOnlyPlayer(player);
+  if (posInp) {
+    posInp.value = Array.isArray(player.positions)
+      ? player.positions.filter((pos: string) => !isTrainOnlyPositionToken(pos)).join(', ')
+      : '';
+  }
 
   const normalizePositionTagList = (rawStr: unknown): string[] =>
     Array.from(
@@ -227,7 +238,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
             if (up === 'RWB') return 'RB';
             return up;
           })
-          .filter(Boolean)
+          .filter(s => Boolean(s) && !isTrainOnlyPositionToken(s))
       )
     );
 
@@ -309,6 +320,11 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const nextJersey = isPlayerRole
         ? String(player.jerseyNumber || '').trim()
         : (jerseyInp ? jerseyInp.value : '').replace(/^#/, '').trim();
+      const rawPosTokens = String(posInp ? posInp.value : '')
+        .split(/[,/|&]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const typedTrainOnly = rawPosTokens.some(isTrainOnlyPositionToken);
       const nextPos = normalizePositionTagList(posInp ? posInp.value : '');
       player.name = nextName;
       player.dob = dobCheck.iso;
@@ -317,6 +333,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       player.grade = (gradeInp ? gradeInp.value : '').replace(/\s+/g, ' ').trim();
       player.jerseyNumber = nextJersey;
       player.positions = nextPos;
+      if (posInp) posInp.value = nextPos.join(', ');
       player.updatedAt = Date.now();
       const resolvedRole = resolveRubricRoleFromPositions(player.positions);
       player.rubricRole = resolvedRole;
@@ -335,7 +352,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       if (!isPlayerRole) {
         player.fitnessStatus = fitSel ? fitSel.value : 'fit';
         player.fitnessNote = (fitNoteInp ? fitNoteInp.value : '').trim();
-        player.trainOnly = Boolean(trainOnlyChk ? trainOnlyChk.checked : player.trainOnly);
+        player.trainOnly = Boolean(trainOnlyChk ? trainOnlyChk.checked : player.trainOnly) || typedTrainOnly;
+        if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
       }
 
       if (typeof syncPlayerToPermanentRegistry === 'function') syncPlayerToPermanentRegistry(player);
@@ -350,6 +368,9 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       renderGamePitch();
       renderSubLogList();
       showToast('Saved profile for ' + formatPlayerShortName(nextName) + '!');
+      if (typeof onCloseProfile === 'function') {
+        onCloseProfile();
+      }
     };
   }
 
@@ -426,15 +447,29 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (closeBtn) closeBtn.innerHTML = returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
   if (doneBtn) doneBtn.textContent = returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    });
+  }
 
   if (focusFieldId) {
     setTimeout(() => {
       const target = document.getElementById(focusFieldId) as HTMLInputElement | null;
       if (target && !target.disabled) {
-        target.focus();
+        try {
+          target.focus({ preventScroll: true });
+        } catch {
+          target.focus();
+        }
         if (typeof target.select === 'function') target.select();
       }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }, 60);
   }
 }

@@ -196,8 +196,8 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
   roster.forEach((p: Record<string, any>, idx: number) => {
     if (!p) return;
     const pid = String(p.id || (slug + '_p_' + idx));
-    playerRecs.push({
-      id: pid,
+    const scopedPlayerId = slug + '::' + pid;
+    const playerBase = {
       name: p.name || '',
       email: p.email || '',
       avatarUrl: p.avatarUrl || '',
@@ -210,15 +210,21 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
       rubricRole: p.rubricRole || '',
       playerIdentityId: p.playerIdentityId || '',
       trainOnly: Boolean(p.trainOnly),
-      updatedAt: Number(p.updatedAt || Date.now()),
+      updatedAt: Number(p.updatedAt || Date.now())
+    };
+    playerRecs.push({
+      id: scopedPlayerId,
+      playerId: pid,
+      ...playerBase,
       teamSlug: slug
     });
     teamRosterRecs.push({
-      id: slug + '::' + pid,
+      id: scopedPlayerId,
       seasonId,
       teamSlug: slug,
       teamName,
       playerId: pid,
+      ...playerBase,
       jerseyNumber: p.jerseyNumber || '',
       positions: Array.isArray(p.positions) ? p.positions : []
     });
@@ -273,13 +279,23 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
     ...JSON.parse(JSON.stringify(g))
   }));
 
+  const pruneStaleForSlug = async (storeName: string, nextRecs: Array<Record<string, any>>) => {
+    const keepIds = new Set(nextRecs.map(r => String(r.id)));
+    const existing = await idbGetAll(storeName);
+    const stale = (existing || []).filter(
+      (r: any) => r && r.teamSlug === slug && r.id != null && !keepIds.has(String(r.id))
+    );
+    await Promise.all(stale.map((r: any) => idbDelete(storeName, r.id)));
+    await idbPutBatch(storeName, nextRecs, false);
+  };
+
   await Promise.all([
-    idbPutBatch('players', playerRecs, false),
-    idbPutBatch('team_rosters', teamRosterRecs, false),
-    idbPutBatch('player_evaluations', evalRecs, false),
-    idbPutBatch('sessions', sessionRecs, false),
-    idbPutBatch('attendance', attendanceRecs, false),
-    idbPutBatch('lineups', lineupRecs, false)
+    pruneStaleForSlug('players', playerRecs),
+    pruneStaleForSlug('team_rosters', teamRosterRecs),
+    pruneStaleForSlug('player_evaluations', evalRecs),
+    pruneStaleForSlug('sessions', sessionRecs),
+    pruneStaleForSlug('attendance', attendanceRecs),
+    pruneStaleForSlug('lineups', lineupRecs)
   ]);
 }
 
@@ -336,8 +352,9 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
   ]);
   const playerById = new Map<string, Record<string, any>>();
   (playerRows || []).forEach((p: any) => {
-    if (p && p.id && (!p.teamSlug || p.teamSlug === slug)) {
-      playerById.set(String(p.id), p);
+    if (p && p.teamSlug === slug) {
+      const lookupId = String(p.playerId || p.id || '');
+      if (lookupId) playerById.set(lookupId, p);
     }
   });
   const evalByPlayerId = new Map<string, Record<string, any>>();
@@ -354,19 +371,19 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
     const evalDoc = evalByPlayerId.get(pid) || {};
     return normalizePlayerAttendanceModel({
       id: pid,
-      name: baseP.name || '',
-      email: baseP.email || '',
-      avatarUrl: baseP.avatarUrl || '',
-      dob: baseP.dob || '',
-      school: baseP.school || '',
-      grade: baseP.grade || '',
-      preferredFoot: baseP.preferredFoot || '',
-      fitnessStatus: baseP.fitnessStatus || 'fit',
-      fitnessNote: baseP.fitnessNote || '',
-      rubricRole: baseP.rubricRole || '',
-      playerIdentityId: baseP.playerIdentityId || '',
-      trainOnly: Boolean(baseP.trainOnly),
-      updatedAt: Number(baseP.updatedAt || 0),
+      name: baseP.name || tr.name || '',
+      email: baseP.email || tr.email || '',
+      avatarUrl: baseP.avatarUrl || tr.avatarUrl || '',
+      dob: baseP.dob || tr.dob || '',
+      school: baseP.school || tr.school || '',
+      grade: baseP.grade || tr.grade || '',
+      preferredFoot: baseP.preferredFoot || tr.preferredFoot || '',
+      fitnessStatus: baseP.fitnessStatus || tr.fitnessStatus || 'fit',
+      fitnessNote: baseP.fitnessNote || tr.fitnessNote || '',
+      rubricRole: baseP.rubricRole || tr.rubricRole || '',
+      playerIdentityId: baseP.playerIdentityId || tr.playerIdentityId || '',
+      trainOnly: Boolean(baseP.trainOnly ?? tr.trainOnly),
+      updatedAt: Number(baseP.updatedAt || tr.updatedAt || 0),
       jerseyNumber: tr.jerseyNumber || '',
       positions: Array.isArray(tr.positions) ? [...tr.positions] : [],
       reviews: evalDoc.reviews || {},
@@ -427,16 +444,18 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
 
   const metaEntry = await idbGet('app_meta', 'team_snapshot_' + slug);
   let idbSnap: Record<string, any> | null = null;
+  const expectedTeamNorm = teamName.trim().toLowerCase();
   if (metaEntry && metaEntry.snapshot && typeof metaEntry.snapshot === 'object') {
     const snapTeamNorm = String(metaEntry.snapshot.teamName || metaEntry.teamName || '').trim().toLowerCase();
-    if (!snapTeamNorm || snapTeamNorm === teamName.trim().toLowerCase()) {
+    const snapSlug = String(metaEntry.snapshot.teamSlug || '');
+    if ((snapTeamNorm && snapTeamNorm === expectedTeamNorm) || (snapSlug && snapSlug === slug)) {
       idbSnap = metaEntry.snapshot;
     }
   }
-  if (!idbSnap || (!Array.isArray(idbSnap.roster) || idbSnap.roster.length === 0)) {
+  if (!idbSnap) {
     const reconstructed = await reconstructTeamSnapshotFromIdbStores(teamName);
     if (reconstructed) {
-      idbSnap = idbSnap ? mergeTeamSnapshots(reconstructed, idbSnap).merged : reconstructed;
+      idbSnap = reconstructed;
     }
   }
   if (!idbSnap) return false;
@@ -444,7 +463,9 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
   let localSnap: Record<string, any> | null = null;
   try {
     const parsed = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
-    if (parsed && (!parsed.teamName || String(parsed.teamName).trim().toLowerCase() === teamName.trim().toLowerCase())) {
+    const parsedTeamNorm = parsed && parsed.teamName ? String(parsed.teamName).trim().toLowerCase() : '';
+    const parsedSlug = parsed && parsed.teamSlug ? String(parsed.teamSlug) : '';
+    if (parsed && ((parsedTeamNorm && parsedTeamNorm === expectedTeamNorm) || (parsedSlug && parsedSlug === slug))) {
       localSnap = parsed;
     }
   } catch {

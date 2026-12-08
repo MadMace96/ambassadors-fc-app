@@ -198,6 +198,14 @@ onDomReady(() => {
     setActiveBuilderPhaseTab: tab => {
       state.activeBuilderPhaseTab = tab;
     },
+    getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
+    setHiddenBuilderPhases: phases => {
+      state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
+    },
+    getBuilderTabOrder: () => state.builderTabOrder,
+    setBuilderTabOrder: order => {
+      state.builderTabOrder = Array.isArray(order) ? order : [];
+    },
     getCurrentEditingSessionId: () => state.currentEditingSessionId,
     setCurrentEditingSessionId: id => {
       state.currentEditingSessionId = id;

@@ -1,4 +1,13 @@
 import { getDrillVideoUrl } from '../../shared/utils/media.ts';
+import {
+  DEFAULT_MOVABLE_PHASE_KEYS,
+  isCustomPartTabKey,
+  loadMovablePhaseOrder,
+  resolvePartPhaseKey,
+  resolvePartTabKey,
+  type MovableBuilderPhaseKey
+} from './partsEditor.ts';
+import { createTeamTalkStandardPart, getSessionPartTypeDisplayLabel } from './templates.ts';
 
 export interface AppendDrillOptions {
   stationPrefix?: string;
@@ -71,20 +80,144 @@ export function appendDrillToCurrentSessionTask(
   return true;
 }
 
+export interface AddSessionPartTaskContext {
+  getCurrentSessionParts: () => any[];
+  getHiddenBuilderPhases: () => MovableBuilderPhaseKey[];
+  setHiddenBuilderPhases: (phases: MovableBuilderPhaseKey[]) => void;
+  getBuilderTabOrder: () => string[];
+  setBuilderTabOrder: (order: string[]) => void;
+  setActiveBuilderPhaseTab: (tab: string) => void;
+  buildDefaultScrimmageSlots: (formationName: string, sideKey: string, assignedNames: string[], part: any) => any[];
+  markSessionDirty: (dirty: boolean) => void;
+  updateEditingSessionUI?: () => void;
+  renderSessionParts: () => void;
+  showToast: (msg: string) => void;
+}
+
+export function addSessionPartToBuilderTask(
+  rawType: string | null | undefined,
+  options: { fromPlusMenu?: boolean },
+  ctx: AddSessionPartTaskContext
+): void {
+  const typeVal = String(rawType || 'technical').trim().toLowerCase();
+  const parts = ctx.getCurrentSessionParts();
+  const fromPlusMenu = Boolean(options && options.fromPlusMenu);
+
+  const labelMap: Record<string, string> = {
+    teamtalk: 'Session Focus & Team Talk',
+    warmup: 'Warm-Up Activity',
+    technical: 'Technical Practice',
+    tactical: 'Tactical Game Shape',
+    scrimmage: 'Small-Sided Scrimmage',
+    devotional: 'Team Devotional',
+    fitness: 'Fitness & Conditioning'
+  };
+
+  let newPartObj: any;
+  if (typeVal === 'teamtalk') {
+    newPartObj = createTeamTalkStandardPart();
+  } else {
+    newPartObj = {
+      id: 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      type: typeVal,
+      title: labelMap[typeVal] || 'Session Activity',
+      duration: 15,
+      gifUrl: '',
+      referenceLinks: '',
+      teamTalkVideos: [],
+      coachingPoints: '',
+      notes: '',
+      scrimmageGuests: [],
+      scrimmageNavy: [],
+      scrimmageWhite: [],
+      scrimmageNavyFormation: '4-2-2',
+      scrimmageWhiteFormation: '4-2-2',
+      scrimmageNavySlots: [],
+      scrimmageWhiteSlots: []
+    };
+    newPartObj.scrimmageNavySlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'navy', [], newPartObj);
+    newPartObj.scrimmageWhiteSlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'white', [], newPartObj);
+  }
+
+  const basePhaseKey = resolvePartPhaseKey(newPartObj) as MovableBuilderPhaseKey;
+  const hiddenList = ctx.getHiddenBuilderPhases();
+  const isPhaseHidden = hiddenList.includes(basePhaseKey);
+  const existingCountInPhase = parts.filter(p => resolvePartTabKey(p) === basePhaseKey).length;
+
+  let currentOrder = ctx.getBuilderTabOrder();
+  if (!Array.isArray(currentOrder) || currentOrder.length === 0) {
+    currentOrder = [...loadMovablePhaseOrder()];
+  } else {
+    currentOrder = [...currentOrder];
+    DEFAULT_MOVABLE_PHASE_KEYS.forEach(k => {
+      if (!currentOrder.includes(k)) currentOrder.push(k);
+    });
+  }
+  parts.forEach(p => {
+    const tk = resolvePartTabKey(p);
+    if (tk !== 'attendance' && isCustomPartTabKey(tk) && !currentOrder.includes(tk)) {
+      currentOrder.push(tk);
+    }
+  });
+
+  let targetTabKey: string = basePhaseKey;
+
+  if (fromPlusMenu) {
+    const needsOwnCustomTab =
+      typeVal === 'tactical' || (!isPhaseHidden && existingCountInPhase > 0);
+    if (needsOwnCustomTab) {
+      const customKey = 'part_' + String(newPartObj.id || Date.now());
+      newPartObj.builderTabId = customKey;
+      newPartObj.builderTabLabel = getSessionPartTypeDisplayLabel(typeVal);
+      targetTabKey = customKey;
+      currentOrder = [customKey, ...currentOrder.filter(k => k !== customKey)];
+    } else {
+      if (isPhaseHidden) {
+        ctx.setHiddenBuilderPhases(hiddenList.filter(k => k !== basePhaseKey));
+      }
+      currentOrder = [basePhaseKey, ...currentOrder.filter(k => k !== basePhaseKey)];
+      targetTabKey = basePhaseKey;
+    }
+  } else {
+    if (isPhaseHidden) {
+      ctx.setHiddenBuilderPhases(hiddenList.filter(k => k !== basePhaseKey));
+    }
+  }
+
+  if (typeVal === 'teamtalk' && !newPartObj.builderTabId) {
+    parts.unshift(newPartObj);
+  } else {
+    parts.push(newPartObj);
+  }
+
+  ctx.setBuilderTabOrder(currentOrder);
+  ctx.setActiveBuilderPhaseTab(targetTabKey);
+  ctx.markSessionDirty(true);
+  if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
+  ctx.renderSessionParts();
+  ctx.showToast('Added ' + (labelMap[typeVal] || 'Session Activity'));
+}
+
 export function buildPreviewDemoRosterAndSessions(tName: string, todayStr: string, templateParts: any[]) {
+  const slug =
+    String(tName || 'team')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'team';
   const demoRoster = [
-    { id: 'demo_1', name: 'Eli Elliot', positions: ['GK'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
-    { id: 'demo_2', name: 'Clay Blaser', positions: ['CB'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
-    { id: 'demo_3', name: 'Graham Ertel', positions: ['WB', 'CB'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
-    { id: 'demo_4', name: 'Drew Delvin', positions: ['CM'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
-    { id: 'demo_5', name: 'Kyle Ritzman', positions: ['AM'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
-    { id: 'demo_6', name: 'JD Crowley', positions: ['ST'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 }
+    { id: slug + '_demo_1', teamSlug: slug, name: 'Eli Elliot', positions: ['GK'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
+    { id: slug + '_demo_2', teamSlug: slug, name: 'Clay Blaser', positions: ['CB'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
+    { id: slug + '_demo_3', teamSlug: slug, name: 'Graham Ertel', positions: ['WB', 'CB'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
+    { id: slug + '_demo_4', teamSlug: slug, name: 'Drew Delvin', positions: ['CM'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
+    { id: slug + '_demo_5', teamSlug: slug, name: 'Kyle Ritzman', positions: ['AM'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 },
+    { id: slug + '_demo_6', teamSlug: slug, name: 'JD Crowley', positions: ['ST'], present: true, attendanceStatus: 'present', absenceReason: '', attendanceHistory: [], updatedAt: 0 }
   ];
   return {
     roster: demoRoster,
     sessions: [
       {
-        id: 'demo_sess_1',
+        id: slug + '_demo_sess_1',
         isDemoSeed: true,
         updatedAt: 0,
         team: tName,

@@ -33,7 +33,6 @@ import {
 
 export type BuilderPhaseTabKey =
   | 'attendance'
-  | 'template'
   | 'devotional'
   | 'teamtalk'
   | 'warmup'
@@ -41,14 +40,21 @@ export type BuilderPhaseTabKey =
   | 'tactical'
   | 'fitness';
 
+export type MovableBuilderPhaseKey = Exclude<BuilderPhaseTabKey, 'attendance'>;
+
 export interface SessionPartsEditorContext extends TeamTalkContext, ScrimmageBoardContext {
   currentUserRole?: string;
   userTeams?: string[];
   isSessionReadOnlyView: boolean;
   currentEditingSessionId: string | null;
   savedSessions: SessionRecord[];
-  getActiveBuilderPhaseTab?: () => BuilderPhaseTabKey;
-  setActiveBuilderPhaseTab?: (tab: BuilderPhaseTabKey) => void;
+  getActiveBuilderPhaseTab?: () => string;
+  setActiveBuilderPhaseTab?: (tab: string) => void;
+  getHiddenBuilderPhases?: () => MovableBuilderPhaseKey[];
+  setHiddenBuilderPhases?: (phases: MovableBuilderPhaseKey[]) => void;
+  getBuilderTabOrder?: () => string[];
+  setBuilderTabOrder?: (order: string[]) => void;
+  onAddPartFromPlusMenu?: (partType: string) => void;
   updateEditingSessionUI?: () => void;
   buildDefaultScrimmageSlots?: (formationName: string, sideKey: string, assignedNames: string[], part: any) => any[];
   getDraggedPartIdx: () => number | null;
@@ -97,9 +103,15 @@ export function resolvePartPhaseKey(part: Record<string, any> | null | undefined
   return 'technical';
 }
 
+export function resolvePartTabKey(part: Record<string, any> | null | undefined): string {
+  if (part && typeof part.builderTabId === 'string' && part.builderTabId.trim()) {
+    return part.builderTabId.trim();
+  }
+  return resolvePartPhaseKey(part);
+}
+
 const BUILDER_PHASE_ORDER_STORAGE_KEY = 'afc_builder_phase_order_v1';
-const DEFAULT_MOVABLE_PHASE_KEYS: BuilderPhaseTabKey[] = [
-  'template',
+export const DEFAULT_MOVABLE_PHASE_KEYS: MovableBuilderPhaseKey[] = [
   'devotional',
   'teamtalk',
   'warmup',
@@ -107,32 +119,166 @@ const DEFAULT_MOVABLE_PHASE_KEYS: BuilderPhaseTabKey[] = [
   'tactical',
   'fitness'
 ];
-const BUILDER_PHASE_LABELS: Record<BuilderPhaseTabKey, string> = {
+const BUILTIN_MOVABLE_PHASE_SET = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+
+export function isCustomPartTabKey(key: string): boolean {
+  return Boolean(key) && key !== 'attendance' && !BUILTIN_MOVABLE_PHASE_SET.has(key);
+}
+
+export const BUILDER_PHASE_LABELS: Record<BuilderPhaseTabKey, string> = {
   attendance: 'Attendance',
-  template: 'Template',
   devotional: 'Devotional',
   teamtalk: 'Team Talk',
   warmup: 'Warm-Up',
   technical: 'Technical',
-  tactical: 'Tactical',
+  tactical: 'Scrimmage',
   fitness: 'Fitness'
 };
 
-let draggedPhaseTabKey: BuilderPhaseTabKey | null = null;
+export function getBuilderTabDisplayLabel(tabKey: string, parts: Array<Record<string, any>> = []): string {
+  if (tabKey in BUILDER_PHASE_LABELS) {
+    return BUILDER_PHASE_LABELS[tabKey as BuilderPhaseTabKey];
+  }
+  const matchedPart = Array.isArray(parts)
+    ? parts.find(p => p && String(p.builderTabId || '').trim() === tabKey)
+    : null;
+  if (matchedPart) {
+    if (matchedPart.builderTabLabel && String(matchedPart.builderTabLabel).trim()) {
+      return String(matchedPart.builderTabLabel).trim();
+    }
+    return getSessionPartTypeDisplayLabel(matchedPart.type);
+  }
+  return 'Session Part';
+}
 
-function loadMovablePhaseOrder(): BuilderPhaseTabKey[] {
+let draggedPhaseTabKey: string | null = null;
+let builderAddDropdownOutsideBound = false;
+let latestPlusMenuPartHandler: ((partType: string) => void) | null = null;
+
+const BUILDER_PLUS_MENU_ITEMS: Array<
+  | { action: 'template'; label: string; hint: string }
+  | { action: 'part'; partType: string; label: string }
+> = [
+  { action: 'template', label: 'Template', hint: 'Standard' },
+  { action: 'part', partType: 'devotional', label: 'Devotional' },
+  { action: 'part', partType: 'teamtalk', label: 'Team Talk' },
+  { action: 'part', partType: 'warmup', label: 'Warm-Up' },
+  { action: 'part', partType: 'technical', label: 'Technical' },
+  { action: 'part', partType: 'tactical', label: 'Tactical' },
+  { action: 'part', partType: 'scrimmage', label: 'Scrimmage' },
+  { action: 'part', partType: 'fitness', label: 'Fitness' }
+];
+
+function closeBuilderPhaseAddDropdown(): void {
+  const menu = document.getElementById('builderPhaseAddDropdown');
+  if (menu) menu.classList.remove('open');
+  const btn = document.getElementById('builderPhaseAddMenuBtn');
+  if (btn) {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function positionBuilderPhaseAddDropdown(anchorBtn: HTMLElement, menuEl: HTMLElement): void {
+  const rect = anchorBtn.getBoundingClientRect();
+  const menuWidth = menuEl.offsetWidth || 190;
+  const rightAlignedLeft = rect.right - menuWidth;
+  const clampedLeft = Math.max(8, Math.min(rightAlignedLeft, window.innerWidth - menuWidth - 8));
+  const menuHeight = menuEl.offsetHeight || 260;
+  const spaceBelow = window.innerHeight - rect.bottom - 8;
+  const topPos =
+    spaceBelow >= menuHeight || spaceBelow >= rect.top
+      ? rect.bottom + 6
+      : Math.max(8, rect.top - menuHeight - 6);
+  menuEl.style.left = Math.round(clampedLeft) + 'px';
+  menuEl.style.top = Math.round(topPos) + 'px';
+}
+
+function ensureBuilderPhaseAddDropdown(onSelectPartType?: (partType: string) => void): HTMLElement {
+  if (typeof onSelectPartType === 'function') {
+    latestPlusMenuPartHandler = onSelectPartType;
+  }
+  let menu = document.getElementById('builderPhaseAddDropdown');
+  if (!menu) {
+    menu = document.createElement('div');
+    menu.id = 'builderPhaseAddDropdown';
+    menu.className = 'builder-phase-add-dropdown no-clean-preview';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Add session item');
+    menu.innerHTML = BUILDER_PLUS_MENU_ITEMS.map(item => {
+      if (item.action === 'template') {
+        return (
+          '<button type="button" class="builder-phase-add-option" role="menuitem" data-add-action="template">' +
+            '<span>' + escapeHtml(item.label) + '</span>' +
+            '<span class="builder-phase-add-hint">' + escapeHtml(item.hint) + '</span>' +
+          '</button>'
+        );
+      }
+      return (
+        '<button type="button" class="builder-phase-add-option" role="menuitem" data-add-action="part" data-part-type="' +
+        escapeHtml(item.partType) +
+        '">' +
+          '<span>' + escapeHtml(item.label) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+    document.body.appendChild(menu);
+
+    menu.querySelectorAll('.builder-phase-add-option').forEach(node => {
+      const optBtn = node as HTMLButtonElement;
+      optBtn.onclick = e => {
+        e.stopPropagation();
+        const action = optBtn.getAttribute('data-add-action');
+        const partType = optBtn.getAttribute('data-part-type') || '';
+        closeBuilderPhaseAddDropdown();
+        if (action === 'template') {
+          const tplBtn = document.getElementById('loadStandardTemplateBtn') as HTMLButtonElement | null;
+          if (tplBtn) tplBtn.click();
+          return;
+        }
+        if (action === 'part' && partType) {
+          if (typeof latestPlusMenuPartHandler === 'function') {
+            latestPlusMenuPartHandler(partType);
+            return;
+          }
+          const quickBtn = document.querySelector(
+            '.quick-add-part-btn[data-part-type="' + partType + '"]'
+          ) as HTMLButtonElement | null;
+          if (quickBtn) quickBtn.click();
+        }
+      };
+    });
+  }
+
+  if (!builderAddDropdownOutsideBound) {
+    builderAddDropdownOutsideBound = true;
+    document.addEventListener('click', e => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('#builderPhaseAddMenuBtn') || target.closest('#builderPhaseAddDropdown')) return;
+      closeBuilderPhaseAddDropdown();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeBuilderPhaseAddDropdown();
+    });
+  }
+
+  return menu;
+}
+
+export function loadMovablePhaseOrder(): MovableBuilderPhaseKey[] {
   let raw: unknown = null;
   try {
     raw = JSON.parse(localStorage.getItem(BUILDER_PHASE_ORDER_STORAGE_KEY) || 'null');
   } catch {
     raw = null;
   }
-  const seen = new Set<BuilderPhaseTabKey>();
-  const validSet = new Set<BuilderPhaseTabKey>(DEFAULT_MOVABLE_PHASE_KEYS);
-  const out: BuilderPhaseTabKey[] = [];
+  const seen = new Set<MovableBuilderPhaseKey>();
+  const validSet = new Set<MovableBuilderPhaseKey>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const out: MovableBuilderPhaseKey[] = [];
   if (Array.isArray(raw)) {
     raw.forEach(item => {
-      const k = String(item || '').trim() as BuilderPhaseTabKey;
+      const k = String(item || '').trim() as MovableBuilderPhaseKey;
       if (validSet.has(k) && !seen.has(k)) {
         seen.add(k);
         out.push(k);
@@ -148,14 +294,15 @@ function loadMovablePhaseOrder(): BuilderPhaseTabKey[] {
   return out;
 }
 
-function saveMovablePhaseOrder(order: BuilderPhaseTabKey[]): void {
-  const validSet = new Set<BuilderPhaseTabKey>(DEFAULT_MOVABLE_PHASE_KEYS);
-  const seen = new Set<BuilderPhaseTabKey>();
-  const clean: BuilderPhaseTabKey[] = [];
+function saveMovablePhaseOrder(order: string[]): void {
+  const validSet = new Set<MovableBuilderPhaseKey>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const seen = new Set<MovableBuilderPhaseKey>();
+  const clean: MovableBuilderPhaseKey[] = [];
   order.forEach(k => {
-    if (validSet.has(k) && !seen.has(k)) {
-      seen.add(k);
-      clean.push(k);
+    const typed = k as MovableBuilderPhaseKey;
+    if (validSet.has(typed) && !seen.has(typed)) {
+      seen.add(typed);
+      clean.push(typed);
     }
   });
   DEFAULT_MOVABLE_PHASE_KEYS.forEach(k => {
@@ -168,38 +315,95 @@ function saveMovablePhaseOrder(order: BuilderPhaseTabKey[]): void {
   }
 }
 
-function isCustomMovablePhaseOrder(order: BuilderPhaseTabKey[]): boolean {
-  return order.some((k, idx) => DEFAULT_MOVABLE_PHASE_KEYS[idx] !== k);
+function getReconciledSessionTabOrder(parts: Array<Record<string, any>>, ctx: SessionPartsEditorContext): string[] {
+  const customKeysInParts = new Set<string>();
+  parts.forEach(p => {
+    const tk = resolvePartTabKey(p);
+    if (isCustomPartTabKey(tk)) customKeysInParts.add(tk);
+  });
+
+  const sessionOrder = typeof ctx.getBuilderTabOrder === 'function' ? ctx.getBuilderTabOrder() : [];
+  const baseOrder = Array.isArray(sessionOrder) && sessionOrder.length > 0 ? sessionOrder : loadMovablePhaseOrder();
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  baseOrder.forEach(rawKey => {
+    const k = String(rawKey || '').trim();
+    if (!k || k === 'attendance' || seen.has(k)) return;
+    if (BUILTIN_MOVABLE_PHASE_SET.has(k) || customKeysInParts.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+
+  DEFAULT_MOVABLE_PHASE_KEYS.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  customKeysInParts.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+
+  if (
+    typeof ctx.setBuilderTabOrder === 'function' &&
+    Array.isArray(sessionOrder) &&
+    sessionOrder.length > 0 &&
+    (out.length !== sessionOrder.length || out.some((k, idx) => sessionOrder[idx] !== k))
+  ) {
+    ctx.setBuilderTabOrder(out);
+  }
+  return out;
+}
+
+function isCustomMovablePhaseOrder(order: string[]): boolean {
+  const builtInOnly = order.filter(k => BUILTIN_MOVABLE_PHASE_SET.has(k));
+  const hasCustomFront = order.some(k => isCustomPartTabKey(k));
+  return hasCustomFront || builtInOnly.some((k, idx) => DEFAULT_MOVABLE_PHASE_KEYS[idx] !== k);
 }
 
 function shiftMovablePhaseKey(
-  key: BuilderPhaseTabKey,
+  key: string,
   delta: -1 | 1,
   ctx: SessionPartsEditorContext
 ): void {
   if (key === 'attendance') return;
-  const order = loadMovablePhaseOrder();
-  const idx = order.indexOf(key);
-  if (idx < 0) return;
-  const nextIdx = idx + delta;
-  if (nextIdx < 0 || nextIdx >= order.length) return;
-  const [moved] = order.splice(idx, 1);
-  order.splice(nextIdx, 0, moved);
+  const parts = ctx.getCurrentSessionParts();
+  const hiddenSet = new Set<string>(typeof ctx.getHiddenBuilderPhases === 'function' ? ctx.getHiddenBuilderPhases() : []);
+  const order = getReconciledSessionTabOrder(parts, ctx);
+  const visibleOrder = order.filter(k => !hiddenSet.has(k));
+  const visIdx = visibleOrder.indexOf(key);
+  if (visIdx < 0) return;
+  const targetVisIdx = visIdx + delta;
+  if (targetVisIdx < 0 || targetVisIdx >= visibleOrder.length) return;
+  const neighborKey = visibleOrder[targetVisIdx];
+  const fromIdx = order.indexOf(key);
+  const toIdx = order.indexOf(neighborKey);
+  if (fromIdx < 0 || toIdx < 0) return;
+  order[fromIdx] = neighborKey;
+  order[toIdx] = key;
+  if (typeof ctx.setBuilderTabOrder === 'function') ctx.setBuilderTabOrder(order);
   saveMovablePhaseOrder(order);
+  ctx.markSessionDirty(true);
   renderSessionPartsView(ctx);
   ctx.showToast(
-    'Moved "' + BUILDER_PHASE_LABELS[key] + '" tab ' + (delta < 0 ? 'left' : 'right') + '.'
+    'Moved "' + getBuilderTabDisplayLabel(key, parts) + '" tab ' + (delta < 0 ? 'left' : 'right') + '.'
   );
 }
 
 function reorderMovablePhaseKey(
-  fromKey: BuilderPhaseTabKey,
-  toKey: BuilderPhaseTabKey,
+  fromKey: string,
+  toKey: string,
   insertAfter: boolean,
   ctx: SessionPartsEditorContext
 ): void {
   if (fromKey === 'attendance' || toKey === 'attendance' || fromKey === toKey) return;
-  const order = loadMovablePhaseOrder();
+  const parts = ctx.getCurrentSessionParts();
+  const order = getReconciledSessionTabOrder(parts, ctx);
   const fromIdx = order.indexOf(fromKey);
   const toIdx = order.indexOf(toKey);
   if (fromIdx < 0 || toIdx < 0) return;
@@ -208,9 +412,11 @@ function reorderMovablePhaseKey(
   if (targetIdx === fromIdx || targetIdx < 0 || targetIdx >= order.length) return;
   const [moved] = order.splice(fromIdx, 1);
   order.splice(targetIdx, 0, moved);
+  if (typeof ctx.setBuilderTabOrder === 'function') ctx.setBuilderTabOrder(order);
   saveMovablePhaseOrder(order);
+  ctx.markSessionDirty(true);
   renderSessionPartsView(ctx);
-  ctx.showToast('Moved "' + BUILDER_PHASE_LABELS[fromKey] + '" tab.');
+  ctx.showToast('Moved "' + getBuilderTabDisplayLabel(fromKey, parts) + '" tab.');
 }
 
 export function shiftSessionPartByDeltaTask(
@@ -495,34 +701,42 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   );
   const isReadOnly = isPlayerView || isSavedReadOnly;
 
-  let activePhase: BuilderPhaseTabKey =
-    typeof ctx.getActiveBuilderPhaseTab === 'function' ? ctx.getActiveBuilderPhaseTab() : 'teamtalk';
-  if (isPlayerView && (activePhase === 'attendance' || activePhase === 'template')) {
-    activePhase = 'teamtalk';
-    if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
-  }
+  const hiddenPhasesList: MovableBuilderPhaseKey[] =
+    typeof ctx.getHiddenBuilderPhases === 'function' ? ctx.getHiddenBuilderPhases() : [];
+  const hiddenSet = new Set<string>(hiddenPhasesList);
+  const orderedMovableKeys = getReconciledSessionTabOrder(parts, ctx);
+  const visibleMovableKeys = orderedMovableKeys.filter(k => !hiddenSet.has(k));
 
-  const orderedMovableKeys = loadMovablePhaseOrder();
-  const phaseDefs: Array<{ key: BuilderPhaseTabKey; label: string; locked?: boolean }> = isPlayerView
-    ? orderedMovableKeys
-        .filter(k => k !== 'template')
-        .map(k => ({ key: k, label: BUILDER_PHASE_LABELS[k] }))
+  const phaseDefs: Array<{ key: string; label: string; locked?: boolean }> = isPlayerView
+    ? visibleMovableKeys.map(k => ({ key: k, label: getBuilderTabDisplayLabel(k, parts) }))
     : [
         { key: 'attendance', label: BUILDER_PHASE_LABELS.attendance, locked: true },
-        ...orderedMovableKeys.map(k => ({ key: k, label: BUILDER_PHASE_LABELS[k] }))
+        ...visibleMovableKeys.map(k => ({ key: k, label: getBuilderTabDisplayLabel(k, parts) }))
       ];
+
+  let activePhase: string =
+    typeof ctx.getActiveBuilderPhaseTab === 'function' ? ctx.getActiveBuilderPhaseTab() : 'teamtalk';
+  if (isPlayerView && activePhase === 'attendance') {
+    activePhase = visibleMovableKeys[0] || 'teamtalk';
+    if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(activePhase);
+  } else if (!phaseDefs.some(def => def.key === activePhase)) {
+    activePhase = visibleMovableKeys[0] || (isPlayerView ? 'teamtalk' : 'attendance');
+    if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(activePhase);
+  }
 
   const countByPhase: Record<string, number> = {};
   parts.forEach(p => {
-    const pk = resolvePartPhaseKey(p);
+    const pk = resolvePartTabKey(p);
     countByPhase[pk] = (countByPhase[pk] || 0) + 1;
   });
 
+  closeBuilderPhaseAddDropdown();
   const phaseTabsEl = document.getElementById('builderPhaseTabsBar');
   if (phaseTabsEl) {
-    const movableIdxByKey = new Map<BuilderPhaseTabKey, number>();
-    orderedMovableKeys.forEach((k, i) => movableIdxByKey.set(k, i));
+    const movableIdxByKey = new Map<string, number>();
+    visibleMovableKeys.forEach((k, i) => movableIdxByKey.set(k, i));
     const hasCustomTabsOrder = !isPlayerView && isCustomMovablePhaseOrder(orderedMovableKeys);
+    const canShowPlusMenu = !isReadOnly;
 
     phaseTabsEl.innerHTML =
       phaseDefs
@@ -532,24 +746,20 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           const canMoveTabs = !isPlayerView && !isLocked;
           const movableIdx = movableIdxByKey.get(def.key) ?? -1;
           const canMoveLeft = canMoveTabs && movableIdx > 0;
-          const canMoveRight = canMoveTabs && movableIdx >= 0 && movableIdx < orderedMovableKeys.length - 1;
+          const canMoveRight = canMoveTabs && movableIdx >= 0 && movableIdx < visibleMovableKeys.length - 1;
           let badgeHtml = '';
           if (def.key === 'attendance') {
             const presentCnt = Array.isArray(ctx.rosterPlayers)
               ? ctx.rosterPlayers.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'absent')) === 'present').length
               : 0;
             badgeHtml = '<span class="builder-phase-count-dot">' + presentCnt + '</span>';
-          } else if (def.key === 'template') {
-            badgeHtml = '<span class="builder-phase-count-dot">' + parts.length + '</span>';
-          } else if (countByPhase[def.key] > 0) {
-            badgeHtml = '<span class="builder-phase-count-dot">' + countByPhase[def.key] + '</span>';
           }
           return (
             '<div class="builder-phase-tab-item' +
             (isActive ? ' active' : '') +
             (isLocked ? ' is-locked' : '') +
             '" data-builder-phase="' +
-            def.key +
+            escapeHtml(def.key) +
             '"' +
             (canMoveTabs
               ? ' draggable="true" title="Drag left/right or use arrows to reorder tab"'
@@ -562,7 +772,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
               '" role="tab" aria-selected="' +
               (isActive ? 'true' : 'false') +
               '" data-builder-phase="' +
-              def.key +
+              escapeHtml(def.key) +
               '">' +
               escapeHtml(def.label) +
               badgeHtml +
@@ -570,14 +780,14 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
               (canMoveTabs
                 ? '<span class="builder-phase-tab-arrows">' +
                     '<button type="button" class="builder-tab-shift-btn" data-tab-key="' +
-                    def.key +
+                    escapeHtml(def.key) +
                     '" data-tab-dir="-1" title="Move ' +
                     escapeHtml(def.label) +
                     ' tab left"' +
                     (canMoveLeft ? '' : ' disabled') +
                     '>&lsaquo;</button>' +
                     '<button type="button" class="builder-tab-shift-btn" data-tab-key="' +
-                    def.key +
+                    escapeHtml(def.key) +
                     '" data-tab-dir="1" title="Move ' +
                     escapeHtml(def.label) +
                     ' tab right"' +
@@ -589,14 +799,21 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           );
         })
         .join('') +
-      (hasCustomTabsOrder
-        ? '<button type="button" id="resetBuilderPhaseOrderBtn" class="builder-tab-reset-btn" title="Restore default tab order">Reset Tabs</button>'
+      (hasCustomTabsOrder || canShowPlusMenu
+        ? '<div class="builder-phase-tabs-right">' +
+            (hasCustomTabsOrder
+              ? '<button type="button" id="resetBuilderPhaseOrderBtn" class="builder-tab-reset-btn" title="Restore default tab order">Reset Tabs</button>'
+              : '') +
+            (canShowPlusMenu
+              ? '<button type="button" id="builderPhaseAddMenuBtn" class="builder-phase-add-btn" aria-haspopup="menu" aria-expanded="false" title="Add session template or activity block">+</button>'
+              : '') +
+          '</div>'
         : '');
 
     phaseTabsEl.querySelectorAll('.builder-phase-tab-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
-        const nextTab = btn.getAttribute('data-builder-phase') as BuilderPhaseTabKey | null;
+        const nextTab = btn.getAttribute('data-builder-phase');
         if (!nextTab) return;
         if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(nextTab);
         if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
@@ -608,7 +825,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const btn = node as HTMLButtonElement;
       btn.onclick = e => {
         e.stopPropagation();
-        const key = btn.getAttribute('data-tab-key') as BuilderPhaseTabKey | null;
+        const key = btn.getAttribute('data-tab-key');
         const dir = parseInt(btn.getAttribute('data-tab-dir') || '0', 10);
         if (!key || (dir !== -1 && dir !== 1)) return;
         shiftMovablePhaseKey(key, dir, ctx);
@@ -619,15 +836,36 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     if (resetTabsBtn) {
       resetTabsBtn.onclick = () => {
         saveMovablePhaseOrder([...DEFAULT_MOVABLE_PHASE_KEYS]);
+        if (typeof ctx.setBuilderTabOrder === 'function') {
+          const customKeys = orderedMovableKeys.filter(k => isCustomPartTabKey(k));
+          ctx.setBuilderTabOrder([...DEFAULT_MOVABLE_PHASE_KEYS, ...customKeys]);
+        }
         renderSessionPartsView(ctx);
         ctx.showToast('Restored default Session Builder tab order.');
+      };
+    }
+
+    const addMenuBtn = document.getElementById('builderPhaseAddMenuBtn') as HTMLButtonElement | null;
+    if (addMenuBtn) {
+      addMenuBtn.onclick = e => {
+        e.stopPropagation();
+        const menuEl = ensureBuilderPhaseAddDropdown(ctx.onAddPartFromPlusMenu);
+        const isCurrentlyOpen = menuEl.classList.contains('open');
+        if (isCurrentlyOpen) {
+          closeBuilderPhaseAddDropdown();
+          return;
+        }
+        menuEl.classList.add('open');
+        addMenuBtn.classList.add('open');
+        addMenuBtn.setAttribute('aria-expanded', 'true');
+        positionBuilderPhaseAddDropdown(addMenuBtn, menuEl);
       };
     }
 
     if (!isPlayerView) {
       phaseTabsEl.querySelectorAll('.builder-phase-tab-item:not(.is-locked)').forEach(node => {
         const itemEl = node as HTMLElement;
-        const tabKey = itemEl.getAttribute('data-builder-phase') as BuilderPhaseTabKey | null;
+        const tabKey = itemEl.getAttribute('data-builder-phase');
         if (!tabKey || tabKey === 'attendance') return;
         itemEl.addEventListener('dragstart', e => {
           draggedPhaseTabKey = tabKey;
@@ -672,155 +910,69 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     }
   }
 
-  // Sync Attendance Card & Template Quick-Add Card visibility with the active horizontal phase tab
+  // Sync Attendance Card visibility with the active horizontal phase tab (#builderAddPartCard stays hidden)
   const attCardEl = document.getElementById('sessionAttendanceCard');
   if (attCardEl) {
     attCardEl.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   }
   const addPartCardEl = document.getElementById('builderAddPartCard');
   if (addPartCardEl) {
-    addPartCardEl.style.display = !isReadOnly && activePhase === 'template' ? 'flex' : 'none';
+    addPartCardEl.style.display = 'none';
   }
   const engSummaryEl = document.getElementById('sessionEngagementSummaryCard');
   if (engSummaryEl && engSummaryEl.innerHTML.trim()) {
     engSummaryEl.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   }
 
-  // Render horizontal block sequence reorder strip across coach tabs so pieces can always be rearranged left/right
-  const seqStripEl = document.getElementById('builderSequenceReorderStrip');
   const activePhasePartsCount = countByPhase[activePhase] || 0;
-  if (seqStripEl) {
-    const showSeqStrip = !isPlayerView && parts.length > 0;
-    if (!showSeqStrip) {
-      seqStripEl.style.display = 'none';
-      seqStripEl.innerHTML = '';
-    } else {
-      seqStripEl.style.display = 'flex';
-      seqStripEl.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-          '<span style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;">Session Pieces Order' +
-            (!isReadOnly ? ' — Drag or Tap &lsaquo; &rsaquo; to Move Left/Right' : '') +
-          '</span>' +
-          '<span style="font-size:0.71rem;font-weight:700;color:#64748b;">' + parts.length + ' piece' + (parts.length === 1 ? '' : 's') + '</span>' +
-        '</div>' +
-        '<div class="builder-sequence-pills-row">' +
-          parts
-            .map((p, idx) => {
-              const pKey = resolvePartPhaseKey(p);
-              const isCurrPhase = pKey === activePhase;
-              const canMoveLeft = !isReadOnly && idx > 0;
-              const canMoveRight = !isReadOnly && idx < parts.length - 1;
-              return (
-                '<div class="builder-seq-chip" data-seq-idx="' +
-                idx +
-                '"' +
-                (!isReadOnly ? ' draggable="true" title="Drag left or right to reorder • Click to open phase"' : ' title="Click to open phase"') +
-                (isCurrPhase ? ' style="border-color:#0A2647;background:#eff6ff;"' : '') +
-                '>' +
-                  (!isReadOnly ? '<span style="color:#64748b;font-weight:900;">&#8942;&#8942;</span>' : '') +
-                  '<span>' +
-                  (idx + 1) +
-                  '. ' +
-                  escapeHtml(p.title || getSessionPartTypeDisplayLabel(p.type)) +
-                  '</span>' +
-                  '<span class="badge badge-navy" style="font-size:0.62rem;padding:1px 6px;">' +
-                  (Number(p.duration) || 15) +
-                  'm</span>' +
-                  (!isReadOnly && parts.length > 1
-                    ? '<span class="builder-seq-arrows">' +
-                        '<button type="button" class="seq-move-btn" data-seq-idx="' +
-                        idx +
-                        '" data-seq-dir="-1" title="Move piece left"' +
-                        (canMoveLeft ? '' : ' disabled') +
-                        '>&lsaquo;</button>' +
-                        '<button type="button" class="seq-move-btn" data-seq-idx="' +
-                        idx +
-                        '" data-seq-dir="1" title="Move piece right"' +
-                        (canMoveRight ? '' : ' disabled') +
-                        '>&rsaquo;</button>' +
-                      '</span>'
-                    : '') +
-                '</div>'
-              );
-            })
-            .join('') +
-        '</div>';
-
-      seqStripEl.querySelectorAll('.seq-move-btn').forEach(node => {
-        const btn = node as HTMLButtonElement;
-        btn.onclick = e => {
-          e.stopPropagation();
-          const idx = parseInt(btn.getAttribute('data-seq-idx') || '-1', 10);
-          const dir = parseInt(btn.getAttribute('data-seq-dir') || '0', 10);
-          if (idx < 0 || (dir !== -1 && dir !== 1)) return;
-          shiftSessionPartByDeltaTask(idx, dir, ctx);
-        };
-      });
-
-      seqStripEl.querySelectorAll('.builder-seq-chip').forEach(node => {
-        const chipEl = node as HTMLElement;
-        const seqIdx = parseInt(chipEl.dataset.seqIdx || '-1', 10);
-        chipEl.onclick = e => {
-          if ((e.target as HTMLElement | null)?.closest('.seq-move-btn')) return;
-          const targetPart = parts[seqIdx];
-          if (!targetPart) return;
-          const nextTab = resolvePartPhaseKey(targetPart);
-          if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(nextTab);
-          if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
-          renderSessionPartsView(ctx);
-        };
-        if (!isReadOnly) {
-          chipEl.addEventListener('dragstart', e => {
-            ctx.setDraggedPartIdx(seqIdx);
-            const dt = (e as DragEvent).dataTransfer;
-            if (dt) {
-              dt.effectAllowed = 'move';
-              dt.setData('application/x-afc-session-part', String(seqIdx));
-            }
-            requestAnimationFrame(() => chipEl.classList.add('seq-dragging'));
-          });
-          chipEl.addEventListener('dragend', () => {
-            ctx.setDraggedPartIdx(null);
-            seqStripEl.querySelectorAll('.builder-seq-chip').forEach(c =>
-              c.classList.remove('seq-dragging', 'drag-over-left', 'drag-over-right')
-            );
-          });
-          chipEl.addEventListener('dragover', e => {
-            const dragged = ctx.getDraggedPartIdx();
-            if (dragged === null || dragged === seqIdx) return;
-            e.preventDefault();
-            const rect = chipEl.getBoundingClientRect();
-            const insertAfter = (e as DragEvent).clientX >= rect.left + rect.width / 2;
-            chipEl.classList.toggle('drag-over-right', insertAfter);
-            chipEl.classList.toggle('drag-over-left', !insertAfter);
-          });
-          chipEl.addEventListener('dragleave', () => {
-            chipEl.classList.remove('drag-over-left', 'drag-over-right');
-          });
-          chipEl.addEventListener('drop', e => {
-            const fromIdx = ctx.getDraggedPartIdx();
-            if (fromIdx === null) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const rect = chipEl.getBoundingClientRect();
-            const insertAfter = (e as DragEvent).clientX >= rect.left + rect.width / 2;
-            ctx.setDraggedPartIdx(null);
-            seqStripEl.querySelectorAll('.builder-seq-chip').forEach(c =>
-              c.classList.remove('seq-dragging', 'drag-over-left', 'drag-over-right')
-            );
-            reorderSessionPartsTask(fromIdx, seqIdx, insertAfter, ctx);
-          });
-        }
-      });
-    }
-  }
 
   let totalMins = 0;
 
+  const removeTabFromSession = (keyToRemove: string) => {
+    if (!keyToRemove || keyToRemove === 'attendance') return;
+    const removedLabel = getBuilderTabDisplayLabel(keyToRemove, parts);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      if (resolvePartTabKey(parts[i]) === keyToRemove) {
+        parts.splice(i, 1);
+      }
+    }
+    if (isCustomPartTabKey(keyToRemove)) {
+      if (typeof ctx.setBuilderTabOrder === 'function') {
+        ctx.setBuilderTabOrder(orderedMovableKeys.filter(k => k !== keyToRemove));
+      }
+    } else {
+      const nextHidden = Array.from(
+        new Set<MovableBuilderPhaseKey>([...hiddenPhasesList, keyToRemove as MovableBuilderPhaseKey])
+      );
+      if (typeof ctx.setHiddenBuilderPhases === 'function') {
+        ctx.setHiddenBuilderPhases(nextHidden);
+      }
+    }
+    if (activePhase === keyToRemove) {
+      const curIdx = visibleMovableKeys.indexOf(keyToRemove);
+      const remainingVisible = visibleMovableKeys.filter(k => k !== keyToRemove);
+      const fallbackTab: string =
+        remainingVisible[curIdx] ||
+        remainingVisible[curIdx - 1] ||
+        remainingVisible[0] ||
+        (isPlayerView ? 'teamtalk' : 'attendance');
+      if (typeof ctx.setActiveBuilderPhaseTab === 'function') {
+        ctx.setActiveBuilderPhaseTab(fallbackTab);
+      }
+    }
+    ctx.markSessionDirty(true);
+    if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
+    renderSessionPartsView(ctx);
+    ctx.showToast(
+      'Removed "' + removedLabel + '" from today\'s session plan. Use + to add it back.'
+    );
+  };
+
   if (parts.length === 0) {
-    if (activePhase === 'attendance' || activePhase === 'template') {
+    if (activePhase === 'attendance') {
       container.innerHTML = '';
     } else {
+      const activeLabel = getBuilderTabDisplayLabel(activePhase, parts);
       container.innerHTML = isPlayerView
         ? '<div class="card" style="margin-bottom:16px;padding:24px;text-align:center;border:1px solid #cbd5e1;background:#f8fafc;">' +
             '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:4px;">No session activities posted for this session yet</div>' +
@@ -828,19 +980,26 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           '</div>'
         : '<div class="card no-clean-preview" style="margin-bottom:16px;padding:24px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
             '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No ' +
-            escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
+            escapeHtml(activeLabel) +
             ' block added yet</div>' +
-            '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add this phase block now, search the Drill Library, or load the Standard Template from the Template tab.</div>' +
+            '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add this phase block now, search the Drill Library, or load the Standard Template from the toolbar.</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-              '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
-              escapeHtml(activePhase) +
-              '">+ Add ' +
-              escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
-              ' Block</button>' +
               (activePhase === 'tactical'
-                ? '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
-                : '') +
+                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="tactical">+ Add Tactical Block</button>'
+                : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
+                  escapeHtml(activePhase) +
+                  '">+ Add ' +
+                  escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
+                  ' Block</button>') +
               '<button type="button" class="btn btn-primary btn-sm load-standard-template-inline-btn">&#128203; Load Standard Template</button>' +
+              (!isReadOnly
+                ? '<button type="button" class="btn btn-outline btn-sm remove-empty-phase-tab-btn" data-tab-key="' +
+                  escapeHtml(activePhase) +
+                  '">Remove ' +
+                  escapeHtml(activeLabel) +
+                  ' Tab</button>'
+                : '') +
             '</div>' +
           '</div>';
     }
@@ -860,6 +1019,13 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         if (quickBtn) quickBtn.click();
       };
     });
+    container.querySelectorAll('.remove-empty-phase-tab-btn').forEach(node => {
+      const btn = node as HTMLButtonElement;
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-tab-key') || activePhase;
+        removeTabFromSession(key);
+      };
+    });
     return;
   }
 
@@ -870,8 +1036,8 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   const cardsHtml = parts
     .map((part: SessionPart & Record<string, any>, idx: number) => {
       totalMins += Number(part.duration || 0);
-      const partPhaseKey = resolvePartPhaseKey(part);
-      const isPhaseVisible = partPhaseKey === activePhase;
+      const partTabKey = resolvePartTabKey(part);
+      const isPhaseVisible = partTabKey === activePhase;
       const gifRes = resolveDrillMediaCandidates({
         gifUrl: part.gifUrl,
         driveFileId: part.driveFileId,
@@ -1064,31 +1230,37 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     })
     .join('');
 
+  const activePhaseDisplayLabel = getBuilderTabDisplayLabel(activePhase, parts);
   const emptyPhaseNoticeHtml =
-    activePhase !== 'attendance' && activePhase !== 'template' && activePhasePartsCount === 0
+    activePhase !== 'attendance' && activePhasePartsCount === 0
       ? '<div class="card no-clean-preview" style="margin-bottom:16px;padding:22px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
           '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No ' +
-          escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
+          escapeHtml(activePhaseDisplayLabel) +
           ' activities in this session yet</div>' +
           (isReadOnly
             ? '<div style="font-size:0.78rem;color:#64748b;">Switch horizontal phase tabs above to view populated phases.</div>'
             : '<div style="font-size:0.78rem;color:#64748b;margin-bottom:12px;">Add a ' +
-              escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
+              escapeHtml(activePhaseDisplayLabel) +
               ' block directly or pull a drill from the library.</div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-                '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
-                escapeHtml(activePhase) +
-                '">+ Add ' +
-                escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
-                ' Block</button>' +
                 (activePhase === 'tactical'
-                  ? '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
-                  : '') +
+                  ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="tactical">+ Add Tactical Block</button>'
+                  : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
+                    escapeHtml(activePhase) +
+                    '">+ Add ' +
+                    escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
+                    ' Block</button>') +
                 (activePhase !== 'teamtalk'
                   ? '<button type="button" class="btn btn-primary btn-sm empty-phase-pick-drill-btn" data-preset-cat="' +
                     escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
                     '">&#128218; Pick Drill From Library</button>'
                   : '') +
+                '<button type="button" class="btn btn-outline btn-sm remove-empty-phase-tab-btn" data-tab-key="' +
+                escapeHtml(activePhase) +
+                '">Remove ' +
+                escapeHtml(activePhaseDisplayLabel) +
+                ' Tab</button>' +
               '</div>') +
         '</div>'
       : '';
@@ -1110,6 +1282,13 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     btn.onclick = () => {
       const preset = btn.getAttribute('data-preset-cat') || '';
       ctx.openInBuilderDrillDrawer({ targetPartIdx: -1, presetCategory: preset });
+    };
+  });
+  container.querySelectorAll('.remove-empty-phase-tab-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const key = btn.getAttribute('data-tab-key') || activePhase;
+      removeTabFromSession(key);
     };
   });
 
@@ -1394,7 +1573,30 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   container.querySelectorAll('.remove-part-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
-      parts.splice(parseInt(btn.dataset.partIdx || '-1', 10), 1);
+      const remIdx = parseInt(btn.dataset.partIdx || '-1', 10);
+      const [removedPart] = remIdx >= 0 ? parts.splice(remIdx, 1) : [];
+      const removedTabKey = removedPart ? resolvePartTabKey(removedPart) : '';
+      if (
+        removedTabKey &&
+        isCustomPartTabKey(removedTabKey) &&
+        !parts.some(p => resolvePartTabKey(p) === removedTabKey)
+      ) {
+        if (typeof ctx.setBuilderTabOrder === 'function') {
+          ctx.setBuilderTabOrder(orderedMovableKeys.filter(k => k !== removedTabKey));
+        }
+        if (activePhase === removedTabKey) {
+          const curIdx = visibleMovableKeys.indexOf(removedTabKey);
+          const remainingVisible = visibleMovableKeys.filter(k => k !== removedTabKey);
+          const fallbackTab =
+            remainingVisible[curIdx] ||
+            remainingVisible[curIdx - 1] ||
+            remainingVisible[0] ||
+            (isPlayerView ? 'teamtalk' : 'attendance');
+          if (typeof ctx.setActiveBuilderPhaseTab === 'function') {
+            ctx.setActiveBuilderPhaseTab(fallbackTab);
+          }
+        }
+      }
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
     };
