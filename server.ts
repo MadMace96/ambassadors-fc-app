@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { registerAiSynthesisRoutes } from './server/aiSynthesisRoute.ts';
 import { registerBulkImportRoutes } from './server/bulkImportRoute.ts';
 import { registerCalendarProxyRoutes } from './server/calendarProxyRoute.ts';
+import { registerDriveMediaRoutes } from './server/driveMediaRoute.ts';
 import { registerMediaMetaRoutes } from './server/mediaMetaRoute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -55,6 +56,7 @@ async function startServer() {
 
   registerAiSynthesisRoutes(app);
   registerCalendarProxyRoutes(app);
+  registerDriveMediaRoutes(app);
   registerMediaMetaRoutes(app);
   registerBulkImportRoutes(app);
 

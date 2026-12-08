@@ -1,4 +1,5 @@
 import { getLocalTodayIso } from '../shared/utils/index.ts';
+import { hydrateDrillMediaResolverFromIdb } from './drillMediaResolver.ts';
 
 export interface SmartBootParams {
   paramMode: string;
@@ -322,7 +323,8 @@ export interface AppLifecycleContext {
   renderGamePitch: () => void;
   renderSubLogList: () => void;
   syncDrillsFromGoogleSheet: () => Promise<any>;
-  syncDrillsFromGitHubRepo: () => Promise<any>;
+  syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
+  syncDrillsFromGitHubRepo?: () => Promise<any>;
   syncVideosFromGoogleSheet: () => Promise<any>;
   pruneExpiredToasts: () => void;
   applyClubBrandingTheme: () => void;
@@ -344,11 +346,18 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
 
   ctx.migrateLegacyLocalStateToIndexedDB()
     .then(() => ctx.hydrateStateFromIndexedDB())
+    .then(() => hydrateDrillMediaResolverFromIdb())
     .then(() => ctx.refreshSyncQueueCount())
     .then(() => {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         ctx.flushOfflineSyncQueue();
-        ctx.cacheOfflineSidelineAssets();
+        if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
+          void ctx.syncDrillsFromDriveFolder().finally(() => {
+            ctx.cacheOfflineSidelineAssets();
+          });
+        } else {
+          ctx.cacheOfflineSidelineAssets();
+        }
       }
     })
     .catch(() => {});
@@ -363,7 +372,6 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   ctx.renderGamePitch();
   ctx.renderSubLogList();
   ctx.syncDrillsFromGoogleSheet();
-  ctx.syncDrillsFromGitHubRepo();
   ctx.syncVideosFromGoogleSheet();
   ctx.applyClubBrandingTheme();
 

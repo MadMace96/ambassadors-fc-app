@@ -3,6 +3,7 @@ import { normalizePlayerAttendanceModel } from '../shared/utils/evaluation.ts';
 import { saveClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
 import { computeDataSignature, fastClone } from './perf.ts';
 import { getTeamDocSlug, mergeTeamSnapshots, normalizeTombstoneMap } from './snapshotMerge.ts';
+import { getDrillMediaDriveConfig } from './drillMediaResolver.ts';
 
 export interface CloudTeamSyncContext {
   db: any;
@@ -277,10 +278,14 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
 
   let clubPayload: Record<string, any>;
   if (isAdminWriter) {
+    const driveCfg = getDrillMediaDriveConfig();
     clubPayload = fastClone({
       videos: videoLibrary,
       drills: drillLibrary,
       drillsGoogleSheetId: drillsGoogleSheetId || '',
+      drillMediaDriveFolderUrl: driveCfg.folderUrl,
+      drillMediaDriveFolderId: driveCfg.folderId,
+      drillMediaDriveUpdatedAt: driveCfg.updatedAt,
       clubTeams: clubTeamsRegistry,
       coachInvites: coachInvitesRegistry,
       userAccessRegistry,

@@ -1,6 +1,7 @@
 import { getTeamDocSlug, normalizeTombstoneMap } from '../../core/snapshotMerge.ts';
 import { APP_VERSION, DEFAULT_CLUB_BRANDING } from '../../shared/constants.ts';
 import { normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
+import { getDrillMediaDriveConfig, setDrillMediaDriveFolderUrl } from '../../core/drillMediaResolver.ts';
 
 export function buildFullClubBackupPayload(params: {
   activeTeamName: string;
@@ -120,6 +121,7 @@ export function buildFullClubBackupPayload(params: {
     drillLibrary: JSON.parse(JSON.stringify(drillLibrary)),
     videoLibrary: JSON.parse(JSON.stringify(videoLibrary)),
     drillsGoogleSheetId: drillsGoogleSheetId || '',
+    drillMediaDriveConfig: getDrillMediaDriveConfig(),
     teamSnapshots
   };
 }
@@ -230,6 +232,15 @@ export async function restoreFullClubBackupPayload(
     }
     if (ctx.onApplyGovernance) ctx.onApplyGovernance(govPatch);
     if (govPatch.clubBranding) ctx.applyClubBrandingTheme();
+    if (backupObj.drillMediaDriveConfig && typeof backupObj.drillMediaDriveConfig === 'object') {
+      setDrillMediaDriveFolderUrl(
+        backupObj.drillMediaDriveConfig.folderUrl || backupObj.drillMediaDriveConfig.folderId,
+        {
+          updatedAt: Number(backupObj.drillMediaDriveConfig.updatedAt || Date.now()),
+          persistIdb: true
+        }
+      );
+    }
     ctx.saveGovernanceLocalStores();
   }
 

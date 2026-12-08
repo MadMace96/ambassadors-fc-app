@@ -1,13 +1,12 @@
 import type { DrillRecord } from '../../shared/contracts.ts';
 import {
-  buildGitHubDrillCandidateUrls,
   deriveChannelLabelFromUrl,
-  extractGoogleDriveFileId,
   extractRepoRelativeDrillPath,
   extractYouTubeMeta,
   getDrillVideoMeta,
   getDrillVideoVariations,
   parseReferenceLinks,
+  resolveDrillMediaCandidates,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
@@ -36,6 +35,7 @@ export function hasVisibleDrillContent(d: DrillRecord | Record<string, any> | nu
   if (!d || d.deleted) return false;
   return Boolean(
     String(d.gifUrl || '').trim() ||
+    String(d.driveFileId || '').trim() ||
     getDrillVideoMeta(d as Record<string, any>) ||
     sanitizeExternalHttpUrl(d.channelUrl) ||
     String(d.extraLinks || '').trim() ||
@@ -230,35 +230,16 @@ export function renderDrillVariationChipsHtml(
 export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, rawPath: unknown): void {
   if (!imgEl) return;
   const attempt = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
-  const rawStr = String(rawPath || '').trim();
+  const rawStr = String(rawPath || imgEl.getAttribute('data-raw-path') || '').trim();
+  const explicitDriveId = String(imgEl.getAttribute('data-drive-id') || '').trim();
+  const drillTitle = String(imgEl.getAttribute('data-drill-title') || imgEl.alt || '').trim();
 
-  const driveId = extractGoogleDriveFileId(rawStr);
-  if (driveId) {
-    if (attempt === 0) {
-      imgEl.setAttribute('data-fallback-step', '1');
-      imgEl.src = 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1000';
-      return;
-    }
-    if (attempt === 1) {
-      imgEl.setAttribute('data-fallback-step', '2');
-      imgEl.src = 'https://drive.google.com/uc?export=view&id=' + driveId;
-      return;
-    }
-    const wrap = imgEl.closest('.gif-preview-wrap');
-    if (wrap) {
-      imgEl.style.display = 'none';
-      if (!wrap.querySelector('iframe.gif-drive-frame')) {
-        const iframe = document.createElement('iframe');
-        iframe.className = 'gif-drive-frame';
-        iframe.src = 'https://drive.google.com/file/d/' + driveId + '/preview';
-        iframe.setAttribute('allow', 'autoplay; fullscreen');
-        wrap.insertBefore(iframe, wrap.firstChild);
-      }
-    }
-    return;
-  }
-
-  const candidates = buildGitHubDrillCandidateUrls(rawStr);
+  const resolved = resolveDrillMediaCandidates({
+    gifUrl: rawStr,
+    driveFileId: explicitDriveId,
+    title: drillTitle
+  });
+  const candidates = resolved.candidates;
   if (candidates.length > 0) {
     const nextIdx = attempt + 1;
     if (nextIdx < candidates.length) {
@@ -271,14 +252,17 @@ export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, 
   const wrap = imgEl.closest('.gif-preview-wrap');
   if (wrap) {
     imgEl.style.display = 'none';
+    const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
+    if (enlargeHint) enlargeHint.style.display = 'none';
     if (!wrap.querySelector('.drill-media-unavailable')) {
       const placeholder = document.createElement('div');
       placeholder.className = 'drill-media-unavailable';
       placeholder.style.cssText = 'padding:18px 12px;color:#64748b;font-size:0.76rem;font-weight:700;text-align:center;';
+      const labelHint = extractRepoRelativeDrillPath(rawStr) || rawStr || drillTitle || 'Animation unavailable';
       placeholder.innerHTML =
-        '&#127916; Drill Animation<br>' +
+        '&#127916; Drill Animation Unavailable<br>' +
         '<span style="display:block;font-size:0.67rem;font-weight:600;color:#94a3b8;margin-top:3px;word-break:break-all;">' +
-          escapeHtml(extractRepoRelativeDrillPath(rawStr) || rawStr) +
+          escapeHtml(labelHint) +
         '</span>';
       wrap.insertBefore(placeholder, wrap.firstChild);
     }

@@ -179,7 +179,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin static assets (icons/crests) & approved remote fonts/Firebase SDK/drill media: Stale-While-Revalidate
+  const isDriveImageEndpoint =
+    /^lh\d+\.googleusercontent\.com$/i.test(url.hostname) ||
+    /^drive\.usercontent\.google\.com$/i.test(url.hostname) ||
+    (/^drive\.google\.com$/i.test(url.hostname) && /^\/(?:uc|thumbnail)$/i.test(url.pathname));
   const isCacheableRemoteAsset =
+    isDriveImageEndpoint ||
     /^fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname) ||
     /^www\.gstatic\.com$/i.test(url.hostname) ||
     /^(raw\.githubusercontent\.com|i\.ytimg\.com)$/i.test(url.hostname) ||
@@ -190,7 +195,12 @@ self.addEventListener('fetch', (event) => {
       caches.match(req).then((cachedResp) => {
         const networkPromise = fetch(req)
           .then((netResp) => {
-            if (netResp && (netResp.ok || (!isSameOrigin && netResp.type === 'opaque'))) {
+            const ct = netResp ? (netResp.headers.get('content-type') || '') : '';
+            const isValidAssetResp =
+              netResp &&
+              ((!isSameOrigin && netResp.type === 'opaque') ||
+                (netResp.ok && !/text\/html/i.test(ct)));
+            if (isValidAssetResp) {
               const cacheName = isSameOrigin ? AFC_SHELL_CACHE : AFC_MEDIA_CACHE;
               const copy = netResp.clone();
               caches.open(cacheName).then((c) => c.put(req, copy)).catch(() => {});
