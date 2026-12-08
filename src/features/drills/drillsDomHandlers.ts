@@ -1,3 +1,8 @@
+import {
+  getDrillMediaDriveConfig,
+  setDrillMediaDriveFolderUrl
+} from '../../core/drillMediaResolver.ts';
+
 export interface DrillsAndVideosDomContext {
   getIsClubAdmin: () => boolean;
   openAdminDrillMetadataModal: (drillItem?: any) => void;
@@ -5,6 +10,8 @@ export interface DrillsAndVideosDomContext {
   setVideoVisibleLimit: (limit: number) => void;
   renderDrillLibrary: () => void;
   renderVideoLibrary: () => void;
+  syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
+  persistCurrentTeamState?: (opts?: { immediate?: boolean }) => Promise<void>;
   teardownActiveVimeoPlayer: () => void;
   openCreatorDrillsPage: (creatorName: string, creatorUrl: string) => void;
   showToast: (msg: string) => void;
@@ -19,6 +26,40 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
     adminAddNewDrillBtn.onclick = () => {
       if (!ctx.getIsClubAdmin()) return ctx.showToast('Only Club Admins can add new drills.');
       ctx.openAdminDrillMetadataModal(null);
+    };
+  }
+
+  const syncDriveBtn = document.getElementById('syncDriveFolderNowBtn') as HTMLButtonElement | null;
+  const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
+  if (driveUrlInput) {
+    driveUrlInput.value = getDrillMediaDriveConfig().folderUrl;
+  }
+  if (syncDriveBtn && driveUrlInput) {
+    syncDriveBtn.onclick = async () => {
+      if (!ctx.getIsClubAdmin()) return ctx.showToast('Only Club Admins can configure Google Drive sync.');
+      const res = setDrillMediaDriveFolderUrl(driveUrlInput.value.trim());
+      if (!res.ok) {
+        ctx.showToast(res.error || 'Enter a valid Google Drive folder URL.');
+        return;
+      }
+      driveUrlInput.value = res.config.folderUrl;
+      syncDriveBtn.disabled = true;
+      syncDriveBtn.textContent = 'Syncing Drive...';
+      try {
+        const idx = ctx.syncDrillsFromDriveFolder ? await ctx.syncDrillsFromDriveFolder(res.config.folderUrl) : null;
+        if (ctx.persistCurrentTeamState) void ctx.persistCurrentTeamState({ immediate: true });
+        ctx.renderDrillLibrary();
+        if (idx && idx.accessState === 'ok') {
+          ctx.showToast('Synced ' + idx.files.length + ' Drive GIFs/images.');
+        } else if (idx && idx.accessState === 'private') {
+          ctx.showToast(idx.errorMessage || 'Drive folder is private — share with "Anyone with the link" (Viewer).');
+        } else {
+          ctx.showToast((idx && idx.errorMessage) || 'Drive folder saved; using cached GIF index.');
+        }
+      } finally {
+        syncDriveBtn.disabled = false;
+        syncDriveBtn.textContent = 'Sync Drive GIFs Now';
+      }
     };
   }
 

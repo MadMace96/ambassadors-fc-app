@@ -30,6 +30,7 @@ export interface EvalWorkspaceRenderContext {
   activeEvalWindowTab: string;
   activeTeamName: string;
   currentUser: Record<string, any> | null;
+  currentUserRole?: string;
   seasonsRegistry: Record<string, any> | null;
   archivedSeasonSnapshots: Record<string, any>;
   permanentPlayersRegistry: Record<string, any>;
@@ -48,6 +49,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     activeEvalWindowTab,
     activeTeamName,
     currentUser,
+    currentUserRole = '',
     seasonsRegistry,
     archivedSeasonSnapshots,
     permanentPlayersRegistry,
@@ -59,6 +61,8 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     populateVeoSkillSuggestions,
     showToast
   } = ctx;
+
+  const isPlayerViewOnly = currentUserRole === 'Player';
 
   const bodyEl = document.getElementById('playerEvalWorkspaceBody');
   document.querySelectorAll('#playerEvalWindowTabs .eval-window-btn').forEach(btn => {
@@ -321,6 +325,18 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         ? player.rubricRole
         : positionMappedRole;
   const workingEval: Record<string, any> = createBlankEvaluationWindow(activeEvalWindowTab, draftRole, existingWin);
+  const activeStream = workingEval.stream === 'matchday' ? 'matchday' : 'training';
+  const activeGate = workingEval.scoreGateState === 'draft_gated' ? 'draft_gated' : 'released_to_player';
+  if (isPlayerViewOnly && activeStream === 'matchday' && activeGate === 'draft_gated') {
+    bodyEl.innerHTML =
+      '<div class="eval-gated-card" style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:18px;text-align:center;">' +
+        '<div style="font-size:0.9rem;font-weight:900;color:#92400e;margin-bottom:4px;">Matchday Review Gated — Pending Coach 1-on-1 Release</div>' +
+        '<div style="font-size:0.78rem;color:#78350f;max-width:480px;margin:0 auto;line-height:1.45;">' +
+          'Matchday rubric ratings and observation notes stay locked while in coach moderation and will appear automatically once your coach releases them after your 1-on-1 feedback meeting.' +
+        '</div>' +
+      '</div>';
+    return;
+  }
   const activeRoleSections = getRubricSectionsForRole(workingEval.rubricRole);
 
   const sectionsHtml = activeRoleSections
@@ -423,14 +439,12 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     : 'Not saved yet — click a 1–9 score below and click Save Review Window.';
   const winAvgInfo = computeEvaluationAverage(workingEval);
   const winNaCount = countEvaluationNotObservedFields(workingEval);
-  const activeStream = workingEval.stream === 'matchday' ? 'matchday' : 'training';
-  const activeGate = workingEval.scoreGateState === 'draft_gated' ? 'draft_gated' : 'released_to_player';
 
   bodyEl.innerHTML =
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">' +
       '<div>' +
         '<label class="label" for="evalRubricRoleSelect">Rubric Role Matrix</label>' +
-        '<select id="evalRubricRoleSelect" class="select" style="font-weight:800;">' +
+        '<select id="evalRubricRoleSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
           ['CB', 'FB', 'CM', 'AM', 'ST', 'GK']
             .map(
               r =>
@@ -447,25 +461,27 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       '</div>' +
       '<div>' +
         '<label class="label" for="evalWindowStreamSelect">Evaluation Stream</label>' +
-        '<select id="evalWindowStreamSelect" class="select" style="font-weight:800;">' +
+        '<select id="evalWindowStreamSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
           '<option value="training"' + (activeStream === 'training' ? ' selected' : '') + '>Training Evaluation</option>' +
           '<option value="matchday"' + (activeStream === 'matchday' ? ' selected' : '') + '>Matchday Evaluation</option>' +
         '</select>' +
       '</div>' +
-      '<div>' +
-        '<label class="label" for="evalScoreGateSelect">Player Score Visibility</label>' +
-        '<select id="evalScoreGateSelect" class="select" style="font-weight:800;">' +
-          '<option value="draft_gated"' + (activeGate === 'draft_gated' ? ' selected' : '') + '>Gated Draft — Hidden Until 1-on-1 Review</option>' +
-          '<option value="released_to_player"' + (activeGate === 'released_to_player' ? ' selected' : '') + '>Released to Player</option>' +
-        '</select>' +
-      '</div>' +
+      (!isPlayerViewOnly
+        ? '<div>' +
+            '<label class="label" for="evalScoreGateSelect">Player Score Visibility</label>' +
+            '<select id="evalScoreGateSelect" class="select" style="font-weight:800;">' +
+              '<option value="draft_gated"' + (activeGate === 'draft_gated' ? ' selected' : '') + '>Gated Draft — Hidden Until 1-on-1 Review</option>' +
+              '<option value="released_to_player"' + (activeGate === 'released_to_player' ? ' selected' : '') + '>Released to Player</option>' +
+            '</select>' +
+          '</div>'
+        : '') +
       '<div>' +
         '<label class="label" for="evalSeasonYearInput">Season Year</label>' +
-        '<input type="text" id="evalSeasonYearInput" class="input" value="' + escapeHtml(workingEval.seasonYear || '2026-2027') + '" placeholder="2026-2027">' +
+        '<input type="text" id="evalSeasonYearInput" class="input" value="' + escapeHtml(workingEval.seasonYear || '2026-2027') + '" placeholder="2026-2027"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
       '</div>' +
       '<div>' +
         '<label class="label" for="evalWindowStatusSelect">Window Status</label>' +
-        '<select id="evalWindowStatusSelect" class="select" style="font-weight:800;">' +
+        '<select id="evalWindowStatusSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
           '<option value="draft"' + (workingEval.status === 'draft' ? ' selected' : '') + '>Draft (In Progress)</option>' +
           '<option value="completed"' + (workingEval.status === 'completed' ? ' selected' : '') + '>Completed</option>' +
         '</select>' +
@@ -481,14 +497,23 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         '</span>' +
       '</div>' +
     '</div>' +
-    (activeStream === 'matchday' && activeGate === 'draft_gated'
+    (!isPlayerViewOnly && activeStream === 'matchday' && activeGate === 'draft_gated'
       ? '<div style="font-size:0.74rem;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 11px;">Matchday numeric ratings are currently <strong>Gated</strong> — hidden from Player View until you switch visibility to Released to Player after your 1-on-1 review.</div>'
       : '') +
     sectionsHtml +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;">' +
       '<span style="font-size:0.72rem;color:#64748b;font-weight:700;">' + escapeHtml(stampText) + '</span>' +
-      '<button type="button" class="btn btn-emerald btn-sm" id="savePlayerEvalWindowBtn">&#10003; Save Review Window</button>' +
+      (!isPlayerViewOnly
+        ? '<button type="button" class="btn btn-emerald btn-sm" id="savePlayerEvalWindowBtn">&#10003; Save Review Window</button>'
+        : '') +
     '</div>';
+
+  if (isPlayerViewOnly) {
+    bodyEl.querySelectorAll('.eval-rate-btn, .eval-criterion-note-input').forEach(node => {
+      (node as HTMLButtonElement | HTMLInputElement).disabled = true;
+    });
+    return;
+  }
 
   const roleSel = document.getElementById('evalRubricRoleSelect') as HTMLSelectElement | null;
   if (roleSel) {
@@ -744,9 +769,14 @@ export function printPlayerFeedbackHandout(params: {
         '<div><strong>Date:</strong> ' + escapeHtml(getLocalTodayIso()) + '</div>' +
       '</div>' +
     '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">' +
       '<div><div style="font-size:0.64rem;font-weight:800;color:#64748b;text-transform:uppercase;">Positions</div><div style="font-size:0.8rem;font-weight:800;">' + escapeHtml((player.positions && player.positions.length) ? player.positions.join(', ') : '—') + '</div></div>' +
       '<div><div style="font-size:0.64rem;font-weight:800;color:#64748b;text-transform:uppercase;">Preferred Foot</div><div style="font-size:0.8rem;font-weight:800;">' + escapeHtml(player.preferredFoot || '—') + '</div></div>' +
+      (player.school || player.grade
+        ? '<div><div style="font-size:0.64rem;font-weight:800;color:#64748b;text-transform:uppercase;">School &amp; Grade</div><div style="font-size:0.8rem;font-weight:800;">' +
+          escapeHtml([player.school, player.grade ? 'Grade ' + player.grade : ''].filter(Boolean).join(' • ') || '—') +
+          '</div></div>'
+        : '') +
       '<div><div style="font-size:0.64rem;font-weight:800;color:#64748b;text-transform:uppercase;">Status</div><div style="font-size:0.8rem;font-weight:800;">' + escapeHtml(getFitnessStatusLabel(player.fitnessStatus || 'fit')) + '</div></div>' +
       '<div><div style="font-size:0.64rem;font-weight:800;color:#64748b;text-transform:uppercase;">Attendance</div><div style="font-size:0.8rem;font-weight:800;">' + (stats.total > 0 ? stats.rate + '% (' + stats.present + '/' + stats.total + ')' : '—') + '</div></div>' +
     '</div>' +

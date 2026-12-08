@@ -1,4 +1,4 @@
-import type { PlayerRecord, PlayerReflectionEntry, SessionRecord } from '../shared/contracts.ts';
+import type { DrillComment, PlayerRecord, PlayerReflectionEntry, SessionRecord } from '../shared/contracts.ts';
 import { canonicalDrillMediaId, getDrillVideoVariations } from '../shared/utils/media.ts';
 
 export const CLUB_ENGAGEMENT_STORAGE_KEY = 'afc_club_engagement';
@@ -39,11 +39,12 @@ export interface ClubEngagementStore {
   reviews: Record<string, SessionReviewBucket>;
   watches: Record<string, VideoWatchBucket>;
   playerReflections?: Record<string, PlayerReflectionEntry[]>;
+  drillComments?: Record<string, DrillComment[]>;
   updatedAt: number;
 }
 
 export function createEmptyEngagementStore(): ClubEngagementStore {
-  return { reviews: {}, watches: {}, playerReflections: {}, updatedAt: 0 };
+  return { reviews: {}, watches: {}, playerReflections: {}, drillComments: {}, updatedAt: 0 };
 }
 
 export function loadClubEngagementLocal(): ClubEngagementStore {
@@ -54,6 +55,7 @@ export function loadClubEngagementLocal(): ClubEngagementStore {
         reviews: raw.reviews && typeof raw.reviews === 'object' ? raw.reviews : {},
         watches: raw.watches && typeof raw.watches === 'object' ? raw.watches : {},
         playerReflections: raw.playerReflections && typeof raw.playerReflections === 'object' ? raw.playerReflections : {},
+        drillComments: raw.drillComments && typeof raw.drillComments === 'object' ? raw.drillComments : {},
         updatedAt: Number(raw.updatedAt || 0)
       };
     }
@@ -174,8 +176,63 @@ export function mergeEngagementStores(
       base.playerReflections![teamKey].sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
       base.playerReflections![teamKey] = base.playerReflections![teamKey].slice(0, 60);
     });
+
+    const dComments = src.drillComments && typeof src.drillComments === 'object' ? src.drillComments : {};
+    if (!base.drillComments) base.drillComments = {};
+    Object.keys(dComments).forEach(dKey => {
+      const list = Array.isArray(dComments[dKey]) ? dComments[dKey] : [];
+      base.drillComments![dKey] = mergeDrillCommentArrays(base.drillComments![dKey] || [], list);
+    });
   });
   return base;
+}
+
+export function mergeDrillCommentArrays(
+  localList: DrillComment[] | undefined,
+  incomingList: DrillComment[] | undefined
+): DrillComment[] {
+  const byId = new Map<string, DrillComment>();
+  const scoreComment = (c: DrillComment): number =>
+    Number(c.replyAt || 0) +
+    Number(c.addressedAt || 0) +
+    (c.replyText ? 10 : 0) +
+    (c.addressed ? 5 : 0) +
+    Number(c.createdAt || 0) * 0.0001;
+  [...(Array.isArray(localList) ? localList : []), ...(Array.isArray(incomingList) ? incomingList : [])].forEach(c => {
+    if (!c || !c.id || !String(c.text || '').trim()) return;
+    const prev = byId.get(c.id);
+    if (!prev || scoreComment(c) >= scoreComment(prev)) {
+      byId.set(c.id, Object.assign({}, prev || {}, c));
+    }
+  });
+  return Array.from(byId.values())
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .slice(0, 50);
+}
+
+export function normalizeDrillCommentKey(item: Record<string, any> | null | undefined): string {
+  if (!item) return '';
+  const id = String(item.drillId || item.id || '').trim().toLowerCase();
+  if (id && !id.startsWith('part_')) return 'id:' + id;
+  const title = String(item.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return title ? 'title:' + title : id ? 'id:' + id : '';
+}
+
+export function upsertDrillCommentInStore(
+  store: ClubEngagementStore,
+  drillKey: string,
+  comment: DrillComment
+): ClubEngagementStore {
+  if (!drillKey || !comment || !comment.id) return store;
+  const prevMap = { ...(store.drillComments || {}) };
+  prevMap[drillKey] = mergeDrillCommentArrays(prevMap[drillKey] || [], [comment]);
+  const nextStore: ClubEngagementStore = {
+    ...store,
+    drillComments: prevMap,
+    updatedAt: Date.now()
+  };
+  saveClubEngagementLocal(nextStore);
+  return nextStore;
 }
 
 export function appendPlayerReflectionEntry(

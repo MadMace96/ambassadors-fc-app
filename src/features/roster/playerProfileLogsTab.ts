@@ -9,6 +9,7 @@ import {
 export interface PlayerLogsTabDeps {
   player: Record<string, any>;
   currentUser: Record<string, any> | null;
+  isReadOnlyForPlayer?: boolean;
   stats: {
     rate: number;
     present: number;
@@ -28,6 +29,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
   const {
     player,
     currentUser,
+    isReadOnlyForPlayer = false,
     stats,
     persistCurrentTeamState,
     renderRoster,
@@ -49,7 +51,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     if (fbCountEl) fbCountEl.textContent = String(logs.length);
     if (logs.length === 0) {
       fbListEl.innerHTML =
-        '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet. Add a training note, game evaluation, or 1-on-1 check-in above.</div>';
+        '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet.</div>';
       return;
     }
     fbListEl.innerHTML = logs
@@ -67,7 +69,9 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
                 '<span class="badge ' + catBadge + '">' + escapeHtml(fb.category || 'Training Note') + '</span>' +
                 '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'AFC Staff') + '</span>' +
               '</div>' +
-              '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>' +
+              (!isReadOnlyForPlayer
+                ? '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>'
+                : '') +
             '</div>' +
             '<div style="font-size:0.82rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
           '</div>'
@@ -78,6 +82,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     fbListEl.querySelectorAll('.remove-feedback-entry-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isReadOnlyForPlayer) return;
         const fIdx = parseInt(btn.getAttribute('data-fidx') || '0', 10);
         player.feedbackLog.splice(fIdx, 1);
         persistCurrentTeamState();
@@ -89,6 +94,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
 
   if (addFbBtn && fbNoteInp) {
     addFbBtn.onclick = () => {
+      if (isReadOnlyForPlayer) return;
       const rawNote = fbNoteInp.value || '';
       if (!richTextToPlainText(rawNote)) {
         showToast('Enter a coaching feedback note first.');
@@ -129,8 +135,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     if (stats.history.length === 0) {
       listEl.innerHTML =
         '<div style="background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;font-size:0.8rem;color:#64748b;">' +
-          'No saved training sessions or games logged for <strong>' + escapeHtml(player.name) + '</strong> yet.<br>' +
-          'Mark attendance in the <strong>Session Builder</strong> or <strong>Game Day</strong> tab and click Save to build their history.' +
+          'No saved training sessions or games logged for <strong>' + escapeHtml(player.name) + '</strong> yet.' +
         '</div>';
     } else {
       listEl.innerHTML = stats.history
@@ -153,7 +158,9 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
                   ? '<div style="font-size:0.75rem;color:#991b1b;margin-top:3px;"><strong>Reason:</strong> ' + escapeHtml(item.reason || 'No reason noted') + '</div>'
                   : '') +
               '</div>' +
-              '<button type="button" class="btn btn-outline btn-sm edit-att-history-note-btn" data-hidx="' + hIdx + '" style="font-size:0.7rem;">Edit Note</button>' +
+              (!isReadOnlyForPlayer
+                ? '<button type="button" class="btn btn-outline btn-sm edit-att-history-note-btn" data-hidx="' + hIdx + '" style="font-size:0.7rem;">Edit Note</button>'
+                : '') +
             '</div>'
           );
         })
@@ -162,6 +169,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
       listEl.querySelectorAll('.edit-att-history-note-btn').forEach(node => {
         const btn = node as HTMLButtonElement;
         btn.onclick = () => {
+          if (isReadOnlyForPlayer) return;
           const hIdx = parseInt(btn.getAttribute('data-hidx') || '0', 10);
           const entry = player.attendanceHistory[hIdx];
           if (!entry) return;

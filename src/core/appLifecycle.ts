@@ -230,8 +230,13 @@ export function initPwaInstallControls(
         iosBtn.onclick = () => {
           openCustomConfirmModal({
             title: 'Add Ambassadors FC to Home Screen',
-            message: 'Install this app on your iPhone or iPad for full-screen offline sideline access:',
-            detailsHtml: '<div>1. Tap the <strong>Share</strong> icon in Safari.<br>2. Scroll down and tap <strong>Add to Home Screen</strong>.<br>3. Tap <strong>Add</strong> in the top right.</div>',
+            message: 'Install this app on your iPhone or iPad for full-screen offline sideline & Home Screen access:',
+            detailsHtml:
+              '<div style="line-height:1.55;">' +
+                '1. Open this page in <strong>Safari</strong> and tap the <strong>Share</strong> button (square with up arrow in the browser bar).<br>' +
+                '2. Scroll down and tap <strong>Add to Home Screen</strong>.<br>' +
+                '3. Tap <strong>Add</strong> in the top-right corner &mdash; cached drills, GIFs, and sessions stay ready on the field.' +
+              '</div>',
             confirmLabel: 'Got It',
             confirmBtnClass: 'btn btn-primary btn-sm',
             onConfirm: () => {}
@@ -441,6 +446,7 @@ export interface EscapeCloseCallbacks {
   closeDrillEditor: () => void;
   closeDeleteCalendarEventModal: () => void;
   closeCalendarAddEventModal: () => void;
+  closeExpandedCalendarDayModal?: () => void;
   closePlayerAttProfile: () => void;
   closeTrialModal: () => void;
   closeSeasonModal: () => void;
@@ -466,6 +472,10 @@ export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
     }
     if (document.getElementById('deleteCalendarEventModal')?.classList.contains('open')) cbs.closeDeleteCalendarEventModal();
     if (document.getElementById('calendarAddEventModal')?.classList.contains('open')) cbs.closeCalendarAddEventModal();
+    if (document.getElementById('calendarExpandedDayModal')?.classList.contains('open')) {
+      if (typeof cbs.closeExpandedCalendarDayModal === 'function') cbs.closeExpandedCalendarDayModal();
+      else document.getElementById('calendarExpandedDayModal')?.classList.remove('open');
+    }
     if (document.getElementById('playerAttendanceModal')?.classList.contains('open')) cbs.closePlayerAttProfile();
     if (document.getElementById('playerLearningSuiteModal')?.classList.contains('open') && typeof cbs.closePlayerLearningSuiteModal === 'function') {
       cbs.closePlayerLearningSuiteModal();

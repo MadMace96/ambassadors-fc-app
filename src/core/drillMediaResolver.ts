@@ -128,14 +128,14 @@ rebuildDriveLookupMaps();
 function findBestTokenMatch(rawQuery: string): DriveMediaFileEntry | null {
   const qTokens = tokenizeMediaKey(rawQuery);
   if (qTokens.length < 2 || indexedTokens.length === 0) return null;
-  const qSet = new Set(qTokens);
+  const qSet = new Set<string>(qTokens);
 
   let bestEntry: DriveMediaFileEntry | null = null;
   let bestScore = 0;
   let tiedBest = false;
 
   for (const item of indexedTokens) {
-    const fSet = new Set(item.tokens);
+    const fSet = new Set<string>(item.tokens);
     let overlap = 0;
     qSet.forEach(t => {
       if (fSet.has(t)) overlap++;
@@ -221,7 +221,12 @@ export function matchDriveFileForQuery(query: {
   return null;
 }
 
-registerDriveMediaLookupResolver(query => {
+registerDriveMediaLookupResolver((query: {
+  rawPath?: string;
+  driveFileId?: string;
+  driveFileName?: string;
+  title?: string;
+}) => {
   const hit = matchDriveFileForQuery(query);
   return hit ? { id: hit.id, name: hit.name, folderId: hit.folderId } : null;
 });

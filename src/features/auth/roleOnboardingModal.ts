@@ -1,4 +1,5 @@
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
+import { SIDE_SPECIFIC_POSITIONS } from '../roster/playerAttendance.ts';
 import {
   getRoleOnboardingGuide,
   resolveRoleOnboardingKey,
@@ -12,12 +13,28 @@ import {
 
 const SEEN_ROLE_INTROS_STORAGE_KEY = 'afc_seen_role_intros_v1';
 
+export interface PlayerOnboardingProfileDefaults {
+  name: string;
+  dob: string;
+  school: string;
+  grade: string;
+  preferredFoot: string;
+  positions: string[];
+  nextLevelFocus: string;
+  firstGoal: string;
+  alreadyCompleted?: boolean;
+}
+
 export interface RoleOnboardingModalContext {
   currentUser: { email?: string; displayName?: string } | null;
   effectiveRole: string;
   isBaseAdmin?: boolean;
   onPreviewPage?: (tab: OnboardingPreviewTab) => void;
   onNavigateTarget?: (target: OnboardingActionTarget) => void;
+  getPlayerOnboardingDefaults?: () => PlayerOnboardingProfileDefaults | null;
+  onSavePlayerOnboardingProfile?: (
+    payload: Omit<PlayerOnboardingProfileDefaults, 'alreadyCompleted'>
+  ) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string };
   showToast?: (msg: string) => void;
 }
 
@@ -251,6 +268,7 @@ function stepTourStage(delta: number): void {
 
 function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgroundTab: boolean): void {
   const modal = document.getElementById('roleOnboardingModal');
+  const popEl = document.getElementById('roleOnboardingPopover');
   const stepBadgeEl = document.getElementById('roleIntroStepBadge');
   const activeBadgeEl = document.getElementById('roleIntroActiveBadge');
   const roleSelectEl = document.getElementById('roleIntroRoleSelect') as HTMLSelectElement | null;
@@ -497,6 +515,99 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
         ? 'Hide Sample Preview'
         : 'View Sample & Rubric Tiers';
 
+  const showPlayerProfileSetupCard =
+    userEffectiveKey === 'Player' &&
+    guide.roleKey === 'Player' &&
+    activeStageIndex === 0 &&
+    typeof ctx.onSavePlayerOnboardingProfile === 'function';
+  if (popEl) {
+    popEl.classList.toggle('is-player-setup', showPlayerProfileSetupCard);
+  }
+
+  let playerSetupCardHtml = '';
+  const playerSetupDefaults = showPlayerProfileSetupCard && typeof ctx.getPlayerOnboardingDefaults === 'function'
+    ? ctx.getPlayerOnboardingDefaults()
+    : null;
+  if (showPlayerProfileSetupCard) {
+    const def: PlayerOnboardingProfileDefaults = playerSetupDefaults || {
+      name: String((ctx.currentUser && ctx.currentUser.displayName) || '').trim(),
+      dob: '',
+      school: '',
+      grade: '',
+      preferredFoot: '',
+      positions: [],
+      nextLevelFocus: '',
+      firstGoal: '',
+      alreadyCompleted: false
+    };
+    const selPosSet = new Set((def.positions || []).map(p => String(p || '').toUpperCase()));
+    playerSetupCardHtml =
+      '<div id="afcOnboardingPlayerSetupCard" class="onb-player-setup-card">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+          '<span style="font-size:0.74rem;font-weight:900;color:#0A2647;text-transform:uppercase;letter-spacing:0.04em;">Complete Your Player Profile</span>' +
+          (def.alreadyCompleted
+            ? '<span class="badge badge-emerald" style="font-size:0.62rem;">Profile Linked &#10003;</span>'
+            : '<span class="badge badge-amber" style="font-size:0.62rem;">1-Minute Setup</span>') +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">' +
+          '<div>' +
+            '<label class="label" for="onbPlayerNameInput" style="font-size:0.67rem;">Full Name *</label>' +
+            '<input type="text" id="onbPlayerNameInput" class="input" value="' + escapeHtml(def.name) + '" placeholder="First Last" style="font-size:0.78rem;padding:6px 8px;">' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="onbPlayerDobInput" style="font-size:0.67rem;">Date of Birth *</label>' +
+            '<input type="date" id="onbPlayerDobInput" class="input" value="' + escapeHtml(def.dob) + '" style="font-size:0.78rem;padding:6px 8px;">' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="onbPlayerSchoolInput" style="font-size:0.67rem;">School</label>' +
+            '<input type="text" id="onbPlayerSchoolInput" class="input" value="' + escapeHtml(def.school) + '" placeholder="e.g. Oak Creek Middle" style="font-size:0.78rem;padding:6px 8px;">' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="onbPlayerGradeInput" style="font-size:0.67rem;">Grade</label>' +
+            '<input type="text" id="onbPlayerGradeInput" class="input" value="' + escapeHtml(def.grade) + '" placeholder="e.g. 8th or 2029" style="font-size:0.78rem;padding:6px 8px;">' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:130px 1fr;gap:7px;margin-top:7px;">' +
+          '<div>' +
+            '<label class="label" for="onbPlayerFootSelect" style="font-size:0.67rem;">Preferred Foot</label>' +
+            '<select id="onbPlayerFootSelect" class="select" style="font-size:0.78rem;padding:6px 8px;">' +
+              '<option value=""' + (!def.preferredFoot ? ' selected' : '') + '>Select...</option>' +
+              '<option value="Right"' + (def.preferredFoot === 'Right' ? ' selected' : '') + '>Right</option>' +
+              '<option value="Left"' + (def.preferredFoot === 'Left' ? ' selected' : '') + '>Left</option>' +
+              '<option value="Both"' + (def.preferredFoot === 'Both' ? ' selected' : '') + '>Both</option>' +
+            '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label class="label" for="onbPlayerFocusInput" style="font-size:0.67rem;">Next-Level Focus</label>' +
+            '<input type="text" id="onbPlayerFocusInput" class="input" value="' + escapeHtml(def.nextLevelFocus) + '" placeholder="e.g. Weak-foot passing &amp; scanning" style="font-size:0.78rem;padding:6px 8px;">' +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-top:7px;">' +
+          '<div style="font-size:0.67rem;font-weight:800;color:#475569;margin-bottom:4px;">Positions (Tap 1–3)</div>' +
+          '<div id="onbPlayerPosChips" class="onb-pos-chips">' +
+            SIDE_SPECIFIC_POSITIONS.map(
+              pos =>
+                '<button type="button" class="onb-pos-chip' +
+                (selPosSet.has(pos) ? ' active' : '') +
+                '" data-onb-pos="' +
+                escapeHtml(pos) +
+                '">' +
+                escapeHtml(pos) +
+                '</button>'
+            ).join('') +
+          '</div>' +
+        '</div>' +
+        '<div style="margin-top:7px;">' +
+          '<label class="label" for="onbPlayerGoalInput" style="font-size:0.67rem;">Season Goal #1 (Shared with Coach)</label>' +
+          '<input type="text" id="onbPlayerGoalInput" class="input" value="' + escapeHtml(def.firstGoal) + '" placeholder="e.g. Check shoulder before every first touch" style="font-size:0.78rem;padding:6px 8px;">' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;">' +
+          '<span id="onbPlayerSaveStatus" style="font-size:0.71rem;font-weight:700;color:#475569;"></span>' +
+          '<button type="button" class="btn btn-emerald btn-sm" id="onbPlayerSaveBtn" style="font-size:0.74rem;padding:5px 12px;">Save Profile &amp; Goal &#10003;</button>' +
+        '</div>' +
+      '</div>';
+  }
+
   bodyEl.innerHTML =
     tabStripHtml +
     dotsHtml +
@@ -507,6 +618,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
           '<div class="afc-tour-prompt-label">What to do here</div>' +
           '<div class="afc-tour-prompt-text">' + escapeHtml(stage.actionPrompt) + '</div>' +
         '</div>' +
+        playerSetupCardHtml +
         searchExamplesHtml +
         (stage.bullets.length
           ? '<ul class="afc-tour-bullets">' +
@@ -522,6 +634,95 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
             '</div>'
           : '')
       : '');
+
+  if (showPlayerProfileSetupCard && typeof ctx.onSavePlayerOnboardingProfile === 'function') {
+    const posWrap = document.getElementById('onbPlayerPosChips');
+    const selectedPositions = new Set<string>(
+      (playerSetupDefaults?.positions || []).map(p => String(p || '').toUpperCase())
+    );
+    posWrap?.querySelectorAll('.onb-pos-chip').forEach(node => {
+      const chip = node as HTMLButtonElement;
+      chip.onclick = () => {
+        const tag = String(chip.getAttribute('data-onb-pos') || '').toUpperCase();
+        if (!tag) return;
+        if (selectedPositions.has(tag)) {
+          selectedPositions.delete(tag);
+          chip.classList.remove('active');
+        } else {
+          selectedPositions.add(tag);
+          chip.classList.add('active');
+        }
+      };
+    });
+
+    const savePlayerBtn = document.getElementById('onbPlayerSaveBtn') as HTMLButtonElement | null;
+    const statusEl = document.getElementById('onbPlayerSaveStatus');
+    if (savePlayerBtn) {
+      savePlayerBtn.onclick = async () => {
+        const nameVal = ((document.getElementById('onbPlayerNameInput') as HTMLInputElement | null)?.value || '').replace(/\s+/g, ' ').trim();
+        const dobRaw = ((document.getElementById('onbPlayerDobInput') as HTMLInputElement | null)?.value || '').trim();
+        const schoolRaw = ((document.getElementById('onbPlayerSchoolInput') as HTMLInputElement | null)?.value || '').trim();
+        const gradeVal = ((document.getElementById('onbPlayerGradeInput') as HTMLInputElement | null)?.value || '').replace(/\s+/g, ' ').trim();
+        const footVal = ((document.getElementById('onbPlayerFootSelect') as HTMLSelectElement | null)?.value || '').trim();
+        const focusVal = ((document.getElementById('onbPlayerFocusInput') as HTMLInputElement | null)?.value || '').trim();
+        const goalVal = ((document.getElementById('onbPlayerGoalInput') as HTMLInputElement | null)?.value || '').trim();
+
+        if (!nameVal) {
+          if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = 'Enter your full name first.';
+          }
+          return;
+        }
+        const dobCheck = validateAndFormatDob(dobRaw);
+        if (!dobCheck.valid) {
+          if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = dobCheck.error || 'Enter a valid Date of Birth.';
+          }
+          return;
+        }
+        const schoolCheck = normalizeSchoolName(schoolRaw);
+        if (!schoolCheck.valid) {
+          if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = schoolCheck.error || 'Enter a valid school name.';
+          }
+          return;
+        }
+
+        savePlayerBtn.disabled = true;
+        savePlayerBtn.textContent = 'Saving...';
+        try {
+          const res = await ctx.onSavePlayerOnboardingProfile!({
+            name: nameVal,
+            dob: dobCheck.iso,
+            school: schoolCheck.value,
+            grade: gradeVal,
+            preferredFoot: footVal,
+            positions: Array.from(selectedPositions),
+            nextLevelFocus: focusVal,
+            firstGoal: goalVal
+          });
+          if (res && res.ok) {
+            if (statusEl) {
+              statusEl.style.color = '#047857';
+              statusEl.textContent = 'Saved to your roster profile!';
+            }
+            savePlayerBtn.textContent = 'Saved ✓';
+          } else {
+            if (statusEl) {
+              statusEl.style.color = '#dc2626';
+              statusEl.textContent = (res && res.error) || 'Could not save profile right now.';
+            }
+            savePlayerBtn.textContent = 'Save Profile & Goal ✓';
+          }
+        } finally {
+          savePlayerBtn.disabled = false;
+        }
+      };
+    }
+  }
 
   bodyEl.querySelectorAll('.afc-tour-dot, .afc-tour-tab-pill').forEach(node => {
     const btn = node as HTMLButtonElement;

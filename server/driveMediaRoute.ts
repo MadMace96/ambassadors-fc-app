@@ -394,4 +394,45 @@ export function registerDriveMediaRoutes(app: Express): void {
       });
     }
   });
+
+  app.get('/api/drive-media-proxy', async (req, res) => {
+    const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
+    if (!VALID_DRIVE_ID_RE.test(rawId)) {
+      res.status(400).send('Invalid Drive file id');
+      return;
+    }
+
+    const upstreamCandidates = [
+      `https://lh3.googleusercontent.com/d/${encodeURIComponent(rawId)}`,
+      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(rawId)}`
+    ];
+
+    for (const candidateUrl of upstreamCandidates) {
+      try {
+        const upstream = await fetch(candidateUrl, {
+          method: 'GET',
+          redirect: 'follow',
+          signal: AbortSignal.timeout(12000),
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            Accept: 'image/gif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8'
+          }
+        });
+        if (!upstream.ok) continue;
+        const ct = String(upstream.headers.get('content-type') || '').toLowerCase();
+        if (!ct.startsWith('image/')) continue;
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        if (!buf || buf.length < 32) continue;
+        res.setHeader('Content-Type', ct);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.status(200).send(buf);
+        return;
+      } catch {
+        // try next upstream candidate
+      }
+    }
+
+    res.status(404).send('Drive media unavailable');
+  });
 }

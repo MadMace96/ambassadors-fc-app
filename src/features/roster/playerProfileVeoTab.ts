@@ -5,6 +5,7 @@ import { escapeHtml } from '../../shared/utils/text.ts';
 export interface PlayerVeoTabDeps {
   player: Record<string, any>;
   currentUser: Record<string, any> | null;
+  isReadOnlyForPlayer?: boolean;
   persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
   refreshModalHeader: () => void;
   showToast: (msg: string) => void;
@@ -31,7 +32,7 @@ export function populatePlayerVeoSkillSuggestions(player: Record<string, any>): 
 }
 
 export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => void {
-  const { player, currentUser, persistCurrentTeamState, refreshModalHeader, showToast } = deps;
+  const { player, currentUser, isReadOnlyForPlayer = false, persistCurrentTeamState, refreshModalHeader, showToast } = deps;
 
   const renderPlayerVeoClips = () => {
     const listContainer = document.getElementById('playerVeoClipsList');
@@ -84,7 +85,9 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
               '</div>' +
               '<div style="display:flex;align-items:center;gap:6px;">' +
                 '<a href="' + escapeHtml(c.veoUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm" style="text-decoration:none;">&#9654; Open in Veo &rarr;</a>' +
-                '<button type="button" class="remove-veo-clip-btn" data-clip-id="' + escapeHtml(c.id) + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:2px 6px;" title="Remove clip">&times;</button>' +
+                (!isReadOnlyForPlayer
+                  ? '<button type="button" class="remove-veo-clip-btn" data-clip-id="' + escapeHtml(c.id) + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:2px 6px;" title="Remove clip">&times;</button>'
+                  : '') +
               '</div>' +
             '</div>' +
             (c.coachingCue ? '<div style="background:#f8fafc;border-left:3px solid #1e4e8c;padding:6px 10px;border-radius:6px;font-size:0.78rem;color:#1e293b;"><strong>Coaching Cue:</strong> ' + escapeHtml(c.coachingCue) + '</div>' : '') +

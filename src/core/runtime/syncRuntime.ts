@@ -58,6 +58,7 @@ export interface SyncRuntimeDeps {
   updateStickyActionBar: () => void;
   getCalendarVisibleTeams: () => string[];
   syncDrillsFromGoogleSheet: () => Promise<any>;
+  syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
   validateUrlInviteTokenBanner: () => void;
   applyAccessControlUI: () => void;
 }
@@ -158,6 +159,12 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
     getInviteTeamsArray,
     syncDrillsFromGoogleSheet: async () => {
       await deps.syncDrillsFromGoogleSheet();
+    },
+    syncDrillsFromDriveFolder: async (folderUrlOrId?: string) => {
+      if (typeof deps.syncDrillsFromDriveFolder === 'function') {
+        return deps.syncDrillsFromDriveFolder(folderUrlOrId);
+      }
+      return null;
     },
     validateUrlInviteTokenBanner: () => deps.validateUrlInviteTokenBanner(),
     applyAccessControlUI: () => deps.applyAccessControlUI(),

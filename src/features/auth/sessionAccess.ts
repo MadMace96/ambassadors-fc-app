@@ -199,6 +199,10 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   if (playerSuiteBtn) {
     playerSuiteBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
   }
+  const myProfileBtn = document.getElementById('openMyPlayerProfileBtn');
+  if (myProfileBtn) {
+    myProfileBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
+  }
 
   const previewBanner = document.getElementById('adminRolePreviewBanner');
   if (previewBanner) {
@@ -445,6 +449,9 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   });
   document.querySelectorAll('.workspace-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === 'tab-' + tabKey);
+    if (sec.id === 'playerAttendanceModal') {
+      sec.classList.remove('open');
+    }
   });
 
   const currentUser = ctx.getCurrentUser();

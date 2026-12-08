@@ -50,41 +50,70 @@ export async function saveCalendarEventsBatchToTeamTask(
     existingSess: Array<SessionRecord & { externalUid?: string }>,
     existingGames: Array<GameRecord & { externalUid?: string }>
   ) => {
-    const sKeys = new Set(
-      existingSess.map(s =>
-        s.externalUid
-          ? 'uid::' + s.externalUid
-          : 's::' + String(s.date || '') + '::' + String(s.time || '').toLowerCase() + '::' + String(s.title || '').trim().toLowerCase()
-      )
-    );
-    const gKeys = new Set(
-      existingGames.map(g =>
-        g.externalUid
-          ? 'uid::' + g.externalUid
-          : 'g::' + String(g.date || '') + '::' + String(g.time || '').toLowerCase() + '::' + String(g.opponent || '').trim().toLowerCase()
-      )
-    );
+    const sessKey = (s: Record<string, any>) =>
+      s.externalUid
+        ? 'uid::' + s.externalUid
+        : 's::' + String(s.date || '') + '::' + String(s.time || '').trim().toLowerCase() + '::' + String(s.title || '').trim().toLowerCase();
+    const gameKey = (g: Record<string, any>) =>
+      g.externalUid
+        ? 'uid::' + g.externalUid
+        : 'g::' + String(g.date || '') + '::' + String(g.time || '').trim().toLowerCase() + '::' + String(g.opponent || '').trim().toLowerCase();
+
+    const sIndexById = new Map<string, number>();
+    const sIndexByKey = new Map<string, number>();
+    existingSess.forEach((s, idx) => {
+      if (s.id) sIndexById.set(String(s.id), idx);
+      sIndexByKey.set(sessKey(s), idx);
+    });
+
+    const gIndexById = new Map<string, number>();
+    const gIndexByKey = new Map<string, number>();
+    existingGames.forEach((g, idx) => {
+      if (g.id) gIndexById.set(String(g.id), idx);
+      gIndexByKey.set(gameKey(g), idx);
+    });
+
     let addedSessions = 0;
     let addedGames = 0;
 
     stampedNewSessions.forEach(s => {
-      const k = s.externalUid
-        ? 'uid::' + s.externalUid
-        : 's::' + String(s.date || '') + '::' + String(s.time || '').toLowerCase() + '::' + String(s.title || '').trim().toLowerCase();
-      if (!sKeys.has(k)) {
-        sKeys.add(k);
-        existingSess.push(s);
+      const k = sessKey(s);
+      const matchIdx =
+        (s.id && sIndexById.has(String(s.id)) ? sIndexById.get(String(s.id))! : undefined) ??
+        sIndexByKey.get(k);
+      if (matchIdx === undefined) {
+        const nextIdx = existingSess.push(s) - 1;
+        if (s.id) sIndexById.set(String(s.id), nextIdx);
+        sIndexByKey.set(k, nextIdx);
         addedSessions += 1;
+      } else {
+        const cur = existingSess[matchIdx] as Record<string, any>;
+        const inc = s as Record<string, any>;
+        const curParts = Array.isArray(cur.parts) ? cur.parts.length : 0;
+        const incParts = Array.isArray(s.parts) ? s.parts.length : 0;
+        if ((cur.isPlaceholder && !inc.isPlaceholder) || incParts > curParts || Number(s.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+          existingSess[matchIdx] = Object.assign({}, cur, s, { id: cur.id || s.id });
+          addedSessions += 1;
+        }
       }
     });
     stampedNewGames.forEach(g => {
-      const k = g.externalUid
-        ? 'uid::' + g.externalUid
-        : 'g::' + String(g.date || '') + '::' + String(g.time || '').toLowerCase() + '::' + String(g.opponent || '').trim().toLowerCase();
-      if (!gKeys.has(k)) {
-        gKeys.add(k);
-        existingGames.push(g);
+      const k = gameKey(g);
+      const matchIdx =
+        (g.id && gIndexById.has(String(g.id)) ? gIndexById.get(String(g.id))! : undefined) ??
+        gIndexByKey.get(k);
+      if (matchIdx === undefined) {
+        const nextIdx = existingGames.push(g) - 1;
+        if (g.id) gIndexById.set(String(g.id), nextIdx);
+        gIndexByKey.set(k, nextIdx);
         addedGames += 1;
+      } else {
+        const cur = existingGames[matchIdx] as Record<string, any>;
+        const inc = g as Record<string, any>;
+        if ((cur.isPlaceholder && !inc.isPlaceholder) || Number(g.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+          existingGames[matchIdx] = Object.assign({}, cur, g, { id: cur.id || g.id });
+          addedGames += 1;
+        }
       }
     });
     return { addedSessions, addedGames };
