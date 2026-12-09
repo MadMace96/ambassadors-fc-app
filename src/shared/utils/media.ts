@@ -410,15 +410,19 @@ export type DriveMediaLookupResolver = (
   query: DriveMediaLookupQuery
 ) => { id: string; name: string; folderId?: string } | null;
 
+export type LocalMediaLookupResolver = (
+  query: DriveMediaLookupQuery
+) => { relativeUrl: string; name: string } | null;
+
 let registeredDriveMediaLookup: DriveMediaLookupResolver | null = null;
-let registeredDriveBlobUrlResolver: ((fileId: string) => string) | null = null;
+let registeredLocalMediaLookup: LocalMediaLookupResolver | null = null;
 
 export function registerDriveMediaLookupResolver(fn: DriveMediaLookupResolver): void {
   registeredDriveMediaLookup = fn;
 }
 
-export function registerDriveBlobUrlResolver(fn: (fileId: string) => string): void {
-  registeredDriveBlobUrlResolver = fn;
+export function registerLocalMediaLookupResolver(fn: LocalMediaLookupResolver): void {
+  registeredLocalMediaLookup = fn;
 }
 
 export function extractRepoRelativeDrillPath(rawUrl: unknown): string {
@@ -445,31 +449,35 @@ export function encodeRelativeAssetPath(relPath: unknown): string {
 }
 
 export function buildGitHubDrillCandidateUrls(rawStr: unknown): string[] {
-  const cleanRaw = String(rawStr || '').trim();
-  const relPath = extractRepoRelativeDrillPath(cleanRaw);
+  const relPath = extractRepoRelativeDrillPath(rawStr);
   if (!relPath) return [];
-  const enc = encodeRelativeAssetPath(relPath);
-  const rawMainUrl = 'https://raw.githubusercontent.com/' + GITHUB_REPO_OWNER + '/' + GITHUB_REPO_NAME + '/main/' + enc;
+  const fileNameOnly = relPath.split('/').pop() || relPath;
+  const rootDrillsPath = 'drills/' + fileNameOnly;
 
-  if (/^https?:\/\/(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)\//i.test(cleanRaw)) {
-    const ghOwnerMatch = cleanRaw.match(/^https?:\/\/(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)\/([^/]+)\/([^/]+)\/(?:(?:blob|raw)\/)?([^/]+)\/(.+)$/i);
-    if (ghOwnerMatch) {
-      const owner = ghOwnerMatch[1];
-      const repo = ghOwnerMatch[2];
-      const branch = ghOwnerMatch[3];
-      const assetPath = encodeRelativeAssetPath(decodeURIComponent(ghOwnerMatch[4].split('?')[0]));
-      return [
-        'https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + branch + '/' + assetPath
-      ];
-    }
-    return [cleanRaw];
-  }
+  const pathsToTry = Array.from(new Set([
+    relPath,
+    rootDrillsPath,
+    relPath.replace(/^Drills\//, 'drills/'),
+    'drills/' + fileNameOnly.replace(/\s+/g, '-'),
+    'drills/' + fileNameOnly.replace(/-/g, ' ')
+  ]));
 
   const urls: string[] = [];
-  if (!isHostedPreviewEnvironment()) {
-    urls.push(enc);
-  }
-  urls.push(rawMainUrl);
+  const canUseSameOriginStatic =
+    typeof window === 'undefined' ||
+    (/^https?:/i.test(window.location.protocol) && !/github\.io$/i.test(String(window.location.hostname || '')));
+  const hostedPreview = isHostedPreviewEnvironment();
+  pathsToTry.forEach(p => {
+    const enc = encodeRelativeAssetPath(p);
+    if (canUseSameOriginStatic) {
+      urls.push('/' + enc);
+    } else if (!hostedPreview) {
+      urls.push(enc);
+    }
+    urls.push('https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/' + enc);
+    urls.push('https://raw.githubusercontent.com/' + GITHUB_REPO_OWNER + '/' + GITHUB_REPO_NAME + '/main/' + enc);
+    urls.push('https://raw.githubusercontent.com/' + GITHUB_REPO_OWNER + '/' + GITHUB_REPO_NAME + '/master/' + enc);
+  });
   return Array.from(new Set(urls));
 }
 
@@ -488,6 +496,19 @@ export function resolveDrillMediaCandidates(input: {
     return { driveFileId: '', candidates: [rawGif] };
   }
 
+  let matchedLocalUrl = '';
+  if (registeredLocalMediaLookup) {
+    const localHit = registeredLocalMediaLookup({
+      rawPath: rawGif,
+      driveFileId: rawDriveId,
+      driveFileName: rawDriveName,
+      title: rawTitle
+    });
+    if (localHit && localHit.relativeUrl) {
+      matchedLocalUrl = localHit.relativeUrl;
+    }
+  }
+
   let matchedDriveId = extractGoogleDriveFileId(rawDriveId) || extractGoogleDriveFileId(rawGif);
   if (!matchedDriveId && registeredDriveMediaLookup) {
     const hit = registeredDriveMediaLookup({
@@ -502,28 +523,22 @@ export function resolveDrillMediaCandidates(input: {
   }
 
   const candidates: string[] = [];
+  if (matchedLocalUrl) {
+    candidates.push(matchedLocalUrl);
+  }
   if (matchedDriveId) {
-    if (registeredDriveBlobUrlResolver) {
-      const blobHit = registeredDriveBlobUrlResolver(matchedDriveId);
-      if (blobHit) candidates.push(blobHit);
-    }
     candidates.push(...buildDriveInlineImageCandidates(matchedDriveId));
   }
 
-  if (rawGif && !matchedDriveId) {
-    const isVideoLink = Boolean(
-      extractYouTubeMeta(rawGif) || extractVimeoMeta(rawGif) || isDirectVideoFile(rawGif)
-    );
-    if (!isVideoLink) {
-      const ghCandidates = buildGitHubDrillCandidateUrls(rawGif);
-      if (ghCandidates.length > 0) {
-        candidates.push(...ghCandidates);
-      } else if (/^https?:/i.test(rawGif) && !extractGoogleDriveFileId(rawGif)) {
-        if (/dropbox\.com/i.test(rawGif)) {
-          candidates.push(rawGif.replace(/[?&]dl=0/i, '?raw=1').replace(/www\.dropbox\.com/i, 'dl.dropboxusercontent.com'));
-        } else {
-          candidates.push(rawGif);
-        }
+  if (rawGif) {
+    const ghCandidates = buildGitHubDrillCandidateUrls(rawGif);
+    if (ghCandidates.length > 0) {
+      candidates.push(...ghCandidates);
+    } else if (/^https?:/i.test(rawGif) && !extractGoogleDriveFileId(rawGif)) {
+      if (/dropbox\.com/i.test(rawGif)) {
+        candidates.push(rawGif.replace(/[?&]dl=0/i, '?raw=1').replace(/www\.dropbox\.com/i, 'dl.dropboxusercontent.com'));
+      } else {
+        candidates.push(rawGif);
       }
     }
   }

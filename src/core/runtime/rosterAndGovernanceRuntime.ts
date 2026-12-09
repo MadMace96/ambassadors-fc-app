@@ -88,7 +88,6 @@ export interface RosterAndGovernanceRuntimeDeps {
   getTeamDocRefs: (teamName: string) => any;
   loadTeamStateFromStorage: (teamName: string) => void;
   openDrillVideoInModal?: (part: Record<string, any>, opts?: Record<string, any>) => void;
-  connectAndSyncGoogleDrive?: () => Promise<void>;
   syncUserRegistrationToCloud?: (
     email: string,
     profileUpdates?: Record<string, any> | null,
@@ -368,20 +367,12 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       },
       onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
       onEditOwnProfile: matched => openMatchedPlayerOwnProfile('idp', matched as any),
-      onConnectGoogleDrive: typeof deps.connectAndSyncGoogleDrive === 'function' ? deps.connectAndSyncGoogleDrive : undefined,
       showToast
     };
   }
 
   function openPlayerLearningSuite(initialSession?: any, initialTab: LearningSuiteSubtab = 'session') {
     openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab);
-  }
-
-  function refreshPlayerLearningSuiteIfOpen() {
-    const modal = document.getElementById('playerLearningSuiteModal');
-    if (modal && modal.classList.contains('open')) {
-      renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext());
-    }
   }
 
   function closePlayerLearningSuiteModal() {
@@ -1079,7 +1070,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     buildFullClubBackupPayload,
     restoreFullClubBackupPayload,
     openPlayerLearningSuite,
-    refreshPlayerLearningSuiteIfOpen,
     closePlayerLearningSuiteModal,
     openMatchedPlayerOwnProfile,
     openPlayerAttendanceModal,

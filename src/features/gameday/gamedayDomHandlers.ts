@@ -5,7 +5,6 @@ import {
   createDefaultSetPieces,
   formatPlayerShortName,
   getLocalTodayIso,
-  isTrainOnlyPlayer,
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
@@ -92,8 +91,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
     saveGameBtn.onclick = () => {
       const activeTeam = ctx.getActiveTeamName();
       if (!activeTeam) return ctx.showToast('Join a team first to save games.');
-      const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
-      const attendanceSnapshot = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly).map(p => {
+      const attendanceSnapshot = ctx.getGameRosterPlayers().map(p => {
         normalizePlayerAttendanceModel(p);
         return {
           name: p.name,
@@ -151,8 +149,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         eventId: gameRecord.id,
         eventType: 'game',
         title: 'Match vs ' + gameRecord.opponent,
-        date: gameRecord.date,
-        includeTrainOnly
+        date: gameRecord.date
       });
 
       ctx.markGameDirty(false);
@@ -404,7 +401,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       if (!enabled) {
         const trainOnlyNames = new Set(
           ctx.getGameRosterPlayers()
-            .filter(p => isTrainOnlyPlayer(p))
+            .filter(p => p && p.trainOnly)
             .map(p => String(p.name || '').trim().toLowerCase())
             .filter(Boolean)
         );

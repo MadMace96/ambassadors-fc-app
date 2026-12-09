@@ -113,7 +113,7 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (toggleCleanBtn) toggleCleanBtn.style.display = isReadOnly ? 'none' : 'inline-flex';
-  if (addPartCard) addPartCard.style.display = 'none';
+  if (addPartCard) addPartCard.style.display = !isReadOnly && activePhase === 'template' ? 'flex' : 'none';
   if (attCard) attCard.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';
 

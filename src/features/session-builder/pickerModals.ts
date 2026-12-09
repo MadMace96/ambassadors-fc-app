@@ -1,5 +1,3 @@
-import { getDrillMediaDriveIndex } from '../../core/drillMediaResolver.ts';
-import { hasDriveAccessToken, hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import { getDrillVideoMeta, getDrillVideoVariations, resolveDrillMediaCandidates } from '../../shared/utils/media.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent, isSessionAlignedWithDocTheme, renderDrillCreatorTagHtml, renderDrillExtraLinksHtml, renderDrillVariationChipsHtml, renderDrillVideoThumbHtml, hydrateVimeoThumbCards } from '../drills/curriculumAnalytics.ts';
@@ -31,7 +29,6 @@ export interface BuilderPickerContext {
   openEnlargedDiagramModal: (drill: Record<string, any>) => void;
   markSessionDirty: (dirty: boolean) => void;
   renderSessionParts: () => void;
-  onConnectGoogleDrive?: () => Promise<void>;
   showToast: (msg: string) => void;
 }
 
@@ -151,34 +148,7 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
   const targetSel = document.getElementById('drawerInsertTargetSelect') as HTMLSelectElement | null;
   const stationSel = document.getElementById('drawerStationLabelSelect') as HTMLSelectElement | null;
   const drawerBanner = document.getElementById('drawerGameNotesBanner');
-  const drawerDriveBanner = document.getElementById('drawerDriveAuthBanner');
-  const drawerConnectDriveBtn = document.getElementById('drawerConnectDriveBtn') as HTMLButtonElement | null;
   if (!listBody) return;
-
-  if (drawerDriveBanner) {
-    const idxState = getDrillMediaDriveIndex();
-    const showDrawerDriveBanner =
-      ctx.userLibraryAccess.drills &&
-      idxState.accessState === 'private' &&
-      !hasDriveAccessToken() &&
-      typeof ctx.onConnectGoogleDrive === 'function';
-    drawerDriveBanner.style.display = showDrawerDriveBanner ? 'flex' : 'none';
-    if (drawerConnectDriveBtn) {
-      drawerConnectDriveBtn.onclick = showDrawerDriveBanner
-        ? async () => {
-            const prev = drawerConnectDriveBtn.textContent || 'Connect Google Drive';
-            drawerConnectDriveBtn.disabled = true;
-            drawerConnectDriveBtn.textContent = 'Connecting...';
-            try {
-              await ctx.onConnectGoogleDrive!();
-            } finally {
-              drawerConnectDriveBtn.disabled = false;
-              drawerConnectDriveBtn.textContent = prev;
-            }
-          }
-        : null;
-    }
-  }
 
   const validDrills = sortDrillsByOrder(ctx.getDrillLibrary().filter(hasVisibleDrillContent));
   const selectedCat = catEl ? catEl.value : 'ALL';
@@ -486,7 +456,7 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
             varChipsHtml +
             (resolvedGif
               ? '<div class="gif-preview-wrap drawer-enlarge-gif-btn" data-didx="' + idx + '" style="margin-bottom:8px;" title="Click to preview full GIF">' +
-                  '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || d.driveFileId || '') + '" data-drive-name="' + escapeHtml(d.driveFileName || '') + '" data-drill-title="' + escapeHtml(d.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img" style="max-height:145px;">' +
+                  '<img src="' + escapeHtml(resolvedGif) + '" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || d.driveFileId || '') + '" data-drill-title="' + escapeHtml(d.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img" style="max-height:145px;">' +
                   '<span class="gif-enlarge-hint">&#128269; Preview</span>' +
                 '</div>'
               : '') +
@@ -500,7 +470,6 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
       }).join('');
 
   hydrateVimeoThumbCards(listBody);
-  void hydrateDriveImagesInContainer(listBody);
 
   listBody.querySelectorAll('.drill-video-thumb-card[data-drawer-vid-idx], .drawer-var-chip-btn[data-drawer-vid-idx]').forEach(el => {
     (el as HTMLElement).onclick = () => {

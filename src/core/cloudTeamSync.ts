@@ -22,11 +22,7 @@ export {
 
 export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, any> | null | undefined, ctx: CloudTeamSyncContext): void {
   if (!cloud || !teamName) return;
-  const expectedSlug = getTeamDocSlug(teamName);
   if (cloud.teamName && String(cloud.teamName).trim().toLowerCase() !== String(teamName).trim().toLowerCase()) {
-    return;
-  }
-  if (cloud.teamSlug && expectedSlug && String(cloud.teamSlug) !== expectedSlug) {
     return;
   }
 
@@ -114,12 +110,11 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
             if (dateInp) dateInp.value = updatedSess.date || getLocalTodayIso();
             if (timeInp) timeInp.value = updatedSess.time || '';
             if (coachInp) coachInp.value = updatedSess.coach || 'Ambassadors FC Staff';
-            const rawUpdatedParts = Array.isArray(updatedSess.parts) ? fastClone(updatedSess.parts) : [];
-            const updatedHiddenTabs = Array.isArray(updatedSess.hiddenPhaseTabs) ? updatedSess.hiddenPhaseTabs : [];
             ctx.setCurrentSessionParts(
-              (updatedHiddenTabs.includes('teamtalk')
-                ? rawUpdatedParts
-                : ensureStandardTeamTalkPart(rawUpdatedParts, updatedSess.sessionCoachingPoints || '')) as SessionPart[]
+              ensureStandardTeamTalkPart(
+                Array.isArray(updatedSess.parts) ? fastClone(updatedSess.parts) : [],
+                updatedSess.sessionCoachingPoints || ''
+              ) as SessionPart[]
             );
             ctx.setLoadedEditingSessionUpdatedAt(nextUpdatedTs);
             ctx.hideSessionCloudConflictBanner();
@@ -236,10 +231,8 @@ export function loadTeamStateFromStorageTask(
     const prevSessions = ctx.getSavedSessions() || [];
     const prevGames = ctx.getSavedGames() || [];
     const prevGameRoster = ctx.getGameRosterPlayers() || [];
-    const hasPrevSavedKey = Boolean(localStorage.getItem('afc_team_state_' + prevTeam));
     const hasPrevContent =
       hadPendingPersist ||
-      hasPrevSavedKey ||
       prevRoster.length > 0 ||
       prevSessions.length > 0 ||
       prevGames.length > 0 ||
@@ -273,14 +266,6 @@ export function loadTeamStateFromStorageTask(
   }
 
   ctx.setActiveTeamName(teamName);
-  if (prevTeam && prevTeam !== teamName) {
-    const profileSec = document.getElementById('playerAttendanceModal');
-    if (profileSec && (profileSec.classList.contains('open') || profileSec.classList.contains('active'))) {
-      profileSec.classList.remove('open', 'active');
-      const activeSection = document.getElementById('tab-' + (ctx.activeTabKey || 'calendar'));
-      if (activeSection) activeSection.classList.add('active');
-    }
-  }
   ctx.setCurrentEditingSessionId(null);
   ctx.setCurrentEditingGameId(null);
   ctx.setLoadedEditingSessionUpdatedAt(0);
@@ -352,25 +337,8 @@ export function loadTeamStateFromStorageTask(
       /* ignore */
     }
     const isOfflineNow = ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false);
-    let anyTeamSavedLocally = false;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        if (k.startsWith('afc_team_state_') && localStorage.getItem(k)) {
-          anyTeamSavedLocally = true;
-          break;
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-    const isFirstPreviewBoot =
-      !prevTeam &&
-      !anyTeamSavedLocally &&
-      ctx.hydratedCloudTeams.size === 0;
     if (
       isHostedPreviewEnvironment() &&
-      isFirstPreviewBoot &&
       !isOfflineNow &&
       !ctx.hydratedCloudTeams.has(teamName) &&
       nextRoster.length === 0 &&

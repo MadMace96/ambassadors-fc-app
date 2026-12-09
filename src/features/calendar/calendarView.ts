@@ -617,6 +617,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
             '<strong style="font-size:0.86rem;color:#0A2647;">' + escapeHtml(selLabel) + '</strong>' +
             (selIso === todayIso ? '<span class="badge badge-navy">Today</span>' : '') +
+            '<button type="button" class="btn btn-outline btn-sm" id="calMobileExpandDayBtn" style="font-size:0.68rem;padding:2px 7px;">Expand Day</button>' +
           '</div>' +
           (!isPlayerView
             ? '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -632,8 +633,10 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '</div>' +
       '</div>';
 
+    const expBtn = document.getElementById('calMobileExpandDayBtn');
     const addSessBtn = document.getElementById('calMobileAddSessionBtn');
     const addGameBtn = document.getElementById('calMobileAddGameBtn');
+    if (expBtn) expBtn.onclick = () => openExpandedDayModal(selIso);
     if (addSessBtn) addSessBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'session');
     if (addGameBtn) addGameBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'game');
 
@@ -663,6 +666,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
         dayEl.classList.add('selected-day-cell');
         renderMobileSelectedAgenda();
+        return;
       }
       openExpandedDayModal(iso);
     };

@@ -1,6 +1,5 @@
 import { getLocalTodayIso } from '../shared/utils/index.ts';
 import { hydrateDrillMediaResolverFromIdb } from './drillMediaResolver.ts';
-import { hydrateCachedDriveBlobsFromStorage } from './driveOAuthClient.ts';
 
 export interface SmartBootParams {
   paramMode: string;
@@ -330,6 +329,7 @@ export interface AppLifecycleContext {
   renderSubLogList: () => void;
   syncDrillsFromGoogleSheet: () => Promise<any>;
   syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
+  syncLocalDrillMediaFiles?: () => Promise<any>;
   syncDrillsFromGitHubRepo?: () => Promise<any>;
   syncVideosFromGoogleSheet: () => Promise<any>;
   pruneExpiredToasts: () => void;
@@ -353,11 +353,13 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   ctx.migrateLegacyLocalStateToIndexedDB()
     .then(() => ctx.hydrateStateFromIndexedDB())
     .then(() => hydrateDrillMediaResolverFromIdb())
-    .then(() => hydrateCachedDriveBlobsFromStorage())
     .then(() => ctx.refreshSyncQueueCount())
     .then(() => {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         ctx.flushOfflineSyncQueue();
+        if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
+          void ctx.syncLocalDrillMediaFiles();
+        }
         if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
           void ctx.syncDrillsFromDriveFolder().finally(() => {
             ctx.cacheOfflineSidelineAssets();
@@ -382,25 +384,42 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   ctx.syncVideosFromGoogleSheet();
   ctx.applyClubBrandingTheme();
 
+  const syncAllDrillSourcesQuietly = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void ctx.syncDrillsFromGoogleSheet();
+    if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
+      void ctx.syncLocalDrillMediaFiles();
+    }
+    if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
+      void ctx.syncDrillsFromDriveFolder();
+    }
+  };
+
   if (!ctx.getDrillsLiveSyncTimer()) {
     const timer = setInterval(() => {
       const anyOpenModal = Boolean(document.querySelector('.modal-backdrop.open'));
       if (document.visibilityState === 'visible' && ctx.getActiveTabKey() === 'drills' && !anyOpenModal) {
-        ctx.syncDrillsFromGoogleSheet();
+        syncAllDrillSourcesQuietly();
       }
-    }, 120000);
+    }, 45000);
     ctx.setDrillsLiveSyncTimer(timer);
   }
 
-  const runResumeSync = (includeCloudTeamSync: boolean) => {
-    ctx.pruneExpiredToasts();
-    const nowTs = Date.now();
-    if (nowTs - ctx.getLastResumeSyncAt() < 60000) return;
-    ctx.setLastResumeSyncAt(nowTs);
-    if (ctx.getActiveTabKey() === 'drills') {
-      ctx.syncDrillsFromGoogleSheet();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (ctx.persistTeamScheduler.hasPending()) {
+        void ctx.persistTeamScheduler.flush();
+      }
+      return;
     }
-    if (includeCloudTeamSync) {
+    if (document.visibilityState === 'visible') {
+      ctx.pruneExpiredToasts();
+      const nowTs = Date.now();
+      if (nowTs - ctx.getLastResumeSyncAt() < 30000) return;
+      ctx.setLastResumeSyncAt(nowTs);
+      if (ctx.getActiveTabKey() === 'drills') {
+        syncAllDrillSourcesQuietly();
+      }
       ctx.flushOfflineSyncQueue().then(() => {
         if (ctx.getCurrentUser()) {
           ctx.syncAllClubTeamsFromCloud();
@@ -414,18 +433,6 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
         }
       }).catch(() => {});
     }
-  };
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      if (ctx.persistTeamScheduler.hasPending()) {
-        void ctx.persistTeamScheduler.flush();
-      }
-      return;
-    }
-    if (document.visibilityState === 'visible') {
-      runResumeSync(true);
-    }
   });
 
   window.addEventListener('pagehide', () => {
@@ -435,7 +442,12 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   });
 
   window.addEventListener('focus', () => {
-    runResumeSync(false);
+    ctx.pruneExpiredToasts();
+    const nowTs = Date.now();
+    if (ctx.getActiveTabKey() === 'drills' && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
+      ctx.setLastResumeSyncAt(nowTs);
+      syncAllDrillSourcesQuietly();
+    }
   });
 
   window.addEventListener('afterprint', () => {

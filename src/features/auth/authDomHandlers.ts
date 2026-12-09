@@ -92,6 +92,18 @@ export function initAuthDomHandlers(
 
   const drillLockUnlockBtn = document.getElementById('drillLockUnlockBtn');
   const drillLockCodeInput = document.getElementById('drillLockCodeInput') as HTMLInputElement | null;
+  const drillLockPreviewSwitchWrap = document.getElementById('drillLockPreviewSwitchWrap');
+  const drillLockPreviewAdminBtn = document.getElementById('drillLockPreviewAdminBtn');
+  if (drillLockPreviewSwitchWrap && isHostedPreviewEnvironment()) {
+    drillLockPreviewSwitchWrap.style.display = 'block';
+  }
+  if (drillLockPreviewAdminBtn) {
+    drillLockPreviewAdminBtn.onclick = () => {
+      if (!isHostedPreviewEnvironment()) return;
+      ctx.enterWorkspaceAsCoach({ email: CLUB_ADMIN_EMAIL, displayName: 'Mason Maddox' }, true);
+      ctx.showToast('Switched to Preview Admin Mode — Drill Library Unlocked.');
+    };
+  }
   if (drillLockUnlockBtn && drillLockCodeInput) {
     drillLockUnlockBtn.onclick = () => {
       const res = ctx.redeemTeamCodeForCurrentUser(drillLockCodeInput.value);
@@ -159,6 +171,12 @@ export function initAuthDomHandlers(
     auth.onAuthStateChanged((user: any) => {
       if (isAuthFormSubmitting) return;
       if (user && !user.isAnonymous && user.email) {
+        if (inviteBoot.isSmartInviteLink) {
+          const invitedEmail = String(inviteBoot.paramEmail || '').trim().toLowerCase();
+          if (!invitedEmail || user.email.trim().toLowerCase() !== invitedEmail) {
+            return;
+          }
+        }
         const cur = ctx.getCurrentUser();
         if (cur && !ctx.getIsDemoUser() && String(cur.email || '').toLowerCase() === user.email.toLowerCase()) {
           return;
@@ -185,20 +203,30 @@ export function initAuthDomHandlers(
           if (res && res.user && res.user.email) {
             const gEmail = res.user.email.toLowerCase();
             const token = ctx.getActiveUrlInviteToken();
-            const invites = ctx.getCoachInvitesRegistry();
+            let invites = ctx.getCoachInvitesRegistry();
+            const preCheck = prefillCodes ? ctx.parseAndRedeemJoinCodes(prefillCodes) : { matchedTeams: [], invalidCodes: [] };
+            if (
+              invites.length === 0 ||
+              (token && !invites.some(inv => String(inv.inviteToken || '').trim().toUpperCase() === token)) ||
+              (prefillCodes && preCheck.invalidCodes.length > 0)
+            ) {
+              await ctx.prefetchClubSecurityAndTeamsOnBoot();
+              invites = ctx.getCoachInvitesRegistry();
+            }
+            let matchedGoogleTokenInvite: any = null;
             if (token) {
               if (ctx.isInviteTokenRevoked(token)) {
                 if (authStatusEl) authStatusEl.textContent = 'This single-use invite token has been revoked by your Club Admin.';
                 return;
               }
-              const tokenInv = invites.find(inv => String(inv.inviteToken || '').trim().toUpperCase() === token);
-              if (tokenInv) {
-                if (tokenInv.accepted || tokenInv.redeemedAt) {
+              matchedGoogleTokenInvite = invites.find(inv => String(inv.inviteToken || '').trim().toUpperCase() === token) || null;
+              if (matchedGoogleTokenInvite) {
+                if (matchedGoogleTokenInvite.accepted || matchedGoogleTokenInvite.redeemedAt) {
                   if (authStatusEl) authStatusEl.textContent = 'This single-use invite token has already been redeemed.';
                   return;
                 }
-                if (String(tokenInv.email || '').trim().toLowerCase() !== gEmail) {
-                  if (authStatusEl) authStatusEl.textContent = 'This invite link is locked to ' + tokenInv.email + '. Sign in with that Google account instead.';
+                if (String(matchedGoogleTokenInvite.email || '').trim().toLowerCase() !== gEmail) {
+                  if (authStatusEl) authStatusEl.textContent = 'This invite link is locked to ' + matchedGoogleTokenInvite.email + '. Sign in with that Google account instead.';
                   return;
                 }
               }
@@ -209,11 +237,11 @@ export function initAuthDomHandlers(
                 const accessReg = ctx.getUserAccessRegistry();
                 const secSettings = ctx.getClubSecuritySettings();
                 const existingProf = accessReg[gEmail] || {};
-                const hasValidInvite = invites.some(inv => !inv.revoked && String(inv.email || '').trim().toLowerCase() === gEmail);
+                const hasValidInvite = Boolean(matchedGoogleTokenInvite) || invites.some(inv => !inv.revoked && String(inv.email || '').trim().toLowerCase() === gEmail);
                 const alreadyApproved = existingProf.approvalStatus === 'approved' && Array.isArray(existingProf.teams) && existingProf.teams.length > 0;
                 const needsApproval = secSettings.requireAdminApproval !== false && !hasValidInvite && !alreadyApproved;
                 const seedPerms = ctx.computeUserPermissions(gEmail);
-                const effRole = existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
+                const effRole = (matchedGoogleTokenInvite && matchedGoogleTokenInvite.role) || existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
                 const isTM = effRole === 'Team Manager';
                 const isPlayerReg = effRole === 'Player';
                 if (needsApproval) {
@@ -395,11 +423,18 @@ export function initAuthDomHandlers(
       let validatedRegTeams: string[] = [];
       let hasValidInviteAccess = false;
       let matchedTokenInvite: any = null;
-      const invites = ctx.getCoachInvitesRegistry();
-      const clubTeams = ctx.getClubTeamsRegistry();
+      let invites = ctx.getCoachInvitesRegistry();
+      let clubTeams = ctx.getClubTeamsRegistry();
       const token = ctx.getActiveUrlInviteToken();
 
       if (isRegister) {
+        const hasTokenMatch = !token || invites.some(inv => String(inv.inviteToken || '').trim().toUpperCase() === token);
+        const preCodeCheck = rawCodeVal ? ctx.parseAndRedeemJoinCodes(rawCodeVal) : { matchedTeams: [], invalidCodes: [] };
+        if (invites.length === 0 || !hasTokenMatch || (rawCodeVal && preCodeCheck.invalidCodes.length > 0)) {
+          await ctx.prefetchClubSecurityAndTeamsOnBoot();
+          invites = ctx.getCoachInvitesRegistry();
+          clubTeams = ctx.getClubTeamsRegistry();
+        }
         const isPrimaryAdmin = emailVal === CLUB_ADMIN_EMAIL.toLowerCase();
 
         if (token) {
@@ -479,7 +514,7 @@ export function initAuthDomHandlers(
           if (isRegister && finalEmail.toLowerCase() !== CLUB_ADMIN_EMAIL.toLowerCase()) {
             const existingProf = ctx.getUserAccessRegistry()[finalEmail.toLowerCase()] || {};
             const seedPerms = ctx.computeUserPermissions(finalEmail);
-            const effRole = existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
+            const effRole = (matchedTokenInvite && matchedTokenInvite.role) || existingProf.role || requestedBootRole || seedPerms.role || 'Assistant Coach';
             const isTM = effRole === 'Team Manager';
             const isPlayerReg = effRole === 'Player';
             const requiresApproval = ctx.getClubSecuritySettings().requireAdminApproval !== false && !hasValidInviteAccess;
@@ -532,7 +567,11 @@ export function initAuthDomHandlers(
           return;
         } catch (err: any) {
           if (authStatusEl) {
-            authStatusEl.textContent = (err && err.message) ? err.message.replace(/^Firebase:\s*/i, '') : 'Authentication failed.';
+            if (err && err.code === 'auth/email-already-in-use') {
+              authStatusEl.textContent = 'An account already exists for ' + emailVal + '. Click "Already have an account? Sign In" below (or use Forgot Password) to sign in.';
+            } else {
+              authStatusEl.textContent = (err && err.message) ? err.message.replace(/^Firebase:\s*/i, '') : 'Authentication failed.';
+            }
           }
           return;
         } finally {

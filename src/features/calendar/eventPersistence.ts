@@ -386,12 +386,11 @@ export function loadSessionIntoBuilderView(
   setVal('sessionTimeInput', s.time || '');
   setVal('sessionCoachInput', s.coach || 'Ambassadors FC Staff');
 
-  const rawParts = Array.isArray(s.parts) ? JSON.parse(JSON.stringify(s.parts)) : [];
-  const hiddenTabs = Array.isArray(s.hiddenPhaseTabs) ? s.hiddenPhaseTabs : [];
   ctx.setCurrentSessionParts(
-    (hiddenTabs.includes('teamtalk')
-      ? rawParts
-      : ensureStandardTeamTalkPart(rawParts, s.sessionCoachingPoints || '')) as SessionPart[]
+    ensureStandardTeamTalkPart(
+      Array.isArray(s.parts) ? JSON.parse(JSON.stringify(s.parts)) : [],
+      s.sessionCoachingPoints || ''
+    ) as SessionPart[]
   );
   if (Array.isArray(s.attendanceSnapshot)) {
     const snapMap = new Map(s.attendanceSnapshot.map(item => [String(item.name || '').toLowerCase(), item]));

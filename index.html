@@ -181,16 +181,16 @@
           Session Builder
         </button>
         <button type="button" class="nav-tab" data-tab="gameday">
-          Game Day <span class="tab-pill" id="gameCountBadge">0</span>
+          Game Day
         </button>
         <button type="button" class="nav-tab" data-tab="drills">
-          Drills <span class="tab-pill" id="drillCountBadge">0</span>
+          Drills
         </button>
         <button type="button" class="nav-tab" data-tab="videos">
-          Videos <span class="tab-pill" id="videoCountBadge">0</span>
+          Videos
         </button>
         <button type="button" class="nav-tab" data-tab="roster">
-          Roster <span class="tab-pill" id="rosterCountBadge">0</span>
+          Roster
         </button>
         <button type="button" class="nav-tab" data-tab="settings" title="Account, Sync & Permissions">
           &#9881; Settings
@@ -618,6 +618,8 @@
       <div id="sessionGameNotesRecBanner" class="game-notes-rec-banner no-clean-preview" style="display:none;"></div>
       <div id="playerSessionReadOnlyOverview" style="display:none;margin-bottom:16px;"></div>
 
+      <div id="builderSequenceReorderStrip" class="builder-sequence-strip no-clean-preview" style="display:none;"></div>
+
       <div id="builderAddPartCard" class="no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:20px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
           <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Block (Tap to Add &amp; Open Phase):</span>
@@ -665,19 +667,23 @@
           <span class="badge badge-red" style="margin-bottom:8px;">Drill Library Locked</span>
           <h2 style="margin:4px 0 8px;font-size:1.15rem;font-weight:900;color:#0A2647;">Authorized Coaching Access Required</h2>
           <p style="margin:0 0 16px;font-size:0.82rem;color:#64748b;line-height:1.5;">
-            The Ambassadors FC Drill Library is reserved for authorized club coaches. Enter a valid Team Join Code below or contact your Club Admin.
+            The Ambassadors FC Drill Library is reserved for authorized club coaches. Enter a valid Team Join Code below (e.g. <code>AFC-1112</code>) or contact your Club Admin.
           </p>
           <div style="display:flex;gap:8px;max-width:340px;margin:0 auto;">
             <input type="text" id="drillLockCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;text-align:center;font-weight:800;" placeholder="e.g. AFC-1112" />
             <button type="button" id="drillLockUnlockBtn" class="btn btn-emerald">Unlock</button>
+          </div>
+          <div id="drillLockPreviewSwitchWrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+            <button type="button" id="drillLockPreviewAdminBtn" class="btn btn-outline btn-sm">Switch to Preview Admin Mode (Full Library) &rarr;</button>
           </div>
         </div>
       </div>
 
       <div id="drillLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <h2 id="drillLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Drill Library</h2>
+            <span id="drillLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Drills Loaded</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn btn-outline btn-sm" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import Links</button>
@@ -686,34 +692,8 @@
         </div>
 
         <div class="card-body">
-          <div id="adminDriveFolderSyncBar" style="display:none;margin-bottom:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:11px 14px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <div style="font-size:0.78rem;font-weight:900;color:#0A2647;">Google Drive Drill GIFs Folder</div>
-              <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Checking Drive...</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:240px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
-              <button type="button" id="connectGoogleDriveAdminBtn" class="btn btn-outline btn-sm" style="background:#ffffff;border-color:#cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:6px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                <span>Connect Google Drive</span>
-              </button>
-              <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
-            </div>
-          </div>
-          <div id="drillDriveAuthBanner" style="display:none;margin-bottom:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px 14px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-              <div>
-                <div style="font-size:0.82rem;font-weight:900;color:#0A2647;">Google Drive Folder Access Needed</div>
-                <div style="font-size:0.75rem;color:#475569;margin-top:2px;">Connect your Google account with Google Drive access (or set the folder to &ldquo;Anyone with the link&rdquo;) to load drill GIF animations.</div>
-              </div>
-              <button type="button" id="drillLibConnectDriveBtn" class="btn btn-sm" style="background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 3px rgba(15,23,42,0.08);">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                <span>Connect Google Drive</span>
-              </button>
-            </div>
-          </div>
           <div id="drillCreatorPageBanner" style="display:none;margin-bottom:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px;"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
             <input type="text" id="drillSearchInput" class="input" style="max-width:240px;" placeholder="Search drills by title or tag...">
             <select id="drillCategoryFilter" class="select" style="max-width:190px;">
               <option value="ALL">All Categories</option>
@@ -724,14 +704,7 @@
             <select id="drillTagFilter" class="select" style="max-width:210px;">
               <option value="ALL">All Tags</option>
             </select>
-            <select id="drillMediaFilter" class="select" style="max-width:205px;">
-              <option value="ALL">All Media</option>
-              <option value="HAS_GIF">Has GIF Animation</option>
-              <option value="MISSING_GIF">Missing GIF Animation</option>
-              <option value="HAS_VIDEO">Has Video Clip</option>
-            </select>
           </div>
-          <div id="drillMediaCoverageSummary" style="display:none;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
           <div id="drillLibraryGrid" class="library-grid"></div>
         </div>
       </div>
@@ -757,7 +730,10 @@
       <div id="videoLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
-            <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <h2 id="videoLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
+              <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Videos Loaded</span>
+            </div>
             <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.</p>
           </div>
         </div>
@@ -787,7 +763,7 @@
               <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;" id="masterRosterTitle">Team Roster</h2>
               <select id="rosterTeamSelect" class="select" style="width:auto;min-width:185px;padding:5px 10px;font-weight:800;font-size:0.82rem;color:#0A2647;background:#eff6ff;border-color:#93c5fd;" aria-label="Select Team for Roster"></select>
             </div>
-            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player name to open their 360&#176; Profile &amp; IDP</p>
+            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player card or review badge to open their 360&#176; Profile &amp; Evaluations</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             <button type="button" class="btn btn-outline btn-sm" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
@@ -965,7 +941,7 @@
             </div>
 
             <div style="display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile &amp; Sync</button>
             </div>
           </div>
 
@@ -1196,7 +1172,7 @@
                 <h3 style="margin:0;font-size:0.88rem;font-weight:800;color:#0A2647;">Signed-In Account</h3>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <button type="button" class="btn btn-outline btn-sm" id="openRoleIntroFromSettingsBtn" style="padding:3px 9px;font-size:0.72rem;">Role Guide &amp; Intro</button>
-                  <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v4.0.0</span>
+                  <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v4.5.0</span>
                 </div>
               </div>
               <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
@@ -1357,7 +1333,13 @@
                   <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Quick App Access &amp; Shareable Onboarding Links</h3>
                   <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">Generate a pre-filled registration link for players or staff with pre-selected teams and role — great for team group chats.</p>
                 </div>
-                <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;"></span>
+                <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;word-break:break-all;"></span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;">
+                <label class="label" for="shareableAppUrlInput" style="margin:0;font-size:0.71rem;white-space:nowrap;">Live App Domain:</label>
+                <input type="url" id="shareableAppUrlInput" class="input" placeholder="https://your-live-app-domain.com/" style="flex:1;min-width:210px;padding:4px 8px;font-size:0.74rem;font-family:monospace;" />
+                <button type="button" class="btn btn-outline btn-sm" id="saveShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;">Save Domain</button>
+                <button type="button" class="btn btn-outline btn-sm" id="resetShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;" title="Use the active browser domain automatically">Use Current</button>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
                 <div>
@@ -1550,6 +1532,53 @@
               </div>
             </div>
 
+            <div id="adminDriveFolderSyncBar" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:18px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <div>
+                  <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Drill Media &amp; Google Drive Auto-Sync</h3>
+                  <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">New GIFs or ZIPs added to your shared Google Drive folder or local drills directory populate the Drill Library automatically.</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <span id="localDrillMediaStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">0 Local GIFs</span>
+                  <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Drive Ready</span>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+                <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:230px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
+                <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
+                <button type="button" id="connectGoogleDriveBtn" class="gsi-material-button" title="Authorize Google Drive read access so private drill folders and archives sync automatically">
+                  <div class="gsi-material-button-state"></div>
+                  <div class="gsi-material-button-content-wrapper">
+                    <div class="gsi-material-button-icon">
+                      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                        <path fill="none" d="M0 0h48v48H0z"></path>
+                      </svg>
+                    </div>
+                    <span id="connectGoogleDriveBtnLabel" class="gsi-material-button-contents">Connect Google Drive</span>
+                  </div>
+                </button>
+              </div>
+              <div id="drillMediaDropzone" class="drill-media-dropzone">
+                <input type="file" id="drillZipFileInput" accept=".zip,application/zip" style="display:none;" />
+                <input type="file" id="drillFolderFileInput" webkitdirectory multiple accept=".gif,.png,.jpg,.jpeg,.webp,image/gif,image/png,image/jpeg,image/webp" style="display:none;" />
+                <input type="file" id="drillMultiFilesInput" multiple accept=".zip,.gif,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                  <div style="font-size:0.74rem;color:#475569;font-weight:700;">
+                    Upload a <code>drills.zip</code> or local <code>drills/</code> folder directly:
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <button type="button" id="uploadDrillZipBtn" class="btn btn-outline btn-sm">&#128230; Upload .ZIP</button>
+                    <button type="button" id="uploadDrillFolderBtn" class="btn btn-outline btn-sm">&#128193; Upload Folder</button>
+                    <button type="button" id="uploadDrillFilesBtn" class="btn btn-outline btn-sm">&#127916; Select GIF Files</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <details id="appVersionAccordion" class="version-accordion-card">
               <summary class="version-accordion-summary">
                 <div class="version-accordion-title-wrap">
@@ -1648,10 +1677,6 @@
           <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;"></div>
         </div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
-        <div id="drawerDriveAuthBanner" style="display:none;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:8px 12px;font-size:0.76rem;color:#1e3a8a;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <span>Drill GIF animations are in a shared Google Drive folder — connect Google Drive to display them here.</span>
-          <button type="button" id="drawerConnectDriveBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Connect Google Drive</button>
-        </div>
       </div>
 
       <div id="drawerDrillListBody" style="padding:16px 20px;overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px;background:#f1f5f9;"></div>
@@ -1718,7 +1743,7 @@
     <div class="modal-box" style="max-width:580px;width:96%;max-height:92vh;overflow-y:auto;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
         <div>
-          <span class="badge badge-navy">Admin Drill Editor</span>
+          <span id="drillEditModalBadge" class="badge badge-navy">Admin Drill Editor</span>
           <h3 id="drillEditModalTitle" style="margin:4px 0 0;font-size:1.05rem;font-weight:900;color:#0A2647;">Edit Drill, Tags &amp; Links</h3>
         </div>
         <button type="button" id="closeDrillEditModalBtn" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-size:1.2rem;font-weight:900;color:#0f172a;cursor:pointer;line-height:1;">&times;</button>
@@ -1753,25 +1778,6 @@
             <label class="label" for="modalDrillDurationInput">Mins</label>
             <input type="number" id="modalDrillDurationInput" class="input" min="1" max="120" value="15">
           </div>
-        </div>
-
-        <div id="modalDrillGifCard" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">&#127916; Drill Animation GIF (Google Drive or Link)</div>
-            <button type="button" class="btn btn-outline btn-sm" id="modalDrillClearGifBtn" style="display:none;color:#dc2626;border-color:#fecaca;background:#ffffff;padding:2px 8px;font-size:0.7rem;">Clear GIF</button>
-          </div>
-          <div>
-            <label class="label" for="modalDrillDriveFileSelect">Pick from Synced Google Drive Folder</label>
-            <select id="modalDrillDriveFileSelect" class="select">
-              <option value="">-- Choose Google Drive GIF (or paste URL below) --</option>
-            </select>
-          </div>
-          <div>
-            <label class="label" for="modalDrillGifUrlInput">GIF / Diagram URL, Drive File Link, or Path</label>
-            <input type="text" id="modalDrillGifUrlInput" class="input" placeholder="e.g. https://drive.google.com/file/d/.../view or drills/..." />
-            <div id="modalDrillGifHint" style="font-size:0.71rem;color:#64748b;margin-top:4px;">Select a Drive file above or paste a Google Drive GIF link / image URL.</div>
-          </div>
-          <div id="modalDrillGifPreviewWrap" class="gif-preview-wrap" style="display:none;margin:2px 0 0;cursor:default;"></div>
         </div>
 
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
@@ -1839,9 +1845,10 @@
         <div>
           <button type="button" class="btn btn-danger btn-sm" id="deleteDrillModalBtn" style="display:none;">Delete Drill</button>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
           <button type="button" class="btn btn-outline btn-sm" id="cancelDrillEditModalBtn">Cancel</button>
           <button type="button" class="btn btn-emerald btn-sm" id="saveDrillEditModalBtn">Save Drill Changes</button>
+          <button type="button" class="btn btn-primary btn-sm" id="saveDrillAndAddToSessionBtn" style="display:none;">Add to Library &amp; Session Plan</button>
         </div>
       </div>
     </div>

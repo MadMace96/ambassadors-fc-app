@@ -39,6 +39,7 @@ export interface AppState {
   hasUnsavedGameChanges: boolean;
   isSessionReadOnlyView: boolean;
   scrimmageEditUnlocked: boolean;
+  hasPendingHeadCoachDrillWrite: boolean;
 
   // Firebase handles
   app: any;
@@ -84,6 +85,7 @@ export interface AppState {
     revokedTokens: string[];
     removedAccessEmails: Record<string, number>;
     removedTeams?: Record<string, number>;
+    publicAppUrl?: string;
     updatedAt: number;
   };
   seasonsRegistry: {
@@ -134,9 +136,7 @@ export interface AppState {
   draggedSessionPartIdx: number | null;
   activeAttendanceProfilePlayerIdx: number;
   activePlayerProfileTabKey: string;
-  activeBuilderPhaseTab: string;
-  hiddenBuilderPhases: Array<'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'fitness'>;
-  builderTabOrder: string[];
+  activeBuilderPhaseTab: 'attendance' | 'template' | 'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'fitness';
   sessionReturnTab: string;
 }
 
@@ -209,6 +209,7 @@ export function createInitialAppState(): AppState {
             storedSec.removedTeams && typeof storedSec.removedTeams === 'object'
               ? storedSec.removedTeams
               : {},
+          publicAppUrl: typeof storedSec.publicAppUrl === 'string' ? storedSec.publicAppUrl : '',
           updatedAt: Number(storedSec.updatedAt || 0)
         }
       : {
@@ -216,6 +217,7 @@ export function createInitialAppState(): AppState {
           revokedTokens: [],
           removedAccessEmails: {},
           removedTeams: {},
+          publicAppUrl: '',
           updatedAt: 0
         };
 
@@ -304,6 +306,7 @@ export function createInitialAppState(): AppState {
     hasUnsavedGameChanges: false,
     isSessionReadOnlyView: false,
     scrimmageEditUnlocked: false,
+    hasPendingHeadCoachDrillWrite: false,
 
     app,
     auth,
@@ -385,8 +388,6 @@ export function createInitialAppState(): AppState {
     activeAttendanceProfilePlayerIdx: -1,
     activePlayerProfileTabKey: 'profile',
     activeBuilderPhaseTab: 'teamtalk',
-    hiddenBuilderPhases: [],
-    builderTabOrder: [],
     sessionReturnTab: 'calendar'
   };
 }

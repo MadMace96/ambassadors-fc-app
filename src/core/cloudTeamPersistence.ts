@@ -14,6 +14,9 @@ export interface CloudTeamSyncContext {
   userTeams: string[];
   currentUser: Record<string, any> | null;
   isClubAdmin?: boolean;
+  currentUserRole?: string;
+  getHasPendingHeadCoachDrillWrite?: () => boolean;
+  setHasPendingHeadCoachDrillWrite?: (dirty: boolean) => void;
   hydratedCloudTeams: Set<string>;
   latestCloudTeamSnapshots: Record<string, any>;
   teamSyncWriteLocks: Record<string, Promise<any>>;
@@ -160,15 +163,19 @@ export async function writeMergedTeamSnapshotToCloudTask(
     if (!refs.length) return false;
 
     let remoteCloudSnap = ctx.latestCloudTeamSnapshots[teamName] || null;
-    const remoteReads = await Promise.allSettled(refs.map(ref => ref.get()));
-    remoteReads.forEach(res => {
-      if (res.status === 'fulfilled' && res.value && res.value.exists && res.value.data()) {
-        const d = res.value.data();
-        if (!remoteCloudSnap || Number(d.updatedAt || 0) >= Number(remoteCloudSnap.updatedAt || 0)) {
-          remoteCloudSnap = d;
+    for (const ref of refs) {
+      try {
+        const snap = await ref.get();
+        if (snap.exists && snap.data()) {
+          const d = snap.data();
+          if (!remoteCloudSnap || Number(d.updatedAt || 0) >= Number(remoteCloudSnap.updatedAt || 0)) {
+            remoteCloudSnap = d;
+          }
         }
+      } catch {
+        /* ignore single ref fetch error */
       }
-    });
+    }
 
     if (remoteCloudSnap) {
       ctx.hydratedCloudTeams.add(teamName);
@@ -319,6 +326,13 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       permanentPlayersRegistry: ctx.getPermanentPlayersRegistry(),
       clubNotifications: ctx.getClubNotifications()
     }) as Record<string, any>;
+    if (
+      ctx.currentUserRole === 'Head Coach' &&
+      typeof ctx.getHasPendingHeadCoachDrillWrite === 'function' &&
+      ctx.getHasPendingHeadCoachDrillWrite()
+    ) {
+      clubPayload.drills = fastClone(drillLibrary);
+    }
     if (engagementVal) {
       clubPayload.clubEngagement = fastClone(engagementVal);
     }
@@ -357,6 +371,9 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
   ]);
 
   const clubSuccess = clubResults.some(r => r.status === 'fulfilled');
+  if (clubSuccess && typeof ctx.setHasPendingHeadCoachDrillWrite === 'function') {
+    ctx.setHasPendingHeadCoachDrillWrite(false);
+  }
   if (clubSuccess && teamWriteSuccess) {
     ctx.setLastCloudSyncError('');
     await ctx.refreshSyncQueueCount();

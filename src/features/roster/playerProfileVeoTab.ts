@@ -90,7 +90,7 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
                   : '') +
               '</div>' +
             '</div>' +
-            (c.coachingCue ? '<div class="veo-coaching-cue" style="background:#f8fafc;border-left:3px solid #1e4e8c;padding:6px 10px;border-radius:6px;font-size:0.78rem;color:#1e293b;"><strong>Coaching Cue:</strong> ' + escapeHtml(c.coachingCue) + '</div>' : '') +
+            (c.coachingCue ? '<div style="background:#f8fafc;border-left:3px solid #1e4e8c;padding:6px 10px;border-radius:6px;font-size:0.78rem;color:#1e293b;"><strong>Coaching Cue:</strong> ' + escapeHtml(c.coachingCue) + '</div>' : '') +
           '</div>'
         );
       })

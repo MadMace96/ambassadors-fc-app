@@ -1,4 +1,4 @@
-import { isTrainOnlyPlayer, normalizePlayerAttendanceModel, resolveRubricRoleFromPositions } from '../../shared/utils/evaluation.ts';
+import { normalizePlayerAttendanceModel, resolveRubricRoleFromPositions } from '../../shared/utils/evaluation.ts';
 
 export interface MasterRosterSyncContext {
   rosterPlayers: Array<Record<string, any>>;
@@ -53,7 +53,7 @@ export function syncMasterRosterToGameDayTask(
       merged.preferredFoot = mp.preferredFoot || '';
       merged.dob = mp.dob || '';
       merged.school = mp.school || '';
-      merged.trainOnly = isTrainOnlyPlayer(mp);
+      merged.trainOnly = Boolean(mp.trainOnly);
       merged.fitnessStatus = mp.fitnessStatus || 'fit';
       merged.fitnessNote = mp.fitnessNote || '';
       merged.rubricRole = mp.rubricRole || resolveRubricRoleFromPositions(mp.positions);

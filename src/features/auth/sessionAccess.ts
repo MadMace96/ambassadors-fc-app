@@ -1,7 +1,6 @@
-import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
-import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { clearDriveAccessToken } from './driveAuthClient.ts';
 import {
   ADMIN_PREVIEW_ROLES,
   computeUserPermissions,
@@ -60,6 +59,8 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   refreshClubDocFromCloud?: () => Promise<void> | void;
   attachFirestoreClubSync: () => Promise<void> | void;
   syncDrillsFromGoogleSheet: () => Promise<void> | void;
+  syncLocalDrillMediaFiles?: () => Promise<void> | void;
+  syncDrillsFromDriveFolder?: () => Promise<void> | void;
   renderCalendar: () => void;
   renderRoster: () => void;
   renderSessionGameNotesBanner: () => void;
@@ -138,14 +139,32 @@ export function populateTeamDropdownsView(
 export function updateWorkspaceBadgesView(ctx: SessionAccessContext): void {
   const counts = ctx.getBadgeCounts();
   const libAccess = ctx.getUserLibraryAccess();
-  const gameBadge = document.getElementById('gameCountBadge');
-  const drillBadge = document.getElementById('drillCountBadge');
-  const videoBadge = document.getElementById('videoCountBadge');
-  const rosterBadge = document.getElementById('rosterCountBadge');
-  if (gameBadge) gameBadge.textContent = String(counts.gamesCount);
-  if (drillBadge) drillBadge.textContent = libAccess.drills ? String(counts.drillsCount) : '🔒';
-  if (videoBadge) videoBadge.textContent = libAccess.videos ? String(counts.videosCount) : '🔒';
-  if (rosterBadge) rosterBadge.textContent = String(counts.rosterCount);
+  const drillHeaderBadge = document.getElementById('drillLibraryCountBadge');
+  const videoHeaderBadge = document.getElementById('videoLibraryCountBadge');
+  const drillSearchEl = document.getElementById('drillSearchInput') as HTMLInputElement | null;
+  const drillCatEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
+  const isDrillFiltered = Boolean(
+    (drillSearchEl && drillSearchEl.value.trim()) ||
+    (drillCatEl && drillCatEl.value && drillCatEl.value !== 'ALL')
+  );
+  if (drillHeaderBadge && !isDrillFiltered) {
+    const n = counts.drillsCount;
+    drillHeaderBadge.textContent = libAccess.drills
+      ? n + ' ' + (n === 1 ? 'Drill' : 'Drills') + ' Loaded'
+      : 'Locked';
+  }
+  const vidSearchEl = document.getElementById('videoSearchInput') as HTMLInputElement | null;
+  const vidCatEl = document.getElementById('videoCategoryFilter') as HTMLSelectElement | null;
+  const isVideoFiltered = Boolean(
+    (vidSearchEl && vidSearchEl.value.trim()) ||
+    (vidCatEl && vidCatEl.value && vidCatEl.value !== 'ALL')
+  );
+  if (videoHeaderBadge && !isVideoFiltered) {
+    const vCount = counts.videosCount;
+    videoHeaderBadge.textContent = libAccess.videos
+      ? vCount + ' ' + (vCount === 1 ? 'Video' : 'Videos') + ' Loaded'
+      : 'Locked';
+  }
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
 }
 
@@ -272,8 +291,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
   if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
   if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  const canAddNewDrills = Boolean(userLibraryAccess.drills && (isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewDrillBtn = document.getElementById('adminAddNewDrillBtn');
-  if (addNewDrillBtn) addNewDrillBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  if (addNewDrillBtn) addNewDrillBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
   const bulkImportDrillsBtn = document.getElementById('adminBulkImportDrillsBtn');
   if (bulkImportDrillsBtn) bulkImportDrillsBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
   const bulkImportModal = document.getElementById('bulkImportDrillsModal');
@@ -444,7 +464,6 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     tabKey = 'calendar';
   }
   ctx.setActiveTabKey(tabKey);
-  notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -499,7 +518,9 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   }
   if (tabKey === 'drills') {
     ctx.renderDrillLibrary();
-    ctx.syncDrillsFromGoogleSheet();
+    void ctx.syncLocalDrillMediaFiles?.();
+    void ctx.syncDrillsFromDriveFolder?.();
+    void ctx.syncDrillsFromGoogleSheet();
   }
   if (tabKey === 'videos') ctx.renderVideoLibrary();
   if (tabKey === 'roster') ctx.renderRoster();
@@ -656,8 +677,7 @@ export function enterWorkspaceAsCoachTask(
   applyAccessControlUIView(ctx);
   ctx.attachFirestoreClubSync();
   const userTeams = ctx.getUserTeams();
-  const activeAfterAccess = ctx.getActiveTeamName();
-  if (userTeams.length > 0 && (!activeAfterAccess || !userTeams.includes(activeAfterAccess))) {
+  if (userTeams.length > 0) {
     ctx.loadTeamStateFromStorage(userTeams[0]);
   }
   ctx.renderDrillLibrary();
@@ -670,6 +690,7 @@ export function enterWorkspaceAsCoachTask(
 }
 
 export function signOutCoachTask(ctx: SessionAccessContext): void {
+  void clearDriveAccessToken();
   ctx.setCurrentUser(null);
   ctx.setIsDemoUser(false);
   ctx.setIsClubAdmin(false);
@@ -688,7 +709,6 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
       /* ignore */
     }
   }
-  void disconnectGoogleDriveAccount();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');

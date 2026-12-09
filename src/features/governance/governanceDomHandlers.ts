@@ -124,36 +124,11 @@ export function initGovernanceDomHandlers(ctx: GovernanceDomContext): void {
         }
         const nowTs = Date.now();
         const code = 'AFC-' + Math.floor(1000 + Math.random() * 9000);
-        const newSlug = clean
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '_')
-          .replace(/^_+|_+$/g, '');
         teams.push({ name: clean, code, ageGroup: 'Youth', gender: 'Coed', codeUpdatedAt: nowTs, updatedAt: nowTs });
-        try {
-          localStorage.setItem(
-            'afc_team_state_' + clean,
-            JSON.stringify({
-              teamName: clean,
-              teamSlug: newSlug,
-              sessions: [],
-              games: [],
-              roster: [],
-              gameRoster: [],
-              deletedSessionIds: {},
-              deletedGameIds: {},
-              deletedPlayerIds: {},
-              updatedAt: nowTs
-            })
-          );
-          if (newSlug) localStorage.setItem('afc_roster_backup_' + newSlug, '[]');
-        } catch {
-          /* ignore */
-        }
-        ctx.persistCurrentTeamState({ immediate: true });
+        ctx.persistCurrentTeamState();
         ctx.applyAccessControlUI();
         ctx.loadTeamStateFromStorage(clean);
         ctx.renderSettingsPanel();
-        ctx.showToast('Created ' + clean + ' with a clean roster!');
       });
     };
   }

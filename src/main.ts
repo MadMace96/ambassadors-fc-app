@@ -4,13 +4,12 @@ import {
   initPwaInstallControls,
   parseSmartBootParams
 } from './core/appLifecycle.ts';
-import { initMobileBackNavigation } from './core/navigationHistory.ts';
 import { onDomReady } from './core/perf.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
 import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
-import { closeExpandedCalendarDayModalView, initCalendarDomHandlers } from './features/calendar/index.ts';
+import { initCalendarDomHandlers } from './features/calendar/index.ts';
 import { initBulkImporterModalController, initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
 import {
@@ -114,6 +113,7 @@ onDomReady(() => {
       renderSubLogList: rt.renderSubLogList,
       syncDrillsFromGoogleSheet: rt.syncDrillsFromGoogleSheet,
       syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+      syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
       syncDrillsFromGitHubRepo: rt.syncDrillsFromGitHubRepo,
       syncVideosFromGoogleSheet: rt.syncVideosFromGoogleSheet,
       pruneExpiredToasts,
@@ -140,6 +140,7 @@ onDomReady(() => {
   rt.drillEditorController.bindDrillEditModalEvents();
   const { closeVideoPlayer, closeDiagramLightbox } = initDrillsAndVideosDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
+    getCurrentUserRole: () => state.currentUserRole,
     openAdminDrillMetadataModal: rt.openAdminDrillMetadataModal,
     setDrillVisibleLimit: limit => {
       state.drillVisibleLimit = limit;
@@ -149,13 +150,13 @@ onDomReady(() => {
     },
     renderDrillLibrary: rt.renderDrillLibrary,
     renderVideoLibrary: rt.renderVideoLibrary,
-    renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
-    renderSessionParts: rt.renderSessionParts,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
-    cacheOfflineSidelineAssets: rt.cacheOfflineSidelineAssets,
+    syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
+    uploadDrillMediaFiles: rt.uploadDrillMediaFiles,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
+    renderSettingsPanel: rt.renderSettingsPanel,
     showToast
   });
 
@@ -201,14 +202,6 @@ onDomReady(() => {
     getSessionReturnTab: () => state.sessionReturnTab,
     setActiveBuilderPhaseTab: tab => {
       state.activeBuilderPhaseTab = tab;
-    },
-    getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
-    setHiddenBuilderPhases: phases => {
-      state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
-    },
-    getBuilderTabOrder: () => state.builderTabOrder,
-    setBuilderTabOrder: order => {
-      state.builderTabOrder = Array.isArray(order) ? order : [];
     },
     getCurrentEditingSessionId: () => state.currentEditingSessionId,
     setCurrentEditingSessionId: id => {
@@ -479,13 +472,12 @@ onDomReady(() => {
     openMyProfileBtn.onclick = () => rt.openMatchedPlayerOwnProfile('idp');
   }
 
-  const modalCloseCallbacks = {
+  initGlobalEscapeModalCloser({
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
     closeInBuilderVideoPickerModal: rt.closeInBuilderVideoPickerModal,
     closeDrillEditor: rt.drillEditorController.closeDrillEditor,
     closeDeleteCalendarEventModal: rt.closeDeleteCalendarEventModal,
     closeCalendarAddEventModal: rt.closeCalendarAddEventModal,
-    closeExpandedCalendarDayModal: closeExpandedCalendarDayModalView,
     closePlayerAttProfile,
     closeTrialModal,
     closeSeasonModal,
@@ -498,20 +490,5 @@ onDomReady(() => {
     closeLargeFieldModal: rt.closeLargeFieldModal,
     closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
     closeRoleOnboardingModal: rt.closeRoleOnboarding
-  };
-
-  initGlobalEscapeModalCloser(modalCloseCallbacks);
-
-  initMobileBackNavigation({
-    ...modalCloseCallbacks,
-    getActiveTabKey: () => state.activeTabKey,
-    getActiveDrillCreatorFilter: () => state.activeDrillCreatorFilter,
-    setActiveDrillCreatorFilter: val => {
-      state.activeDrillCreatorFilter = val;
-    },
-    setDrillVisibleLimit: limit => {
-      state.drillVisibleLimit = limit;
-    },
-    switchTab: rt.switchTab
   });
 });
