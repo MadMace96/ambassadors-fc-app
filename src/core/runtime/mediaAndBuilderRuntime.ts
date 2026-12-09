@@ -51,6 +51,7 @@ import {
   syncVideosFromGoogleSheetTask,
   teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
+import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
 import type { AppState } from '../appState.ts';
 import {
   type ClubEngagementStore,
@@ -75,6 +76,8 @@ export interface MediaAndBuilderRuntimeDeps {
   markGameDirty?: (dirty: boolean) => void;
   loadTeamStateFromStorage?: (teamName: string) => void;
   loadSessionIntoBuilder?: (s: any) => void;
+  cacheOfflineSidelineAssets?: () => Promise<any>;
+  refreshPlayerLearningSuiteIfOpen?: () => void;
   publishActivityNotification?: (input: {
     kind: 'training_scheduled' | 'session_plan_posted' | 'game_scheduled' | 'drill_comment_added' | 'player_goals_updated';
     teamName: string;
@@ -339,6 +342,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       openEnlargedDiagramModal,
       markSessionDirty,
       renderSessionParts,
+      onConnectGoogleDrive: connectAndSyncGoogleDrive,
       showToast
     };
   }
@@ -391,6 +395,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderDrillLibrary,
       renderInBuilderDrillDrawerList,
+      renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
   }
@@ -446,6 +451,36 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
+  }
+
+  async function connectAndSyncGoogleDrive() {
+    const authRes = await connectGoogleDriveAccount();
+    if (!authRes.ok) {
+      showToast(authRes.error || 'Could not connect Google Drive.');
+      return;
+    }
+    const idx = await syncDrillsFromDriveFolder();
+    void deps.persistCurrentTeamState({ immediate: true });
+    renderDrillLibrary();
+    renderInBuilderDrillDrawerList();
+    renderSessionParts();
+    if (typeof deps.refreshPlayerLearningSuiteIfOpen === 'function') {
+      deps.refreshPlayerLearningSuiteIfOpen();
+    }
+    if (typeof deps.cacheOfflineSidelineAssets === 'function') {
+      void deps.cacheOfflineSidelineAssets();
+    }
+    if (idx && idx.accessState === 'ok') {
+      showToast('Google Drive connected — loaded ' + idx.files.length + ' GIFs.');
+    } else if (idx && idx.accessState === 'private') {
+      showToast(
+        'Connected' +
+          (authRes.email ? ' (' + authRes.email + ')' : '') +
+          ', but that folder is not shared with this Google account.'
+      );
+    } else {
+      showToast('Google Drive connected' + (authRes.email ? ' as ' + authRes.email : '') + '.');
+    }
   }
 
   function mergeMigratedDrillsIntoDrillLibrary(videoEntries: any[]) {
@@ -819,6 +854,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     syncDrillsFromGoogleSheet,
     renderDrillLibrary,
     syncDrillsFromDriveFolder,
+    connectAndSyncGoogleDrive,
     syncDrillsFromGitHubRepo,
     syncVideosFromGoogleSheet,
     renderVideoLibrary,

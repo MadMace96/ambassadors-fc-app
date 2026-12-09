@@ -512,7 +512,13 @@ export function initAuthDomHandlers(
           }
 
           if (inviteBoot.isSmartInviteLink && window.history && window.history.replaceState) {
-            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (histErr) {}
+            try {
+              window.history.replaceState(
+                window.history.state || {},
+                document.title,
+                window.location.pathname + (window.location.hash || '')
+              );
+            } catch (histErr) {}
           }
 
           ctx.enterWorkspaceAsCoach({ email: finalEmail, displayName: (u && u.displayName) || nameVal || finalEmail.split('@')[0] }, false);

@@ -4,12 +4,13 @@ import {
   initPwaInstallControls,
   parseSmartBootParams
 } from './core/appLifecycle.ts';
+import { initMobileBackNavigation } from './core/navigationHistory.ts';
 import { onDomReady } from './core/perf.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
 import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
-import { initCalendarDomHandlers } from './features/calendar/index.ts';
+import { closeExpandedCalendarDayModalView, initCalendarDomHandlers } from './features/calendar/index.ts';
 import { initBulkImporterModalController, initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
 import {
@@ -148,7 +149,10 @@ onDomReady(() => {
     },
     renderDrillLibrary: rt.renderDrillLibrary,
     renderVideoLibrary: rt.renderVideoLibrary,
+    renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
+    renderSessionParts: rt.renderSessionParts,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+    cacheOfflineSidelineAssets: rt.cacheOfflineSidelineAssets,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
@@ -475,12 +479,13 @@ onDomReady(() => {
     openMyProfileBtn.onclick = () => rt.openMatchedPlayerOwnProfile('idp');
   }
 
-  initGlobalEscapeModalCloser({
+  const modalCloseCallbacks = {
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
     closeInBuilderVideoPickerModal: rt.closeInBuilderVideoPickerModal,
     closeDrillEditor: rt.drillEditorController.closeDrillEditor,
     closeDeleteCalendarEventModal: rt.closeDeleteCalendarEventModal,
     closeCalendarAddEventModal: rt.closeCalendarAddEventModal,
+    closeExpandedCalendarDayModal: closeExpandedCalendarDayModalView,
     closePlayerAttProfile,
     closeTrialModal,
     closeSeasonModal,
@@ -493,5 +498,20 @@ onDomReady(() => {
     closeLargeFieldModal: rt.closeLargeFieldModal,
     closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
     closeRoleOnboardingModal: rt.closeRoleOnboarding
+  };
+
+  initGlobalEscapeModalCloser(modalCloseCallbacks);
+
+  initMobileBackNavigation({
+    ...modalCloseCallbacks,
+    getActiveTabKey: () => state.activeTabKey,
+    getActiveDrillCreatorFilter: () => state.activeDrillCreatorFilter,
+    setActiveDrillCreatorFilter: val => {
+      state.activeDrillCreatorFilter = val;
+    },
+    setDrillVisibleLimit: limit => {
+      state.drillVisibleLimit = limit;
+    },
+    switchTab: rt.switchTab
   });
 });

@@ -1,5 +1,7 @@
 import { GITHUB_REPO_NAME, GITHUB_REPO_OWNER } from '../../shared/constants.ts';
 
+let hasCheckedGitHubRepoThisSession = false;
+
 export async function syncDrillsFromGitHubRepoTask(ctx: {
   drillLibrary: Array<Record<string, any>>;
   persistCurrentTeamState: () => unknown;
@@ -7,97 +9,49 @@ export async function syncDrillsFromGitHubRepoTask(ctx: {
   renderInBuilderDrillDrawerList: () => void;
   updateWorkspaceBadges: () => void;
 }): Promise<void> {
+  if (hasCheckedGitHubRepoThisSession) return;
+  hasCheckedGitHubRepoThisSession = true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   const discoveredPaths = new Set<string>();
-  const branchesToTry = new Set<string>(['main', 'master']);
+  let defaultBranch = 'main';
 
   try {
     const repoMetaResp = await fetch('https://api.github.com/repos/' + GITHUB_REPO_OWNER + '/' + GITHUB_REPO_NAME);
     if (repoMetaResp.ok) {
       const repoMeta = await repoMetaResp.json();
       if (repoMeta && repoMeta.default_branch) {
-        branchesToTry.add(repoMeta.default_branch);
+        defaultBranch = String(repoMeta.default_branch);
       }
     }
   } catch {
     // ignore errors
   }
 
-  for (const branch of Array.from(branchesToTry)) {
-    try {
-      const treeUrl =
-        'https://api.github.com/repos/' +
-        GITHUB_REPO_OWNER +
-        '/' +
-        GITHUB_REPO_NAME +
-        '/git/trees/' +
-        encodeURIComponent(branch) +
-        '?recursive=1';
-      const treeResp = await fetch(treeUrl);
-      if (treeResp.ok) {
-        const treeData = await treeResp.json();
-        const nodes = Array.isArray(treeData.tree) ? treeData.tree : [];
-        nodes.forEach((node: any) => {
-          if (!node || node.type !== 'blob') return;
-          const p = String(node.path || '');
-          if (/\.(gif|png|jpg|jpeg|webp)$/i.test(p) && !/^Logo-ambassadors/i.test(p)) {
-            if (/drill/i.test(p) || !p.includes('/')) {
-              discoveredPaths.add(p);
-            }
+  try {
+    const treeUrl =
+      'https://api.github.com/repos/' +
+      GITHUB_REPO_OWNER +
+      '/' +
+      GITHUB_REPO_NAME +
+      '/git/trees/' +
+      encodeURIComponent(defaultBranch) +
+      '?recursive=1';
+    const treeResp = await fetch(treeUrl);
+    if (treeResp.ok) {
+      const treeData = await treeResp.json();
+      const nodes = Array.isArray(treeData.tree) ? treeData.tree : [];
+      nodes.forEach((node: any) => {
+        if (!node || node.type !== 'blob') return;
+        const p = String(node.path || '');
+        if (/\.(gif|png|jpg|jpeg|webp)$/i.test(p) && !/^Logo-ambassadors/i.test(p)) {
+          if (/drill/i.test(p)) {
+            discoveredPaths.add(p);
           }
-        });
-      }
-    } catch {
-      // ignore errors
-    }
-
-    if (discoveredPaths.size === 0) {
-      for (const folder of ['drills', 'Drills', 'assets/drills', 'images/drills']) {
-        try {
-          const apiUrl =
-            'https://api.github.com/repos/' +
-            GITHUB_REPO_OWNER +
-            '/' +
-            GITHUB_REPO_NAME +
-            '/contents/' +
-            folder +
-            '?ref=' +
-            encodeURIComponent(branch);
-          const resp = await fetch(apiUrl);
-          if (resp.ok) {
-            const files = await resp.json();
-            if (Array.isArray(files)) {
-              files.forEach((f: any) => {
-                if (f && f.type === 'file' && /\.(gif|png|jpg|jpeg|webp)$/i.test(f.name)) {
-                  discoveredPaths.add(f.path || folder + '/' + f.name);
-                }
-              });
-            }
-          }
-        } catch {
-          // ignore errors
         }
-      }
+      });
     }
-
-    if (discoveredPaths.size === 0) {
-      for (const folder of ['drills', 'Drills']) {
-        try {
-          const htmlUrl = 'https://github.com/' + GITHUB_REPO_OWNER + '/' + GITHUB_REPO_NAME + '/tree/' + encodeURIComponent(branch) + '/' + folder;
-          const htmlResp = await fetch(htmlUrl);
-          if (htmlResp.ok) {
-            const htmlText = await htmlResp.text();
-            const regex = new RegExp('(?:' + folder + '|drills)\\/[^"\'<>\\\\\\n]+?\\.(?:gif|png|jpg|jpeg|webp)', 'gi');
-            for (const m of htmlText.matchAll(regex)) {
-              discoveredPaths.add(decodeURIComponent(m[0]));
-            }
-          }
-        } catch {
-          // ignore errors
-        }
-      }
-    }
-
-    if (discoveredPaths.size > 0) break;
+  } catch {
+    // ignore errors
   }
 
   if (discoveredPaths.size > 0) {

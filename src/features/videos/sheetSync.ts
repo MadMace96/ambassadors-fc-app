@@ -12,6 +12,9 @@ export function canonicalVideoKey(rawUrl: string, titleStr?: string): string {
   return 'url:' + u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '') + '|' + String(titleStr || '').trim().toLowerCase();
 }
 
+let isVideosSyncInFlight = false;
+let lastVideosSheetSyncAt = 0;
+
 export async function syncVideosFromGoogleSheetTask(ctx: {
   getVideoLibrary: () => Array<Record<string, any>>;
   setVideoLibrary: (next: Array<Record<string, any>>) => void;
@@ -24,7 +27,12 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
   renderInBuilderDrillDrawerList: () => void;
   renderInBuilderVideoPickerList: () => void;
   updateWorkspaceBadges: () => void;
+  force?: boolean;
 }): Promise<void> {
+  if (isVideosSyncInFlight) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  if (!ctx.force && lastVideosSheetSyncAt > 0 && Date.now() - lastVideosSheetSyncAt < 90000) return;
+  isVideosSyncInFlight = true;
   try {
     const existingVideos = ctx.getVideoLibrary();
     const seenKeys = new Set<string>();
@@ -40,6 +48,8 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
     const sheetTargets: Array<{ type: string; value: string; tabName: string }> = [];
     const seenGids = new Set<string>();
     const seenNames = new Set<string>();
+    const parsedCategories = new Set<string>();
+    const parsedGids = new Set<string>();
     const freshSheetVideos: Array<Record<string, any>> = [];
     const freshKeys = new Set<string>();
 
@@ -142,7 +152,7 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
       });
     };
 
-    const parseHtmlTableIntoVideos = (tbl: Element, tabTitle: string) => {
+    const parseHtmlTableIntoVideos = (tbl: Element, tabTitle: string, gidHint = '') => {
       const cleanTabCat = mapToExactTabCategory(tabTitle);
       const trs = Array.from(tbl.querySelectorAll('tr'));
       const matrix = trs.map(tr => {
@@ -164,7 +174,12 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
           return (td.textContent || '').trim();
         });
       });
+      const before = freshSheetVideos.length;
       ingestMatrixRows(matrix, cleanTabCat);
+      if (freshSheetVideos.length > before) {
+        if (cleanTabCat) parsedCategories.add(cleanTabCat);
+        if (gidHint) parsedGids.add(gidHint);
+      }
     };
 
     for (const dUrl of discoveryUrls) {
@@ -173,10 +188,11 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
         if (!resp.ok) continue;
         const html = await resp.text();
 
+        let parsedDoc: Document | null = null;
         if (typeof DOMParser !== 'undefined') {
           try {
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            doc.querySelectorAll('#sheet-menu li, [id^="sheet-button-"]').forEach(li => {
+            parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+            parsedDoc.querySelectorAll('#sheet-menu li, [id^="sheet-button-"]').forEach(li => {
               const idAttr = li.id || '';
               const gidM = idAttr.match(/(\d+)/);
               const anchor = li.querySelector('a');
@@ -224,25 +240,25 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
           }
         }
 
-        if ((dUrl.endsWith('/pubhtml') || dUrl.endsWith('/htmlview')) && typeof DOMParser !== 'undefined') {
-          try {
-            const doc = new DOMParser().parseFromString(html, 'text/html');
-            doc.querySelectorAll('table.waffle').forEach((tbl, tIdx) => {
-              const parentDiv = tbl.closest('div[id]');
-              const divGid = parentDiv ? (parentDiv.id || '').replace(/\D/g, '') : '';
-              const tabTitle = (divGid && tabNameByGid[divGid]) || Object.values(tabNameByGid)[tIdx] || '';
-              parseHtmlTableIntoVideos(tbl, tabTitle);
-            });
-          } catch {
-            // ignore DOM parse errors
-          }
+        if ((dUrl.endsWith('/pubhtml') || dUrl.endsWith('/htmlview')) && parsedDoc) {
+          parsedDoc.querySelectorAll('table.waffle').forEach((tbl, tIdx) => {
+            const parentDiv = tbl.closest('div[id]');
+            const divGid = parentDiv ? (parentDiv.id || '').replace(/\D/g, '') : '';
+            const tabTitle = (divGid && tabNameByGid[divGid]) || Object.values(tabNameByGid)[tIdx] || '';
+            parseHtmlTableIntoVideos(tbl, tabTitle, divGid);
+          });
+        }
+
+        if (freshSheetVideos.length > 0 && sheetTargets.length > 0) {
+          break;
         }
       } catch {
         // ignore network errors
       }
     }
 
-    for (const tabName of EXACT_SHEET_CATEGORIES) {
+    const fetchCategoryTab = async (tabName: string) => {
+      if (parsedCategories.has(tabName)) return;
       let loadedThisTab = false;
 
       try {
@@ -260,14 +276,17 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
             const matrix = parseCsvMatrixRows(csvText);
             const beforeCount = freshSheetVideos.length;
             ingestMatrixRows(matrix, tabName);
-            if (freshSheetVideos.length > beforeCount) loadedThisTab = true;
+            if (freshSheetVideos.length > beforeCount) {
+              loadedThisTab = true;
+              parsedCategories.add(tabName);
+            }
           }
         }
       } catch {
         // ignore network errors
       }
 
-      if (!loadedThisTab) {
+      if (!loadedThisTab && seenNames.size === 0) {
         try {
           const gvizUrl =
             'https://docs.google.com/spreadsheets/d/' +
@@ -307,32 +326,52 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
           // ignore network errors
         }
       }
+    };
+
+    const categoriesToFetch = EXACT_SHEET_CATEGORIES.filter(cat => !parsedCategories.has(cat));
+    if (categoriesToFetch.length > 0) {
+      await Promise.allSettled(categoriesToFetch.map(fetchCategoryTab));
     }
 
-    for (const target of sheetTargets) {
+    const extraGidTargets = sheetTargets.filter(target => {
       const resolvedTabName = (target.tabName || (target.type === 'gid' ? tabNameByGid[target.value] : '') || '').trim();
       const cleanTabName = mapToExactTabCategory(resolvedTabName);
-      if (!cleanTabName) continue;
+      return Boolean(
+        cleanTabName &&
+        target.type === 'gid' &&
+        target.value &&
+        !parsedGids.has(target.value) &&
+        !parsedCategories.has(cleanTabName) &&
+        typeof DOMParser !== 'undefined'
+      );
+    });
 
-      if (target.type === 'gid' && target.value && typeof DOMParser !== 'undefined') {
-        try {
-          const singleSheetUrl =
-            'https://docs.google.com/spreadsheets/d/' +
-            GOOGLE_SHEET_ID +
-            '/pubhtml/sheet?headers=false&gid=' +
-            encodeURIComponent(target.value);
-          const sResp = await fetch(singleSheetUrl, { cache: 'no-store' });
-          if (sResp.ok) {
-            const sHtml = await sResp.text();
-            const sDoc = new DOMParser().parseFromString(sHtml, 'text/html');
-            const tbl = sDoc.querySelector('table.waffle') || sDoc.querySelector('table');
-            if (tbl) parseHtmlTableIntoVideos(tbl, cleanTabName);
+    if (extraGidTargets.length > 0) {
+      await Promise.allSettled(
+        extraGidTargets.map(async target => {
+          const resolvedTabName = (target.tabName || tabNameByGid[target.value] || '').trim();
+          const cleanTabName = mapToExactTabCategory(resolvedTabName);
+          try {
+            const singleSheetUrl =
+              'https://docs.google.com/spreadsheets/d/' +
+              GOOGLE_SHEET_ID +
+              '/pubhtml/sheet?headers=false&gid=' +
+              encodeURIComponent(target.value);
+            const sResp = await fetch(singleSheetUrl, { cache: 'no-store' });
+            if (sResp.ok) {
+              const sHtml = await sResp.text();
+              const sDoc = new DOMParser().parseFromString(sHtml, 'text/html');
+              const tbl = sDoc.querySelector('table.waffle') || sDoc.querySelector('table');
+              if (tbl) parseHtmlTableIntoVideos(tbl, cleanTabName, target.value);
+            }
+          } catch {
+            // ignore network errors
           }
-        } catch {
-          // ignore network errors
-        }
-      }
+        })
+      );
     }
+
+    lastVideosSheetSyncAt = Date.now();
 
     if (freshSheetVideos.length > 0) {
       const movedTechnicalVideos = freshSheetVideos.filter(ctx.isTechnicalVideoEntry);
@@ -348,5 +387,7 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
     }
   } catch {
     // ignore top-level errors
+  } finally {
+    isVideosSyncInFlight = false;
   }
 }

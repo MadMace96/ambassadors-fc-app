@@ -160,19 +160,15 @@ export async function writeMergedTeamSnapshotToCloudTask(
     if (!refs.length) return false;
 
     let remoteCloudSnap = ctx.latestCloudTeamSnapshots[teamName] || null;
-    for (const ref of refs) {
-      try {
-        const snap = await ref.get();
-        if (snap.exists && snap.data()) {
-          const d = snap.data();
-          if (!remoteCloudSnap || Number(d.updatedAt || 0) >= Number(remoteCloudSnap.updatedAt || 0)) {
-            remoteCloudSnap = d;
-          }
+    const remoteReads = await Promise.allSettled(refs.map(ref => ref.get()));
+    remoteReads.forEach(res => {
+      if (res.status === 'fulfilled' && res.value && res.value.exists && res.value.data()) {
+        const d = res.value.data();
+        if (!remoteCloudSnap || Number(d.updatedAt || 0) >= Number(remoteCloudSnap.updatedAt || 0)) {
+          remoteCloudSnap = d;
         }
-      } catch {
-        /* ignore single ref fetch error */
       }
-    }
+    });
 
     if (remoteCloudSnap) {
       ctx.hydratedCloudTeams.add(teamName);

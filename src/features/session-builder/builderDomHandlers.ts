@@ -5,6 +5,7 @@ import {
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
+import { createDebouncedScheduler } from '../../core/perf.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent } from '../drills/curriculumAnalytics.ts';
 import {
   buildSessionPartsFromAiPlan,
@@ -167,7 +168,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       moreFiltersToggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
     };
   }
-  if (drawerSearchInp) drawerSearchInp.oninput = ctx.renderInBuilderDrillDrawerList;
+  if (drawerSearchInp) {
+    const scheduleDrawerSearch = createDebouncedScheduler(() => ctx.renderInBuilderDrillDrawerList(), 150);
+    drawerSearchInp.oninput = () => scheduleDrawerSearch.schedule();
+  }
   if (drawerCatSel) {
     drawerCatSel.onchange = () => {
       if (drawerSubCatSel) drawerSubCatSel.value = 'ALL';
@@ -198,7 +202,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       if (e.target === videoPickerBackdrop) ctx.closeInBuilderVideoPickerModal();
     });
   }
-  if (videoSearchInp) videoSearchInp.oninput = ctx.renderInBuilderVideoPickerList;
+  if (videoSearchInp) {
+    const scheduleVideoPickerSearch = createDebouncedScheduler(() => ctx.renderInBuilderVideoPickerList(), 150);
+    videoSearchInp.oninput = () => scheduleVideoPickerSearch.schedule();
+  }
   if (videoCatSel) {
     videoCatSel.onchange = () => {
       if (videoSubSel) videoSubSel.value = 'ALL';

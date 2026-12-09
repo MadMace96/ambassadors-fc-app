@@ -3,6 +3,12 @@ import {
   getDrillMediaDriveIndex
 } from '../../core/drillMediaResolver.ts';
 import {
+  getDriveConnectedEmail,
+  hasDriveAccessToken,
+  hydrateDriveImagesInContainer
+} from '../../core/driveOAuthClient.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
+import {
   deriveChannelLabelFromUrl,
   extractYouTubeMeta,
   getDrillVideoMeta,
@@ -21,6 +27,7 @@ import {
   renderDrillVariationChipsHtml,
   renderDrillVideoThumbHtml
 } from './curriculumAnalytics.ts';
+import { doesDrillHaveGifMedia } from './drillMediaHelpers.ts';
 import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
 import { bindDrillCommentsHandlers, renderDrillCommentsPanelHtml } from './commentsPanel.ts';
 import { reorderDrillWithinScope, sortDrillsByOrder } from './drillOrdering.ts';
@@ -90,10 +97,12 @@ export function openEnlargedDiagramModalView(
       '<div class="gif-preview-wrap" style="width:100%;border:none;margin:0;cursor:default;">' +
         '<img id="enlargedDiagramImg" src="' +
         escapeHtml(resolvedSrc) +
-        '" data-raw-path="' +
+        '" referrerpolicy="no-referrer" data-raw-path="' +
         escapeHtml(rawGifUrl || '') +
         '" data-drive-id="' +
         escapeHtml(driveId || '') +
+        '" data-drive-name="' +
+        escapeHtml(meta.driveFileName || '') +
         '" data-drill-title="' +
         escapeHtml(title || '') +
         '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="Enlarged Drill GIF" style="max-width:100%;max-height:66vh;width:auto;height:auto;object-fit:contain;border-radius:8px;display:block;margin:0 auto;" />' +
@@ -118,6 +127,7 @@ export function openEnlargedDiagramModalView(
     }
   }
   modal.classList.add('open');
+  void hydrateDriveImagesInContainer(stageEl);
 }
 
 export function renderDrillLibraryView(ctx: {
@@ -157,6 +167,8 @@ export function renderDrillLibraryView(ctx: {
   const catEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
   const subCatEl = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const tagEl = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
+  const mediaEl = document.getElementById('drillMediaFilter') as HTMLSelectElement | null;
+  const mediaCoverageEl = document.getElementById('drillMediaCoverageSummary');
   const addNewBtn = document.getElementById('adminAddNewDrillBtn');
   if (addNewBtn) addNewBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
   const bulkImportBtn = document.getElementById('adminBulkImportDrillsBtn');
@@ -164,13 +176,26 @@ export function renderDrillLibraryView(ctx: {
   const driveSyncBar = document.getElementById('adminDriveFolderSyncBar');
   const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
   const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
+  const connectDriveAdminBtn = document.getElementById('connectGoogleDriveAdminBtn') as HTMLButtonElement | null;
+  const driveAuthBanner = document.getElementById('drillDriveAuthBanner');
+  const idxState = getDrillMediaDriveIndex();
+  const driveConnected = hasDriveAccessToken();
+  const driveEmail = getDriveConnectedEmail();
+
   if (driveSyncBar) {
     driveSyncBar.style.display = ctx.isClubAdmin ? 'block' : 'none';
     if (ctx.isClubAdmin) {
       const cfg = getDrillMediaDriveConfig();
-      const idxState = getDrillMediaDriveIndex();
       if (driveUrlInput && document.activeElement !== driveUrlInput) {
         driveUrlInput.value = cfg.folderUrl;
+      }
+      if (connectDriveAdminBtn) {
+        const labelSpan = connectDriveAdminBtn.querySelector('span');
+        if (labelSpan) {
+          labelSpan.textContent = driveConnected
+            ? 'Drive Connected' + (driveEmail ? ' (' + driveEmail.split('@')[0] + ')' : '')
+            : 'Connect Google Drive';
+        }
       }
       if (driveBadge) {
         if (idxState.accessState === 'ok') {
@@ -178,7 +203,9 @@ export function renderDrillLibraryView(ctx: {
           driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
         } else if (idxState.accessState === 'private') {
           driveBadge.className = 'badge badge-red';
-          driveBadge.textContent = 'Folder Private (Share "Anyone with link")';
+          driveBadge.textContent = driveConnected
+            ? 'Signed-in account lacks folder access'
+            : 'Folder Private — Connect Drive or Share Link';
         } else if (idxState.files.length > 0) {
           driveBadge.className = 'badge badge-navy';
           driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
@@ -188,6 +215,13 @@ export function renderDrillLibraryView(ctx: {
         }
       }
     }
+  }
+  if (driveAuthBanner) {
+    const showCoachDriveBanner =
+      ctx.userLibraryAccess.drills &&
+      idxState.accessState === 'private' &&
+      !driveConnected;
+    driveAuthBanner.style.display = showCoachDriveBanner ? 'block' : 'none';
   }
   if (!grid) return;
 
@@ -240,6 +274,7 @@ export function renderDrillLibraryView(ctx: {
         backBtn.onclick = () => {
           ctx.setActiveDrillCreatorFilter(null);
           ctx.setDrillVisibleLimit(24);
+          notifyNavigationTabChanged('drills');
           renderDrillLibraryView({ ...ctx, activeDrillCreatorFilter: null, drillVisibleLimit: 24 });
         };
       }
@@ -262,6 +297,48 @@ export function renderDrillLibraryView(ctx: {
   const selectedCat = catEl ? catEl.value : 'ALL';
   const selectedSubCat = subCatEl ? subCatEl.value : 'ALL';
   const selectedTag = tagEl ? tagEl.value : 'ALL';
+  const selectedMedia = mediaEl ? mediaEl.value : 'ALL';
+
+  const totalScopedCount = creatorScopedDrills.length;
+  const animatedCount = creatorScopedDrills.filter(d => doesDrillHaveGifMedia(d)).length;
+  const missingGifCount = Math.max(0, totalScopedCount - animatedCount);
+  const videoCount = creatorScopedDrills.filter(d => Boolean(getDrillVideoMeta(d))).length;
+
+  if (mediaEl) {
+    mediaEl.innerHTML =
+      '<option value="ALL">All Media (' + totalScopedCount + ')</option>' +
+      '<option value="HAS_GIF">Has GIF (' + animatedCount + ')</option>' +
+      '<option value="MISSING_GIF">Missing GIF (' + missingGifCount + ')</option>' +
+      '<option value="HAS_VIDEO">Has Video (' + videoCount + ')</option>';
+    mediaEl.value = ['ALL', 'HAS_GIF', 'MISSING_GIF', 'HAS_VIDEO'].includes(selectedMedia) ? selectedMedia : 'ALL';
+  }
+
+  if (mediaCoverageEl) {
+    if (totalScopedCount === 0) {
+      mediaCoverageEl.style.display = 'none';
+      mediaCoverageEl.innerHTML = '';
+    } else {
+      const showingMissing = (mediaEl ? mediaEl.value : selectedMedia) === 'MISSING_GIF';
+      mediaCoverageEl.style.display = 'flex';
+      mediaCoverageEl.innerHTML =
+        '<span class="badge badge-emerald">' + animatedCount + ' animated GIF' + (animatedCount === 1 ? '' : 's') + '</span>' +
+        '<span class="badge badge-navy">' + videoCount + ' with video</span>' +
+        (missingGifCount > 0
+          ? '<span class="badge badge-amber">' + missingGifCount + ' missing GIF</span>' +
+            '<button type="button" id="drillShowMissingGifQuickBtn" class="btn btn-outline btn-sm" style="font-size:0.71rem;padding:2px 9px;">' +
+              (showingMissing ? 'Show All Media' : 'Review Missing GIFs (' + missingGifCount + ')') +
+            '</button>'
+          : '<span class="badge badge-emerald">&#10003; 100% GIF Coverage</span>');
+      const quickMissingBtn = document.getElementById('drillShowMissingGifQuickBtn');
+      if (quickMissingBtn && mediaEl) {
+        quickMissingBtn.onclick = () => {
+          mediaEl.value = showingMissing ? 'ALL' : 'MISSING_GIF';
+          ctx.setDrillVisibleLimit(24);
+          renderDrillLibraryView({ ...ctx, drillVisibleLimit: 24 });
+        };
+      }
+    }
+  }
 
   if (catEl) {
     const categories = Array.from(new Set(creatorScopedDrills.map(d => d.category).filter(Boolean))).sort();
@@ -307,6 +384,7 @@ export function renderDrillLibraryView(ctx: {
   const cat = catEl ? catEl.value : 'ALL';
   const subCat = subCatEl ? subCatEl.value : 'ALL';
   const tagVal = tagEl ? tagEl.value : 'ALL';
+  const mediaVal = mediaEl ? mediaEl.value : 'ALL';
 
   const filtered = creatorScopedDrills.filter(d => {
     if (cat !== 'ALL' && (d.category || '').toLowerCase() !== cat.toLowerCase()) return false;
@@ -315,6 +393,9 @@ export function renderDrillLibraryView(ctx: {
       const dTags = Array.isArray(d.tags) ? d.tags.map((t: string) => t.toLowerCase()) : [];
       if (!dTags.includes(tagVal.toLowerCase())) return false;
     }
+    if (mediaVal === 'HAS_GIF' && !doesDrillHaveGifMedia(d)) return false;
+    if (mediaVal === 'MISSING_GIF' && doesDrillHaveGifMedia(d)) return false;
+    if (mediaVal === 'HAS_VIDEO' && !getDrillVideoMeta(d)) return false;
     if (!query) return true;
     const varLabels = Array.isArray(d.videoVariations)
       ? d.videoVariations.map((v: any) => String((v && v.label) || '')).filter(Boolean)
@@ -389,10 +470,17 @@ export function renderDrillLibraryView(ctx: {
                   varChipsHtml +
                   (resolvedGif
                     ? '<div class="gif-preview-wrap enlarge-drill-gif-btn" data-drill-idx="' + idx + '" title="Click to enlarge GIF">' +
-                        '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || d.driveFileId || '') + '" data-drill-title="' + escapeHtml(d.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img">' +
+                        '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || d.driveFileId || '') + '" data-drive-name="' + escapeHtml(d.driveFileName || '') + '" data-drill-title="' + escapeHtml(d.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img">' +
                         '<span class="gif-enlarge-hint">&#128269; Click to Enlarge</span>' +
                       '</div>'
-                    : '') +
+                    : (!vMeta
+                        ? '<div style="margin-bottom:8px;padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.73rem;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                            '<span>No GIF animation attached yet.</span>' +
+                            (ctx.isClubAdmin
+                              ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '" style="font-size:0.7rem;padding:2px 8px;">+ Attach GIF</button>'
+                              : '') +
+                          '</div>'
+                        : '')) +
                   extraLinksHtml +
                   (d.coachingPoints
                     ? '<div style="margin-bottom:8px;">' + renderBulletListHtml(d.coachingPoints, { boxClass: 'readonly-bullet-box cp-accent' }) + '</div>'
@@ -435,6 +523,7 @@ export function renderDrillLibraryView(ctx: {
   }
 
   hydrateVimeoThumbCards(grid);
+  void hydrateDriveImagesInContainer(grid);
 
   const hoverPopover = document.getElementById('drillHoverZoomPopover');
   const hoverTitleEl = document.getElementById('drillHoverZoomTitle');

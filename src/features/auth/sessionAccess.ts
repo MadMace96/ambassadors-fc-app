@@ -1,3 +1,5 @@
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import {
@@ -442,6 +444,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     tabKey = 'calendar';
   }
   ctx.setActiveTabKey(tabKey);
+  notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -685,6 +688,7 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
       /* ignore */
     }
   }
+  void disconnectGoogleDriveAccount();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');

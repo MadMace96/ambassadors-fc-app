@@ -693,11 +693,27 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
               <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:240px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
+              <button type="button" id="connectGoogleDriveAdminBtn" class="btn btn-outline btn-sm" style="background:#ffffff;border-color:#cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                <span>Connect Google Drive</span>
+              </button>
               <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
             </div>
           </div>
+          <div id="drillDriveAuthBanner" style="display:none;margin-bottom:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px 14px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-size:0.82rem;font-weight:900;color:#0A2647;">Google Drive Folder Access Needed</div>
+                <div style="font-size:0.75rem;color:#475569;margin-top:2px;">Connect your Google account with Google Drive access (or set the folder to &ldquo;Anyone with the link&rdquo;) to load drill GIF animations.</div>
+              </div>
+              <button type="button" id="drillLibConnectDriveBtn" class="btn btn-sm" style="background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 3px rgba(15,23,42,0.08);">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                <span>Connect Google Drive</span>
+              </button>
+            </div>
+          </div>
           <div id="drillCreatorPageBanner" style="display:none;margin-bottom:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px;"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <input type="text" id="drillSearchInput" class="input" style="max-width:240px;" placeholder="Search drills by title or tag...">
             <select id="drillCategoryFilter" class="select" style="max-width:190px;">
               <option value="ALL">All Categories</option>
@@ -708,7 +724,14 @@
             <select id="drillTagFilter" class="select" style="max-width:210px;">
               <option value="ALL">All Tags</option>
             </select>
+            <select id="drillMediaFilter" class="select" style="max-width:205px;">
+              <option value="ALL">All Media</option>
+              <option value="HAS_GIF">Has GIF Animation</option>
+              <option value="MISSING_GIF">Missing GIF Animation</option>
+              <option value="HAS_VIDEO">Has Video Clip</option>
+            </select>
           </div>
+          <div id="drillMediaCoverageSummary" style="display:none;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
           <div id="drillLibraryGrid" class="library-grid"></div>
         </div>
       </div>
@@ -1625,6 +1648,10 @@
           <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;"></div>
         </div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
+        <div id="drawerDriveAuthBanner" style="display:none;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:8px 12px;font-size:0.76rem;color:#1e3a8a;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>Drill GIF animations are in a shared Google Drive folder — connect Google Drive to display them here.</span>
+          <button type="button" id="drawerConnectDriveBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Connect Google Drive</button>
+        </div>
       </div>
 
       <div id="drawerDrillListBody" style="padding:16px 20px;overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px;background:#f1f5f9;"></div>
@@ -1726,6 +1753,25 @@
             <label class="label" for="modalDrillDurationInput">Mins</label>
             <input type="number" id="modalDrillDurationInput" class="input" min="1" max="120" value="15">
           </div>
+        </div>
+
+        <div id="modalDrillGifCard" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">&#127916; Drill Animation GIF (Google Drive or Link)</div>
+            <button type="button" class="btn btn-outline btn-sm" id="modalDrillClearGifBtn" style="display:none;color:#dc2626;border-color:#fecaca;background:#ffffff;padding:2px 8px;font-size:0.7rem;">Clear GIF</button>
+          </div>
+          <div>
+            <label class="label" for="modalDrillDriveFileSelect">Pick from Synced Google Drive Folder</label>
+            <select id="modalDrillDriveFileSelect" class="select">
+              <option value="">-- Choose Google Drive GIF (or paste URL below) --</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="modalDrillGifUrlInput">GIF / Diagram URL, Drive File Link, or Path</label>
+            <input type="text" id="modalDrillGifUrlInput" class="input" placeholder="e.g. https://drive.google.com/file/d/.../view or drills/..." />
+            <div id="modalDrillGifHint" style="font-size:0.71rem;color:#64748b;margin-top:4px;">Select a Drive file above or paste a Google Drive GIF link / image URL.</div>
+          </div>
+          <div id="modalDrillGifPreviewWrap" class="gif-preview-wrap" style="display:none;margin:2px 0 0;cursor:default;"></div>
         </div>
 
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">

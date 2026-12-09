@@ -12,6 +12,7 @@ import {
   registerDriveMediaLookupResolver,
   tokenizeMediaKey
 } from '../shared/utils/media.ts';
+import { clearDriveAccessToken, getDriveAccessToken } from './driveOAuthClient.ts';
 import { idbGet, idbPutBatch } from './idb.ts';
 
 export interface DrillMediaDriveConfig {
@@ -48,6 +49,7 @@ let exactFilenameMap = new Map<string, DriveMediaFileEntry>();
 let stemKeyMap = new Map<string, DriveMediaFileEntry>();
 let fileIdMap = new Map<string, DriveMediaFileEntry>();
 let indexedTokens: Array<{ entry: DriveMediaFileEntry; tokens: string[] }> = [];
+let queryMatchCache = new Map<string, DriveMediaFileEntry | null>();
 
 function loadInitialDriveConfig(): DrillMediaDriveConfig {
   try {
@@ -104,6 +106,7 @@ function rebuildDriveLookupMaps(): void {
   stemKeyMap = new Map();
   fileIdMap = new Map();
   indexedTokens = [];
+  queryMatchCache.clear();
 
   for (const entry of driveIndex.files) {
     if (!entry || !entry.id || !entry.name) continue;
@@ -189,36 +192,60 @@ export function matchDriveFileForQuery(query: {
     );
   }
 
+  if (driveIndex.files.length === 0) {
+    return null;
+  }
+
+  const cacheKey = (query.driveFileName || '') + '\0' + rawPath + '\0' + (query.title || '');
+  if (queryMatchCache.has(cacheKey)) {
+    return queryMatchCache.get(cacheKey) || null;
+  }
+
   const candidateStrings = [query.driveFileName, rawPath, query.title]
     .map(s => String(s || '').trim())
     .filter(Boolean);
 
+  let matched: DriveMediaFileEntry | null = null;
+
   for (const cand of candidateStrings) {
     const exactKey = normalizeMediaFilenameKey(cand);
     if (exactKey && exactFilenameMap.has(exactKey)) {
-      return exactFilenameMap.get(exactKey)!;
+      matched = exactFilenameMap.get(exactKey)!;
+      break;
     }
     if (exactKey && !/\.(gif|png|jpg|jpeg|webp)$/i.test(exactKey)) {
       const withGif = exactKey + '.gif';
       if (exactFilenameMap.has(withGif)) {
-        return exactFilenameMap.get(withGif)!;
+        matched = exactFilenameMap.get(withGif)!;
+        break;
       }
     }
   }
 
-  for (const cand of candidateStrings) {
-    const stem = normalizeMediaStemKey(cand);
-    if (stem && stemKeyMap.has(stem)) {
-      return stemKeyMap.get(stem)!;
+  if (!matched) {
+    for (const cand of candidateStrings) {
+      const stem = normalizeMediaStemKey(cand);
+      if (stem && stemKeyMap.has(stem)) {
+        matched = stemKeyMap.get(stem)!;
+        break;
+      }
     }
   }
 
-  for (const cand of candidateStrings) {
-    const tokHit = findBestTokenMatch(cand);
-    if (tokHit) return tokHit;
+  if (!matched) {
+    for (const cand of candidateStrings) {
+      const tokHit = findBestTokenMatch(cand);
+      if (tokHit) {
+        matched = tokHit;
+        break;
+      }
+    }
   }
 
-  return null;
+  if (queryMatchCache.size < 1500) {
+    queryMatchCache.set(cacheKey, matched);
+  }
+  return matched;
 }
 
 registerDriveMediaLookupResolver((query: {
@@ -383,13 +410,18 @@ export async function fetchAndCacheDriveFolderIndex(overrideUrlOrId?: string): P
   }
 
   try {
+    const token = getDriveAccessToken();
     const endpoint =
       '/api/drive-folder-files?folderId=' +
       encodeURIComponent(activeCfg.folderId) +
       '&folderUrl=' +
       encodeURIComponent(activeCfg.folderUrl);
-    const resp = await fetch(endpoint, { cache: 'no-store' });
+    const resp = await fetch(endpoint, {
+      cache: 'no-store',
+      headers: token ? { Authorization: 'Bearer ' + token } : undefined
+    });
     if (!resp.ok) {
+      if (resp.status === 401 && token) clearDriveAccessToken();
       const failState: DrillMediaDriveIndex = {
         folderId: activeCfg.folderId,
         syncedAt: Date.now(),
