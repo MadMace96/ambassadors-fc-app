@@ -257,16 +257,11 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
       Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
         ? cloudSec.requireAdminApproval !== false
         : clubSecuritySettings.requireAdminApproval !== false;
-    const resolvedPublicAppUrl =
-      Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
-        ? String(cloudSec.publicAppUrl || '')
-        : String(clubSecuritySettings.publicAppUrl || cloudSec.publicAppUrl || '');
     clubSecuritySettings = {
       requireAdminApproval: useCloudRequire,
       revokedTokens: mergedRevoked,
       removedAccessEmails: mergedRemovedEmails,
       removedTeams: mergedRemovedTeams,
-      publicAppUrl: resolvedPublicAppUrl,
       updatedAt: Math.max(Number(clubSecuritySettings.updatedAt || 0), Number(cloudSec.updatedAt || 0))
     };
     ctx.setClubSecuritySettings(clubSecuritySettings);

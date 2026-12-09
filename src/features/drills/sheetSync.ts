@@ -23,6 +23,7 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
   if (!ctx.drillsGoogleSheetId || ctx.isDrillsSyncInFlight) return false;
   ctx.setDrillsSyncInFlight(true);
   try {
+    const drillLibrary = ctx.getDrillLibrary();
     const targets: Array<{ sheetName: string; gid: string }> = [];
     const seenSheetKeys = new Set<string>();
     const gidToNameMap: Record<string, string> = {};
@@ -207,8 +208,7 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
     }
 
     if (sheetDrills.length > 0) {
-      const latestLibrary = ctx.getDrillLibrary();
-      const { changed, merged } = mergeSyncedSheetDrills(latestLibrary, sheetDrills);
+      const { changed, merged } = mergeSyncedSheetDrills(drillLibrary, sheetDrills);
       if (changed) {
         ctx.setDrillLibrary(merged);
         ctx.persistCurrentTeamState();

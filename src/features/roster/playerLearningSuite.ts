@@ -159,7 +159,8 @@ function renderNumericRubricBadge(rating: unknown): string {
 
 function renderSessionPartsReadOnlyHtml(
   parts: Array<SessionPart & Record<string, any>>,
-  ctx?: PlayerLearningSuiteContext
+  ctx?: PlayerLearningSuiteContext,
+  sessionId?: string | null
 ): string {
   if (!Array.isArray(parts) || parts.length === 0) {
     return (
@@ -170,6 +171,7 @@ function renderSessionPartsReadOnlyHtml(
   }
   const roleStr = String((ctx && ctx.currentUserRole) || 'Player');
   const canMod = roleStr === 'Club Admin' || roleStr === 'Head Coach' || roleStr === 'Assistant Coach';
+  const sessionScopeTag = String(sessionId || 'session').trim() || 'session';
   return parts
     .map((part, pIdx) => {
       const pType = String(part.type || 'activity');
@@ -191,13 +193,13 @@ function renderSessionPartsReadOnlyHtml(
       const commentsHtml =
         !isTeamTalk && !isScrimmage
           ? renderDrillCommentsPanelHtml({
-              scopeKey: 'pls:' + (part.id || pIdx),
+              scopeKey: 'pls:' + sessionScopeTag + ':' + (part.id || pIdx),
+              sessionId,
               itemIdx: pIdx,
               item: part,
-              drillLibrary: ctx?.drillLibrary,
               clubEngagement: typeof ctx?.getClubEngagement === 'function' ? ctx.getClubEngagement() : (ctx?.clubEngagement || null),
               canModerate: canMod,
-              canPost: Boolean(ctx?.currentUser)
+              canPost: Boolean(ctx?.currentUser) && roleStr === 'Player'
             })
           : '';
 
@@ -656,7 +658,7 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
         : '') +
 
       '<div id="plsPartsListContainer" style="display:flex;flex-direction:column;gap:10px;">' +
-        renderSessionPartsReadOnlyHtml(parts, ctx) +
+        renderSessionPartsReadOnlyHtml(parts, ctx, sessId) +
       '</div>' +
 
       '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;">' +
@@ -712,8 +714,9 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
     hydrateVimeoThumbCards(partsContainer);
     const pRole = String(ctx.currentUserRole || 'Player');
     bindDrillCommentsHandlers(partsContainer, {
+      sessionId: sessId,
       items: parts,
-      drillLibrary: ctx.drillLibrary,
+      savedSessions: ctx.savedSessions,
       getClubEngagement: ctx.getClubEngagement,
       setClubEngagement: ctx.setClubEngagement,
       getCurrentUser: () => ctx.currentUser,

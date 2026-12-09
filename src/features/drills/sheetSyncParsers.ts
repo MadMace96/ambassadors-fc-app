@@ -245,17 +245,8 @@ export function mergeSyncedSheetDrills(
     const match =
       existingByGifOrTitle.get('gif:' + String(sd.gifUrl).toLowerCase()) ||
       existingByGifOrTitle.get('title:' + String(sd.title).toLowerCase());
-    if (!match) return sd;
-
-    const preservedDriveMeta = {
-      ...(match.driveFileId ? { driveFileId: match.driveFileId } : {}),
-      ...(match.driveFolderId ? { driveFolderId: match.driveFolderId } : {}),
-      ...(match.driveFileName ? { driveFileName: match.driveFileName } : {}),
-      ...(Array.isArray(match.comments) && match.comments.length > 0 ? { comments: match.comments } : {})
-    };
-
-    if (match.customEdited) {
-      return Object.assign({}, sd, preservedDriveMeta, {
+    if (match && match.customEdited) {
+      return Object.assign({}, sd, {
         id: match.id || sd.id,
         title: match.title || sd.title,
         category: match.category || sd.category,
@@ -277,16 +268,10 @@ export function mergeSyncedSheetDrills(
         updatedAt: match.updatedAt || Date.now()
       });
     }
-
-    const matchGif = String(match.gifUrl || '').trim();
-    const keepMatchGif = Boolean(matchGif && (/^\/?drills\//i.test(matchGif) || /\/api\/drive-media-proxy|drive\.google\.com|googleusercontent\.com/i.test(matchGif)));
-    return Object.assign(
-      {},
-      sd,
-      preservedDriveMeta,
-      keepMatchGif ? { gifUrl: matchGif } : {},
-      typeof match.sortOrder === 'number' ? { sortOrder: match.sortOrder } : {}
-    );
+    if (match && typeof match.sortOrder === 'number') {
+      return Object.assign({}, sd, { sortOrder: match.sortOrder });
+    }
+    return sd;
   });
 
   const sheetTitles = new Set(sheetDrills.map(d => String(d.title || '').toLowerCase()));

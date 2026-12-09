@@ -170,15 +170,6 @@ export function renderVideoLibraryView(ctx: {
       .includes(query);
   });
 
-  const videoCountBadgeEl = document.getElementById('videoLibraryCountBadge');
-  if (videoCountBadgeEl) {
-    const totalCount = sourceVideos.length;
-    videoCountBadgeEl.textContent =
-      filtered.length !== totalCount
-        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded'
-        : totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded';
-  }
-
   const displayedVideos = filtered.slice(0, ctx.videoVisibleLimit);
 
   grid.innerHTML =

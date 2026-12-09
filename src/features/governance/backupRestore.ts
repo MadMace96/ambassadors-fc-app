@@ -186,10 +186,6 @@ export async function restoreFullClubBackupPayload(
           typeof backupObj.clubSecuritySettings.removedTeams === 'object'
             ? backupObj.clubSecuritySettings.removedTeams
             : {},
-        publicAppUrl:
-          typeof backupObj.clubSecuritySettings.publicAppUrl === 'string'
-            ? backupObj.clubSecuritySettings.publicAppUrl
-            : '',
         updatedAt: Date.now()
       };
       try {

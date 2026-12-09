@@ -329,7 +329,6 @@ export interface AppLifecycleContext {
   renderSubLogList: () => void;
   syncDrillsFromGoogleSheet: () => Promise<any>;
   syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
-  syncLocalDrillMediaFiles?: () => Promise<any>;
   syncDrillsFromGitHubRepo?: () => Promise<any>;
   syncVideosFromGoogleSheet: () => Promise<any>;
   pruneExpiredToasts: () => void;
@@ -357,9 +356,6 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
     .then(() => {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         ctx.flushOfflineSyncQueue();
-        if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
-          void ctx.syncLocalDrillMediaFiles();
-        }
         if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
           void ctx.syncDrillsFromDriveFolder().finally(() => {
             ctx.cacheOfflineSidelineAssets();
@@ -384,24 +380,13 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   ctx.syncVideosFromGoogleSheet();
   ctx.applyClubBrandingTheme();
 
-  const syncAllDrillSourcesQuietly = () => {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    void ctx.syncDrillsFromGoogleSheet();
-    if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
-      void ctx.syncLocalDrillMediaFiles();
-    }
-    if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
-      void ctx.syncDrillsFromDriveFolder();
-    }
-  };
-
   if (!ctx.getDrillsLiveSyncTimer()) {
     const timer = setInterval(() => {
       const anyOpenModal = Boolean(document.querySelector('.modal-backdrop.open'));
       if (document.visibilityState === 'visible' && ctx.getActiveTabKey() === 'drills' && !anyOpenModal) {
-        syncAllDrillSourcesQuietly();
+        ctx.syncDrillsFromGoogleSheet();
       }
-    }, 45000);
+    }, 120000);
     ctx.setDrillsLiveSyncTimer(timer);
   }
 
@@ -418,7 +403,7 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
       if (nowTs - ctx.getLastResumeSyncAt() < 30000) return;
       ctx.setLastResumeSyncAt(nowTs);
       if (ctx.getActiveTabKey() === 'drills') {
-        syncAllDrillSourcesQuietly();
+        ctx.syncDrillsFromGoogleSheet();
       }
       ctx.flushOfflineSyncQueue().then(() => {
         if (ctx.getCurrentUser()) {
@@ -446,7 +431,7 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
     const nowTs = Date.now();
     if (ctx.getActiveTabKey() === 'drills' && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
       ctx.setLastResumeSyncAt(nowTs);
-      syncAllDrillSourcesQuietly();
+      ctx.syncDrillsFromGoogleSheet();
     }
   });
 

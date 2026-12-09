@@ -862,6 +862,32 @@ export function openVideoModalViewer(
         }
       }
     }
+  } else if (vMeta && (vMeta.kind === 'instagram' || vMeta.kind === 'facebook')) {
+    const embedSrc = normalizeVideoEmbedUrl(rawUrl, startMuted);
+    const platformName = vMeta.kind === 'instagram' ? 'Instagram' : 'Facebook';
+    stage.innerHTML =
+      '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#0f172a;">' +
+        '<iframe src="' +
+        escapeHtml(embedSrc) +
+        '" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;max-width:' +
+        (vMeta.kind === 'instagram' ? '460px' : '100%') +
+        ';height:100%;border:0;display:block;background:#ffffff;"></iframe>' +
+      '</div>';
+    if (controlsBar) {
+      controlsBar.style.display = 'flex';
+      controlsBar.className = '';
+      controlsBar.style.cssText =
+        'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#0f172a;color:#e2e8f0;font-size:0.74rem;border-top:1px solid rgba(255,255,255,0.12);';
+      controlsBar.innerHTML =
+        '<span>Embedded ' +
+        platformName +
+        ' post preview (tap below if this creator restricts external embeds)</span>' +
+        '<a href="' +
+        escapeHtml(vMeta.url || rawUrl) +
+        '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm" style="white-space:nowrap;text-decoration:none;">Open on ' +
+        platformName +
+        ' &rarr;</a>';
+    }
   } else if (isEmbeddableVideoSource(rawUrl)) {
     const embedSrc = normalizeVideoEmbedUrl(rawUrl, startMuted);
     stage.innerHTML =

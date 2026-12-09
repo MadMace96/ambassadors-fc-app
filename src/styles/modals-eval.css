@@ -1086,44 +1086,16 @@
   margin-bottom: 6px;
 }
 
-/* Session Attendance Cards & Horizontal Bar Master Roster Table */
-.roster-att-card {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 11px;
-  padding: 9px 11px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.roster-att-card.is-present {
-  background: #f0fdf4;
-  border-color: #86efac;
-}
-.roster-att-card.is-absent {
-  background: #fef2f2;
-  border-color: #fca5a5;
-}
-.roster-att-name {
-  font-weight: 800;
-  font-size: 0.84rem;
-  color: #0A2647;
-}
-.roster-horizontal-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  width: 100%;
-}
+/* Horizontal Bar Master Roster Table & Sortable Headers */
 .roster-horizontal-table {
   display: flex;
   flex-direction: column;
   gap: 6px;
   width: 100%;
-  min-width: 780px;
 }
 .roster-bar-header {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #0A2647;
@@ -1134,11 +1106,6 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-.roster-hdr-name-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .roster-sort-hdr-btn {
   background: transparent;
@@ -1165,14 +1132,9 @@
 .roster-sort-hdr-btn.active {
   color: #7dd3fc;
 }
-.roster-sort-jersey-btn {
-  margin-left: 0;
-  padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.1);
-}
 .roster-bar-row {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #ffffff;
@@ -1191,35 +1153,6 @@
   font-size: 0.8rem;
   color: #1e293b;
 }
-.roster-name-inline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.roster-player-name-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 900;
-  font-size: 0.86rem;
-  color: #0A2647;
-  text-decoration: underline dotted #94a3b8;
-}
-.roster-player-name-btn:hover {
-  color: #1e4e8c;
-}
-.roster-foot-chip {
-  font-size: 0.62rem;
-  font-weight: 800;
-  background: #e2e8f0;
-  color: #334155;
-  padding: 1px 5px;
-  border-radius: 4px;
-}
 .roster-pos-inline {
   display: inline-flex;
   align-items: center;
@@ -1234,62 +1167,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 96px;
-  border: none;
-  cursor: pointer;
 }
-.roster-col-select {
-  font-size: 0.7rem;
+.roster-bar-meta-label {
+  display: none;
+  font-size: 0.64rem;
   font-weight: 800;
-  color: #0A2647;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 2px 5px;
-  cursor: pointer;
-}
-.roster-train-only-pill {
-  font-size: 0.58rem;
-  padding: 1px 6px;
-  white-space: nowrap;
-}
-.roster-bar-cell-school {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.roster-bar-cell-dob {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.roster-bar-cell-grade {
-  white-space: nowrap;
-}
-.roster-field-val {
-  font-weight: 700;
-  color: #1e293b;
-}
-.roster-field-val.is-strong {
-  font-weight: 800;
-  color: #0A2647;
-}
-.roster-field-val.is-empty {
-  color: #94a3b8;
-}
-.roster-bar-cell-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.roster-empty-state {
-  font-size: 0.82rem;
+  text-transform: uppercase;
   color: #64748b;
-  text-align: center;
-  padding: 24px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
+  margin-right: 4px;
 }
 
 /* Dedicated Full-Page 360° Player Profile & Single-Row Tabs */
@@ -1319,6 +1204,163 @@
 }
 .profile-fullpage-body {
   padding: 20px;
+}
+
+/* Bulk Spreadsheet Copy / Paste Drawer & Live Preview */
+.bulk-paste-drawer {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.bulk-paste-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.bulk-paste-title {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.bulk-paste-subtitle {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+.bulk-paste-col-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.bulk-col-chip {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0A2647;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.bulk-col-chip-muted {
+  color: #475569;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.bulk-paste-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+}
+.bulk-paste-preview-box {
+  margin-top: 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.bulk-preview-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0A2647;
+}
+.bulk-preview-empty {
+  padding: 10px 12px;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+.bulk-preview-table-wrap {
+  max-height: 220px;
+  overflow: auto;
+}
+.bulk-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  text-align: left;
+}
+.bulk-preview-table th {
+  position: sticky;
+  top: 0;
+  background: #0A2647;
+  color: #ffffff;
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.bulk-preview-table td {
+  padding: 6px 9px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+  white-space: nowrap;
+}
+.bulk-preview-table tr:last-child td {
+  border-bottom: none;
+}
+.bulk-prev-jersey {
+  font-weight: 800;
+  color: #1e4e8c;
+}
+.bulk-prev-name {
+  font-weight: 800;
+  color: #0A2647;
+}
+.bulk-prev-dob {
+  font-variant-numeric: tabular-nums;
+}
+.bulk-prev-muted {
+  color: #94a3b8;
+}
+.bulk-preview-note {
+  font-size: 0.68rem;
+  color: #475569;
+}
+
+@media (max-width: 960px) {
+  .roster-bar-header {
+    display: none;
+  }
+  .roster-bar-row {
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+  .roster-bar-cell-jersey { grid-column: 1; grid-row: 1; }
+  .roster-bar-cell-name { grid-column: 2; grid-row: 1; }
+  .roster-bar-cell-pos { grid-column: 1 / -1; }
+  .roster-bar-cell-school,
+  .roster-bar-cell-dob,
+  .roster-bar-cell-grade {
+    grid-column: 1 / -1;
+    font-size: 0.76rem;
+  }
+  .roster-bar-cell-actions {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .roster-bar-meta-label {
+    display: inline;
+  }
 }
 
 @media print {

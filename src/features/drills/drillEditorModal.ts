@@ -3,6 +3,8 @@ import {
   canonicalDrillMediaId,
   deriveChannelLabelFromUrl,
   escapeHtml,
+  extractFacebookMeta,
+  extractInstagramMeta,
   extractVimeoMeta,
   extractYouTubeMeta,
   getDrillVideoMeta,
@@ -11,19 +13,14 @@ import {
   isDirectVideoFile,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/index.ts';
-import { fetchYouTubeChannelMeta } from './curriculumAnalytics.ts';
+import { fetchDrillMediaMeta } from './curriculumAnalytics.ts';
 import { mountBulletEditor } from '../session-builder/bulletEditor.ts';
 
 export interface DrillEditorModalContext {
   getIsClubAdmin: () => boolean;
-  getCurrentUserRole?: () => string;
-  getCurrentUserEmail?: () => string;
   getDrillLibrary: () => any[];
   rememberRecentDrillTags: (tagsList: string[]) => void;
   getRecentDrillTags: () => string[];
-  appendDrillToCurrentSession?: (d: Record<string, any>, opts?: Record<string, any>) => boolean;
-  switchTab?: (tabKey: string) => void;
-  markHeadCoachDrillWritePending?: () => void;
   persistCurrentTeamState: (opts?: any) => void;
   renderDrillLibrary: () => void;
   renderInBuilderDrillDrawerList: () => void;
@@ -155,11 +152,19 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     listEl.innerHTML = state.variationRows
       .map((row, rIdx) => {
         const cleanUrl = (row.url || '').trim();
-        const isValid = !cleanUrl || Boolean(extractYouTubeMeta(cleanUrl) || extractVimeoMeta(cleanUrl) || isDirectVideoFile(cleanUrl));
+        const isValid =
+          !cleanUrl ||
+          Boolean(
+            extractYouTubeMeta(cleanUrl) ||
+              extractVimeoMeta(cleanUrl) ||
+              extractInstagramMeta(cleanUrl) ||
+              extractFacebookMeta(cleanUrl) ||
+              isDirectVideoFile(cleanUrl)
+          );
         return (
           '<div class="drill-variation-editor-row" data-var-row-idx="' + rIdx + '" style="background:#ffffff;border:1px solid ' + (isValid ? '#cbd5e1' : '#f59e0b') + ';border-radius:8px;padding:7px 8px;display:grid;grid-template-columns:155px 1fr auto;gap:6px;align-items:center;">' +
             '<input type="text" class="input drill-var-label-input" data-var-row-idx="' + rIdx + '" value="' + escapeHtml(row.label) + '" placeholder="Variation ' + (rIdx + 2) + ' label" style="font-size:0.78rem;padding:6px 8px;">' +
-            '<input type="url" class="input drill-var-url-input" data-var-row-idx="' + rIdx + '" value="' + escapeHtml(row.url) + '" placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..." style="font-size:0.78rem;padding:6px 8px;">' +
+            '<input type="url" class="input drill-var-url-input" data-var-row-idx="' + rIdx + '" value="' + escapeHtml(row.url) + '" placeholder="YouTube, Vimeo, Instagram, or Facebook link..." style="font-size:0.78rem;padding:6px 8px;">' +
             '<button type="button" class="btn btn-outline btn-sm remove-drill-var-btn" data-var-row-idx="' + rIdx + '" title="Remove variation" style="color:#dc2626;border-color:#fecaca;padding:5px 8px;font-weight:900;">&times;</button>' +
           '</div>'
         );
@@ -181,7 +186,15 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
         const rowWrap = inp.closest('.drill-variation-editor-row') as HTMLElement | null;
         if (rowWrap) {
           const val = inp.value.trim();
-          const ok = !val || Boolean(extractYouTubeMeta(val) || extractVimeoMeta(val) || isDirectVideoFile(val));
+          const ok =
+            !val ||
+            Boolean(
+              extractYouTubeMeta(val) ||
+                extractVimeoMeta(val) ||
+                extractInstagramMeta(val) ||
+                extractFacebookMeta(val) ||
+                isDirectVideoFile(val)
+            );
           rowWrap.style.borderColor = ok ? '#cbd5e1' : '#f59e0b';
         }
       };
@@ -206,26 +219,9 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     if (drillEditModal) drillEditModal.classList.remove('open');
   }
 
-  function canModifyDrillItem(drillItem: any): boolean {
-    if (ctx.getIsClubAdmin()) return true;
-    const role = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : '';
-    if (role !== 'Head Coach') return false;
-    if (!drillItem) return true;
-    const drillIdStr = String(drillItem.id || '');
-    const isFolderSyncedDrill = drillIdStr.startsWith('local_drill_') || drillIdStr.startsWith('gd_drill_');
-    const myEmail = typeof ctx.getCurrentUserEmail === 'function' ? String(ctx.getCurrentUserEmail() || '').trim().toLowerCase() : '';
-    return Boolean(
-      isFolderSyncedDrill ||
-      (drillItem.isCustomAdded &&
-        myEmail &&
-        String(drillItem.createdByEmail || '').trim().toLowerCase() === myEmail)
-    );
-  }
-
   function openAdminDrillMetadataModal(drillItem: any = null): void {
-    if (!canModifyDrillItem(drillItem)) return;
+    if (!ctx.getIsClubAdmin()) return;
     const modal = document.getElementById('drillEditModal');
-    const modalBadgeEl = document.getElementById('drillEditModalBadge');
     const modalTitleEl = document.getElementById('drillEditModalTitle');
     const modalSubEl = document.getElementById('drillEditModalSubtitle');
     const titleInput = document.getElementById('modalDrillTitleInput') as HTMLInputElement | null;
@@ -246,41 +242,23 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     const recentWrap = document.getElementById('modalDrillRecentTagsWrap');
     const quickWrap = document.getElementById('modalDrillQuickTagsWrap');
     const saveBtn = document.getElementById('saveDrillEditModalBtn');
-    const saveAndAddSessionBtn = document.getElementById('saveDrillAndAddToSessionBtn');
     const deleteBtn = document.getElementById('deleteDrillModalBtn');
     if (!modal || !titleInput || !tagsInput) return;
 
     const isCreateMode = !drillItem;
-    const isAdmin = ctx.getIsClubAdmin();
     state.activeDrillModalMode = isCreateMode ? 'create' : 'edit';
     state.activeEditingDrillItem = drillItem || null;
     state.pendingDeleteDrillConfirm = false;
 
-    if (modalBadgeEl) {
-      modalBadgeEl.textContent = isAdmin ? 'Admin Drill Editor' : 'Head Coach Drill Builder';
-    }
     if (modalTitleEl) modalTitleEl.textContent = isCreateMode ? 'Add New Drill / Video' : 'Edit Drill, Tags & Links';
     if (modalSubEl) {
       modalSubEl.textContent = isCreateMode
-        ? 'Create a new drill with #tags, a YouTube or Vimeo clip, and coaching bullets — save to the library or add straight to your session plan.'
-        : 'Update #tags, video clip (YouTube or Vimeo), creator tag, and coaching points. Syncs across all coaches\' devices.';
+        ? 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill Title & Creator, or add #tags and coaching bullets.'
+        : 'Update #tags, video/social link (YouTube, Vimeo, Instagram, Facebook), creator tag, and coaching points.';
     }
     if (saveBtn) saveBtn.textContent = isCreateMode ? 'Add Drill to Library' : 'Save Drill Changes';
-    if (saveAndAddSessionBtn) {
-      saveAndAddSessionBtn.style.display =
-        isCreateMode && typeof ctx.appendDrillToCurrentSession === 'function' ? 'inline-flex' : 'none';
-    }
     if (deleteBtn) {
-      const drillIdStr = String((drillItem && drillItem.id) || '');
-      const isDeletable = Boolean(
-        !isCreateMode &&
-        drillItem &&
-        (drillItem.isCustomAdded ||
-          drillItem.isMigratedTechnicalVideo ||
-          drillIdStr.startsWith('local_drill_') ||
-          drillIdStr.startsWith('gd_drill_'))
-      );
-      deleteBtn.style.display = isDeletable ? 'inline-flex' : 'none';
+      deleteBtn.style.display = (!isCreateMode && drillItem && (drillItem.isCustomAdded || drillItem.isMigratedTechnicalVideo)) ? 'inline-flex' : 'none';
       deleteBtn.textContent = 'Delete Drill';
     }
 
@@ -340,61 +318,159 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
 
     let lastLookedUpVidKey = '';
     const initialVidMeta = getDrillVideoMeta(d);
-    if (initialVidMeta) lastLookedUpVidKey = initialVidMeta.kind + ':' + initialVidMeta.id;
+    if (initialVidMeta) lastLookedUpVidKey = canonicalDrillMediaId(initialVidMeta.url || primaryUrl);
     let ytLookupTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastAutoFilledTitle = '';
+    let lastFetchedThumbUrl = String(d.thumbUrl || '').trim();
+    if (modal) modal.dataset.pendingThumbUrl = lastFetchedThumbUrl;
 
-    const lookupAndFillVideoChannel = async (rawVal: string, forceLookup = false) => {
+    const inspectSupportedMediaUrl = (rawVal: string) => {
       const ytMeta = extractYouTubeMeta(rawVal);
       const vimeoMeta = !ytMeta ? extractVimeoMeta(rawVal) : null;
-      if (!ytMeta && !vimeoMeta) return;
-      const vidKey = ytMeta ? ('youtube:' + ytMeta.id) : ('vimeo:' + vimeoMeta!.id);
-      if (!forceLookup && vidKey === lastLookedUpVidKey && chNameInput?.value.trim() && chUrlInput?.value.trim()) {
+      const igMeta = !ytMeta && !vimeoMeta ? extractInstagramMeta(rawVal) : null;
+      const fbMeta = !ytMeta && !vimeoMeta && !igMeta ? extractFacebookMeta(rawVal) : null;
+      const directFile = !ytMeta && !vimeoMeta && !igMeta && !fbMeta && isDirectVideoFile(rawVal);
+      return { ytMeta, vimeoMeta, igMeta, fbMeta, directFile };
+    };
+
+    const getUrlMediaKey = (rawVal: string) => {
+      const { ytMeta, vimeoMeta, igMeta, fbMeta, directFile } = inspectSupportedMediaUrl(rawVal);
+      if (ytMeta) return 'yt:' + ytMeta.id;
+      if (vimeoMeta) return 'vimeo:' + vimeoMeta.id;
+      if (igMeta) return 'ig:' + igMeta.id;
+      if (fbMeta) return 'fb:' + fbMeta.id;
+      if (directFile) return 'file:' + rawVal.trim().toLowerCase();
+      return '';
+    };
+
+    const getPlatformLabel = (rawVal: string) => {
+      const { ytMeta, vimeoMeta, igMeta, fbMeta } = inspectSupportedMediaUrl(rawVal);
+      if (ytMeta) return 'YouTube';
+      if (vimeoMeta) return 'Vimeo';
+      if (igMeta) return 'Instagram';
+      if (fbMeta) return 'Facebook';
+      return 'Video';
+    };
+
+    const renderHintWithOptionalTitleBtn = (baseText: string, fetchedTitle: string, isWarning = false) => {
+      if (!ytHint) return;
+      ytHint.style.color = isWarning ? '#b45309' : '#047857';
+      const curTitle = titleInput.value.trim();
+      if (fetchedTitle && curTitle && curTitle !== fetchedTitle) {
+        ytHint.innerHTML =
+          escapeHtml(baseText) +
+          ' <button type="button" id="applyFetchedDrillTitleBtn" class="btn btn-outline btn-sm" style="padding:1px 7px;font-size:0.68rem;margin-left:6px;">Use Suggested Title</button>';
+        const applyBtn = document.getElementById('applyFetchedDrillTitleBtn');
+        if (applyBtn) {
+          applyBtn.onclick = () => {
+            titleInput.value = fetchedTitle;
+            lastAutoFilledTitle = fetchedTitle;
+            ytHint.style.color = '#047857';
+            ytHint.textContent = '✓ Applied title "' + fetchedTitle + '".';
+          };
+        }
+      } else {
+        ytHint.textContent = baseText;
+      }
+    };
+
+    const lookupAndFillVideoChannel = async (rawVal: string, forceLookup = false, fromInitialOpen = false) => {
+      const info = inspectSupportedMediaUrl(rawVal);
+      const vidKey = getUrlMediaKey(rawVal);
+      if (!vidKey || info.directFile) return;
+
+      if (!forceLookup && vidKey === lastLookedUpVidKey && chNameInput?.value.trim() && chUrlInput?.value.trim() && titleInput.value.trim()) {
         return;
       }
       const prevKey = lastLookedUpVidKey;
+      const changedVideo = !fromInitialOpen && prevKey !== vidKey;
       lastLookedUpVidKey = vidKey;
+
+      const platformLabel = getPlatformLabel(rawVal);
+      if (info.igMeta && !fromInitialOpen) {
+        if (info.igMeta.creatorHandle && chNameInput && (changedVideo || !chNameInput.value.trim())) {
+          chNameInput.value = info.igMeta.creatorHandle;
+        }
+        if (info.igMeta.creatorUrl && chUrlInput && (changedVideo || !chUrlInput.value.trim())) {
+          chUrlInput.value = info.igMeta.creatorUrl;
+        }
+      } else if (info.fbMeta && !fromInitialOpen) {
+        if (info.fbMeta.creatorSlug && chNameInput && (changedVideo || !chNameInput.value.trim())) {
+          chNameInput.value = info.fbMeta.creatorSlug;
+        }
+        if (info.fbMeta.creatorUrl && chUrlInput && (changedVideo || !chUrlInput.value.trim())) {
+          chUrlInput.value = info.fbMeta.creatorUrl;
+        }
+      }
+
       if (ytHint) {
         ytHint.style.color = '#1e4e8c';
-        ytHint.textContent = ytMeta
-          ? ('✓ Valid YouTube clip (' + ytMeta.id + ') — looking up creator & channel link...')
-          : ('✓ Valid Vimeo clip (' + vimeoMeta!.id + ') — looking up creator info...');
+        ytHint.textContent = '✓ Valid ' + platformLabel + ' link — looking up title & creator...';
       }
-      let fetched: { title?: string; authorName?: string; authorUrl?: string } | null = null;
-      if (ytMeta) {
-        fetched = await fetchYouTubeChannelMeta(ytMeta.watchUrl);
-        if (!ytInput || extractYouTubeMeta(ytInput.value.trim())?.id !== ytMeta.id) return;
-      } else if (vimeoMeta) {
-        try {
-          const resp = await fetch('https://vimeo.com/api/oembed.json?url=' + encodeURIComponent(rawVal));
-          if (resp.ok) {
-            const j = await resp.json();
-            fetched = {
-              title: String(j.title || '').trim(),
-              authorName: String(j.author_name || '').trim(),
-              authorUrl: sanitizeExternalHttpUrl(j.author_url || '')
-            };
-          }
-        } catch (e) {}
-        if (!ytInput || extractVimeoMeta(ytInput.value.trim())?.id !== vimeoMeta.id) return;
-      }
-      if (fetched && (fetched.authorName || fetched.authorUrl)) {
-        const changedVideo = prevKey !== vidKey;
-        if (chNameInput && (changedVideo || !chNameInput.value.trim())) {
-          chNameInput.value = fetched.authorName || '';
+
+      const targetLookupUrl = info.ytMeta
+        ? info.ytMeta.watchUrl
+        : info.igMeta
+          ? rawVal
+          : info.fbMeta
+            ? info.fbMeta.watchUrl
+            : rawVal;
+
+      const fetched = await fetchDrillMediaMeta(targetLookupUrl);
+      if (!ytInput || getUrlMediaKey(ytInput.value.trim()) !== vidKey) return;
+
+      if (fetched) {
+        const fetchedTitle = String(fetched.title || '').trim();
+        const fetchedAuthor = String(fetched.authorName || '').trim();
+        const fetchedAuthorUrl = sanitizeExternalHttpUrl(fetched.authorUrl || '');
+        const fetchedThumb = sanitizeExternalHttpUrl(fetched.thumbnailUrl || '');
+        if (fetchedThumb) {
+          lastFetchedThumbUrl = fetchedThumb;
+          if (modal) modal.dataset.pendingThumbUrl = fetchedThumb;
         }
-        if (chUrlInput && (changedVideo || !chUrlInput.value.trim())) {
-          chUrlInput.value = fetched.authorUrl || '';
+
+        const curTitle = titleInput.value.trim();
+        const isGenericPlaceholder = /^(youtube clip|vimeo clip|instagram|facebook|imported drill|training drill)/i.test(curTitle);
+        const shouldFillTitle = Boolean(
+          fetchedTitle &&
+            (!curTitle ||
+              (!fromInitialOpen && (curTitle === lastAutoFilledTitle || isGenericPlaceholder)))
+        );
+
+        if (shouldFillTitle && fetchedTitle) {
+          titleInput.value = fetchedTitle;
+          lastAutoFilledTitle = fetchedTitle;
         }
-        if (isCreateMode && !titleInput.value.trim() && fetched.title) {
-          titleInput.value = fetched.title;
+
+        if (fetchedAuthor && chNameInput && ((changedVideo && !fromInitialOpen) || !chNameInput.value.trim())) {
+          chNameInput.value = fetchedAuthor;
         }
-        if (ytHint) {
-          ytHint.style.color = '#047857';
-          ytHint.textContent = '✓ Video clip detected — auto-filled creator "' + (fetched.authorName || 'Channel') + '" & channel URL.';
+        if (fetchedAuthorUrl && chUrlInput && ((changedVideo && !fromInitialOpen) || !chUrlInput.value.trim())) {
+          chUrlInput.value = fetchedAuthorUrl;
+        }
+
+        const filledParts: string[] = [];
+        if (shouldFillTitle && fetchedTitle) filledParts.push('title');
+        if (fetchedAuthor) filledParts.push('creator "' + fetchedAuthor + '"');
+        if (fetchedAuthorUrl) filledParts.push('channel URL');
+
+        if (filledParts.length > 0) {
+          renderHintWithOptionalTitleBtn(
+            '✓ ' + platformLabel + ' detected — auto-filled ' + filledParts.join(', ') + '.',
+            shouldFillTitle ? '' : fetchedTitle
+          );
+        } else {
+          renderHintWithOptionalTitleBtn(
+            '✓ Valid ' + platformLabel + ' link attached — opens in the player modal.',
+            fetchedTitle
+          );
         }
       } else if (ytHint) {
         ytHint.style.color = '#047857';
-        ytHint.textContent = '✓ Valid video clip detected — clicking will open the full-size player.';
+        ytHint.textContent =
+          info.igMeta || info.fbMeta
+            ? '✓ Valid ' + platformLabel + ' link attached. Enter Title/Creator if the post is login-gated.'
+            : '✓ Valid ' + platformLabel + ' link attached — clicking opens the video player.';
       }
     };
 
@@ -404,33 +480,33 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
       if (!val) {
         lastLookedUpVidKey = '';
         ytHint.style.color = '#64748b';
-        ytHint.textContent = 'Paste a YouTube or Vimeo link to open playback in the full-size video player.';
+        ytHint.textContent = 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill Title & Creator.';
         return;
       }
-      const ytMeta = extractYouTubeMeta(val);
-      const vimeoMeta = !ytMeta ? extractVimeoMeta(val) : null;
-      if (ytMeta || vimeoMeta) {
+      const vidKey = getUrlMediaKey(val);
+      if (vidKey) {
+        const label = getPlatformLabel(val);
         ytHint.style.color = '#047857';
-        ytHint.textContent = '✓ Valid ' + (ytMeta ? 'YouTube' : 'Vimeo') + ' clip detected — loading creator details...';
+        ytHint.textContent = '✓ Valid ' + label + ' link detected — loading title & creator details...';
         if (ytLookupTimer) clearTimeout(ytLookupTimer);
-        ytLookupTimer = setTimeout(() => { lookupAndFillVideoChannel(val, true); }, 180);
+        ytLookupTimer = setTimeout(() => { lookupAndFillVideoChannel(val, true, false); }, 180);
       } else {
         ytHint.style.color = '#b45309';
-        ytHint.textContent = 'Use a valid youtube.com, youtu.be, or vimeo.com video URL.';
+        ytHint.textContent = 'Use a valid YouTube, Vimeo, Instagram, Facebook, or direct video URL.';
       }
     };
     if (ytInput) {
       ytInput.oninput = updateYoutubeHint;
       ytInput.onpaste = () => {
-        setTimeout(() => lookupAndFillVideoChannel(ytInput.value.trim(), true), 20);
+        setTimeout(() => lookupAndFillVideoChannel(ytInput.value.trim(), true, false), 20);
       };
       if (ytInput.value.trim()) {
-        const hasValidVid = extractYouTubeMeta(ytInput.value.trim()) || extractVimeoMeta(ytInput.value.trim());
-        if (hasValidVid && (!chNameInput?.value.trim() || !chUrlInput?.value.trim())) {
-          lookupAndFillVideoChannel(ytInput.value.trim(), true);
+        const hasValidVid = Boolean(getUrlMediaKey(ytInput.value.trim()));
+        if (hasValidVid && (!titleInput.value.trim() || !chNameInput?.value.trim() || !chUrlInput?.value.trim())) {
+          lookupAndFillVideoChannel(ytInput.value.trim(), true, true);
         } else if (hasValidVid && ytHint) {
           ytHint.style.color = '#047857';
-          ytHint.textContent = '✓ Valid video clip attached — clicking opens the full-size video player.';
+          ytHint.textContent = '✓ Valid ' + getPlatformLabel(ytInput.value.trim()) + ' clip attached — clicking opens the video player.';
         }
       } else {
         updateYoutubeHint();
@@ -439,7 +515,7 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     if (chUrlInput && chNameInput) {
       chUrlInput.onblur = () => {
         if (!chNameInput.value.trim() && chUrlInput.value.trim()) {
-          const derived = deriveChannelLabelFromUrl(chUrlInput.value.trim()).replace(/^@/, '');
+          const derived = deriveChannelLabelFromUrl(chUrlInput.value.trim());
           if (derived) chNameInput.value = derived;
         }
       };
@@ -537,14 +613,13 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     const closeDrillEditBtn = document.getElementById('closeDrillEditModalBtn');
     const cancelDrillEditBtn = document.getElementById('cancelDrillEditModalBtn');
     const saveDrillEditBtn = document.getElementById('saveDrillEditModalBtn');
-    const saveDrillAndAddSessionBtn = document.getElementById('saveDrillAndAddToSessionBtn');
     const deleteDrillBtn = document.getElementById('deleteDrillModalBtn');
 
     if (closeDrillEditBtn) closeDrillEditBtn.onclick = closeDrillEditor;
     if (cancelDrillEditBtn) cancelDrillEditBtn.onclick = closeDrillEditor;
     if (deleteDrillBtn) {
       deleteDrillBtn.onclick = () => {
-        if (!state.activeEditingDrillItem || !canModifyDrillItem(state.activeEditingDrillItem)) return;
+        if (!ctx.getIsClubAdmin() || !state.activeEditingDrillItem) return;
         if (!state.pendingDeleteDrillConfirm) {
           state.pendingDeleteDrillConfirm = true;
           deleteDrillBtn.textContent = 'Confirm Delete?';
@@ -553,11 +628,8 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
         const deletedTitle = state.activeEditingDrillItem.title || 'Drill';
         state.activeEditingDrillItem.deleted = true;
         state.activeEditingDrillItem.updatedAt = Date.now();
-        if (!ctx.getIsClubAdmin() && typeof ctx.markHeadCoachDrillWritePending === 'function') {
-          ctx.markHeadCoachDrillWritePending();
-        }
         closeDrillEditor();
-        ctx.persistCurrentTeamState({ immediate: true });
+        ctx.persistCurrentTeamState();
         ctx.renderDrillLibrary();
         ctx.renderInBuilderDrillDrawerList();
         ctx.updateWorkspaceBadges();
@@ -565,181 +637,186 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
       };
     }
 
-    const handleSaveDrillClick = (alsoAddToSession: boolean) => {
-      const isCreateMode = state.activeDrillModalMode === 'create' || !state.activeEditingDrillItem;
-      if (!canModifyDrillItem(isCreateMode ? null : state.activeEditingDrillItem)) return;
-      const titleEl = document.getElementById('modalDrillTitleInput') as HTMLInputElement | null;
-      const catEl = document.getElementById('modalDrillCategoryInput') as HTMLSelectElement | null;
-      const subCatEl = document.getElementById('modalDrillSubCategoryInput') as HTMLInputElement | null;
-      const durEl = document.getElementById('modalDrillDurationInput') as HTMLInputElement | null;
-      const ytEl = document.getElementById('modalDrillYoutubeUrlInput') as HTMLInputElement | null;
-      const chNameEl = document.getElementById('modalDrillChannelNameInput') as HTMLInputElement | null;
-      const chUrlEl = document.getElementById('modalDrillChannelUrlInput') as HTMLInputElement | null;
-      const tagsEl = document.getElementById('modalDrillTagsInput') as HTMLInputElement | null;
-      const pointsEl = document.getElementById('modalDrillPointsInput') as HTMLTextAreaElement | null;
-      const notesEl = document.getElementById('modalDrillNotesInput') as HTMLTextAreaElement | null;
-      const audioSel = document.getElementById('modalDrillDefaultAudioSelect') as HTMLSelectElement | null;
-      const nextDefaultMuted = audioSel ? audioSel.value !== 'audio' : true;
+    if (saveDrillEditBtn) {
+      saveDrillEditBtn.onclick = () => {
+        if (!ctx.getIsClubAdmin()) return;
+        const isCreateMode = state.activeDrillModalMode === 'create' || !state.activeEditingDrillItem;
+        const titleEl = document.getElementById('modalDrillTitleInput') as HTMLInputElement | null;
+        const catEl = document.getElementById('modalDrillCategoryInput') as HTMLSelectElement | null;
+        const subCatEl = document.getElementById('modalDrillSubCategoryInput') as HTMLInputElement | null;
+        const durEl = document.getElementById('modalDrillDurationInput') as HTMLInputElement | null;
+        const ytEl = document.getElementById('modalDrillYoutubeUrlInput') as HTMLInputElement | null;
+        const chNameEl = document.getElementById('modalDrillChannelNameInput') as HTMLInputElement | null;
+        const chUrlEl = document.getElementById('modalDrillChannelUrlInput') as HTMLInputElement | null;
+        const tagsEl = document.getElementById('modalDrillTagsInput') as HTMLInputElement | null;
+        const pointsEl = document.getElementById('modalDrillPointsInput') as HTMLTextAreaElement | null;
+        const notesEl = document.getElementById('modalDrillNotesInput') as HTMLTextAreaElement | null;
+        const audioSel = document.getElementById('modalDrillDefaultAudioSelect') as HTMLSelectElement | null;
+        const nextDefaultMuted = audioSel ? audioSel.value !== 'audio' : true;
 
-      const newTitle = (titleEl?.value || '').trim();
-      const newCat = (catEl?.value || '').trim() || 'Technical';
-      const newSubCat = (subCatEl?.value || '').trim();
-      const newDur = parseInt(durEl?.value || '15', 10);
-      const rawYtUrl = (ytEl?.value || '').trim();
-      const rawChannelName = (chNameEl?.value || '').trim();
-      const rawChannelUrl = (chUrlEl?.value || '').trim();
-      const rawTags = tagsEl?.value || '';
-      const newPoints = pointsEl?.value || '';
-      const newNotes = notesEl?.value || '';
-      const preservedGifUrl = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.gifUrl) ? state.activeEditingDrillItem.gifUrl : '';
-      const preservedExtraLinks = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.extraLinks) ? state.activeEditingDrillItem.extraLinks : '';
+        const newTitle = (titleEl?.value || '').trim();
+        const newCat = (catEl?.value || '').trim() || 'Technical';
+        const newSubCat = (subCatEl?.value || '').trim();
+        const newDur = parseInt(durEl?.value || '15', 10);
+        const rawYtUrl = (ytEl?.value || '').trim();
+        const rawChannelName = (chNameEl?.value || '').trim();
+        const rawChannelUrl = (chUrlEl?.value || '').trim();
+        const rawTags = tagsEl?.value || '';
+        const newPoints = pointsEl?.value || '';
+        const newNotes = notesEl?.value || '';
+        const preservedGifUrl = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.gifUrl) ? state.activeEditingDrillItem.gifUrl : '';
+        const preservedExtraLinks = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.extraLinks) ? state.activeEditingDrillItem.extraLinks : '';
 
-      if (!newTitle) {
-        ctx.showToast('Please enter a drill title.');
-        titleEl?.focus();
-        return;
-      }
-      const ytMetaVal = rawYtUrl ? extractYouTubeMeta(rawYtUrl) : null;
-      const vimeoMetaVal = (rawYtUrl && !ytMetaVal) ? extractVimeoMeta(rawYtUrl) : null;
-      if (rawYtUrl && !ytMetaVal && !vimeoMetaVal) {
-        ctx.showToast('Enter a valid YouTube or Vimeo video URL.');
-        ytEl?.focus();
-        return;
-      }
-      const safeChannelUrl = rawChannelUrl ? sanitizeExternalHttpUrl(rawChannelUrl) : '';
-      if (rawChannelUrl && !safeChannelUrl) {
-        ctx.showToast('Enter a valid channel web URL (e.g. https://www.youtube.com/@JonerFootball).');
-        chUrlEl?.focus();
-        return;
-      }
-
-      const parsedTags = Array.from(new Set(
-        rawTags.split(/[,#]+/).map(t => t.trim()).filter(Boolean)
-      ));
-      ctx.rememberRecentDrillTags(parsedTags);
-
-      const resolvedChannelName = rawChannelName || (safeChannelUrl ? deriveChannelLabelFromUrl(safeChannelUrl).replace(/^@/, '') : '');
-      const cleanDuration = (!isNaN(newDur) && newDur > 0) ? newDur : 15;
-      const parsedVariations: Array<{ id: string; label: string; url: string }> = [];
-      const seenVarUrls = new Set<string>();
-      let savedVideoUrl = ytMetaVal
-        ? ytMetaVal.watchUrl
-        : vimeoMetaVal
-          ? sanitizeExternalHttpUrl(rawYtUrl)
-          : isDirectVideoFile(rawYtUrl)
-            ? sanitizeExternalHttpUrl(rawYtUrl)
-            : '';
-      if (savedVideoUrl) seenVarUrls.add(canonicalDrillMediaId(savedVideoUrl));
-
-      for (let rIdx = 0; rIdx < state.variationRows.length; rIdx++) {
-        const row = state.variationRows[rIdx];
-        const vUrl = (row.url || '').trim();
-        if (!vUrl) continue;
-        const vYt = extractYouTubeMeta(vUrl);
-        const vVim = !vYt ? extractVimeoMeta(vUrl) : null;
-        const vFile = !vYt && !vVim ? isDirectVideoFile(vUrl) : false;
-        if (!vYt && !vVim && !vFile) {
-          ctx.showToast('Variation ' + (rIdx + 2) + ' needs a valid YouTube, Vimeo, or video URL.');
-          const badInp = document.querySelector('.drill-var-url-input[data-var-row-idx="' + rIdx + '"]') as HTMLInputElement | null;
-          badInp?.focus();
+        if (!newTitle) {
+          ctx.showToast('Please enter a drill title.');
+          titleEl?.focus();
           return;
         }
-        const normalizedVarUrl = vYt ? vYt.watchUrl : sanitizeExternalHttpUrl(vUrl);
-        const canonKey = canonicalDrillMediaId(normalizedVarUrl);
-        if (!normalizedVarUrl || seenVarUrls.has(canonKey)) continue;
-        seenVarUrls.add(canonKey);
-        const cleanLabel = (row.label || '').trim() || ('Variation ' + (parsedVariations.length + 2));
-        if (!savedVideoUrl) {
-          savedVideoUrl = normalizedVarUrl;
-        } else {
-          parsedVariations.push({
-            id: 'var_' + Date.now() + '_' + rIdx,
-            label: cleanLabel,
-            url: normalizedVarUrl
-          });
+        const ytMetaVal = rawYtUrl ? extractYouTubeMeta(rawYtUrl) : null;
+        const vimeoMetaVal = rawYtUrl && !ytMetaVal ? extractVimeoMeta(rawYtUrl) : null;
+        const igMetaVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal ? extractInstagramMeta(rawYtUrl) : null;
+        const fbMetaVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal ? extractFacebookMeta(rawYtUrl) : null;
+        const directFileVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal ? isDirectVideoFile(rawYtUrl) : false;
+        if (rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal && !directFileVal) {
+          ctx.showToast('Enter a valid YouTube, Vimeo, Instagram, Facebook, or direct video URL.');
+          ytEl?.focus();
+          return;
         }
-      }
+        const safeChannelUrl = rawChannelUrl ? sanitizeExternalHttpUrl(rawChannelUrl) : '';
+        if (rawChannelUrl && !safeChannelUrl) {
+          ctx.showToast('Enter a valid channel or creator URL (YouTube, Instagram, or Facebook).');
+          chUrlEl?.focus();
+          return;
+        }
 
-      if (!ctx.getIsClubAdmin() && typeof ctx.markHeadCoachDrillWritePending === 'function') {
-        ctx.markHeadCoachDrillWritePending();
-      }
+        const parsedTags = Array.from(new Set(
+          rawTags.split(/[,#]+/).map(t => t.trim()).filter(Boolean)
+        ));
+        ctx.rememberRecentDrillTags(parsedTags);
 
-      if (isCreateMode) {
-        const creatorEmail = typeof ctx.getCurrentUserEmail === 'function' ? String(ctx.getCurrentUserEmail() || '').trim().toLowerCase() : '';
-        const createdDrill = {
-          id: 'custom_drill_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-          title: newTitle,
-          category: newCat,
-          subCategory: newSubCat,
-          duration: cleanDuration,
-          tags: parsedTags,
-          gifUrl: '',
-          youtubeUrl: savedVideoUrl,
-          videoUrl: savedVideoUrl,
-          defaultMuted: nextDefaultMuted,
-          videoVariations: parsedVariations,
-          channelName: resolvedChannelName,
-          channelUrl: safeChannelUrl,
-          extraLinks: '',
-          coachingPoints: newPoints,
-          notes: newNotes,
-          isCustomAdded: true,
-          customEdited: true,
-          createdByEmail: creatorEmail,
-          updatedAt: Date.now()
-        };
-        ctx.getDrillLibrary().unshift(createdDrill);
-        closeDrillEditor();
-        ctx.persistCurrentTeamState({ immediate: true });
-        ctx.renderDrillLibrary();
-        ctx.renderInBuilderDrillDrawerList();
-        ctx.updateWorkspaceBadges();
-        if (alsoAddToSession && typeof ctx.appendDrillToCurrentSession === 'function') {
-          const added = ctx.appendDrillToCurrentSession(createdDrill);
-          if (added && typeof ctx.switchTab === 'function') {
-            ctx.switchTab('builder');
+        const resolvedChannelName =
+          rawChannelName ||
+          (igMetaVal && igMetaVal.creatorHandle) ||
+          (fbMetaVal && fbMetaVal.creatorSlug) ||
+          (safeChannelUrl ? deriveChannelLabelFromUrl(safeChannelUrl) : '');
+        const resolvedChannelUrl =
+          safeChannelUrl ||
+          (igMetaVal && igMetaVal.creatorUrl) ||
+          (fbMetaVal && fbMetaVal.creatorUrl) ||
+          '';
+        const modalEl = document.getElementById('drillEditModal');
+        const resolvedThumbUrl = sanitizeExternalHttpUrl((modalEl && modalEl.dataset.pendingThumbUrl) || '');
+        const cleanDuration = (!isNaN(newDur) && newDur > 0) ? newDur : 15;
+        const parsedVariations: Array<{ id: string; label: string; url: string }> = [];
+        const seenVarUrls = new Set<string>();
+        let savedVideoUrl = ytMetaVal
+          ? ytMetaVal.watchUrl
+          : vimeoMetaVal
+            ? sanitizeExternalHttpUrl(rawYtUrl)
+            : igMetaVal
+              ? igMetaVal.watchUrl
+              : fbMetaVal
+                ? fbMetaVal.watchUrl
+                : directFileVal
+                  ? sanitizeExternalHttpUrl(rawYtUrl)
+                  : '';
+        if (savedVideoUrl) seenVarUrls.add(canonicalDrillMediaId(savedVideoUrl));
+
+        for (let rIdx = 0; rIdx < state.variationRows.length; rIdx++) {
+          const row = state.variationRows[rIdx];
+          const vUrl = (row.url || '').trim();
+          if (!vUrl) continue;
+          const vYt = extractYouTubeMeta(vUrl);
+          const vVim = !vYt ? extractVimeoMeta(vUrl) : null;
+          const vIg = !vYt && !vVim ? extractInstagramMeta(vUrl) : null;
+          const vFb = !vYt && !vVim && !vIg ? extractFacebookMeta(vUrl) : null;
+          const vFile = !vYt && !vVim && !vIg && !vFb ? isDirectVideoFile(vUrl) : false;
+          if (!vYt && !vVim && !vIg && !vFb && !vFile) {
+            ctx.showToast('Variation ' + (rIdx + 2) + ' needs a valid YouTube, Vimeo, Instagram, Facebook, or video URL.');
+            const badInp = document.querySelector('.drill-var-url-input[data-var-row-idx="' + rIdx + '"]') as HTMLInputElement | null;
+            badInp?.focus();
+            return;
           }
-          ctx.showToast(
-            added
-              ? 'Added "' + createdDrill.title + '" to Drill Library and Session Plan!'
-              : 'Added "' + createdDrill.title + '" to Drill Library!'
-          );
-        } else {
-          ctx.showToast('Added "' + createdDrill.title + '" to Drill Library!');
+          const normalizedVarUrl = vYt
+            ? vYt.watchUrl
+            : vIg
+              ? vIg.watchUrl
+              : vFb
+                ? vFb.watchUrl
+                : sanitizeExternalHttpUrl(vUrl);
+          const canonKey = canonicalDrillMediaId(normalizedVarUrl);
+          if (!normalizedVarUrl || seenVarUrls.has(canonKey)) continue;
+          seenVarUrls.add(canonKey);
+          const cleanLabel = (row.label || '').trim() || ('Variation ' + (parsedVariations.length + 2));
+          if (!savedVideoUrl) {
+            savedVideoUrl = normalizedVarUrl;
+          } else {
+            parsedVariations.push({
+              id: 'var_' + Date.now() + '_' + rIdx,
+              label: cleanLabel,
+              url: normalizedVarUrl
+            });
+          }
         }
-      } else {
-        state.activeEditingDrillItem.title = newTitle;
-        state.activeEditingDrillItem.category = newCat;
-        state.activeEditingDrillItem.subCategory = newSubCat;
-        state.activeEditingDrillItem.duration = cleanDuration;
-        state.activeEditingDrillItem.gifUrl = preservedGifUrl;
-        state.activeEditingDrillItem.youtubeUrl = savedVideoUrl;
-        state.activeEditingDrillItem.videoUrl = savedVideoUrl;
-        state.activeEditingDrillItem.defaultMuted = nextDefaultMuted;
-        state.activeEditingDrillItem.videoVariations = parsedVariations;
-        state.activeEditingDrillItem.channelName = resolvedChannelName;
-        state.activeEditingDrillItem.channelUrl = safeChannelUrl;
-        state.activeEditingDrillItem.extraLinks = preservedExtraLinks;
-        state.activeEditingDrillItem.tags = parsedTags;
-        state.activeEditingDrillItem.coachingPoints = newPoints;
-        state.activeEditingDrillItem.notes = newNotes;
-        state.activeEditingDrillItem.customEdited = true;
-        state.activeEditingDrillItem.updatedAt = Date.now();
 
-        closeDrillEditor();
-        ctx.persistCurrentTeamState({ immediate: true });
-        ctx.renderDrillLibrary();
-        ctx.renderInBuilderDrillDrawerList();
-        ctx.updateWorkspaceBadges();
-        ctx.showToast('Saved drill info, variations & links!');
-      }
-    };
+        if (isCreateMode) {
+          const createdDrill = {
+            id: 'custom_drill_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            title: newTitle,
+            category: newCat,
+            subCategory: newSubCat,
+            duration: cleanDuration,
+            tags: parsedTags,
+            gifUrl: '',
+            youtubeUrl: savedVideoUrl,
+            videoUrl: savedVideoUrl,
+            ...(resolvedThumbUrl ? { thumbUrl: resolvedThumbUrl } : {}),
+            defaultMuted: nextDefaultMuted,
+            videoVariations: parsedVariations,
+            channelName: resolvedChannelName,
+            channelUrl: resolvedChannelUrl,
+            extraLinks: '',
+            coachingPoints: newPoints,
+            notes: newNotes,
+            isCustomAdded: true,
+            customEdited: true,
+            updatedAt: Date.now()
+          };
+          ctx.getDrillLibrary().unshift(createdDrill);
+          closeDrillEditor();
+          ctx.persistCurrentTeamState();
+          ctx.renderDrillLibrary();
+          ctx.renderInBuilderDrillDrawerList();
+          ctx.updateWorkspaceBadges();
+          ctx.showToast('Added "' + createdDrill.title + '" to Drill Library!');
+        } else {
+          state.activeEditingDrillItem.title = newTitle;
+          state.activeEditingDrillItem.category = newCat;
+          state.activeEditingDrillItem.subCategory = newSubCat;
+          state.activeEditingDrillItem.duration = cleanDuration;
+          state.activeEditingDrillItem.gifUrl = preservedGifUrl;
+          state.activeEditingDrillItem.youtubeUrl = savedVideoUrl;
+          state.activeEditingDrillItem.videoUrl = savedVideoUrl;
+          if (resolvedThumbUrl) state.activeEditingDrillItem.thumbUrl = resolvedThumbUrl;
+          state.activeEditingDrillItem.defaultMuted = nextDefaultMuted;
+          state.activeEditingDrillItem.videoVariations = parsedVariations;
+          state.activeEditingDrillItem.channelName = resolvedChannelName;
+          state.activeEditingDrillItem.channelUrl = resolvedChannelUrl;
+          state.activeEditingDrillItem.extraLinks = preservedExtraLinks;
+          state.activeEditingDrillItem.tags = parsedTags;
+          state.activeEditingDrillItem.coachingPoints = newPoints;
+          state.activeEditingDrillItem.notes = newNotes;
+          state.activeEditingDrillItem.customEdited = true;
+          state.activeEditingDrillItem.updatedAt = Date.now();
 
-    if (saveDrillEditBtn) {
-      saveDrillEditBtn.onclick = () => handleSaveDrillClick(false);
-    }
-    if (saveDrillAndAddSessionBtn) {
-      saveDrillAndAddSessionBtn.onclick = () => handleSaveDrillClick(true);
+          closeDrillEditor();
+          ctx.persistCurrentTeamState();
+          ctx.renderDrillLibrary();
+          ctx.renderInBuilderDrillDrawerList();
+          ctx.updateWorkspaceBadges();
+          ctx.showToast('Saved drill info, variations & links!');
+        }
+      };
     }
   }
 

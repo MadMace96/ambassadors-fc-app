@@ -1,6 +1,6 @@
 import {
   mergeDrillCommentArrays,
-  normalizeDrillCommentKey,
+  normalizeSessionPartCommentKey,
   upsertDrillCommentInStore,
   type ClubEngagementStore
 } from '../../core/engagementTracking.ts';
@@ -12,9 +12,9 @@ const openCommentScopeKeys = new Set<string>();
 
 export interface DrillCommentsRenderOptions {
   scopeKey: string;
+  sessionId?: string | null;
   itemIdx: number;
   item: Record<string, any>;
-  drillLibrary?: Array<Record<string, any>>;
   clubEngagement?: ClubEngagementStore | null;
   canModerate: boolean;
   canPost: boolean;
@@ -22,8 +22,9 @@ export interface DrillCommentsRenderOptions {
 }
 
 export interface DrillCommentsBindContext {
+  sessionId?: string | null;
   items: Array<Record<string, any>>;
-  drillLibrary?: Array<Record<string, any>>;
+  savedSessions?: Array<Record<string, any>>;
   getClubEngagement?: () => ClubEngagementStore;
   setClubEngagement?: (next: ClubEngagementStore) => void;
   getCurrentUser: () => Record<string, any> | null;
@@ -44,69 +45,34 @@ export interface DrillCommentsBindContext {
   showToast: (msg: string) => void;
 }
 
-export function findMatchingDrillInLibrary(
-  drillLibrary: Array<Record<string, any>> | undefined,
-  targetItem: Record<string, any> | null | undefined
-): Record<string, any> | null {
-  if (!targetItem || !Array.isArray(drillLibrary) || drillLibrary.length === 0) return null;
-  const targetId = String(targetItem.drillId || targetItem.id || '').trim().toLowerCase();
-  if (targetId && !targetId.startsWith('part_')) {
-    const byId = drillLibrary.find(d => d && String(d.id || '').trim().toLowerCase() === targetId);
-    if (byId) return byId;
-  }
-  const targetTitle = String(targetItem.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  if (!targetTitle) return null;
-  const exactTitle = drillLibrary.find(
-    d => d && String(d.title || '').trim().toLowerCase().replace(/\s+/g, ' ') === targetTitle
-  );
-  if (exactTitle) return exactTitle;
-  const stripped = targetTitle.replace(/^station\s*\d+\s*[—-]\s*/i, '').trim();
-  if (stripped && stripped !== targetTitle) {
-    return (
-      drillLibrary.find(
-        d => d && String(d.title || '').trim().toLowerCase().replace(/\s+/g, ' ') === stripped
-      ) || null
-    );
-  }
-  return null;
-}
-
 export function getMergedCommentsForDrillItem(
   item: Record<string, any> | null | undefined,
-  drillLibrary?: Array<Record<string, any>>,
-  clubEngagement?: ClubEngagementStore | null
+  clubEngagement?: ClubEngagementStore | null,
+  sessionId?: string | null,
+  itemIdx?: number
 ): DrillComment[] {
   if (!item) return [];
-  const matchedDrill = findMatchingDrillInLibrary(drillLibrary, item);
-  const keys = Array.from(
-    new Set([normalizeDrillCommentKey(item), normalizeDrillCommentKey(matchedDrill)].filter(Boolean))
-  );
-  const storeComments: DrillComment[] = [];
-  if (clubEngagement && clubEngagement.drillComments) {
-    keys.forEach(k => {
-      const list = clubEngagement.drillComments![k];
-      if (Array.isArray(list)) storeComments.push(...list);
-    });
-  }
-  const combined1 = mergeDrillCommentArrays(
-    Array.isArray(item.comments) ? item.comments : [],
-    matchedDrill && Array.isArray(matchedDrill.comments) ? matchedDrill.comments : []
-  );
-  return mergeDrillCommentArrays(combined1, storeComments);
+  const itemComments = Array.isArray(item.comments) ? item.comments : [];
+  const sessionPartKey = normalizeSessionPartCommentKey(sessionId, item, itemIdx);
+  const storeComments =
+    sessionPartKey && clubEngagement && clubEngagement.drillComments && Array.isArray(clubEngagement.drillComments[sessionPartKey])
+      ? clubEngagement.drillComments[sessionPartKey]!
+      : [];
+  return mergeDrillCommentArrays(itemComments, storeComments);
 }
 
 export function renderDrillCommentsPanelHtml(opts: DrillCommentsRenderOptions): string {
-  const { scopeKey, itemIdx, item, drillLibrary, clubEngagement, canModerate, canPost, defaultOpen = false } = opts;
-  const comments = getMergedCommentsForDrillItem(item, drillLibrary, clubEngagement);
+  const { scopeKey, sessionId, itemIdx, item, clubEngagement, canModerate, canPost, defaultOpen = false } = opts;
+  const comments = getMergedCommentsForDrillItem(item, clubEngagement, sessionId, itemIdx);
   const openCount = comments.filter(c => !c.addressed).length;
   const isOpen = Boolean(defaultOpen || openCommentScopeKeys.has(scopeKey));
 
   const itemsHtml =
     comments.length === 0
-      ? '<div class="drill-comments-empty">No questions or coaching notes on this drill yet.</div>'
+      ? '<div class="drill-comments-empty">No player questions for this activity on this session yet.</div>'
       : comments
           .map(c => {
-            const shortAuthor = formatPlayerShortName(c.authorName || 'Member');
+            const shortAuthor = formatPlayerShortName(c.authorName || 'Player');
             const isAddressed = Boolean(c.addressed);
             const roleLabel = c.authorRole ? '<span class="drill-comment-role">' + escapeHtml(c.authorRole) + '</span>' : '';
             const statusBadge = isAddressed
@@ -155,8 +121,8 @@ export function renderDrillCommentsPanelHtml(opts: DrillCommentsRenderOptions): 
 
   const composerHtml = canPost
     ? '<div class="drill-comment-composer">' +
-        '<input type="text" class="input drill-comment-input" data-scope="' + escapeHtml(scopeKey) + '" data-item-idx="' + itemIdx + '" placeholder="Ask a question or post a coaching note on this drill...">' +
-        '<button type="button" class="btn btn-primary btn-sm drill-comment-post-btn" data-scope="' + escapeHtml(scopeKey) + '" data-item-idx="' + itemIdx + '">Post</button>' +
+        '<input type="text" class="input drill-comment-input" data-scope="' + escapeHtml(scopeKey) + '" data-item-idx="' + itemIdx + '" placeholder="Ask your coach a question about this activity...">' +
+        '<button type="button" class="btn btn-primary btn-sm drill-comment-post-btn" data-scope="' + escapeHtml(scopeKey) + '" data-item-idx="' + itemIdx + '">Ask</button>' +
       '</div>'
     : '';
 
@@ -167,7 +133,7 @@ export function renderDrillCommentsPanelHtml(opts: DrillCommentsRenderOptions): 
     (isOpen ? ' open' : '') +
     '>' +
       '<summary class="drill-comments-summary">' +
-        '<span>&#128172; Questions &amp; Notes</span>' +
+        '<span>&#128172; Player Questions</span>' +
         '<span class="drill-comments-count-pill' +
         (openCount > 0 ? ' has-open' : '') +
         '">' +
@@ -203,33 +169,33 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
 
   const persistCommentMutation = (
     targetItem: Record<string, any>,
+    itemIdx: number,
     nextComment: DrillComment,
     opts: { isNewQuestion: boolean; scopeKey: string }
   ) => {
     openCommentScopeKeys.add(opts.scopeKey);
-    const nowTs = Date.now();
     targetItem.comments = mergeDrillCommentArrays(targetItem.comments, [nextComment]);
-    const matchedDrill = findMatchingDrillInLibrary(ctx.drillLibrary, targetItem);
-    if (matchedDrill) {
-      matchedDrill.comments = mergeDrillCommentArrays(matchedDrill.comments, [nextComment]);
-      matchedDrill.customEdited = true;
-      matchedDrill.updatedAt = nowTs;
-    }
-    if (Array.isArray(ctx.drillLibrary) && ctx.drillLibrary.length > 0) {
-      try {
-        localStorage.setItem('afc_drills_shared', JSON.stringify(ctx.drillLibrary));
-      } catch {
-        /* ignore */
+
+    const cleanSessionId = String(ctx.sessionId || '').trim();
+    if (cleanSessionId && Array.isArray(ctx.savedSessions)) {
+      const savedSess = ctx.savedSessions.find(s => s && s.id === cleanSessionId);
+      if (savedSess && Array.isArray(savedSess.parts)) {
+        const matchedSavedPart =
+          savedSess.parts.find((p: any) => p && targetItem.id && p.id === targetItem.id) ||
+          savedSess.parts[itemIdx];
+        if (matchedSavedPart && matchedSavedPart !== targetItem) {
+          matchedSavedPart.comments = mergeDrillCommentArrays(matchedSavedPart.comments, [nextComment]);
+        }
+        savedSess.updatedAt = Math.max(Number(savedSess.updatedAt || 0), Date.now());
       }
     }
 
-    if (typeof ctx.getClubEngagement === 'function' && typeof ctx.setClubEngagement === 'function') {
-      let store = ctx.getClubEngagement();
-      const keySet = new Set([normalizeDrillCommentKey(targetItem), normalizeDrillCommentKey(matchedDrill)].filter(Boolean));
-      keySet.forEach(k => {
-        store = upsertDrillCommentInStore(store, k, nextComment);
-      });
-      ctx.setClubEngagement(store);
+    if (cleanSessionId && typeof ctx.getClubEngagement === 'function' && typeof ctx.setClubEngagement === 'function') {
+      const sessionPartKey = normalizeSessionPartCommentKey(cleanSessionId, targetItem, itemIdx);
+      if (sessionPartKey) {
+        const nextStore = upsertDrillCommentInStore(ctx.getClubEngagement(), sessionPartKey, nextComment);
+        ctx.setClubEngagement(nextStore);
+      }
     }
 
     if (opts.isNewQuestion && typeof ctx.publishActivityNotification === 'function') {
@@ -237,11 +203,11 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
       ctx.publishActivityNotification({
         kind: 'drill_comment_added',
         teamName: ctx.getActiveTeamName() || '',
-        entityId: String((matchedDrill && matchedDrill.id) || targetItem.id || targetItem.title || ''),
+        entityId: String(cleanSessionId || targetItem.id || targetItem.title || ''),
         entityType: 'drill',
-        title: (targetItem.title || 'Drill') + ' — ' + formatPlayerShortName(nextComment.authorName) + ': "' + snippet + '"',
+        title: (targetItem.title || 'Session Activity') + ' — ' + formatPlayerShortName(nextComment.authorName) + ': "' + snippet + '"',
         eventDate: getLocalTodayIso(),
-        targetRoles: ['Club Admin', 'Head Coach']
+        targetRoles: ['Club Admin', 'Head Coach', 'Assistant Coach']
       });
     }
 
@@ -266,22 +232,22 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
       if (!targetItem || !input) return;
       const text = String(input.value || '').trim();
       if (!text) {
-        ctx.showToast('Write a question or note first.');
+        ctx.showToast('Write a question first.');
         return;
       }
       const u = ctx.getCurrentUser();
-      const rawName = String((u && u.displayName) || (u && u.email ? String(u.email).split('@')[0] : 'Member')).trim();
+      const rawName = String((u && u.displayName) || (u && u.email ? String(u.email).split('@')[0] : 'Player')).trim();
       const comment: DrillComment = {
         id: 'dc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         authorName: formatPlayerShortName(rawName),
         authorEmail: String((u && u.email) || '').trim().toLowerCase(),
-        authorRole: ctx.getCurrentUserRole() || 'Member',
+        authorRole: ctx.getCurrentUserRole() || 'Player',
         text,
         addressed: false,
         createdAt: Date.now()
       };
-      persistCommentMutation(targetItem, comment, { isNewQuestion: true, scopeKey: scope });
-      ctx.showToast('Posted question/note on "' + (targetItem.title || 'Drill') + '".');
+      persistCommentMutation(targetItem, idx, comment, { isNewQuestion: true, scopeKey: scope });
+      ctx.showToast('Sent question on "' + (targetItem.title || 'Activity') + '" to your coach.');
     };
 
     btn.onclick = handlePost;
@@ -314,7 +280,7 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
           return;
         }
         const eng = typeof ctx.getClubEngagement === 'function' ? ctx.getClubEngagement() : null;
-        const existing = getMergedCommentsForDrillItem(targetItem, ctx.drillLibrary, eng).find(c => c.id === cId);
+        const existing = getMergedCommentsForDrillItem(targetItem, eng, ctx.sessionId, idx).find(c => c.id === cId);
         if (!existing) return;
         const u = ctx.getCurrentUser();
         const rawAuthor = String((u && u.displayName) || (u && u.email ? String(u.email).split('@')[0] : 'Coach')).trim();
@@ -326,7 +292,7 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
           addressedBy: formatPlayerShortName(rawAuthor),
           addressedAt: Date.now()
         });
-        persistCommentMutation(targetItem, updated, { isNewQuestion: false, scopeKey: scope });
+        persistCommentMutation(targetItem, idx, updated, { isNewQuestion: false, scopeKey: scope });
         ctx.showToast('Saved coach response & marked addressed.');
       };
 
@@ -350,7 +316,7 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
         const targetItem = ctx.items[idx];
         if (!targetItem) return;
         const eng = typeof ctx.getClubEngagement === 'function' ? ctx.getClubEngagement() : null;
-        const existing = getMergedCommentsForDrillItem(targetItem, ctx.drillLibrary, eng).find(c => c.id === cId);
+        const existing = getMergedCommentsForDrillItem(targetItem, eng, ctx.sessionId, idx).find(c => c.id === cId);
         if (!existing) return;
         const u = ctx.getCurrentUser();
         const rawAuthor = String((u && u.displayName) || (u && u.email ? String(u.email).split('@')[0] : 'Coach')).trim();
@@ -360,8 +326,8 @@ export function bindDrillCommentsHandlers(container: HTMLElement | null, ctx: Dr
           addressedBy: formatPlayerShortName(rawAuthor),
           addressedAt: Date.now()
         });
-        persistCommentMutation(targetItem, updated, { isNewQuestion: false, scopeKey: scope });
-        ctx.showToast(nextAddressed ? 'Comment marked addressed.' : 'Comment reopened.');
+        persistCommentMutation(targetItem, idx, updated, { isNewQuestion: false, scopeKey: scope });
+        ctx.showToast(nextAddressed ? 'Question marked addressed.' : 'Question reopened.');
       };
     });
   }

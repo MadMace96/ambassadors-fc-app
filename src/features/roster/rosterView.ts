@@ -140,15 +140,15 @@ export function renderRosterView(ctx: RosterViewContext): void {
     grid.innerHTML = rosterPlayers
       .map((p, idx) => {
         const isPresent = (p.attendanceStatus || 'present') === 'present';
-        const isTrainOnly = isTrainOnlyPlayer(p);
-        const cleanPos = Array.isArray(p.positions) ? p.positions.filter((pos: string) => !isTrainOnlyPositionToken(pos)) : [];
+        const bg = isPresent ? '#f0fdf4' : '#fef2f2';
+        const border = isPresent ? '#86efac' : '#fca5a5';
         return (
-          '<div class="roster-att-card ' + (isPresent ? 'is-present' : 'is-absent') + '">' +
+          '<div style="background:' + bg + ';border:1px solid ' + border + ';border-radius:11px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                '<span class="roster-att-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
-                (isTrainOnly ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>' : '') +
-                (cleanPos.length ? '<span class="pos-pill">' + escapeHtml(cleanPos.join('/')) + '</span>' : '') +
+                '<span style="font-weight:800;font-size:0.84rem;color:#0A2647;" title="' + escapeHtml(p.name) + '">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
+                (isTrainOnlyPlayer(p) ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>' : '') +
+                (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;">' +
                 '<button type="button" class="att-toggle-btn session-att-present-btn' + (isPresent ? ' present-active' : '') + '" data-idx="' + idx + '" title="Present">&#10003;</button>' +
@@ -156,7 +156,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
               '</div>' +
             '</div>' +
             (!isPresent
-              ? '<input type="text" class="input session-absence-reason-input" data-idx="' + idx + '" value="' + escapeHtml(p.absenceReason || '') + '" placeholder="Absence reason (e.g. Injured, Sick, Family Trip)..." style="padding:5px 8px;font-size:0.75rem;" />'
+              ? '<input type="text" class="input session-absence-reason-input" data-idx="' + idx + '" value="' + escapeHtml(p.absenceReason || '') + '" placeholder="Absence reason (e.g. Injured, Sick, Family Trip)..." style="padding:5px 8px;font-size:0.75rem;background:#ffffff;" />'
               : '') +
           '</div>'
         );
@@ -264,20 +264,18 @@ export function renderRosterView(ctx: RosterViewContext): void {
 
     const headerHtml =
       '<div class="roster-bar-header">' +
-        '<div class="roster-hdr-name-wrap">' +
-          '<button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'name' ? ' active' : '') + '" data-sort-by="name">Name' + sortHdrArrow('name') + '</button>' +
-          '<button type="button" class="roster-sort-hdr-btn roster-sort-jersey-btn' + (masterRosterSortBy === 'jersey' ? ' active' : '') + '" data-sort-by="jersey" title="Sort by Jersey #">#' + sortHdrArrow('jersey') + '</button>' +
-        '</div>' +
+        '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'jersey' ? ' active' : '') + '" data-sort-by="jersey">#Jersey' + sortHdrArrow('jersey') + '</button></div>' +
+        '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'name' ? ' active' : '') + '" data-sort-by="name">Player Name' + sortHdrArrow('name') + '</button></div>' +
         '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'position' ? ' active' : '') + '" data-sort-by="position">Position' + sortHdrArrow('position') + '</button></div>' +
         '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'school' ? ' active' : '') + '" data-sort-by="school">School' + sortHdrArrow('school') + '</button></div>' +
-        '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'grade' ? ' active' : '') + '" data-sort-by="grade">Grade' + sortHdrArrow('grade') + '</button></div>' +
         '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'dob' ? ' active' : '') + '" data-sort-by="dob">Date of Birth' + sortHdrArrow('dob') + '</button></div>' +
+        '<div><button type="button" class="roster-sort-hdr-btn' + (masterRosterSortBy === 'grade' ? ' active' : '') + '" data-sort-by="grade">Grade' + sortHdrArrow('grade') + '</button></div>' +
         '<div style="text-align:right;">Reviews &amp; Actions</div>' +
       '</div>';
 
     const rowsHtml =
       filteredRows.length === 0
-        ? '<div class="roster-empty-state">No roster players match your current filter.</div>'
+        ? '<div style="font-size:0.82rem;color:#64748b;text-align:center;padding:24px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;">No roster players match your current filter.</div>'
         : filteredRows
             .map(({ player, idx, readiness, colKey }) => {
               const footShort = player.preferredFoot
@@ -295,16 +293,18 @@ export function renderRosterView(ctx: RosterViewContext): void {
 
               return (
                 '<div class="roster-bar-row">' +
+                  '<div class="roster-bar-cell roster-bar-cell-jersey">' +
+                    '<button type="button" class="jersey-num-pill edit-roster-jersey-btn' + (player.jerseyNumber ? '' : ' unassigned') + '" data-idx="' + idx + '" title="Edit Jersey # &amp; Profile">' +
+                      (player.jerseyNumber ? '#' + escapeHtml(player.jerseyNumber) : '+#') +
+                    '</button>' +
+                  '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-name">' +
-                    '<div class="roster-name-inline">' +
-                      '<button type="button" class="jersey-num-pill edit-roster-jersey-btn' + (player.jerseyNumber ? '' : ' unassigned') + '" data-idx="' + idx + '" title="Edit Jersey # &amp; Profile">' +
-                        (player.jerseyNumber ? '#' + escapeHtml(player.jerseyNumber) : '+#') +
-                      '</button>' +
-                      '<button type="button" class="open-player-att-profile-btn roster-player-name-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP">' +
+                    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                      '<button type="button" class="open-player-att-profile-btn roster-player-name-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:900;font-size:0.86rem;color:#0A2647;text-decoration:underline dotted #94a3b8;">' +
                         escapeHtml(player.name) +
                       '</button>' +
                       (footShort
-                        ? '<span class="roster-foot-chip" title="Preferred Foot: ' + escapeHtml(player.preferredFoot) + '">' + escapeHtml(footShort) + '</span>'
+                        ? '<span style="font-size:0.62rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 5px;border-radius:4px;" title="Preferred Foot: ' + escapeHtml(player.preferredFoot) + '">' + escapeHtml(footShort) + '</span>'
                         : '') +
                       (fitStatus !== 'fit'
                         ? '<span class="fitness-pill fitness-' + fitStatus + '" title="' + escapeHtml(player.fitnessNote || getFitnessStatusLabel(fitStatus)) + '">' + escapeHtml(getFitnessStatusLabel(fitStatus)) + '</span>'
@@ -312,9 +312,10 @@ export function renderRosterView(ctx: RosterViewContext): void {
                     '</div>' +
                   '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-pos">' +
+                    '<span class="roster-bar-meta-label">Pos:</span>' +
                     '<div class="roster-pos-inline">' +
                       (!isPlayerRole
-                        ? '<select class="roster-col-select" data-idx="' + idx + '">' +
+                        ? '<select class="roster-col-select" data-idx="' + idx + '" style="font-size:0.7rem;font-weight:800;color:#0A2647;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 5px;cursor:pointer;">' +
                             POSITION_COLUMNS.map(
                               c => '<option value="' + c.key + '"' + (colKey === c.key ? ' selected' : '') + '>' + c.label + '</option>'
                             ).join('') +
@@ -322,25 +323,28 @@ export function renderRosterView(ctx: RosterViewContext): void {
                           '</select>'
                         : '') +
                       (posLabel
-                        ? '<button type="button" class="pos-pill edit-roster-player-btn" data-idx="' + idx + '" title="Edit Positions &amp; Profile">' +
+                        ? '<button type="button" class="pos-pill edit-roster-player-btn" data-idx="' + idx + '" title="Edit Positions &amp; Profile" style="border:none;cursor:pointer;">' +
                             escapeHtml(posLabel) +
                           '</button>'
                         : '') +
                       (isTrainOnly
-                        ? '<span class="badge badge-amber roster-train-only-pill">TRAIN ONLY</span>'
+                        ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 6px;white-space:nowrap;">TRAIN ONLY</span>'
                         : '') +
                     '</div>' +
                   '</div>' +
-                  '<div class="roster-bar-cell roster-bar-cell-school" title="' + escapeHtml(player.school || '') + '">' +
-                    '<span class="roster-field-val ' + (player.school ? '' : 'is-empty') + '">' + escapeHtml(player.school || '—') + '</span>' +
+                  '<div class="roster-bar-cell roster-bar-cell-school" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(player.school || '') + '">' +
+                    '<span class="roster-bar-meta-label">School:</span>' +
+                    '<span style="font-weight:700;color:' + (player.school ? '#1e293b' : '#94a3b8') + ';">' + escapeHtml(player.school || '—') + '</span>' +
+                  '</div>' +
+                  '<div class="roster-bar-cell roster-bar-cell-dob" style="font-variant-numeric:tabular-nums;">' +
+                    '<span class="roster-bar-meta-label">DOB:</span>' +
+                    '<span style="font-weight:700;color:' + (player.dob ? '#1e293b' : '#94a3b8') + ';">' + escapeHtml(dobDisplay) + '</span>' +
                   '</div>' +
                   '<div class="roster-bar-cell roster-bar-cell-grade">' +
-                    '<span class="roster-field-val ' + (player.grade ? 'is-strong' : 'is-empty') + '">' + escapeHtml(player.grade || '—') + '</span>' +
+                    '<span class="roster-bar-meta-label">Grade:</span>' +
+                    '<span style="font-weight:800;color:' + (player.grade ? '#0A2647' : '#94a3b8') + ';">' + escapeHtml(player.grade || '—') + '</span>' +
                   '</div>' +
-                  '<div class="roster-bar-cell roster-bar-cell-dob">' +
-                    '<span class="roster-field-val ' + (player.dob ? '' : 'is-empty') + '">' + escapeHtml(dobDisplay) + '</span>' +
-                  '</div>' +
-                  '<div class="roster-bar-cell roster-bar-cell-actions">' +
+                  '<div class="roster-bar-cell roster-bar-cell-actions" style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">' +
                     (readiness.belowStandardCount > 0
                       ? '<span class="rating-pill-chip rating-pill-below_standard" title="' + readiness.belowStandardCount + ' criterion rated Below Standard in latest review">' + readiness.belowStandardCount + ' Below</span>'
                       : '') +
@@ -356,7 +360,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
             })
             .join('');
 
-    masterGrid.innerHTML = '<div class="roster-horizontal-scroll"><div class="roster-horizontal-table">' + headerHtml + rowsHtml + '</div></div>';
+    masterGrid.innerHTML = '<div class="roster-horizontal-table">' + headerHtml + rowsHtml + '</div>';
 
     masterGrid.querySelectorAll('.roster-sort-hdr-btn').forEach(node => {
       const btn = node as HTMLButtonElement;

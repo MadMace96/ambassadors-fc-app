@@ -168,13 +168,6 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     get isClubAdmin() {
       return state.isClubAdmin;
     },
-    get currentUserRole() {
-      return state.currentUserRole;
-    },
-    getHasPendingHeadCoachDrillWrite: () => state.hasPendingHeadCoachDrillWrite,
-    setHasPendingHeadCoachDrillWrite: dirty => {
-      state.hasPendingHeadCoachDrillWrite = dirty;
-    },
     hydratedCloudTeams: state.hydratedCloudTeams,
     latestCloudTeamSnapshots: state.latestCloudTeamSnapshots,
     teamSyncWriteLocks: state.teamSyncWriteLocks,

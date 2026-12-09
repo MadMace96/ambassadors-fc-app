@@ -218,6 +218,24 @@ export function normalizeDrillCommentKey(item: Record<string, any> | null | unde
   return title ? 'title:' + title : id ? 'id:' + id : '';
 }
 
+export function normalizeSessionPartCommentKey(
+  sessionId: string | null | undefined,
+  item: Record<string, any> | null | undefined,
+  itemIdx?: number
+): string {
+  const sId = String(sessionId || '').trim();
+  if (!sId || !item) return '';
+  const partId = String(item.id || '').trim();
+  if (partId) return 'sess:' + sId + ':part:' + partId;
+  const idxPart = typeof itemIdx === 'number' && itemIdx >= 0 ? 'idx_' + itemIdx : '';
+  const titleSlug = String(item.title || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
+  const partSig = [idxPart, titleSlug].filter(Boolean).join(':');
+  return partSig ? 'sess:' + sId + ':' + partSig : '';
+}
+
 export function upsertDrillCommentInStore(
   store: ClubEngagementStore,
   drillKey: string,

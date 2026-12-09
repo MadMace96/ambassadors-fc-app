@@ -1,4 +1,4 @@
-import { normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
+import { isTrainOnlyPlayer, normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
 import { getLocalTodayIso } from '../../shared/utils/text.ts';
 
 export const SIDE_SPECIFIC_POSITIONS = [
@@ -38,15 +38,17 @@ export function getPlayerAttendanceStats(player: Record<string, any>): Attendanc
 }
 
 export function recordEventAttendanceSnapshot(
-  eventMeta: { eventId?: string; eventType?: string; title?: string; date?: string } | null | undefined,
+  eventMeta: { eventId?: string; eventType?: string; title?: string; date?: string; includeTrainOnly?: boolean } | null | undefined,
   rosterPlayers: Array<Record<string, any>>,
   gameRosterPlayers: Array<Record<string, any>>
 ): void {
   if (!eventMeta || !eventMeta.eventId) return;
-  const targetList = eventMeta.eventType === 'game' ? gameRosterPlayers : rosterPlayers;
+  const isGame = eventMeta.eventType === 'game';
+  const targetList = isGame ? gameRosterPlayers : rosterPlayers;
   const statusByName = new Map<string, { status: string; reason: string }>();
   targetList.forEach(p => {
     normalizePlayerAttendanceModel(p);
+    if (isGame && !eventMeta.includeTrainOnly && isTrainOnlyPlayer(p)) return;
     statusByName.set(String(p.name || '').trim().toLowerCase(), {
       status: p.attendanceStatus || (p.present ? 'present' : 'unexcused'),
       reason: p.absenceReason || ''
@@ -55,6 +57,7 @@ export function recordEventAttendanceSnapshot(
 
   rosterPlayers.forEach(masterPlayer => {
     normalizePlayerAttendanceModel(masterPlayer);
+    if (isGame && !eventMeta.includeTrainOnly && isTrainOnlyPlayer(masterPlayer)) return;
     const key = String(masterPlayer.name || '').trim().toLowerCase();
     const found = statusByName.get(key);
     if (!found) return;

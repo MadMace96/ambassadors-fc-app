@@ -3,9 +3,12 @@ import {
   countEvaluationRatedFields,
   createBlankEvaluationWindow,
   escapeHtml,
+  isTrainOnlyPlayer,
   normalizePlayerAttendanceModel,
+  parseBulkRosterEntries,
   parseSingleRosterEntry,
-  resolveRubricRoleFromPositions
+  resolveRubricRoleFromPositions,
+  validateAndFormatDob
 } from '../../shared/utils/index.ts';
 
 export interface RosterDomContext {
@@ -46,6 +49,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
     }
     const targetTab = ctx.getPlayerProfileReturnTab() || 'roster';
     ctx.switchTab(targetTab);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
   if (closePlayerAttBtn) closePlayerAttBtn.onclick = closePlayerAttProfile;
   if (donePlayerAttBtn) donePlayerAttBtn.onclick = closePlayerAttProfile;
@@ -147,23 +151,90 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
   const bulkReplaceBtn = document.getElementById('bulkReplaceRosterBtn');
   const bulkClearBtn = document.getElementById('bulkClearTextareaBtn');
 
+  const bulkPreviewBox = document.getElementById('bulkRosterPreviewBox');
+
+  const parseBulkRosterLines = (rawText: string) => {
+    return parseBulkRosterEntries(rawText);
+  };
+
+  const renderBulkPastePreview = () => {
+    if (!bulkPreviewBox || !bulkTextarea) return;
+    const raw = bulkTextarea.value || '';
+    if (!raw.trim()) {
+      bulkPreviewBox.style.display = 'none';
+      bulkPreviewBox.innerHTML = '';
+      return;
+    }
+    const parsed = parseBulkRosterLines(raw);
+    if (parsed.length === 0) {
+      bulkPreviewBox.style.display = 'block';
+      bulkPreviewBox.innerHTML =
+        '<div class="bulk-preview-empty">No valid player rows detected yet. Paste tab-separated columns or <code>First Last - Pos</code> lines.</div>';
+      return;
+    }
+    const trainOnlyCount = parsed.filter(p => isTrainOnlyPlayer(p)).length;
+    const rowsHtml = parsed
+      .map(p => {
+        const dobInfo = p.dob ? validateAndFormatDob(p.dob) : { valid: true, formatted: '' };
+        const dobDisp = dobInfo.valid && dobInfo.formatted ? dobInfo.formatted : p.dob || '—';
+        const posDisp = Array.isArray(p.positions) && p.positions.length ? p.positions.join('/') : '—';
+        const flagParts: string[] = [];
+        if (isTrainOnlyPlayer(p)) flagParts.push('<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;">TRAIN ONLY</span>');
+        if (p.fitnessNote && !isTrainOnlyPlayer(p)) flagParts.push('<span class="bulk-preview-note">' + escapeHtml(p.fitnessNote) + '</span>');
+        return (
+          '<tr>' +
+            '<td class="bulk-prev-jersey">' + (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) : '—') + '</td>' +
+            '<td class="bulk-prev-name">' + escapeHtml(p.name) + '</td>' +
+            '<td>' + (posDisp !== '—' ? '<span class="pos-pill">' + escapeHtml(posDisp) + '</span>' : '<span class="bulk-prev-muted">—</span>') + '</td>' +
+            '<td>' + (p.school ? escapeHtml(p.school) : '<span class="bulk-prev-muted">—</span>') + '</td>' +
+            '<td class="bulk-prev-dob">' + (dobDisp !== '—' ? escapeHtml(dobDisp) : '<span class="bulk-prev-muted">—</span>') + '</td>' +
+            '<td>' + (p.grade ? escapeHtml(p.grade) : '<span class="bulk-prev-muted">—</span>') + '</td>' +
+            '<td>' + (flagParts.length ? flagParts.join(' ') : '<span class="bulk-prev-muted">—</span>') + '</td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+
+    bulkPreviewBox.style.display = 'block';
+    bulkPreviewBox.innerHTML =
+      '<div class="bulk-preview-hdr">' +
+        '<span>Detected <strong>' + parsed.length + '</strong> Player' + (parsed.length === 1 ? '' : 's') + '</span>' +
+        '<div style="display:flex;gap:6px;align-items:center;">' +
+          (trainOnlyCount > 0 ? '<span class="badge badge-amber">' + trainOnlyCount + ' Train Only</span>' : '') +
+          '<span class="badge badge-emerald">Ready to Import</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bulk-preview-table-wrap">' +
+        '<table class="bulk-preview-table">' +
+          '<thead><tr><th>#</th><th>Player Name</th><th>Pos</th><th>School</th><th>DOB</th><th>Grade</th><th>Notes</th></tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+      '</div>';
+  };
+
   if (toggleBulkDrawerBtn && bulkDrawer) {
     toggleBulkDrawerBtn.onclick = () => {
       const isOpen = bulkDrawer.style.display === 'block';
       bulkDrawer.style.display = isOpen ? 'none' : 'block';
-      if (!isOpen && bulkTextarea) bulkTextarea.focus();
+      if (!isOpen && bulkTextarea) {
+        bulkTextarea.focus();
+        renderBulkPastePreview();
+      }
     };
   }
-  if (bulkClearBtn && bulkTextarea) {
-    bulkClearBtn.onclick = () => { bulkTextarea.value = ''; bulkTextarea.focus(); };
+  if (bulkTextarea) {
+    bulkTextarea.addEventListener('input', renderBulkPastePreview);
+    bulkTextarea.addEventListener('paste', () => {
+      setTimeout(renderBulkPastePreview, 0);
+    });
   }
-
-  const parseBulkRosterLines = (rawText: string) => {
-    return String(rawText || '')
-      .split(/[\r\n;]+/)
-      .map(line => parseSingleRosterEntry(line))
-      .filter(Boolean) as any[];
-  };
+  if (bulkClearBtn && bulkTextarea) {
+    bulkClearBtn.onclick = () => {
+      bulkTextarea.value = '';
+      renderBulkPastePreview();
+      bulkTextarea.focus();
+    };
+  }
   const normRosterNameKey = (nameStr: string) => String(nameStr || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
   const mergeIncomingPlayerIntoExisting = (existing: any, incoming: any) => {
@@ -172,21 +243,48 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
     if (incoming.jerseyNumber) {
       existing.jerseyNumber = String(incoming.jerseyNumber).replace(/^#/, '').trim();
     }
+    if (incoming.school) {
+      existing.school = String(incoming.school).trim();
+    }
+    if (incoming.dob) {
+      existing.dob = String(incoming.dob).trim();
+    }
+    if (incoming.grade) {
+      existing.grade = String(incoming.grade).trim();
+    }
+    if (incoming.preferredFoot) {
+      existing.preferredFoot = String(incoming.preferredFoot).trim();
+    }
+    if (incoming.trainOnly) {
+      existing.trainOnly = true;
+    }
+    if (incoming.fitnessNote && !existing.fitnessNote) {
+      existing.fitnessNote = String(incoming.fitnessNote).trim();
+    }
+    const staleFieldTokens = new Set(
+      [incoming.school, incoming.dob, incoming.grade]
+        .filter(Boolean)
+        .map(v => String(v).trim().toUpperCase())
+    );
+    const cleanedExistingPos = (Array.isArray(existing.positions) ? existing.positions : []).filter(
+      (pos: string) => !staleFieldTokens.has(String(pos || '').trim().toUpperCase())
+    );
     if (Array.isArray(incoming.positions) && incoming.positions.length > 0) {
-      const existingPos = Array.isArray(existing.positions) ? existing.positions : [];
-      existing.positions = Array.from(new Set([...existingPos, ...incoming.positions]));
-      existing.rubricRole = resolveRubricRoleFromPositions(existing.positions);
-      if (existing.evaluations && typeof existing.evaluations === 'object') {
-        EVAL_WINDOW_META.forEach(w => {
-          const winDoc = existing.evaluations[w.id];
-          if (winDoc && countEvaluationRatedFields(winDoc) === 0) {
-            existing.evaluations[w.id] = createBlankEvaluationWindow(w.id, existing.rubricRole, {
-              seasonYear: winDoc.seasonYear,
-              status: winDoc.status
-            });
-          }
-        });
-      }
+      existing.positions = Array.from(new Set([...cleanedExistingPos, ...incoming.positions]));
+    } else if (staleFieldTokens.size > 0) {
+      existing.positions = cleanedExistingPos;
+    }
+    existing.rubricRole = resolveRubricRoleFromPositions(existing.positions);
+    if (existing.evaluations && typeof existing.evaluations === 'object') {
+      EVAL_WINDOW_META.forEach(w => {
+        const winDoc = existing.evaluations[w.id];
+        if (winDoc && countEvaluationRatedFields(winDoc) === 0) {
+          existing.evaluations[w.id] = createBlankEvaluationWindow(w.id, existing.rubricRole, {
+            seasonYear: winDoc.seasonYear,
+            status: winDoc.status
+          });
+        }
+      });
     }
     normalizePlayerAttendanceModel(existing);
   };
@@ -236,6 +334,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
         newCount = newPlayers.length;
       }
       if (bulkTextarea) bulkTextarea.value = '';
+      renderBulkPastePreview();
       modal.classList.remove('open');
       const parts: string[] = [];
       if (mergedCount > 0) parts.push(mergedCount + ' merged');
@@ -273,11 +372,32 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       listEl.innerHTML = rows.map((r, idx) => {
         const ex = r.existing;
         const inc = r.incoming;
-        const exSummary = (ex.jerseyNumber ? ('#' + ex.jerseyNumber) : 'No #') + ' • ' + ((ex.positions && ex.positions.length) ? ex.positions.join('/') : 'Unassigned');
-        const incSummary = (inc.jerseyNumber ? ('#' + inc.jerseyNumber) : 'No #') + ' • ' + ((inc.positions && inc.positions.length) ? inc.positions.join('/') : 'Unassigned');
+        const fmtSummary = (p: any, posOverride?: string[], jerseyOverride?: string) => {
+          const jVal = jerseyOverride !== undefined ? jerseyOverride : p.jerseyNumber;
+          const posVal = posOverride !== undefined ? posOverride : p.positions;
+          const parts = [
+            jVal ? '#' + jVal : 'No #',
+            posVal && posVal.length ? posVal.join('/') : 'Unassigned'
+          ];
+          if (p.school) parts.push(p.school);
+          if (p.dob) parts.push(p.dob);
+          if (p.grade) parts.push('Gr ' + p.grade);
+          if (isTrainOnlyPlayer(p)) parts.push('Train Only');
+          return parts.join(' • ');
+        };
+        const exSummary = fmtSummary(ex);
+        const incSummary = fmtSummary(inc);
         const mergedJersey = inc.jerseyNumber || ex.jerseyNumber;
-        const mergedPositions = Array.from(new Set([...(Array.isArray(ex.positions) ? ex.positions : []), ...(Array.isArray(inc.positions) ? inc.positions : [])]));
-        const afterSummary = (mergedJersey ? ('#' + mergedJersey) : 'No #') + ' • ' + (mergedPositions.length ? mergedPositions.join('/') : 'Unassigned');
+        const staleTokens = new Set([inc.school, inc.dob, inc.grade].filter(Boolean).map((v: string) => String(v).trim().toUpperCase()));
+        const cleanExPos = (Array.isArray(ex.positions) ? ex.positions : []).filter((p: string) => !staleTokens.has(String(p || '').trim().toUpperCase()));
+        const mergedPositions = Array.from(new Set([...cleanExPos, ...(Array.isArray(inc.positions) ? inc.positions : [])]));
+        const afterPreview = {
+          school: inc.school || ex.school,
+          dob: inc.dob || ex.dob,
+          grade: inc.grade || ex.grade,
+          trainOnly: Boolean(ex.trainOnly || inc.trainOnly)
+        };
+        const afterSummary = fmtSummary(afterPreview, mergedPositions, mergedJersey);
 
         let actionsHtml = '';
         if (r.status === 'pending') {
@@ -404,6 +524,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       if (duplicates.length === 0) {
         ctx.getRosterPlayers().push(...newPlayers);
         bulkTextarea.value = '';
+        renderBulkPastePreview();
         commitRosterBulkSync('Added ' + newPlayers.length + ' player' + (newPlayers.length === 1 ? '' : 's') + ' to ' + ctx.getActiveTeamName() + ' & Game Day squad!');
       } else {
         openBulkRosterMergeModal(duplicates, newPlayers);
@@ -433,6 +554,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.setRosterPlayers(parsedList);
       ctx.syncMasterRosterToGameDay({ removedNames });
       bulkTextarea.value = '';
+      renderBulkPastePreview();
       ctx.persistCurrentTeamState();
       ctx.renderRoster();
       ctx.renderSessionParts();

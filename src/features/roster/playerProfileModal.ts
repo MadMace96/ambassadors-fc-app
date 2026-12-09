@@ -37,6 +37,7 @@ export interface PlayerProfileModalContext {
   syncPlayerToPermanentRegistry?: (p: Record<string, any>) => void;
   syncMasterRosterToGameDay: (opts?: Record<string, any>) => void;
   persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
+  onPlayerSelfProfileSaved?: (player: Record<string, any>) => void;
   onPlayerGoalsUpdated?: (player: Record<string, any>, summaryText: string) => void;
   renderRoster: () => void;
   renderSessionParts: () => void;
@@ -74,6 +75,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     syncPlayerToPermanentRegistry,
     syncMasterRosterToGameDay,
     persistCurrentTeamState,
+    onPlayerSelfProfileSaved,
     onPlayerGoalsUpdated,
     renderRoster,
     renderSessionParts,
@@ -211,9 +213,9 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (jerseyInp) jerseyInp.value = player.jerseyNumber || '';
   if (nameInp) nameInp.value = player.name || '';
   if (dobInp) {
-    dobInp.value = player.dob || '';
-    updateRosterDobHint(dobInp.value);
-    dobInp.oninput = () => updateRosterDobHint(dobInp.value);
+    dobInp.value = /^\d{4}-\d{2}-\d{2}$/.test(player.dob || '') ? player.dob : '';
+    updateRosterDobHint(player.dob || '');
+    dobInp.oninput = () => updateRosterDobHint(dobInp.value || (/^\d{4}$/.test(player.dob || '') ? player.dob : ''));
   }
   if (schoolInp) schoolInp.value = player.school || '';
   if (gradeInp) gradeInp.value = player.grade || '';
@@ -305,9 +307,11 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         showToast('Player name cannot be blank.');
         return;
       }
-      const dobCheck = validateAndFormatDob(dobInp ? dobInp.value : '');
+      const rawDobInput = dobInp ? dobInp.value : '';
+      const effectiveDobInput = rawDobInput || (/^\d{4}$/.test(player.dob || '') ? player.dob : '');
+      const dobCheck = validateAndFormatDob(effectiveDobInput);
       if (!dobCheck.valid) {
-        updateRosterDobHint(dobInp ? dobInp.value : '');
+        updateRosterDobHint(effectiveDobInput);
         showToast(dobCheck.error || 'Please enter a valid Date of Birth.');
         return;
       }
@@ -356,8 +360,18 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
       }
 
+      if (isPlayerRole) {
+        const cleanUserEmail = String((currentUser && currentUser.email) || '').trim().toLowerCase();
+        if (cleanUserEmail && !player.email) {
+          player.email = cleanUserEmail;
+        }
+      }
+
       if (typeof syncPlayerToPermanentRegistry === 'function') syncPlayerToPermanentRegistry(player);
       syncMasterRosterToGameDay({ renamedFrom: prevName, renamedTo: nextName });
+      if (isPlayerRole && typeof onPlayerSelfProfileSaved === 'function') {
+        onPlayerSelfProfileSaved(player);
+      }
       persistCurrentTeamState({ immediate: true });
       refreshModalHeader();
       renderEvalWorkspace();

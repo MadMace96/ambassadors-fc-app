@@ -1,6 +1,7 @@
 import {
-  describeDrillMediaStatus
-} from './drillMediaHelpers.ts';
+  getDrillMediaDriveConfig,
+  getDrillMediaDriveIndex
+} from '../../core/drillMediaResolver.ts';
 import {
   deriveChannelLabelFromUrl,
   extractYouTubeMeta,
@@ -9,7 +10,7 @@ import {
   resolveDrillMediaCandidates,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/media.ts';
-import { escapeHtml, isHostedPreviewEnvironment } from '../../shared/utils/text.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
 import { renderBulletListHtml } from '../session-builder/bulletEditor.ts';
 import {
   doesDrillMatchCreator,
@@ -20,9 +21,9 @@ import {
   renderDrillVariationChipsHtml,
   renderDrillVideoThumbHtml
 } from './curriculumAnalytics.ts';
-import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
-import { bindDrillCommentsHandlers, renderDrillCommentsPanelHtml } from './commentsPanel.ts';
-import { reorderDrillWithinScope, sortDrillsByOrder } from './drillOrdering.ts';
+import { combineDrillsAsVariation, sortDrillsByOrder } from './drillOrdering.ts';
+
+let activeDraggedLibraryDrill: Record<string, any> | null = null;
 
 export function openEnlargedDiagramModalView(
   titleOrDrillObj: string | Record<string, any>,
@@ -133,19 +134,16 @@ export function renderDrillLibraryView(ctx: {
   switchTab: (tabKey: string) => void;
   persistCurrentTeamState?: (opts?: { immediate?: boolean }) => Promise<void>;
   renderInBuilderDrillDrawerList?: () => void;
-  getCurrentUser?: () => Record<string, any> | null;
-  getCurrentUserRole?: () => string;
-  getActiveTeamName?: () => string;
-  getClubEngagement?: () => ClubEngagementStore;
-  setClubEngagement?: (next: ClubEngagementStore) => void;
-  publishActivityNotification?: (input: {
-    kind: 'drill_comment_added';
-    teamName: string;
-    entityId: string;
-    entityType: 'drill';
-    title: string;
-    eventDate: string;
-    targetRoles?: string[];
+  updateWorkspaceBadges?: () => void;
+  openCustomConfirmModal?: (opts: {
+    title?: string;
+    message?: string;
+    detailsHtml?: string;
+    confirmBtnClass?: string;
+    confirmLabel?: string;
+    cancelLabel?: string;
+    onConfirm?: () => void;
+    onCancel?: () => void;
   }) => void;
   showToast: (msg: string) => void;
 }): void {
@@ -156,16 +154,37 @@ export function renderDrillLibraryView(ctx: {
   const catEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
   const subCatEl = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const tagEl = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
-  const currentUserRole =
-    typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
-  const canAddNewDrills = Boolean(ctx.userLibraryAccess.drills && (ctx.isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewBtn = document.getElementById('adminAddNewDrillBtn');
-  if (addNewBtn) addNewBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
+  if (addNewBtn) addNewBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
   const bulkImportBtn = document.getElementById('adminBulkImportDrillsBtn');
   if (bulkImportBtn) bulkImportBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
-  const lockPreviewWrap = document.getElementById('drillLockPreviewSwitchWrap');
-  if (lockPreviewWrap) {
-    lockPreviewWrap.style.display = !ctx.userLibraryAccess.drills && isHostedPreviewEnvironment() ? 'block' : 'none';
+  const driveSyncBar = document.getElementById('adminDriveFolderSyncBar');
+  const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
+  const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
+  if (driveSyncBar) {
+    driveSyncBar.style.display = ctx.isClubAdmin ? 'block' : 'none';
+    if (ctx.isClubAdmin) {
+      const cfg = getDrillMediaDriveConfig();
+      const idxState = getDrillMediaDriveIndex();
+      if (driveUrlInput && document.activeElement !== driveUrlInput) {
+        driveUrlInput.value = cfg.folderUrl;
+      }
+      if (driveBadge) {
+        if (idxState.accessState === 'ok') {
+          driveBadge.className = 'badge badge-emerald';
+          driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
+        } else if (idxState.accessState === 'private') {
+          driveBadge.className = 'badge badge-red';
+          driveBadge.textContent = 'Folder Private (Share "Anyone with link")';
+        } else if (idxState.files.length > 0) {
+          driveBadge.className = 'badge badge-navy';
+          driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
+        } else {
+          driveBadge.className = 'badge badge-amber';
+          driveBadge.textContent = idxState.accessState === 'unreachable' ? 'Drive Unreachable' : 'Drive Ready to Sync';
+        }
+      }
+    }
   }
   if (!grid) return;
 
@@ -175,7 +194,6 @@ export function renderDrillLibraryView(ctx: {
     return;
   }
 
-  void describeDrillMediaStatus;
   const validDrills = sortDrillsByOrder(ctx.drillLibrary.filter(hasVisibleDrillContent));
   const creatorFilter = ctx.activeDrillCreatorFilter;
   const isCreatorView = Boolean(creatorFilter && (creatorFilter.name || creatorFilter.url));
@@ -208,7 +226,7 @@ export function renderDrillLibraryView(ctx: {
             (safeChannelUrl
               ? '<a href="' + escapeHtml(safeChannelUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Visit Channel &rarr;</a>'
               : '') +
-            (canAddNewDrills
+            (ctx.isClubAdmin
               ? '<button type="button" id="creatorPageAddDrillBtn" class="btn btn-emerald btn-sm">+ Add Drill for ' + escapeHtml(creatorLabel) + '</button>'
               : '') +
           '</div>' +
@@ -304,15 +322,6 @@ export function renderDrillLibraryView(ctx: {
       .includes(query);
   });
 
-  const countBadgeEl = document.getElementById('drillLibraryCountBadge');
-  if (countBadgeEl) {
-    const totalCount = validDrills.length;
-    countBadgeEl.textContent =
-      filtered.length !== totalCount
-        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Drill' : 'Drills') + ' Loaded'
-        : totalCount + ' ' + (totalCount === 1 ? 'Drill' : 'Drills') + ' Loaded';
-  }
-
   const displayedDrills = filtered.slice(0, ctx.drillVisibleLimit);
 
   grid.innerHTML =
@@ -333,55 +342,26 @@ export function renderDrillLibraryView(ctx: {
             const extraLinksHtml = renderDrillExtraLinksHtml(d.extraLinks);
             const varChipsHtml = renderDrillVariationChipsHtml(d, 'drill-var-chip-btn', 'data-drill-vid-idx', idx);
             const tagsHtml = (Array.isArray(d.tags) ? d.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
-            const currentRole = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
-            const currentUserObj = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
-            const currentCleanEmail = String((currentUserObj && currentUserObj.email) || '').trim().toLowerCase();
-            const drillIdStr = String(d.id || '');
-            const isFolderSyncedDrill = drillIdStr.startsWith('local_drill_') || drillIdStr.startsWith('gd_drill_');
-            const canEditThisDrill = Boolean(
-              ctx.isClubAdmin ||
-              (currentRole === 'Head Coach' &&
-                (isFolderSyncedDrill ||
-                  (d.isCustomAdded &&
-                    currentCleanEmail &&
-                    String(d.createdByEmail || '').trim().toLowerCase() === currentCleanEmail)))
-            );
-            const canModerateComments = Boolean(
-              ctx.isClubAdmin ||
-              currentRole === 'Club Admin' ||
-              currentRole === 'Head Coach' ||
-              currentRole === 'Assistant Coach'
-            );
-            const commentsHtml = renderDrillCommentsPanelHtml({
-              scopeKey: 'lib:' + (d.id || d.title || idx),
-              itemIdx: idx,
-              item: d,
-              drillLibrary: ctx.drillLibrary,
-              clubEngagement: typeof ctx.getClubEngagement === 'function' ? ctx.getClubEngagement() : null,
-              canModerate: canModerateComments,
-              canPost: Boolean(currentUserObj)
-            });
             return (
-              '<div class="lib-card">' +
+              '<div class="lib-card' +
+              (ctx.isClubAdmin ? ' is-combinable-drill' : '') +
+              '" data-drill-idx="' +
+              idx +
+              '"' +
+              (ctx.isClubAdmin ? ' draggable="true"' : '') +
+              '>' +
                 '<div class="lib-card-body">' +
                   '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
                     '<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">' +
+                      (ctx.isClubAdmin && filtered.length > 1
+                        ? '<span class="drill-combine-drag-handle" title="Drag onto another drill to combine as a variation" aria-label="Drag to combine">&#8942;&#8942;</span>'
+                        : '') +
                       '<span class="badge badge-navy">' + escapeHtml(d.category || 'Technical') + '</span>' +
                       (d.subCategory ? '<span class="badge badge-amber">' + escapeHtml(d.subCategory) + '</span>' : '') +
                       (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + (variations.length > 1 ? ' (' + variations.length + ')' : '') + '</span>' : '') +
                       creatorTagHtml +
                     '</div>' +
-                    '<div style="display:flex;align-items:center;gap:6px;margin-left:auto;">' +
-                      (ctx.isClubAdmin && filtered.length > 1
-                        ? '<div class="drill-rank-controls" title="Reorder drill position (1–' + filtered.length + ')">' +
-                            '<span class="drill-rank-label">#</span>' +
-                            '<input type="number" class="drill-rank-input" data-drill-idx="' + idx + '" value="' + (idx + 1) + '" min="1" max="' + filtered.length + '" aria-label="Drill rank for ' + escapeHtml(d.title || 'drill') + '">' +
-                            '<button type="button" class="drill-rank-btn drill-rank-up-btn" data-drill-idx="' + idx + '" title="Move drill up"' + (idx === 0 ? ' disabled' : '') + '>&uarr;</button>' +
-                            '<button type="button" class="drill-rank-btn drill-rank-down-btn" data-drill-idx="' + idx + '" title="Move drill down"' + (idx === filtered.length - 1 ? ' disabled' : '') + '>&darr;</button>' +
-                          '</div>'
-                        : '<span class="drill-rank-badge">#' + (idx + 1) + '</span>') +
-                      '<span style="font-size:0.74rem;font-weight:800;color:#64748b;">' + (d.duration || 15) + ' min</span>' +
-                    '</div>' +
+                    '<span style="font-size:0.74rem;font-weight:800;color:#64748b;margin-left:auto;">' + (d.duration || 15) + ' min</span>' +
                   '</div>' +
                   '<h3 style="margin:0 0 8px;font-size:0.95rem;font-weight:900;color:#0A2647;">' + escapeHtml(d.title) + '</h3>' +
                   (vMeta ? renderDrillVideoThumbHtml(d, 'data-drill-vid-idx="' + idx + '"') : '') +
@@ -397,12 +377,11 @@ export function renderDrillLibraryView(ctx: {
                     ? '<div style="margin-bottom:8px;">' + renderBulletListHtml(d.coachingPoints, { boxClass: 'readonly-bullet-box cp-accent' }) + '</div>'
                     : '') +
                   (tagsHtml ? '<div>' + tagsHtml + '</div>' : '') +
-                  commentsHtml +
                 '</div>' +
                 '<div class="lib-card-footer">' +
                   '<button type="button" class="btn btn-primary btn-sm add-drill-to-session-btn" data-drill-idx="' + idx + '">+ Add to Session</button>' +
                   '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-                    (canEditThisDrill
+                    (ctx.isClubAdmin
                       ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '">&#127991; Edit Drill &amp; Links</button>'
                       : '') +
                     (vMeta
@@ -500,6 +479,7 @@ export function renderDrillLibraryView(ctx: {
   grid.querySelectorAll('.edit-lib-drill-tags-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
+      if (!ctx.isClubAdmin) return;
       const d = filtered[parseInt(btn.getAttribute('data-drill-idx') || '0', 10)];
       if (d) ctx.openAdminDrillMetadataModal(d);
     };
@@ -515,79 +495,107 @@ export function renderDrillLibraryView(ctx: {
     };
   });
 
-  const applyDrillRankMove = (idx: number, nextRank: number) => {
-    if (!ctx.isClubAdmin) return;
-    const d = filtered[idx];
-    if (!d) return;
-    const res = reorderDrillWithinScope(ctx.drillLibrary, filtered, d, nextRank);
-    if (!res.moved) {
+  if (ctx.isClubAdmin) {
+    const clearCombineDragState = () => {
+      activeDraggedLibraryDrill = null;
+      grid.querySelectorAll('.lib-card').forEach(c => {
+        c.classList.remove('is-dragging-drill', 'is-combine-drop-target');
+      });
+    };
+
+    const executeDrillCombine = (srcDrill: Record<string, any>, dstDrill: Record<string, any>) => {
+      const res = combineDrillsAsVariation(srcDrill, dstDrill);
+      if (!res.combined) return;
+      if (typeof ctx.persistCurrentTeamState === 'function') {
+        void ctx.persistCurrentTeamState({ immediate: true });
+      }
       renderDrillLibraryView(ctx);
-      return;
-    }
-    if (typeof ctx.persistCurrentTeamState === 'function') {
-      void ctx.persistCurrentTeamState({ immediate: true });
-    }
-    renderDrillLibraryView(ctx);
-    if (typeof ctx.renderInBuilderDrillDrawerList === 'function') {
-      ctx.renderInBuilderDrillDrawerList();
-    }
-    ctx.showToast('Moved "' + (d.title || 'Drill') + '" to position #' + res.newRank + '.');
-  };
-
-  grid.querySelectorAll('.drill-rank-up-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const idx = parseInt(btn.getAttribute('data-drill-idx') || '-1', 10);
-      if (idx > 0) applyDrillRankMove(idx, idx);
-    };
-  });
-
-  grid.querySelectorAll('.drill-rank-down-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const idx = parseInt(btn.getAttribute('data-drill-idx') || '-1', 10);
-      if (idx >= 0 && idx < filtered.length - 1) applyDrillRankMove(idx, idx + 2);
-    };
-  });
-
-  grid.querySelectorAll('.drill-rank-input').forEach(node => {
-    const inp = node as HTMLInputElement;
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        inp.blur();
+      if (typeof ctx.renderInBuilderDrillDrawerList === 'function') {
+        ctx.renderInBuilderDrillDrawerList();
       }
+      if (typeof ctx.updateWorkspaceBadges === 'function') {
+        ctx.updateWorkspaceBadges();
+      }
+      ctx.showToast(
+        'Combined "' +
+          (srcDrill.title || 'Drill') +
+          '" into "' +
+          (dstDrill.title || 'Drill') +
+          '" as a variation!'
+      );
+    };
+
+    grid.querySelectorAll('.lib-card[data-drill-idx]').forEach(node => {
+      const card = node as HTMLElement;
+      const cardIdx = parseInt(card.getAttribute('data-drill-idx') || '-1', 10);
+      const cardDrill = displayedDrills[cardIdx];
+      if (!cardDrill) return;
+
+      card.addEventListener('dragstart', evt => {
+        const targetEl = evt.target as HTMLElement | null;
+        if (targetEl && targetEl.closest('input, textarea, select')) {
+          evt.preventDefault();
+          return;
+        }
+        hideHoverZoom();
+        activeDraggedLibraryDrill = cardDrill;
+        card.classList.add('is-dragging-drill');
+        if (evt.dataTransfer) {
+          evt.dataTransfer.effectAllowed = 'move';
+          evt.dataTransfer.setData('text/plain', String(cardIdx));
+        }
+      });
+
+      card.addEventListener('dragend', () => {
+        clearCombineDragState();
+      });
+
+      card.addEventListener('dragover', evt => {
+        if (!activeDraggedLibraryDrill || activeDraggedLibraryDrill === cardDrill) return;
+        evt.preventDefault();
+        if (evt.dataTransfer) evt.dataTransfer.dropEffect = 'move';
+        card.classList.add('is-combine-drop-target');
+      });
+
+      card.addEventListener('dragenter', evt => {
+        if (!activeDraggedLibraryDrill || activeDraggedLibraryDrill === cardDrill) return;
+        evt.preventDefault();
+        card.classList.add('is-combine-drop-target');
+      });
+
+      card.addEventListener('dragleave', evt => {
+        const related = evt.relatedTarget as Node | null;
+        if (!related || !card.contains(related)) {
+          card.classList.remove('is-combine-drop-target');
+        }
+      });
+
+      card.addEventListener('drop', evt => {
+        evt.preventDefault();
+        const srcDrill = activeDraggedLibraryDrill;
+        clearCombineDragState();
+        if (!srcDrill || srcDrill === cardDrill) return;
+
+        const srcTitle = String(srcDrill.title || 'Source Drill').trim();
+        const dstTitle = String(cardDrill.title || 'Target Drill').trim();
+        if (typeof ctx.openCustomConfirmModal === 'function') {
+          ctx.openCustomConfirmModal({
+            title: 'Combine Drills as Variation',
+            message: 'Combine "' + srcTitle + '" into "' + dstTitle + '" as a variation?',
+            detailsHtml:
+              '<div style="font-size:0.78rem;line-height:1.45;">' +
+                '<strong>' + escapeHtml(dstTitle) + '</strong> keeps its primary clip and gains <strong>' + escapeHtml(srcTitle) + '</strong> as an attached variation (plus any unique tags and notes). ' +
+                '<span style="color:#b45309;">' + escapeHtml(srcTitle) + '</span> will be removed as a standalone card.' +
+              '</div>',
+            confirmBtnClass: 'btn btn-emerald btn-sm',
+            confirmLabel: 'Combine as Variation',
+            cancelLabel: 'Cancel',
+            onConfirm: () => executeDrillCombine(srcDrill, cardDrill)
+          });
+        } else {
+          executeDrillCombine(srcDrill, cardDrill);
+        }
+      });
     });
-    inp.onchange = () => {
-      const idx = parseInt(inp.getAttribute('data-drill-idx') || '-1', 10);
-      const parsed = parseInt(inp.value, 10);
-      if (isNaN(parsed) || idx < 0) {
-        inp.value = String(idx + 1);
-        return;
-      }
-      applyDrillRankMove(idx, parsed);
-    };
-  });
-
-  const commentRole = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
-  const canModComments = Boolean(
-    ctx.isClubAdmin ||
-    commentRole === 'Club Admin' ||
-    commentRole === 'Head Coach' ||
-    commentRole === 'Assistant Coach'
-  );
-  bindDrillCommentsHandlers(grid, {
-    items: displayedDrills,
-    drillLibrary: ctx.drillLibrary,
-    getClubEngagement: ctx.getClubEngagement,
-    setClubEngagement: ctx.setClubEngagement,
-    getCurrentUser: typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser : () => null,
-    getCurrentUserRole: () => commentRole,
-    getActiveTeamName: typeof ctx.getActiveTeamName === 'function' ? ctx.getActiveTeamName : () => '',
-    canModerate: canModComments,
-    persistCurrentTeamState: ctx.persistCurrentTeamState,
-    publishActivityNotification: ctx.publishActivityNotification,
-    onAfterChange: () => renderDrillLibraryView(ctx),
-    showToast: ctx.showToast
-  });
+  }
 }

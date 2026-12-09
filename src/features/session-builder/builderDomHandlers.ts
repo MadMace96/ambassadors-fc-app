@@ -13,13 +13,21 @@ import {
 } from './aiSynthesis.ts';
 import { createTeamTalkStandardPart, isTeamTalkPart } from './templates.ts';
 
-import { resolvePartPhaseKey, type BuilderPhaseTabKey } from './partsEditor.ts';
+import {
+  DEFAULT_MOVABLE_PHASE_KEYS,
+  type MovableBuilderPhaseKey
+} from './partsEditor.ts';
+import { addSessionPartToBuilderTask } from './sessionPartActions.ts';
 
 export interface BuilderDomContext {
   getActiveTeamName: () => string;
   getCurrentUser?: () => Record<string, any> | null;
   getSessionReturnTab?: () => string;
-  setActiveBuilderPhaseTab?: (tab: BuilderPhaseTabKey) => void;
+  setActiveBuilderPhaseTab?: (tab: string) => void;
+  getHiddenBuilderPhases?: () => MovableBuilderPhaseKey[];
+  setHiddenBuilderPhases?: (phases: MovableBuilderPhaseKey[]) => void;
+  getBuilderTabOrder?: () => string[];
+  setBuilderTabOrder?: (order: string[]) => void;
   getCurrentEditingSessionId: () => string | null;
   setCurrentEditingSessionId: (id: string | null) => void;
   setLoadedEditingSessionUpdatedAt: (ts: number) => void;
@@ -200,52 +208,19 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   if (videoSubSel) videoSubSel.onchange = ctx.renderInBuilderVideoPickerList;
 
   const addSessionPartByType = (rawType: string | null) => {
-    const typeVal = String(rawType || 'technical').trim().toLowerCase();
-    const parts = ctx.getCurrentSessionParts();
-    if (typeVal === 'teamtalk') {
-      const ttPart = createTeamTalkStandardPart();
-      parts.unshift(ttPart);
-      if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
-      ctx.markSessionDirty(true);
-      ctx.renderSessionParts();
-      ctx.showToast('Added Session Focus & Team Talk');
-      return;
-    }
-    const labelMap: Record<string, string> = {
-      warmup: 'Warm-Up Activity',
-      technical: 'Technical Practice',
-      tactical: 'Tactical Game Shape',
-      scrimmage: 'Small-Sided Scrimmage',
-      devotional: 'Team Devotional',
-      fitness: 'Fitness & Conditioning'
-    };
-    const newPartObj: any = {
-      id: 'part_' + Date.now(),
-      type: typeVal,
-      title: labelMap[typeVal] || 'Session Activity',
-      duration: 15,
-      gifUrl: '',
-      referenceLinks: '',
-      teamTalkVideos: [],
-      coachingPoints: '',
-      notes: '',
-      scrimmageGuests: [],
-      scrimmageNavy: [],
-      scrimmageWhite: [],
-      scrimmageNavyFormation: '4-2-2',
-      scrimmageWhiteFormation: '4-2-2',
-      scrimmageNavySlots: [],
-      scrimmageWhiteSlots: []
-    };
-    newPartObj.scrimmageNavySlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'navy', [], newPartObj);
-    newPartObj.scrimmageWhiteSlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'white', [], newPartObj);
-    parts.push(newPartObj);
-    if (typeof ctx.setActiveBuilderPhaseTab === 'function') {
-      ctx.setActiveBuilderPhaseTab(resolvePartPhaseKey(newPartObj));
-    }
-    ctx.markSessionDirty(true);
-    ctx.renderSessionParts();
-    ctx.showToast('Added ' + (labelMap[typeVal] || 'Session Activity'));
+    addSessionPartToBuilderTask(rawType, { fromPlusMenu: false }, {
+      getCurrentSessionParts: ctx.getCurrentSessionParts,
+      getHiddenBuilderPhases: () => (typeof ctx.getHiddenBuilderPhases === 'function' ? ctx.getHiddenBuilderPhases() : []),
+      setHiddenBuilderPhases: phases => ctx.setHiddenBuilderPhases?.(phases),
+      getBuilderTabOrder: () => (typeof ctx.getBuilderTabOrder === 'function' ? ctx.getBuilderTabOrder() : []),
+      setBuilderTabOrder: order => ctx.setBuilderTabOrder?.(order),
+      setActiveBuilderPhaseTab: tab => ctx.setActiveBuilderPhaseTab?.(tab),
+      buildDefaultScrimmageSlots: ctx.buildDefaultScrimmageSlots,
+      markSessionDirty: ctx.markSessionDirty,
+      updateEditingSessionUI: ctx.updateEditingSessionUI,
+      renderSessionParts: ctx.renderSessionParts,
+      showToast: ctx.showToast
+    });
   };
 
   document.querySelectorAll('.quick-add-part-btn').forEach(btn => {
@@ -322,6 +297,13 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
           (authorEmail ? authorEmail.split('@')[0] : '') ||
           ((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff')
       ).trim();
+      const validHiddenSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+      const hiddenPhaseTabs =
+        typeof ctx.getHiddenBuilderPhases === 'function'
+          ? ctx.getHiddenBuilderPhases().filter(k => validHiddenSet.has(k))
+          : [];
+      const tabOrder =
+        typeof ctx.getBuilderTabOrder === 'function' ? [...ctx.getBuilderTabOrder()] : [];
       const sessRecord: Record<string, any> = {
         id: targetSessId,
         team: activeTeam,
@@ -333,6 +315,8 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         createdByEmail: authorEmail,
         sessionCoachingPoints: String((ttPart && ttPart.coachingPoints) || '').trim(),
         parts: JSON.parse(JSON.stringify(parts)),
+        hiddenPhaseTabs,
+        tabOrder,
         isPlaceholder,
         isDemoSeed: false,
         notifiedPostedAt: shouldNotifyPlan ? Date.now() : (prev && prev.notifiedPostedAt ? prev.notifiedPostedAt : 0),
@@ -424,6 +408,8 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     ctx.setCurrentEditingSessionId(null);
     ctx.setIsSessionReadOnlyView(false);
     ctx.setScrimmageEditUnlocked?.(false);
+    ctx.setHiddenBuilderPhases?.([]);
+    ctx.setBuilderTabOrder?.([]);
     if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
     ctx.updateEditingSessionUI();
     const titleEl = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
@@ -452,6 +438,8 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       ctx.setCurrentEditingSessionId(null);
       ctx.setIsSessionReadOnlyView(false);
       ctx.setScrimmageEditUnlocked?.(false);
+      ctx.setHiddenBuilderPhases?.([]);
+      ctx.setBuilderTabOrder?.([]);
       if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
       ctx.updateEditingSessionUI();
       const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
@@ -648,6 +636,8 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       ctx.setCurrentEditingSessionId(null);
       ctx.setIsSessionReadOnlyView(false);
       ctx.setScrimmageEditUnlocked?.(false);
+      ctx.setHiddenBuilderPhases?.([]);
+      ctx.setBuilderTabOrder?.([]);
       const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
       if (titleInp && latestAiSessionPlan.sessionTitle) titleInp.value = latestAiSessionPlan.sessionTitle;
       ctx.setCurrentSessionParts(buildSessionPartsFromAiPlan(latestAiSessionPlan, ctx.getDrillLibrary(), hasVisibleDrillContent));

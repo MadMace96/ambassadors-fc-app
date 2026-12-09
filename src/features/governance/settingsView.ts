@@ -1,12 +1,3 @@
-import {
-  getDrillMediaDriveConfig,
-  getDrillMediaDriveIndex,
-  getLocalDrillMediaFiles
-} from '../../core/drillMediaResolver.ts';
-import {
-  getConnectedDriveAccountEmail,
-  hasConnectedDriveToken
-} from '../auth/driveAuthClient.ts';
 import { syncThemeControlsUi } from '../../core/themeController.ts';
 import { APP_FEATURE_ROADMAP_CATEGORIES } from '../../core/versionLog.ts';
 import { APP_VERSION, CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
@@ -14,9 +5,7 @@ import {
   escapeHtml,
   formatPlayerShortName,
   getBaseAppUrl,
-  normalizePublicAppUrl,
   normalizeSchoolName,
-  savePublicAppUrl,
   validateAndFormatDob
 } from '../../shared/utils/text.ts';
 import { renderAccessibleTeamsSection, renderCoachInvitesSection } from './settingsInvitesAndTeams.ts';
@@ -76,6 +65,8 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const schoolWrap = document.getElementById('userProfileSchoolWrap') as HTMLElement | null;
   const schoolInput = document.getElementById('userProfileSchoolInput') as HTMLInputElement | null;
   const schoolHintEl = document.getElementById('userProfileSchoolHint') as HTMLElement | null;
+  const gradeWrap = document.getElementById('userProfileGradeWrap') as HTMLElement | null;
+  const gradeInput = document.getElementById('userProfileGradeInput') as HTMLInputElement | null;
   const bioInput = document.getElementById('userProfileBioInput') as HTMLTextAreaElement | null;
   const formattedNameEl = document.getElementById('userProfileFormattedNameLine') as HTMLElement | null;
   const openRoleIntroBtn = document.getElementById('openRoleIntroFromSettingsBtn') as HTMLButtonElement | null;
@@ -84,6 +75,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const activeEffectiveRole = (effectivePerms && effectivePerms.role) || 'Assistant Coach';
   const isPlayerProfile = Boolean(effectivePerms && effectivePerms.role === 'Player');
   if (schoolWrap) schoolWrap.style.display = isPlayerProfile ? 'block' : 'none';
+  if (gradeWrap) gradeWrap.style.display = isPlayerProfile ? 'block' : 'none';
 
   const shortDisplayName = formatPlayerShortName((ctx.currentUser && ctx.currentUser.displayName) || userProfileRecord.name || '');
   if (formattedNameEl) {
@@ -161,15 +153,27 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     }
   };
 
+  const matchedPlayerProf =
+    isPlayerProfile && typeof ctx.getMatchedSignedInPlayerProfile === 'function'
+      ? ctx.getMatchedSignedInPlayerProfile()
+      : null;
+
   if (dobInput) {
-    dobInput.value = String(userProfileRecord.dob || '');
+    dobInput.value = String(userProfileRecord.dob || (matchedPlayerProf && matchedPlayerProf.dob) || '');
     renderDobHint(dobInput.value);
     dobInput.oninput = () => renderDobHint(dobInput.value);
   }
   if (schoolInput) {
-    schoolInput.value = isPlayerProfile ? String(userProfileRecord.school || '') : '';
+    schoolInput.value = isPlayerProfile
+      ? String(userProfileRecord.school || (matchedPlayerProf && matchedPlayerProf.school) || '')
+      : '';
     renderSchoolHint(schoolInput.value);
     schoolInput.oninput = () => renderSchoolHint(schoolInput.value);
+  }
+  if (gradeInput) {
+    gradeInput.value = isPlayerProfile
+      ? String(userProfileRecord.grade || (matchedPlayerProf && matchedPlayerProf.grade) || '')
+      : '';
   }
   if (bioInput) {
     bioInput.value = String(userProfileRecord.bio || '');
@@ -222,7 +226,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     }
     const existingProf = ctx.userAccessRegistry[cleanUserEmail] || {};
     const baseName = String((ctx.currentUser && ctx.currentUser.displayName) || existingProf.name || cleanUserEmail.split('@')[0]);
-    const fullUpdates = Object.assign({ name: baseName }, patch);
+    const fullUpdates = Object.assign({ name: baseName, profileUpdatedAt: Date.now() }, patch);
     ctx.saveUserAccessProfile(cleanUserEmail, fullUpdates);
     if (isPlayerProfile && typeof ctx.onSyncPersonalProfileToRoster === 'function') {
       ctx.onSyncPersonalProfileToRoster({
@@ -230,6 +234,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         displayName: baseName,
         dob: 'dob' in fullUpdates ? String(fullUpdates.dob || '') : existingProf.dob,
         school: 'school' in fullUpdates ? String(fullUpdates.school || '') : existingProf.school,
+        grade: 'grade' in fullUpdates ? String(fullUpdates.grade || '') : existingProf.grade,
         avatarUrl: 'avatarUrl' in fullUpdates ? String(fullUpdates.avatarUrl || '') : existingProf.avatarUrl
       });
     }
@@ -291,8 +296,11 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         }
         profilePatch.school = schoolCheck.value;
         if (schoolInput) schoolInput.value = schoolCheck.value;
+        const cleanGrade = (gradeInput ? gradeInput.value : '').replace(/\s+/g, ' ').trim();
+        profilePatch.grade = cleanGrade;
+        if (gradeInput) gradeInput.value = cleanGrade;
       }
-      persistPersonalProfilePatch(profilePatch, 'Saved personal profile details!');
+      persistPersonalProfilePatch(profilePatch, 'Saved personal profile & synced roster!');
     };
   }
 
@@ -489,58 +497,15 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     renderLivePermissionsTableView(ctx);
 
     const shareAppUrlEl = document.getElementById('shareableAppUrlText');
-    const shareAppUrlInput = document.getElementById('shareableAppUrlInput') as HTMLInputElement | null;
-    const saveShareAppUrlBtn = document.getElementById('saveShareableAppUrlBtn');
-    const resetShareAppUrlBtn = document.getElementById('resetShareableAppUrlBtn');
     const shareTeamsBox = document.getElementById('shareableTeamsContainer');
     const shareRoleSel = document.getElementById('shareableRoleSelect') as HTMLSelectElement | null;
     const genShareBtn = document.getElementById('generateShareableLinkBtn');
     const copyShareBtn = document.getElementById('copyShareableLinkBtn');
     const shareResultBox = document.getElementById('shareableLinkResultBox');
     const shareUrlTextEl = document.getElementById('shareableLinkUrlText');
-    const getActiveInviteBaseUrl = () => getBaseAppUrl(ctx.clubSecuritySettings?.publicAppUrl);
+    const baseAppUrl = getBaseAppUrl();
 
-    if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-    if (shareAppUrlInput) {
-      shareAppUrlInput.value = normalizePublicAppUrl(ctx.clubSecuritySettings?.publicAppUrl) || '';
-    }
-    if (saveShareAppUrlBtn && shareAppUrlInput) {
-      saveShareAppUrlBtn.onclick = () => {
-        const raw = shareAppUrlInput.value.trim();
-        const normalized = normalizePublicAppUrl(raw);
-        if (raw && !normalized) {
-          ctx.showToast('Enter a valid https:// app URL (or click Use Current).');
-          return;
-        }
-        ctx.clubSecuritySettings.publicAppUrl = normalized;
-        ctx.clubSecuritySettings.updatedAt = Date.now();
-        savePublicAppUrl(normalized);
-        try {
-          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
-        } catch {
-          // ignore storage errors
-        }
-        ctx.persistCurrentTeamState();
-        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-        ctx.showToast(normalized ? 'Saved live onboarding domain!' : 'Cleared custom domain — using active app URL.');
-      };
-    }
-    if (resetShareAppUrlBtn && shareAppUrlInput) {
-      resetShareAppUrlBtn.onclick = () => {
-        shareAppUrlInput.value = '';
-        ctx.clubSecuritySettings.publicAppUrl = '';
-        ctx.clubSecuritySettings.updatedAt = Date.now();
-        savePublicAppUrl('');
-        try {
-          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
-        } catch {
-          // ignore storage errors
-        }
-        ctx.persistCurrentTeamState();
-        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-        ctx.showToast('Using current live browser URL for invite & registration links.');
-      };
-    }
+    if (shareAppUrlEl) shareAppUrlEl.textContent = baseAppUrl;
     if (shareTeamsBox) {
       const prevChecked = new Set(
         Array.from(shareTeamsBox.querySelectorAll('input.shareable-team-cb:checked')).map(
@@ -585,7 +550,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         params.set('mode', 'register');
         params.set('codes', codes.join(','));
         if (shareRoleSel.value) params.set('role', shareRoleSel.value);
-        const generatedUrl = getActiveInviteBaseUrl() + '?' + params.toString();
+        const generatedUrl = baseAppUrl + '?' + params.toString();
         if (shareResultBox) shareResultBox.style.display = 'block';
         if (shareUrlTextEl) shareUrlTextEl.textContent = generatedUrl;
         if (copyShareBtn) copyShareBtn.style.display = 'inline-flex';
@@ -636,50 +601,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
           '</div>'
       )
       .join('');
-  }
-  if (ctx.isClubAdmin) {
-    const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
-    const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
-    const localBadge = document.getElementById('localDrillMediaStatusBadge');
-    const connectDriveLabelEl = document.getElementById('connectGoogleDriveBtnLabel');
-    const cfg = getDrillMediaDriveConfig();
-    const localFiles = getLocalDrillMediaFiles();
-    const idxState = getDrillMediaDriveIndex();
-    const driveConnected = hasConnectedDriveToken();
-    const driveEmail = getConnectedDriveAccountEmail();
-
-    if (driveUrlInput && document.activeElement !== driveUrlInput) {
-      driveUrlInput.value = cfg.folderUrl;
-    }
-    if (localBadge) {
-      if (localFiles.length > 0) {
-        localBadge.className = 'badge badge-emerald';
-        localBadge.textContent = localFiles.length + ' Local GIFs Ready';
-      } else {
-        localBadge.className = 'badge badge-amber';
-        localBadge.textContent = '0 Local GIFs';
-      }
-    }
-    if (connectDriveLabelEl) {
-      connectDriveLabelEl.textContent = driveConnected
-        ? 'Drive Connected' + (driveEmail ? ' (' + driveEmail.split('@')[0] + ')' : '')
-        : 'Connect Google Drive';
-    }
-    if (driveBadge) {
-      if (idxState.accessState === 'ok') {
-        driveBadge.className = 'badge badge-emerald';
-        driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
-      } else if (idxState.accessState === 'private') {
-        driveBadge.className = 'badge badge-red';
-        driveBadge.textContent = 'Drive Folder Private';
-      } else if (idxState.files.length > 0) {
-        driveBadge.className = 'badge badge-navy';
-        driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
-      } else {
-        driveBadge.className = 'badge badge-amber';
-        driveBadge.textContent = idxState.accessState === 'unreachable' ? 'Drive Unreachable' : 'Drive Ready';
-      }
-    }
   }
   ctx.renderDocGovernanceSettings();
 }

@@ -208,6 +208,29 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       syncPlayerToPermanentRegistry: p => syncPlayerToPermanentRegistry(p, state.activeTeamName),
       syncMasterRosterToGameDay: opts => deps.syncMasterRosterToGameDay(opts),
       persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
+      onPlayerSelfProfileSaved: savedPlayer => {
+        const cleanUserEmail = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+        const savedFields = {
+          name: String(savedPlayer.name || '').trim(),
+          dob: String(savedPlayer.dob || ''),
+          school: String(savedPlayer.school || ''),
+          grade: String(savedPlayer.grade || ''),
+          preferredFoot: String(savedPlayer.preferredFoot || '')
+        };
+        if (cleanUserEmail) {
+          syncSelfProfileToAccessRegistry(cleanUserEmail, savedFields);
+          propagatePlayerSelfFieldsAcrossTeams(
+            cleanUserEmail,
+            [savedFields.name],
+            {
+              ...savedFields,
+              positions: Array.isArray(savedPlayer.positions) ? savedPlayer.positions : undefined,
+              rubricRole: savedPlayer.rubricRole
+            },
+            state.activeTeamName
+          );
+        }
+      },
       onPlayerGoalsUpdated: (p, summaryText) => {
         publishActivityNotification({
           kind: 'player_goals_updated',
@@ -244,11 +267,12 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   }
 
   function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null) {
-    const players = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
-    if (players.length === 0) {
-      showToast('No roster players are loaded on this team yet.');
-      return;
-    }
+    const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+    const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
+    const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
+    const regName = regProf && regProf.name ? String(regProf.name).trim() : '';
+
+    let players = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
     let idx = -1;
     if (explicitPlayer) {
       idx = players.findIndex(
@@ -259,22 +283,37 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       );
     }
     if (idx < 0) {
-      const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
-      const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim().toLowerCase();
-      if (email) {
-        idx = players.findIndex(p => p && String((p as any).email || '').trim().toLowerCase() === email);
-      }
-      if (idx < 0 && dispName) {
-        idx = players.findIndex(p => p && String(p.name || '').trim().toLowerCase() === dispName);
-      }
-      if (idx < 0 && dispName) {
-        idx = players.findIndex(p => {
-          const pn = String((p && p.name) || '').trim().toLowerCase();
-          return Boolean(pn && (pn.includes(dispName) || dispName.includes(pn)));
+      idx = findMatchingRosterPlayer([dispName, regName]).index;
+    }
+    if (idx < 0) {
+      const basePerms = email ? deps.computeUserPermissions(email, { skipAdminPreview: true }) : null;
+      const isRealPlayerAccount = Boolean(
+        basePerms && basePerms.role === 'Player' && !basePerms.isAdmin && !state.isClubAdmin
+      );
+      if (isRealPlayerAccount && state.activeTeamName) {
+        const newRec = buildPlayerCardFromProfile({
+          name: regName || dispName || (email ? email.split('@')[0] : 'Player'),
+          email,
+          dob: String((regProf && regProf.dob) || ''),
+          school: String((regProf && regProf.school) || ''),
+          grade: String((regProf && regProf.grade) || ''),
+          preferredFoot: String((regProf && regProf.preferredFoot) || ''),
+          avatarUrl: String((regProf && regProf.avatarUrl) || '')
         });
+        state.rosterPlayers.push(newRec as any);
+        players = state.rosterPlayers;
+        idx = players.length - 1;
+        syncPlayerToPermanentRegistry(newRec, state.activeTeamName);
+        deps.syncMasterRosterToGameDay();
+        void deps.persistCurrentTeamState({ immediate: true });
+      } else if (players.length > 0) {
+        idx = 0;
       }
     }
-    if (idx < 0) idx = 0;
+    if (idx < 0 || !players[idx]) {
+      showToast('No roster players are loaded on this team yet.');
+      return;
+    }
     openPlayerAttendanceModal(idx, initialTab, undefined, 'calendar');
   }
 
@@ -379,19 +418,286 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     closePlayerLearningSuiteModalBase();
   }
 
-  function findSignedInPlayerRecord(): Record<string, any> | null {
+  let lastReconciledProfilesSig = '';
+
+  function normalizeRosterMatchName(raw: unknown): string {
+    return String(raw || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function findMatchingRosterPlayer(candidateNames?: string[]): { player: Record<string, any> | null; index: number } {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
-    const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim().toLowerCase();
+    const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
+    const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
+    const regName = regProf && regProf.name ? String(regProf.name).trim() : '';
+
+    const normalizedNames = Array.from(
+      new Set(
+        [...(Array.isArray(candidateNames) ? candidateNames : []), regName, dispName]
+          .map(normalizeRosterMatchName)
+          .filter(Boolean)
+      )
+    );
+
     const players = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
     if (email) {
-      const byEmail = players.find(p => p && String((p as any).email || '').trim().toLowerCase() === email);
-      if (byEmail) return byEmail as Record<string, any>;
+      const idx = players.findIndex(p => p && String((p as any).email || '').trim().toLowerCase() === email);
+      if (idx >= 0) return { player: players[idx] as Record<string, any>, index: idx };
     }
-    if (dispName) {
-      const byExact = players.find(p => p && String(p.name || '').replace(/\s+/g, ' ').trim().toLowerCase() === dispName);
-      if (byExact) return byExact as Record<string, any>;
+    for (const targetName of normalizedNames) {
+      const idx = players.findIndex(p => p && normalizeRosterMatchName(p.name) === targetName);
+      if (idx >= 0) return { player: players[idx] as Record<string, any>, index: idx };
     }
-    return null;
+    for (const targetName of normalizedNames) {
+      if (targetName.length < 3) continue;
+      const matches: number[] = [];
+      players.forEach((p, i) => {
+        if (!p) return;
+        const pEmail = String((p as any).email || '').trim().toLowerCase();
+        if (email && pEmail && pEmail !== email) return;
+        const pn = normalizeRosterMatchName(p.name);
+        if (pn && (pn.includes(targetName) || targetName.includes(pn))) {
+          matches.push(i);
+        }
+      });
+      if (matches.length === 1) {
+        const idx = matches[0];
+        return { player: players[idx] as Record<string, any>, index: idx };
+      }
+    }
+    return { player: null, index: -1 };
+  }
+
+  function findSignedInPlayerRecord(candidateNames?: string[]): Record<string, any> | null {
+    return findMatchingRosterPlayer(candidateNames).player;
+  }
+
+  function buildPlayerCardFromProfile(fields: {
+    name: string;
+    email?: string;
+    dob?: string;
+    school?: string;
+    grade?: string;
+    preferredFoot?: string;
+    avatarUrl?: string;
+    positions?: string[];
+    nextLevelFocus?: string;
+  }): Record<string, any> {
+    const cleanPositions = Array.isArray(fields.positions)
+      ? Array.from(new Set(fields.positions.map(s => String(s || '').trim().toUpperCase()).filter(Boolean)))
+      : [];
+    const rubricRole = resolveRubricRoleFromPositions(cleanPositions);
+    const rec: Record<string, any> = {
+      id: 'plr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name: String(fields.name || 'Player').replace(/\s+/g, ' ').trim(),
+      email: String(fields.email || '').trim().toLowerCase(),
+      jerseyNumber: '',
+      positions: cleanPositions,
+      rubricRole,
+      dob: String(fields.dob || ''),
+      school: String(fields.school || ''),
+      grade: String(fields.grade || '').trim(),
+      preferredFoot: String(fields.preferredFoot || '').trim(),
+      avatarUrl: String(fields.avatarUrl || ''),
+      fitnessStatus: 'fit',
+      fitnessNote: '',
+      attendanceStatus: 'present',
+      present: true,
+      developmentGoals: [],
+      nextLevelFocus: String(fields.nextLevelFocus || '').trim(),
+      evaluations: {
+        session_1: createBlankEvaluationWindow('session_1', rubricRole),
+        session_2: createBlankEvaluationWindow('session_2', rubricRole),
+        session_3: createBlankEvaluationWindow('session_3', rubricRole)
+      },
+      updatedAt: Date.now()
+    };
+    ensurePlayerIdentityId(rec);
+    return rec;
+  }
+
+  function syncSelfProfileToAccessRegistry(email: string, updates: Record<string, any>) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) return;
+    const stamped = Object.assign({}, updates, { profileUpdatedAt: Date.now() });
+    deps.saveUserAccessProfile(cleanEmail, stamped);
+    if (typeof deps.syncUserRegistrationToCloud === 'function') {
+      void deps.syncUserRegistrationToCloud(cleanEmail, stamped, '');
+    }
+  }
+
+  function propagatePlayerSelfFieldsAcrossTeams(
+    email: string,
+    candidateNames: string[],
+    fields: Record<string, any>,
+    excludeTeamName?: string
+  ) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const normNames = Array.from(new Set(candidateNames.map(normalizeRosterMatchName).filter(Boolean)));
+    const teamPool = Array.from(new Set([...(Array.isArray(state.userTeams) ? state.userTeams : [])]));
+    const nowTs = Date.now();
+    teamPool.forEach(teamName => {
+      if (!teamName || teamName === excludeTeamName) return;
+      try {
+        const raw = localStorage.getItem('afc_team_state_' + teamName);
+        if (!raw) return;
+        const snap = JSON.parse(raw);
+        if (!snap || typeof snap !== 'object' || !Array.isArray(snap.roster)) return;
+        const matchIdx = snap.roster.findIndex((p: any) => {
+          if (!p) return false;
+          const pEmail = String(p.email || '').trim().toLowerCase();
+          if (cleanEmail && pEmail && pEmail === cleanEmail) return true;
+          const pn = normalizeRosterMatchName(p.name);
+          return Boolean(pn && normNames.includes(pn));
+        });
+        if (matchIdx < 0) return;
+        const target = snap.roster[matchIdx];
+        if (cleanEmail && !target.email) target.email = cleanEmail;
+        if (typeof fields.dob === 'string') target.dob = fields.dob;
+        if (typeof fields.school === 'string') target.school = fields.school;
+        if (typeof fields.grade === 'string') target.grade = fields.grade;
+        if (typeof fields.preferredFoot === 'string' && fields.preferredFoot) target.preferredFoot = fields.preferredFoot;
+        if (typeof fields.avatarUrl === 'string' && fields.avatarUrl) target.avatarUrl = fields.avatarUrl;
+        if (Array.isArray(fields.positions) && fields.positions.length > 0) {
+          target.positions = fields.positions;
+          target.rubricRole = fields.rubricRole || resolveRubricRoleFromPositions(fields.positions);
+        }
+        target.updatedAt = nowTs;
+        if (Array.isArray(snap.gameRoster)) {
+          const gMatch = snap.gameRoster.find(
+            (gp: any) => gp && ((target.id && gp.id === target.id) || normalizeRosterMatchName(gp.name) === normalizeRosterMatchName(target.name))
+          );
+          if (gMatch) {
+            if (cleanEmail && !gMatch.email) gMatch.email = cleanEmail;
+            if (typeof fields.dob === 'string') gMatch.dob = fields.dob;
+            if (typeof fields.school === 'string') gMatch.school = fields.school;
+            if (typeof fields.grade === 'string') gMatch.grade = fields.grade;
+            if (typeof fields.preferredFoot === 'string' && fields.preferredFoot) gMatch.preferredFoot = fields.preferredFoot;
+            if (typeof fields.avatarUrl === 'string' && fields.avatarUrl) gMatch.avatarUrl = fields.avatarUrl;
+            gMatch.updatedAt = nowTs;
+          }
+        }
+        snap.updatedAt = Math.max(Number(snap.updatedAt || 0), nowTs);
+        deps.saveTeamSnapshotLocally(teamName, snap);
+      } catch {
+        /* ignore malformed snapshot */
+      }
+    });
+  }
+
+  function reconcileUserAccessProfilesToActiveRoster() {
+    const activeTeam = String(state.activeTeamName || '').trim();
+    const players = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
+    const registry = state.userAccessRegistry && typeof state.userAccessRegistry === 'object' ? state.userAccessRegistry : {};
+    if (!activeTeam || players.length === 0) return;
+
+    const relevantEntries = Object.entries(registry)
+      .map(([rawEmail, prof]) => {
+        const cleanEmail = String(rawEmail || '').trim().toLowerCase();
+        const rec = (prof || {}) as Record<string, any>;
+        return { cleanEmail, rec };
+      })
+      .filter(({ cleanEmail, rec }) => {
+        if (!cleanEmail || !rec || rec.role !== 'Player') return false;
+        if (rec.approvalStatus === 'pending' || rec.approvalStatus === 'denied') return false;
+        const hasSelfData = Boolean(rec.dob || rec.school || rec.grade || rec.avatarUrl || rec.preferredFoot);
+        if (!hasSelfData) return false;
+        const assignedTeams = Array.isArray(rec.teams) ? rec.teams : [];
+        if (assignedTeams.length > 0 && !assignedTeams.includes(activeTeam)) {
+          const emailMatched = players.some(p => p && String((p as any).email || '').trim().toLowerCase() === cleanEmail);
+          if (!emailMatched) return false;
+        }
+        return true;
+      });
+
+    if (relevantEntries.length === 0) return;
+
+    const sig =
+      activeTeam +
+      '|' +
+      players.length +
+      '|' +
+      relevantEntries
+        .map(
+          ({ cleanEmail, rec }) =>
+            cleanEmail +
+            ':' +
+            String(rec.name || '') +
+            ':' +
+            String(rec.dob || '') +
+            ':' +
+            String(rec.school || '') +
+            ':' +
+            String(rec.grade || '') +
+            ':' +
+            String(rec.preferredFoot || '') +
+            ':' +
+            String(rec.avatarUrl ? '1' : '0') +
+            ':' +
+            String(rec.profileUpdatedAt || rec.updatedAt || 0)
+        )
+        .join(';');
+
+    if (sig === lastReconciledProfilesSig) return;
+
+    let anyRosterChanged = false;
+    relevantEntries.forEach(({ cleanEmail, rec }) => {
+      const normProfName = normalizeRosterMatchName(rec.name);
+      let matched = players.find(p => p && String((p as any).email || '').trim().toLowerCase() === cleanEmail) as
+        | Record<string, any>
+        | undefined;
+      if (!matched && normProfName) {
+        const candidates = players.filter(p => {
+          if (!p) return false;
+          const pEmail = String((p as any).email || '').trim().toLowerCase();
+          if (pEmail && pEmail !== cleanEmail) return false;
+          return normalizeRosterMatchName(p.name) === normProfName;
+        });
+        if (candidates.length === 1) {
+          matched = candidates[0] as Record<string, any>;
+        }
+      }
+      if (!matched) return;
+
+      const profTs = Number(rec.profileUpdatedAt || rec.updatedAt || 0);
+      const playerTs = Number(matched.updatedAt || 0);
+      let rowChanged = false;
+
+      if (cleanEmail && !matched.email) {
+        matched.email = cleanEmail;
+        rowChanged = true;
+      }
+
+      const selfKeys: Array<'dob' | 'school' | 'grade' | 'preferredFoot' | 'avatarUrl'> = [
+        'dob',
+        'school',
+        'grade',
+        'preferredFoot',
+        'avatarUrl'
+      ];
+      selfKeys.forEach(k => {
+        const incoming = typeof rec[k] === 'string' ? rec[k].trim() : '';
+        if (!incoming) return;
+        const existing = typeof matched![k] === 'string' ? matched![k].trim() : '';
+        if (!existing || (profTs > playerTs && existing !== incoming)) {
+          matched![k] = incoming;
+          rowChanged = true;
+        }
+      });
+
+      if (rowChanged) {
+        matched.updatedAt = Math.max(playerTs, profTs, Date.now());
+        syncPlayerToPermanentRegistry(matched, activeTeam);
+        anyRosterChanged = true;
+      }
+    });
+
+    lastReconciledProfilesSig = sig;
+    if (anyRosterChanged) {
+      deps.syncMasterRosterToGameDay();
+      if (state.currentUser && state.currentUserRole !== 'Player') {
+        void deps.persistCurrentTeamState();
+      }
+    }
   }
 
   function buildRoleOnboardingContext(): RoleOnboardingModalContext {
@@ -419,32 +725,42 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         }
       },
       getPlayerOnboardingDefaults: () => {
-        const matched = findSignedInPlayerRecord();
-        const fallbackName = String((state.currentUser && state.currentUser.displayName) || (email ? email.split('@')[0] : '')).trim();
+        const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
+        const regName = regProf && regProf.name ? String(regProf.name).trim() : '';
+        const matched = findSignedInPlayerRecord(regName ? [regName] : undefined);
+        const fallbackName = String(
+          regName || (state.currentUser && state.currentUser.displayName) || (email ? email.split('@')[0] : '')
+        ).trim();
         if (!matched) {
+          const regDob = String((regProf && regProf.dob) || '');
+          const regSchool = String((regProf && regProf.school) || '');
+          const regGrade = String((regProf && regProf.grade) || '');
           return {
             name: fallbackName,
-            dob: '',
-            school: '',
-            grade: '',
-            preferredFoot: '',
+            dob: regDob,
+            school: regSchool,
+            grade: regGrade,
+            preferredFoot: String((regProf && regProf.preferredFoot) || ''),
             positions: [],
             nextLevelFocus: '',
             firstGoal: '',
-            alreadyCompleted: false
+            alreadyCompleted: Boolean(regDob && (regSchool || regGrade))
           };
         }
         const goals = Array.isArray(matched.developmentGoals) ? matched.developmentGoals : [];
+        const resolvedDob = String(matched.dob || (regProf && regProf.dob) || '');
+        const resolvedSchool = String(matched.school || (regProf && regProf.school) || '');
+        const resolvedGrade = String(matched.grade || (regProf && regProf.grade) || '');
         return {
           name: String(matched.name || fallbackName),
-          dob: String(matched.dob || ''),
-          school: String(matched.school || ''),
-          grade: String(matched.grade || ''),
-          preferredFoot: String(matched.preferredFoot || ''),
+          dob: resolvedDob,
+          school: resolvedSchool,
+          grade: resolvedGrade,
+          preferredFoot: String(matched.preferredFoot || (regProf && regProf.preferredFoot) || ''),
           positions: Array.isArray(matched.positions) ? matched.positions.map(String) : [],
           nextLevelFocus: String(matched.nextLevelFocus || ''),
           firstGoal: goals[0] && goals[0].text ? String(goals[0].text) : '',
-          alreadyCompleted: Boolean(matched.dob && (matched.school || matched.grade))
+          alreadyCompleted: Boolean(resolvedDob && (resolvedSchool || resolvedGrade))
         };
       },
       onSavePlayerOnboardingProfile: async payload => {
@@ -455,7 +771,12 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         const schoolCheck = normalizeSchoolName(payload.school);
         if (!schoolCheck.valid) return { ok: false, error: schoolCheck.error || 'Enter a valid school name.' };
 
-        let playerRec = findSignedInPlayerRecord();
+        const cleanGrade = String(payload.grade || '').trim();
+        const cleanFoot = String(payload.preferredFoot || '').trim();
+        const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
+        const regAvatar = String((regProf && regProf.avatarUrl) || '');
+
+        let playerRec = findSignedInPlayerRecord([cleanName]);
         const prevName = playerRec ? String(playerRec.name || '') : '';
         const cleanPositions = Array.isArray(payload.positions)
           ? Array.from(new Set(payload.positions.map(s => String(s || '').trim().toUpperCase()).filter(Boolean)))
@@ -463,39 +784,26 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         const rubricRole = resolveRubricRoleFromPositions(cleanPositions);
 
         if (!playerRec) {
-          playerRec = {
-            id: 'plr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          playerRec = buildPlayerCardFromProfile({
             name: cleanName,
             email,
-            jerseyNumber: '',
-            positions: cleanPositions,
-            rubricRole,
             dob: dobCheck.iso,
             school: schoolCheck.value,
-            grade: String(payload.grade || '').trim(),
-            preferredFoot: String(payload.preferredFoot || '').trim(),
-            fitnessStatus: 'fit',
-            fitnessNote: '',
-            attendanceStatus: 'present',
-            present: true,
-            developmentGoals: [],
-            nextLevelFocus: String(payload.nextLevelFocus || '').trim(),
-            evaluations: {
-              session_1: createBlankEvaluationWindow('session_1', rubricRole),
-              session_2: createBlankEvaluationWindow('session_2', rubricRole),
-              session_3: createBlankEvaluationWindow('session_3', rubricRole)
-            },
-            updatedAt: Date.now()
-          };
-          ensurePlayerIdentityId(playerRec);
+            grade: cleanGrade,
+            preferredFoot: cleanFoot,
+            avatarUrl: regAvatar,
+            positions: cleanPositions,
+            nextLevelFocus: payload.nextLevelFocus
+          });
           state.rosterPlayers.push(playerRec as any);
         } else {
           playerRec.name = cleanName;
           if (email && !playerRec.email) playerRec.email = email;
           playerRec.dob = dobCheck.iso;
           playerRec.school = schoolCheck.value;
-          playerRec.grade = String(payload.grade || '').trim();
-          playerRec.preferredFoot = String(payload.preferredFoot || '').trim();
+          playerRec.grade = cleanGrade;
+          playerRec.preferredFoot = cleanFoot;
+          if (regAvatar && !playerRec.avatarUrl) playerRec.avatarUrl = regAvatar;
           if (cleanPositions.length > 0) {
             playerRec.positions = cleanPositions;
             playerRec.rubricRole = rubricRole;
@@ -521,6 +829,30 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
             });
             addedOrUpdatedGoal = true;
           }
+        }
+
+        if (email) {
+          syncSelfProfileToAccessRegistry(email, {
+            name: cleanName,
+            dob: dobCheck.iso,
+            school: schoolCheck.value,
+            grade: cleanGrade,
+            preferredFoot: cleanFoot
+          });
+          propagatePlayerSelfFieldsAcrossTeams(
+            email,
+            [prevName, cleanName].filter(Boolean),
+            {
+              dob: dobCheck.iso,
+              school: schoolCheck.value,
+              grade: cleanGrade,
+              preferredFoot: cleanFoot,
+              avatarUrl: regAvatar,
+              positions: cleanPositions,
+              rubricRole
+            },
+            state.activeTeamName
+          );
         }
 
         syncPlayerToPermanentRegistry(playerRec, state.activeTeamName);
@@ -571,29 +903,60 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     displayName: string;
     dob?: string;
     school?: string;
+    grade?: string;
     avatarUrl?: string;
   }) {
     const cleanEmail = String(patch.email || '').trim().toLowerCase();
-    const normName = String(patch.displayName || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    const matched = (state.rosterPlayers || []).find((p: any) => {
-      if (!p) return false;
-      const pEmail = String(p.email || '').trim().toLowerCase();
-      if (cleanEmail && pEmail && pEmail === cleanEmail) return true;
-      const pName = String(p.name || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      return Boolean(normName && pName && pName === normName);
-    }) as Record<string, any> | undefined;
-    if (!matched) return;
-    if (cleanEmail && !matched.email) matched.email = cleanEmail;
-    if (typeof patch.dob === 'string') matched.dob = patch.dob;
-    if (typeof patch.school === 'string') matched.school = patch.school;
-    if (typeof patch.avatarUrl === 'string') matched.avatarUrl = patch.avatarUrl;
-    matched.updatedAt = Date.now();
+    const displayName = String(patch.displayName || '').replace(/\s+/g, ' ').trim();
+    let matched = findMatchingRosterPlayer(displayName ? [displayName] : undefined).player;
+    const basePerms = cleanEmail ? deps.computeUserPermissions(cleanEmail, { skipAdminPreview: true }) : null;
+    const isRealPlayerAccount = Boolean(
+      basePerms && basePerms.role === 'Player' && !basePerms.isAdmin && !state.isClubAdmin
+    );
+
+    if (!matched) {
+      if (isRealPlayerAccount && state.activeTeamName) {
+        matched = buildPlayerCardFromProfile({
+          name: displayName || (cleanEmail ? cleanEmail.split('@')[0] : 'Player'),
+          email: cleanEmail,
+          dob: typeof patch.dob === 'string' ? patch.dob : '',
+          school: typeof patch.school === 'string' ? patch.school : '',
+          grade: typeof patch.grade === 'string' ? patch.grade : '',
+          avatarUrl: typeof patch.avatarUrl === 'string' ? patch.avatarUrl : ''
+        });
+        state.rosterPlayers.push(matched as any);
+      } else {
+        propagatePlayerSelfFieldsAcrossTeams(
+          cleanEmail,
+          displayName ? [displayName] : [],
+          patch,
+          state.activeTeamName
+        );
+        return;
+      }
+    } else {
+      if (cleanEmail && !matched.email) matched.email = cleanEmail;
+      if (typeof patch.dob === 'string') matched.dob = patch.dob;
+      if (typeof patch.school === 'string') matched.school = patch.school;
+      if (typeof patch.grade === 'string') matched.grade = patch.grade.trim();
+      if (typeof patch.avatarUrl === 'string') matched.avatarUrl = patch.avatarUrl;
+      matched.updatedAt = Date.now();
+    }
+
     syncPlayerToPermanentRegistry(matched, state.activeTeamName);
     deps.syncMasterRosterToGameDay();
+    propagatePlayerSelfFieldsAcrossTeams(
+      cleanEmail,
+      [String(matched.name || ''), displayName].filter(Boolean),
+      patch,
+      state.activeTeamName
+    );
     renderRoster();
+    void deps.persistCurrentTeamState({ immediate: true });
   }
 
   function renderRoster() {
+    reconcileUserAccessProfilesToActiveRoster();
     renderRosterView({
       rosterPlayers: state.rosterPlayers,
       activeTeamName: state.activeTeamName,
@@ -953,6 +1316,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       deleteTeamFromClub,
       openCustomConfirmModal,
       openRoleOnboardingGuide,
+      getMatchedSignedInPlayerProfile: () => findSignedInPlayerRecord(),
       onSyncPersonalProfileToRoster: syncPersonalProfileToRoster,
       copyTextToClipboard,
       showToast

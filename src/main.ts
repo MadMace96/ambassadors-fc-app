@@ -113,7 +113,6 @@ onDomReady(() => {
       renderSubLogList: rt.renderSubLogList,
       syncDrillsFromGoogleSheet: rt.syncDrillsFromGoogleSheet,
       syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
-      syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
       syncDrillsFromGitHubRepo: rt.syncDrillsFromGitHubRepo,
       syncVideosFromGoogleSheet: rt.syncVideosFromGoogleSheet,
       pruneExpiredToasts,
@@ -140,7 +139,6 @@ onDomReady(() => {
   rt.drillEditorController.bindDrillEditModalEvents();
   const { closeVideoPlayer, closeDiagramLightbox } = initDrillsAndVideosDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
-    getCurrentUserRole: () => state.currentUserRole,
     openAdminDrillMetadataModal: rt.openAdminDrillMetadataModal,
     setDrillVisibleLimit: limit => {
       state.drillVisibleLimit = limit;
@@ -151,12 +149,9 @@ onDomReady(() => {
     renderDrillLibrary: rt.renderDrillLibrary,
     renderVideoLibrary: rt.renderVideoLibrary,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
-    syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
-    uploadDrillMediaFiles: rt.uploadDrillMediaFiles,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
-    renderSettingsPanel: rt.renderSettingsPanel,
     showToast
   });
 
@@ -202,6 +197,14 @@ onDomReady(() => {
     getSessionReturnTab: () => state.sessionReturnTab,
     setActiveBuilderPhaseTab: tab => {
       state.activeBuilderPhaseTab = tab;
+    },
+    getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
+    setHiddenBuilderPhases: phases => {
+      state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
+    },
+    getBuilderTabOrder: () => state.builderTabOrder,
+    setBuilderTabOrder: order => {
+      state.builderTabOrder = Array.isArray(order) ? order : [];
     },
     getCurrentEditingSessionId: () => state.currentEditingSessionId,
     setCurrentEditingSessionId: id => {

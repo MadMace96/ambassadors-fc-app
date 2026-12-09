@@ -16,8 +16,11 @@ export interface UserAccessProfileRecord {
   avatarUrl?: string;
   dob?: string;
   school?: string;
+  grade?: string;
+  preferredFoot?: string;
   bio?: string;
   status?: string;
+  profileUpdatedAt?: number;
   updatedAt?: number;
 }
 
@@ -128,6 +131,8 @@ export interface SessionPart {
   type: string;
   title: string;
   duration: number;
+  builderTabId?: string;
+  builderTabLabel?: string;
   category?: string;
   subCategory?: string;
   gifUrl?: string;
@@ -165,6 +170,8 @@ export interface SessionRecord {
   createdByEmail?: string;
   sessionCoachingPoints?: string;
   parts: SessionPart[];
+  hiddenPhaseTabs?: string[];
+  tabOrder?: string[];
   attendanceSnapshot?: Array<{ name: string; status: AttendanceStatus; reason?: string }>;
   isDemoSeed?: boolean;
   updatedAt?: number;

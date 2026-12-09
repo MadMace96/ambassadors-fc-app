@@ -82,92 +82,11 @@ export function isHostedPreviewEnvironment(): boolean {
     (inIframe && !host.endsWith('.github.io'));
 }
 
-export const PUBLIC_APP_URL_STORAGE_KEY = 'afc_public_app_url';
-
-export function normalizePublicAppUrl(rawUrl: unknown): string {
-  const trimmed = String(rawUrl || '').trim();
-  if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
-    return parsed.origin + (parsed.pathname || '/');
-  } catch {
-    return '';
+export function getBaseAppUrl(): string {
+  if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:') && !isHostedPreviewEnvironment()) {
+    return window.location.origin + window.location.pathname;
   }
-}
-
-export function getStoredPublicAppUrl(): string {
-  if (typeof localStorage === 'undefined') return '';
-  try {
-    return normalizePublicAppUrl(localStorage.getItem(PUBLIC_APP_URL_STORAGE_KEY) || '');
-  } catch {
-    return '';
-  }
-}
-
-export function savePublicAppUrl(rawUrl: unknown): string {
-  const normalized = normalizePublicAppUrl(rawUrl);
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (normalized) localStorage.setItem(PUBLIC_APP_URL_STORAGE_KEY, normalized);
-      else localStorage.removeItem(PUBLIC_APP_URL_STORAGE_KEY);
-    }
-  } catch {
-    /* ignore */
-  }
-  return normalized;
-}
-
-function isLocalOrSandboxHost(hostRaw: string): boolean {
-  const h = String(hostRaw || '').toLowerCase();
-  return (
-    !h ||
-    h === 'localhost' ||
-    h === '127.0.0.1' ||
-    h === '0.0.0.0' ||
-    /^ais-dev-/i.test(h) ||
-    h.includes('googleusercontent') ||
-    h.includes('scf.usercontent')
-  );
-}
-
-export function getBaseAppUrl(configuredPublicUrl?: string): string {
-  const explicitUrl = normalizePublicAppUrl(configuredPublicUrl);
-  if (explicitUrl) {
-    return explicitUrl;
-  }
-
-  if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-    const host = String(window.location.hostname || '');
-    const pathname = window.location.pathname || '/';
-
-    if (/^ais-dev-/i.test(host)) {
-      const storedUrl = getStoredPublicAppUrl();
-      if (storedUrl && !isLocalOrSandboxHost(new URL(storedUrl).hostname)) {
-        return storedUrl;
-      }
-      const sharedHost = host.replace(/^ais-dev-/i, 'ais-pre-');
-      return window.location.protocol + '//' + sharedHost + (window.location.port ? ':' + window.location.port : '') + pathname;
-    }
-
-    if (!isLocalOrSandboxHost(host)) {
-      const liveUrl = window.location.origin + pathname;
-      try {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem(PUBLIC_APP_URL_STORAGE_KEY, liveUrl);
-        }
-      } catch {
-        /* ignore */
-      }
-      return liveUrl;
-    }
-
-    const storedUrl = getStoredPublicAppUrl();
-    if (storedUrl) return storedUrl;
-    return window.location.origin + pathname;
-  }
-
-  return getStoredPublicAppUrl() || ('https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/');
+  return 'https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/';
 }
 
 export function formatPlayerShortName(fullName: unknown): string {
@@ -191,6 +110,17 @@ export function validateAndFormatDob(rawDob: unknown): {
   if (!iso) {
     return { valid: true, iso: '', formatted: '', age: null };
   }
+  const now = new Date();
+  if (/^\d{4}$/.test(iso)) {
+    const year = parseInt(iso, 10);
+    if (year < 1920) {
+      return { valid: false, iso, formatted: '', age: null, error: 'Birth year must be 1920 or later.' };
+    }
+    if (year > now.getFullYear()) {
+      return { valid: false, iso, formatted: '', age: null, error: 'Birth year cannot be in the future.' };
+    }
+    return { valid: true, iso, formatted: iso, age: Math.max(0, now.getFullYear() - year) };
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
     return { valid: false, iso, formatted: '', age: null, error: 'Enter a valid Date of Birth (YYYY-MM-DD).' };
   }
@@ -207,7 +137,6 @@ export function validateAndFormatDob(rawDob: unknown): {
   ) {
     return { valid: false, iso, formatted: '', age: null, error: 'Date of Birth is not a valid calendar date.' };
   }
-  const now = new Date();
   const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
   if (year < 1920) {
     return { valid: false, iso, formatted: '', age: null, error: 'Date of Birth year must be 1920 or later.' };
@@ -226,6 +155,40 @@ export function validateAndFormatDob(rawDob: unknown): {
     year: 'numeric'
   });
   return { valid: true, iso, formatted, age: Math.max(0, age) };
+}
+
+export function parseFlexibleDobInput(rawDob: unknown): string | null {
+  const s = String(rawDob || '').trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    return validateAndFormatDob(s).valid ? s : null;
+  }
+  if (/^\d{4}$/.test(s)) {
+    return validateAndFormatDob(s).valid ? s : null;
+  }
+  const slashMatch = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/);
+  if (slashMatch) {
+    const m = parseInt(slashMatch[1], 10);
+    const d = parseInt(slashMatch[2], 10);
+    let y = parseInt(slashMatch[3], 10);
+    if (slashMatch[3].length === 2) {
+      const curTwo = new Date().getFullYear() % 100;
+      y = y <= curTwo + 1 ? 2000 + y : 1900 + y;
+    }
+    const iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    return validateAndFormatDob(iso).valid ? iso : null;
+  }
+  const isoSlashMatch = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (isoSlashMatch) {
+    const iso =
+      isoSlashMatch[1] +
+      '-' +
+      String(parseInt(isoSlashMatch[2], 10)).padStart(2, '0') +
+      '-' +
+      String(parseInt(isoSlashMatch[3], 10)).padStart(2, '0');
+    return validateAndFormatDob(iso).valid ? iso : null;
+  }
+  return null;
 }
 
 export function normalizeSchoolName(rawSchool: unknown): {

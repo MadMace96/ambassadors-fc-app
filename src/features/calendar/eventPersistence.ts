@@ -344,7 +344,11 @@ export function loadGameIntoPlannerView(
   const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
   if (includeChk) includeChk.checked = Boolean(g.includeTrainOnlyOverride);
   if (Array.isArray(g.attendanceSnapshot)) {
-    const snapMap = new Map(g.attendanceSnapshot.map(item => [String(item.name || '').toLowerCase(), item]));
+    const snapMap = new Map(
+      g.attendanceSnapshot
+        .filter(item => item && typeof item === 'object')
+        .map(item => [String(item.name || '').toLowerCase(), item])
+    );
     ctx.gameRosterPlayers.forEach(p => {
       const found = snapMap.get(String(p.name || '').toLowerCase());
       if (found) {
@@ -376,6 +380,7 @@ export function loadSessionIntoBuilderView(
   s: SessionRecord,
   ctx: LoadSessionBuilderContext
 ): void {
+  if (!s || typeof s !== 'object') return;
   ctx.initLoadedSessionState(s);
   const setVal = (id: string, val: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
@@ -386,14 +391,21 @@ export function loadSessionIntoBuilderView(
   setVal('sessionTimeInput', s.time || '');
   setVal('sessionCoachInput', s.coach || 'Ambassadors FC Staff');
 
+  const rawParts = Array.isArray(s.parts)
+    ? JSON.parse(JSON.stringify(s.parts.filter(p => p && typeof p === 'object')))
+    : [];
+  const hiddenTabs = Array.isArray(s.hiddenPhaseTabs) ? s.hiddenPhaseTabs : [];
   ctx.setCurrentSessionParts(
-    ensureStandardTeamTalkPart(
-      Array.isArray(s.parts) ? JSON.parse(JSON.stringify(s.parts)) : [],
-      s.sessionCoachingPoints || ''
-    ) as SessionPart[]
+    (hiddenTabs.includes('teamtalk')
+      ? rawParts
+      : ensureStandardTeamTalkPart(rawParts, s.sessionCoachingPoints || '')) as SessionPart[]
   );
   if (Array.isArray(s.attendanceSnapshot)) {
-    const snapMap = new Map(s.attendanceSnapshot.map(item => [String(item.name || '').toLowerCase(), item]));
+    const snapMap = new Map(
+      s.attendanceSnapshot
+        .filter(item => item && typeof item === 'object')
+        .map(item => [String(item.name || '').toLowerCase(), item])
+    );
     ctx.rosterPlayers.forEach(p => {
       const found = snapMap.get(String(p.name || '').toLowerCase());
       if (found) {

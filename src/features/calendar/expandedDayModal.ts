@@ -2,12 +2,14 @@ import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
 
 export interface ExpandedDayEventItem {
+  evKey?: string;
   id: string;
   kind: 'session' | 'game';
   date: string;
   time?: string;
   title: string;
   team: string;
+  sourceTeam?: string;
   coach?: string;
   createdByName?: string;
   createdByEmail?: string;
@@ -20,7 +22,7 @@ export interface ExpandedDayModalContext {
   isPlayerView: boolean;
   activeTeamName: string;
   getCalendarTeamAccent: (teamName: string) => CalendarTeamAccent;
-  onOpenEvent: (kind: 'session' | 'game', id: string, teamName: string) => void;
+  onOpenEvent: (kind: 'session' | 'game', id: string, teamName: string, evKey?: string) => void;
   onOpenAddEvent: (isoDate: string, kind: 'session' | 'game') => void;
 }
 
@@ -78,7 +80,9 @@ export function openExpandedCalendarDayModalView(
     listEl.innerHTML = dayEvents
       .map(ev => {
         const isGame = ev.kind === 'game';
-        const accent = ctx.getCalendarTeamAccent(ev.team || ctx.activeTeamName);
+        const displayTeam = ev.team || ev.sourceTeam || ctx.activeTeamName;
+        const targetTeam = ev.sourceTeam || ev.team || ctx.activeTeamName;
+        const accent = ctx.getCalendarTeamAccent(displayTeam);
         const creator = ev.createdByName || ev.coach || 'Ambassadors FC Staff';
         const kindBadge = isGame
           ? '<span class="badge badge-emerald">Match Day</span>'
@@ -103,7 +107,7 @@ export function openExpandedCalendarDayModalView(
             '<div style="flex:1;min-width:220px;">' +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">' +
                 '<span class="badge" style="background:' + escapeHtml(accent.shades.pillBg) + ';color:' + escapeHtml(accent.shades.pillFg) + ';">' +
-                  escapeHtml(ev.team || ctx.activeTeamName) +
+                  escapeHtml(displayTeam) +
                 '</span>' +
                 kindBadge +
                 draftBadge +
@@ -112,7 +116,11 @@ export function openExpandedCalendarDayModalView(
               '<div class="cal-expanded-day-meta">' + escapeHtml(metaLine) + '</div>' +
             '</div>' +
             '<div class="cal-expanded-day-actions">' +
-              '<button type="button" class="btn ' + (isGame ? 'btn-emerald' : 'btn-primary') + ' btn-sm cal-expanded-open-btn" data-ev-kind="' + ev.kind + '" data-ev-id="' + escapeHtml(ev.id) + '" data-ev-team="' + escapeHtml(ev.team || ctx.activeTeamName) + '">' +
+              '<button type="button" class="btn ' + (isGame ? 'btn-emerald' : 'btn-primary') + ' btn-sm cal-expanded-open-btn"' +
+                ' data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '"' +
+                ' data-ev-kind="' + ev.kind + '"' +
+                ' data-ev-id="' + escapeHtml(ev.id) + '"' +
+                ' data-ev-team="' + escapeHtml(targetTeam) + '">' +
                 openLabel +
               '</button>' +
             '</div>' +
@@ -124,12 +132,14 @@ export function openExpandedCalendarDayModalView(
 
   listEl.querySelectorAll('.cal-expanded-open-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
+    btn.onclick = e => {
+      e.stopPropagation();
       const k = btn.getAttribute('data-ev-kind') === 'game' ? 'game' : 'session';
       const id = btn.getAttribute('data-ev-id') || '';
       const t = btn.getAttribute('data-ev-team') || ctx.activeTeamName;
+      const evKey = btn.getAttribute('data-cal-ev-key') || undefined;
       closeExpandedCalendarDayModalView();
-      ctx.onOpenEvent(k, id, t);
+      ctx.onOpenEvent(k, id, t, evKey);
     };
   });
 

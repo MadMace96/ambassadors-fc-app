@@ -57,10 +57,9 @@ export function getInviteTeamsArray(inv: Record<string, any> | null | undefined)
 
 export function buildSmartRegistrationInviteUrl(
   inviteRecord: Record<string, any>,
-  clubTeamsRegistry: Array<Record<string, any>>,
-  configuredPublicUrl?: string
+  clubTeamsRegistry: Array<Record<string, any>>
 ): string {
-  const baseUrl = getBaseAppUrl(configuredPublicUrl);
+  const baseUrl = getBaseAppUrl();
   const token = ensureInviteToken(inviteRecord);
   const teamsList =
     Array.isArray(inviteRecord.teams) && inviteRecord.teams.length > 0
@@ -84,7 +83,6 @@ export function buildSmartRegistrationInviteUrl(
   params.set('mode', 'register');
   if (inviteRecord.email) params.set('email', inviteRecord.email);
   if (inviteRecord.name) params.set('name', inviteRecord.name);
-  if (inviteRecord.role) params.set('role', inviteRecord.role);
   if (token) params.set('token', token);
   if (joinCodes.length > 0) params.set('codes', joinCodes.join(','));
   return baseUrl + '?' + params.toString();

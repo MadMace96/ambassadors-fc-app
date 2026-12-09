@@ -2,7 +2,6 @@ import {
   DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_ID,
   DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_URL
 } from '../shared/constants.ts';
-import { getDriveAccessToken } from '../features/auth/driveAuthClient.ts';
 import {
   buildDriveInlineImageCandidates,
   extractGoogleDriveFileId,
@@ -11,7 +10,6 @@ import {
   normalizeMediaFilenameKey,
   normalizeMediaStemKey,
   registerDriveMediaLookupResolver,
-  registerLocalMediaLookupResolver,
   tokenizeMediaKey
 } from '../shared/utils/media.ts';
 import { idbGet, idbPutBatch } from './idb.ts';
@@ -28,15 +26,6 @@ export interface DriveMediaFileEntry {
   mimeType: string;
   folderId: string;
   subFolder?: string;
-  localUrl?: string;
-}
-
-export interface LocalDrillMediaEntry {
-  name: string;
-  relativePath: string;
-  relativeUrl: string;
-  subFolder?: string;
-  sizeBytes?: number;
 }
 
 export interface DrillMediaDriveIndex {
@@ -54,16 +43,11 @@ const IDB_INDEX_META_KEY = 'drill_media_drive_index';
 
 let driveConfig: DrillMediaDriveConfig = loadInitialDriveConfig();
 let driveIndex: DrillMediaDriveIndex = loadInitialDriveIndex(driveConfig.folderId);
-let localMediaFiles: LocalDrillMediaEntry[] = [];
 
 let exactFilenameMap = new Map<string, DriveMediaFileEntry>();
 let stemKeyMap = new Map<string, DriveMediaFileEntry>();
 let fileIdMap = new Map<string, DriveMediaFileEntry>();
 let indexedTokens: Array<{ entry: DriveMediaFileEntry; tokens: string[] }> = [];
-
-let localExactMap = new Map<string, LocalDrillMediaEntry>();
-let localStemMap = new Map<string, LocalDrillMediaEntry>();
-let localIndexedTokens: Array<{ entry: LocalDrillMediaEntry; tokens: string[] }> = [];
 
 function loadInitialDriveConfig(): DrillMediaDriveConfig {
   try {
@@ -139,44 +123,18 @@ function rebuildDriveLookupMaps(): void {
   }
 }
 
-function rebuildLocalLookupMaps(): void {
-  localExactMap = new Map();
-  localStemMap = new Map();
-  localIndexedTokens = [];
-
-  for (const entry of localMediaFiles) {
-    if (!entry || !entry.name || !entry.relativeUrl) continue;
-    const exactKey = normalizeMediaFilenameKey(entry.name);
-    if (exactKey && !localExactMap.has(exactKey)) {
-      localExactMap.set(exactKey, entry);
-    }
-    const stemKey = normalizeMediaStemKey(entry.name);
-    if (stemKey && !localStemMap.has(stemKey)) {
-      localStemMap.set(stemKey, entry);
-    }
-    const tokens = tokenizeMediaKey(entry.name);
-    if (tokens.length > 0) {
-      localIndexedTokens.push({ entry, tokens });
-    }
-  }
-}
-
 rebuildDriveLookupMaps();
-rebuildLocalLookupMaps();
 
-function findBestTokenMatchInList<T>(
-  rawQuery: string,
-  candidates: Array<{ entry: T; tokens: string[] }>
-): T | null {
+function findBestTokenMatch(rawQuery: string): DriveMediaFileEntry | null {
   const qTokens = tokenizeMediaKey(rawQuery);
-  if (qTokens.length < 2 || candidates.length === 0) return null;
+  if (qTokens.length < 2 || indexedTokens.length === 0) return null;
   const qSet = new Set<string>(qTokens);
 
-  let bestEntry: T | null = null;
+  let bestEntry: DriveMediaFileEntry | null = null;
   let bestScore = 0;
   let tiedBest = false;
 
-  for (const item of candidates) {
+  for (const item of indexedTokens) {
     const fSet = new Set<string>(item.tokens);
     let overlap = 0;
     qSet.forEach(t => {
@@ -198,45 +156,6 @@ function findBestTokenMatchInList<T>(
   }
 
   return tiedBest ? null : bestEntry;
-}
-
-export function matchLocalMediaFileForQuery(query: {
-  rawPath?: string;
-  driveFileId?: string;
-  driveFileName?: string;
-  title?: string;
-}): LocalDrillMediaEntry | null {
-  if (localMediaFiles.length === 0) return null;
-  const candidateStrings = [query.driveFileName, query.rawPath, query.title]
-    .map(s => String(s || '').trim())
-    .filter(Boolean);
-
-  for (const cand of candidateStrings) {
-    const exactKey = normalizeMediaFilenameKey(cand);
-    if (exactKey && localExactMap.has(exactKey)) {
-      return localExactMap.get(exactKey)!;
-    }
-    if (exactKey && !/\.(gif|png|jpg|jpeg|webp)$/i.test(exactKey)) {
-      const withGif = exactKey + '.gif';
-      if (localExactMap.has(withGif)) {
-        return localExactMap.get(withGif)!;
-      }
-    }
-  }
-
-  for (const cand of candidateStrings) {
-    const stem = normalizeMediaStemKey(cand);
-    if (stem && localStemMap.has(stem)) {
-      return localStemMap.get(stem)!;
-    }
-  }
-
-  for (const cand of candidateStrings) {
-    const tokHit = findBestTokenMatchInList(cand, localIndexedTokens);
-    if (tokHit) return tokHit;
-  }
-
-  return null;
 }
 
 export function matchDriveFileForQuery(query: {
@@ -295,33 +214,22 @@ export function matchDriveFileForQuery(query: {
   }
 
   for (const cand of candidateStrings) {
-    const tokHit = findBestTokenMatchInList(cand, indexedTokens);
+    const tokHit = findBestTokenMatch(cand);
     if (tokHit) return tokHit;
   }
 
   return null;
 }
 
-registerDriveMediaLookupResolver(query => {
+registerDriveMediaLookupResolver((query: {
+  rawPath?: string;
+  driveFileId?: string;
+  driveFileName?: string;
+  title?: string;
+}) => {
   const hit = matchDriveFileForQuery(query);
   return hit ? { id: hit.id, name: hit.name, folderId: hit.folderId } : null;
 });
-
-registerLocalMediaLookupResolver(query => {
-  const hit = matchLocalMediaFileForQuery(query);
-  return hit ? { relativeUrl: hit.relativeUrl, name: hit.name } : null;
-});
-
-export function setLocalDrillMediaFilesSnapshot(files: LocalDrillMediaEntry[]): void {
-  localMediaFiles = Array.isArray(files)
-    ? files.filter(f => f && f.name && f.relativeUrl)
-    : [];
-  rebuildLocalLookupMaps();
-}
-
-export function getLocalDrillMediaFiles(): LocalDrillMediaEntry[] {
-  return localMediaFiles.map(f => ({ ...f }));
-}
 
 export function getDrillMediaDriveConfig(): DrillMediaDriveConfig {
   return { ...driveConfig };
@@ -453,99 +361,7 @@ export function setDrillMediaDriveIndexSnapshot(nextIndex: DrillMediaDriveIndex,
   }
 }
 
-export async function fetchAndCacheLocalDrillFiles(): Promise<LocalDrillMediaEntry[]> {
-  try {
-    const resp = await fetch('/api/local-drill-files', { cache: 'no-store' });
-    if (!resp.ok) return getLocalDrillMediaFiles();
-    const ct = String(resp.headers.get('content-type') || '').toLowerCase();
-    if (!ct.includes('application/json')) return getLocalDrillMediaFiles();
-    const payload = await resp.json();
-    if (payload && payload.ok && Array.isArray(payload.files)) {
-      setLocalDrillMediaFilesSnapshot(payload.files);
-    }
-  } catch {
-    // offline or unavailable
-  }
-  return getLocalDrillMediaFiles();
-}
-
-function readFileAsBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const idx = result.indexOf('base64,');
-      resolve(idx >= 0 ? result.slice(idx + 7) : result);
-    };
-    reader.onerror = () => reject(new Error('Failed to read file: ' + file.name));
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function uploadDrillMediaFilesToServer(fileList: File[] | FileList): Promise<{
-  ok: boolean;
-  saved: LocalDrillMediaEntry[];
-  localFiles: LocalDrillMediaEntry[];
-  error?: string;
-}> {
-  const inputFiles = Array.from(fileList || []).filter(
-    f => f && /\.(zip|gif|png|jpg|jpeg|webp)$/i.test(f.name) && !f.name.startsWith('.')
-  );
-  if (inputFiles.length === 0) {
-    return {
-      ok: false,
-      saved: [],
-      localFiles: getLocalDrillMediaFiles(),
-      error: 'Select a .zip archive or .gif / image drill files.'
-    };
-  }
-
-  const savedAccum: LocalDrillMediaEntry[] = [];
-  const batchSize = 18;
-  for (let i = 0; i < inputFiles.length; i += batchSize) {
-    const slice = inputFiles.slice(i, i + batchSize);
-    const encoded = await Promise.all(
-      slice.map(async f => ({
-        name: f.name,
-        relativePath: (f as unknown as { webkitRelativePath?: string }).webkitRelativePath || f.name,
-        base64: await readFileAsBase64(f)
-      }))
-    );
-    const resp = await fetch('/api/upload-drill-media', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ files: encoded })
-    });
-    const payload = await resp.json().catch(() => null);
-    if (!resp.ok || !payload) {
-      return {
-        ok: false,
-        saved: savedAccum,
-        localFiles: getLocalDrillMediaFiles(),
-        error: (payload && payload.error) || 'Upload failed (' + resp.status + ').'
-      };
-    }
-    if (Array.isArray(payload.saved)) {
-      savedAccum.push(...payload.saved);
-    }
-    if (Array.isArray(payload.localFiles)) {
-      setLocalDrillMediaFilesSnapshot(payload.localFiles);
-    }
-  }
-
-  const latestLocal = await fetchAndCacheLocalDrillFiles();
-  return {
-    ok: savedAccum.length > 0,
-    saved: savedAccum,
-    localFiles: latestLocal,
-    ...(savedAccum.length === 0 ? { error: 'No valid GIF or image files were extracted from your selection.' } : {})
-  };
-}
-
-export async function fetchAndCacheDriveFolderIndex(
-  overrideUrlOrId?: string,
-  options?: { accessToken?: string }
-): Promise<DrillMediaDriveIndex> {
+export async function fetchAndCacheDriveFolderIndex(overrideUrlOrId?: string): Promise<DrillMediaDriveIndex> {
   if (overrideUrlOrId) {
     setDrillMediaDriveFolderUrl(overrideUrlOrId);
   }
@@ -572,14 +388,8 @@ export async function fetchAndCacheDriveFolderIndex(
       encodeURIComponent(activeCfg.folderId) +
       '&folderUrl=' +
       encodeURIComponent(activeCfg.folderUrl);
-    const token = options?.accessToken || getDriveAccessToken();
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers.Authorization = 'Bearer ' + token;
-    }
-    const resp = await fetch(endpoint, { cache: 'no-store', headers });
-    const ct = String(resp.headers.get('content-type') || '').toLowerCase();
-    if (!resp.ok || !ct.includes('application/json')) {
+    const resp = await fetch(endpoint, { cache: 'no-store' });
+    if (!resp.ok) {
       const failState: DrillMediaDriveIndex = {
         folderId: activeCfg.folderId,
         syncedAt: Date.now(),
@@ -592,9 +402,6 @@ export async function fetchAndCacheDriveFolderIndex(
     }
 
     const payload = await resp.json();
-    if (Array.isArray(payload && payload.localFiles)) {
-      setLocalDrillMediaFilesSnapshot(payload.localFiles);
-    }
     const incomingFiles: DriveMediaFileEntry[] = Array.isArray(payload && payload.files)
       ? payload.files
           .filter((f: any) => f && f.id && f.name)
@@ -603,8 +410,7 @@ export async function fetchAndCacheDriveFolderIndex(
             name: String(f.name).trim(),
             mimeType: String(f.mimeType || 'image/gif').trim(),
             folderId: String(f.folderId || activeCfg.folderId).trim(),
-            ...(f.subFolder ? { subFolder: String(f.subFolder).trim() } : {}),
-            ...(f.localUrl ? { localUrl: String(f.localUrl).trim() } : {})
+            ...(f.subFolder ? { subFolder: String(f.subFolder).trim() } : {})
           }))
       : [];
 

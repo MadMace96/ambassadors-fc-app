@@ -5,7 +5,6 @@ import { fileURLToPath } from 'url';
 import { registerAiSynthesisRoutes } from './server/aiSynthesisRoute.ts';
 import { registerBulkImportRoutes } from './server/bulkImportRoute.ts';
 import { registerCalendarProxyRoutes } from './server/calendarProxyRoute.ts';
-import { PUBLIC_DRILLS_DIR, registerDrillMediaUploadRoutes } from './server/drillMediaUploadRoute.ts';
 import { registerDriveMediaRoutes } from './server/driveMediaRoute.ts';
 import { registerMediaMetaRoutes } from './server/mediaMetaRoute.ts';
 
@@ -23,7 +22,7 @@ function readAppVersion(): string {
   } catch {
     // ignore fallback
   }
-  return '4.5.0';
+  return '4.1.0';
 }
 
 function readProductionBuildId(distDir: string): string {
@@ -48,17 +47,12 @@ async function startServer() {
   const app = express();
   const distDir = path.resolve(__dirname, 'dist');
   const buildId = isProduction ? readProductionBuildId(distDir) : `dev-${APP_VERSION}`;
-
-  registerDrillMediaUploadRoutes(app);
-
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/app-version', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json({ version: APP_VERSION, buildId: buildId || APP_VERSION, serverTime: Date.now() });
   });
-
-  app.use('/drills', express.static(PUBLIC_DRILLS_DIR, { maxAge: '1d' }));
 
   registerAiSynthesisRoutes(app);
   registerCalendarProxyRoutes(app);

@@ -14,6 +14,7 @@ import type {
   ScoreGateState,
   SetPieceMap
 } from '../contracts.ts';
+import { parseFlexibleDobInput } from './text.ts';
 
 export function isNotObservedRating(val: unknown): boolean {
   return val === 'not_observed';
@@ -349,18 +350,352 @@ export function mapPositionToColumnKey(positions: unknown): string {
   return 'UNASSIGNED';
 }
 
-export function parseSingleRosterEntry(entry: unknown) {
-  let line = String(entry || '').trim();
-  if (!line) return null;
-  let jerseyNumber = '';
-  line = line.replace(/^[-*•]\s*/, '').trim();
+const ROSTER_POS_TOKEN_REGEX =
+  /^(GK|CB|LCB|RCB|LB|RB|LWB|RWB|WB|FB|CDM|CM|LCM|RCM|CAM|AM|LM|RM|LW|RW|W|CF|ST|LS|RS|DEF|MID|FWD|WINGER|STRIKER|KEEPER)$/i;
 
+function isRosterPositionCell(raw: string): boolean {
+  const s = String(raw || '').trim();
+  if (!s) return false;
+  const parts = s.split(/[,/|&]+/).map(t => t.trim()).filter(Boolean);
+  if (parts.length === 0) return false;
+  return parts.every(tok => ROSTER_POS_TOKEN_REGEX.test(tok) || isTrainOnlyPositionToken(tok));
+}
+
+function parseRosterPositionCell(raw: string): { positions: string[]; trainOnly: boolean; jerseyFromPos: string } {
+  const tokens = String(raw || '')
+    .split(/[,/|&]+/)
+    .map(p => p.trim())
+    .filter(Boolean);
+  const positions: string[] = [];
+  let trainOnly = false;
+  let jerseyFromPos = '';
+  tokens.forEach(tok => {
+    const numTok = tok.match(/^#?(\d{1,3})$/);
+    if (numTok) {
+      if (!jerseyFromPos) jerseyFromPos = numTok[1];
+    } else if (isTrainOnlyPositionToken(tok)) {
+      trainOnly = true;
+    } else {
+      positions.push(tok.toUpperCase());
+    }
+  });
+  return { positions, trainOnly, jerseyFromPos };
+}
+
+function normalizeRosterFootToken(raw: string): string {
+  const clean = String(raw || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  if (clean === 'right' || clean === 'rightfooted' || clean === 'rf') return 'Right';
+  if (clean === 'left' || clean === 'leftfooted' || clean === 'lf') return 'Left';
+  if (clean === 'twofooted' || clean === 'both' || clean === '2f') return 'Two-Footed';
+  return '';
+}
+
+function isGradeCellToken(raw: string): boolean {
+  return /^(?:k|kindergarten|(?:[1-9]|1[0-2])(?:st|nd|rd|th)?)$/i.test(String(raw || '').trim());
+}
+
+function isStatusBoilerplateToken(raw: string): boolean {
+  return /^(current|active|roster|returning|new)$/i.test(String(raw || '').trim());
+}
+
+function hasTrainOnlyPhrase(raw: string): boolean {
+  return /\btrain[\s_-]*only\b/i.test(String(raw || '').trim());
+}
+
+type SpreadsheetHeaderMap = {
+  jersey?: number;
+  first?: number;
+  last?: number;
+  name?: number;
+  positions?: number;
+  school?: number;
+  dob?: number;
+  grade?: number;
+  foot?: number;
+  status?: number;
+};
+
+function detectSpreadsheetHeaderMap(cells: string[]): SpreadsheetHeaderMap | null {
+  if (!Array.isArray(cells) || cells.length < 2) return null;
+  const map: SpreadsheetHeaderMap = {};
+  let matchCount = 0;
+
+  cells.forEach((rawCell, idx) => {
+    const norm = String(rawCell || '').toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim();
+    if (!norm) return;
+    if (map.jersey == null && /^(#|jersey|jersey #|jersey num|jersey number|no|num|number)$/.test(norm)) {
+      map.jersey = idx;
+      matchCount++;
+    } else if (map.first == null && /^(first|first name|fname)$/.test(norm)) {
+      map.first = idx;
+      matchCount++;
+    } else if (map.last == null && /^(last|last name|lname|surname)$/.test(norm)) {
+      map.last = idx;
+      matchCount++;
+    } else if (map.name == null && /^(player|player name|full name|name)$/.test(norm)) {
+      map.name = idx;
+      matchCount++;
+    } else if (map.positions == null && /^(pos|position|positions|position s)$/.test(norm)) {
+      map.positions = idx;
+      matchCount++;
+    } else if (map.school == null && /^(school|high school|middle school)$/.test(norm)) {
+      map.school = idx;
+      matchCount++;
+    } else if (map.dob == null && /^(dob|date of birth|birth date|birthdate|birth year|dob birth year)$/.test(norm)) {
+      map.dob = idx;
+      matchCount++;
+    } else if (map.grade == null && /^(grade|yr|class|school grade)$/.test(norm)) {
+      map.grade = idx;
+      matchCount++;
+    } else if (map.foot == null && /^(foot|preferred foot|pref foot)$/.test(norm)) {
+      map.foot = idx;
+      matchCount++;
+    } else if (map.status == null && /^(status|notes|status notes|availability|train only)$/.test(norm)) {
+      map.status = idx;
+      matchCount++;
+    }
+  });
+
+  const hasNameCol = map.name != null || map.first != null || map.last != null;
+  if (matchCount >= 2 && (hasNameCol || matchCount >= 3)) {
+    return map;
+  }
+  return null;
+}
+
+function buildParsedPlayerRecord(fields: {
+  name: string;
+  jerseyNumber?: string;
+  positions?: string[];
+  school?: string;
+  dob?: string;
+  grade?: string;
+  preferredFoot?: string;
+  trainOnly?: boolean;
+  fitnessNote?: string;
+}) {
+  const cleanName = String(fields.name || '').replace(/\s+/g, ' ').trim();
+  if (!cleanName) return null;
+  return normalizePlayerAttendanceModel({
+    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: cleanName,
+    jerseyNumber: String(fields.jerseyNumber || '').replace(/^#/, '').trim(),
+    positions: Array.isArray(fields.positions) ? fields.positions : [],
+    school: String(fields.school || '').replace(/\s+/g, ' ').trim(),
+    dob: String(fields.dob || '').trim(),
+    grade: String(fields.grade || '').replace(/\s+/g, ' ').trim(),
+    preferredFoot: String(fields.preferredFoot || '').trim(),
+    trainOnly: Boolean(fields.trainOnly),
+    fitnessNote: String(fields.fitnessNote || '').trim(),
+    present: true,
+    attendanceStatus: 'present',
+    absenceReason: '',
+    attendanceHistory: [],
+    updatedAt: Date.now()
+  });
+}
+
+function parseSpreadsheetCellsWithHeader(cells: string[], headerMap: SpreadsheetHeaderMap) {
+  const getCell = (idx?: number) => (idx != null && idx >= 0 && idx < cells.length ? String(cells[idx] || '').trim() : '');
+  const rawJersey = getCell(headerMap.jersey);
+  let jerseyNumber = /^#?\d{1,3}$/.test(rawJersey) ? rawJersey.replace(/^#/, '') : '';
+
+  let name = '';
+  if (headerMap.first != null || headerMap.last != null) {
+    name = [getCell(headerMap.first), getCell(headerMap.last)].filter(Boolean).join(' ');
+  }
+  if (!name && headerMap.name != null) {
+    name = getCell(headerMap.name);
+  }
+  if (!name) return null;
+
+  const posParsed = parseRosterPositionCell(getCell(headerMap.positions));
+  if (!jerseyNumber && posParsed.jerseyFromPos) jerseyNumber = posParsed.jerseyFromPos;
+
+  const school = getCell(headerMap.school);
+  const dob = parseFlexibleDobInput(getCell(headerMap.dob)) || '';
+  const grade = getCell(headerMap.grade);
+  const preferredFoot = normalizeRosterFootToken(getCell(headerMap.foot));
+  const statusRaw = getCell(headerMap.status);
+  const trainOnly = posParsed.trainOnly || hasTrainOnlyPhrase(statusRaw);
+  const fitnessNote = statusRaw && !isStatusBoilerplateToken(statusRaw) ? statusRaw : '';
+
+  return buildParsedPlayerRecord({
+    name,
+    jerseyNumber,
+    positions: posParsed.positions,
+    school,
+    dob,
+    grade,
+    preferredFoot,
+    trainOnly,
+    fitnessNote
+  });
+}
+
+function parseSpreadsheetCellsSmart(cells: string[], assumeLeadingJerseyCol = false) {
+  if (!Array.isArray(cells) || cells.every(c => !c)) return null;
+
+  let jerseyNumber = '';
+  let startIdx = 0;
+
+  const firstCell = cells[0] || '';
+  if (/^#?\d{1,3}$/.test(firstCell)) {
+    jerseyNumber = firstCell.replace(/^#/, '');
+    startIdx = 1;
+  } else if (firstCell === '' && (assumeLeadingJerseyCol || cells.length >= 3)) {
+    startIdx = 1;
+  }
+
+  while (startIdx < cells.length && !cells[startIdx]) {
+    startIdx++;
+  }
+  if (startIdx >= cells.length) return null;
+
+  const c0 = cells[startIdx] || '';
+  const c1 = startIdx + 1 < cells.length ? (cells[startIdx + 1] || '') : '';
+  const c1IsNonName =
+    !c1 ||
+    isRosterPositionCell(c1) ||
+    Boolean(parseFlexibleDobInput(c1)) ||
+    isGradeCellToken(c1) ||
+    /^#?\d{1,3}$/.test(c1) ||
+    Boolean(normalizeRosterFootToken(c1)) ||
+    isStatusBoilerplateToken(c1) ||
+    hasTrainOnlyPhrase(c1);
+
+  let name = c0;
+  let restStartIdx = startIdx + 1;
+  if (c1 && !c0.includes(' ') && !c1IsNonName) {
+    name = c0 + ' ' + c1;
+    restStartIdx = startIdx + 2;
+  }
+
+  if (!jerseyNumber && name) {
+    const trailingNumMatch = name.match(/^(.*?)\s*#(\d{1,3})$/);
+    if (trailingNumMatch && trailingNumMatch[1].trim()) {
+      name = trailingNumMatch[1].trim();
+      jerseyNumber = trailingNumMatch[2];
+    }
+  }
+
+  let positions: string[] = [];
+  let positionsSet = false;
+  let trainOnly = false;
+  let school = '';
+  let dob = '';
+  let grade = '';
+  let preferredFoot = '';
+  let fitnessNote = '';
+
+  const rest = cells.slice(restStartIdx);
+  for (let i = 0; i < rest.length; i++) {
+    const cell = rest[i];
+    if (!cell) continue;
+
+    const dobMatch = !dob ? parseFlexibleDobInput(cell) : null;
+    if (dobMatch) {
+      dob = dobMatch;
+      continue;
+    }
+
+    if (!positionsSet && isRosterPositionCell(cell)) {
+      const posParsed = parseRosterPositionCell(cell);
+      positions = posParsed.positions;
+      if (posParsed.trainOnly) trainOnly = true;
+      if (!jerseyNumber && posParsed.jerseyFromPos) jerseyNumber = posParsed.jerseyFromPos;
+      positionsSet = true;
+      continue;
+    }
+
+    if (/^#\d{1,3}$/.test(cell) && !jerseyNumber) {
+      jerseyNumber = cell.replace(/^#/, '');
+      continue;
+    }
+
+    if (!grade && isGradeCellToken(cell)) {
+      grade = cell;
+      continue;
+    }
+
+    if (!jerseyNumber && /^\d{1,3}$/.test(cell)) {
+      jerseyNumber = cell;
+      continue;
+    }
+
+    const footNorm = !preferredFoot ? normalizeRosterFootToken(cell) : '';
+    if (footNorm) {
+      preferredFoot = footNorm;
+      continue;
+    }
+
+    if (hasTrainOnlyPhrase(cell)) {
+      trainOnly = true;
+      if (!fitnessNote) fitnessNote = cell;
+      continue;
+    }
+
+    if (isStatusBoilerplateToken(cell)) {
+      continue;
+    }
+
+    if (!school) {
+      school = cell;
+      continue;
+    }
+
+    if (!fitnessNote) {
+      fitnessNote = cell;
+    }
+  }
+
+  return buildParsedPlayerRecord({
+    name,
+    jerseyNumber,
+    positions,
+    school,
+    dob,
+    grade,
+    preferredFoot,
+    trainOnly,
+    fitnessNote
+  });
+}
+
+export function parseSingleRosterEntry(entry: unknown, options?: { headerMap?: SpreadsheetHeaderMap | null; assumeLeadingJerseyCol?: boolean }) {
+  const rawStr = String(entry || '').replace(/\r/g, '');
+  if (!rawStr.trim()) return null;
+
+  if (rawStr.includes('\t')) {
+    const cells = rawStr.split('\t').map(c => c.trim());
+    if (options && options.headerMap) {
+      return parseSpreadsheetCellsWithHeader(cells, options.headerMap);
+    }
+    if (detectSpreadsheetHeaderMap(cells)) return null;
+    return parseSpreadsheetCellsSmart(cells, Boolean(options && options.assumeLeadingJerseyCol));
+  }
+
+  let line = rawStr.trim().replace(/^[-*•]\s*/, '').trim();
+  if (!line) return null;
+
+  if (line.includes(',')) {
+    const commaCells = line.split(',').map(c => c.trim());
+    const looksLikeSpreadsheetCsv =
+      commaCells.length >= 4 &&
+      commaCells.some(c => Boolean(parseFlexibleDobInput(c)) || isGradeCellToken(c));
+    if (looksLikeSpreadsheetCsv) {
+      if (detectSpreadsheetHeaderMap(commaCells)) return null;
+      return parseSpreadsheetCellsSmart(commaCells, false);
+    }
+  }
+
+  let jerseyNumber = '';
   const hashPrefixMatch = line.match(/^#(\d{1,3})(?:\s*[.):\-–—,|]\s*|\s+)(.+)$/);
   if (hashPrefixMatch) {
     jerseyNumber = hashPrefixMatch[1];
     line = hashPrefixMatch[2].trim();
   } else {
-    const numPrefixMatch = line.match(/^(\d{1,3})(?:\t|\s*[-–—:|,]\s*|\s+)(.+)$/);
+    const numPrefixMatch = line.match(/^(\d{1,3})(?:\s*[-–—:|,]\s*|\s+)(.+)$/);
     if (numPrefixMatch) {
       jerseyNumber = numPrefixMatch[1];
       line = numPrefixMatch[2].trim();
@@ -372,21 +707,8 @@ export function parseSingleRosterEntry(entry: unknown) {
 
   let name = line;
   let posRaw = '';
-  const POS_TOKEN_REGEX = /^(GK|CB|LCB|RCB|LB|RB|LWB|RWB|WB|CDM|CM|LCM|RCM|CAM|AM|LM|RM|LW|RW|W|CF|ST|LS|RS|DEF|MID|FWD|WINGER|STRIKER|KEEPER)$/i;
 
-  if (line.includes('\t')) {
-    const cols = line.split('\t').map(c => c.trim()).filter(Boolean);
-    if (cols.length >= 3 && !cols[0].includes(' ') && !cols[1].includes(' ') && !POS_TOKEN_REGEX.test(cols[1])) {
-      name = cols[0] + ' ' + cols[1];
-      posRaw = cols.slice(2).join(',');
-    } else if (cols.length === 2 && !cols[0].includes(' ') && !cols[1].includes(' ') && !POS_TOKEN_REGEX.test(cols[1].split(/[,/|&\s]+/)[0])) {
-      name = cols[0] + ' ' + cols[1];
-      posRaw = '';
-    } else {
-      name = cols[0] || '';
-      posRaw = cols.slice(1).join(',');
-    }
-  } else if (/\(([^)]+)\)\s*$/.test(line)) {
+  if (/\(([^)]+)\)\s*$/.test(line)) {
     const m = line.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
     if (m) {
       name = (m[1] || '').trim();
@@ -403,7 +725,7 @@ export function parseSingleRosterEntry(entry: unknown) {
   } else {
     const words = line.split(/\s+/);
     const trailingPos: string[] = [];
-    while (words.length > 1 && POS_TOKEN_REGEX.test(words[words.length - 1].replace(/[/|&]/g, ''))) {
+    while (words.length > 1 && ROSTER_POS_TOKEN_REGEX.test(words[words.length - 1].replace(/[/|&]/g, ''))) {
       const pop = words.pop();
       if (pop) trailingPos.unshift(pop);
     }
@@ -421,35 +743,55 @@ export function parseSingleRosterEntry(entry: unknown) {
     }
   }
 
-  const rawPosTokens = posRaw
-    ? posRaw.split(/[,/|&]+/).map(p => p.trim()).filter(Boolean)
-    : [];
-  const positions: string[] = [];
-  let trainOnly = false;
-  rawPosTokens.forEach(tok => {
-    const numTok = tok.match(/^#?(\d{1,3})$/);
-    if (numTok) {
-      if (!jerseyNumber) jerseyNumber = numTok[1];
-    } else if (isTrainOnlyPositionToken(tok)) {
-      trainOnly = true;
-    } else {
-      positions.push(tok.toUpperCase());
-    }
-  });
+  const posParsed = parseRosterPositionCell(posRaw);
+  if (!jerseyNumber && posParsed.jerseyFromPos) {
+    jerseyNumber = posParsed.jerseyFromPos;
+  }
 
-  if (!name) return null;
-  return normalizePlayerAttendanceModel({
-    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+  return buildParsedPlayerRecord({
     name,
     jerseyNumber,
-    positions,
-    trainOnly,
-    present: true,
-    attendanceStatus: 'present',
-    absenceReason: '',
-    attendanceHistory: [],
-    updatedAt: Date.now()
+    positions: posParsed.positions,
+    trainOnly: posParsed.trainOnly
   });
+}
+
+export function parseBulkRosterEntries(rawText: string) {
+  const rawLines = String(rawText || '').replace(/\r/g, '').split('\n');
+  const expandedLines: string[] = [];
+  rawLines.forEach(line => {
+    if (!line.trim()) return;
+    if (line.includes('\t')) {
+      expandedLines.push(line);
+    } else {
+      line.split(';').forEach(seg => {
+        if (seg.trim()) expandedLines.push(seg);
+      });
+    }
+  });
+  if (expandedLines.length === 0) return [];
+
+  const firstCells = expandedLines[0].includes('\t')
+    ? expandedLines[0].split('\t').map(c => c.trim())
+    : expandedLines[0].includes(',')
+      ? expandedLines[0].split(',').map(c => c.trim())
+      : [];
+  const headerMap = detectSpreadsheetHeaderMap(firstCells);
+  const startLineIdx = headerMap ? 1 : 0;
+
+  const dataLines = expandedLines.slice(startLineIdx);
+  const tabRows = dataLines.filter(l => l.includes('\t')).map(l => l.split('\t').map(c => c.trim()));
+  const assumeLeadingJerseyCol =
+    !headerMap &&
+    tabRows.length >= 2 &&
+    tabRows.some(cells => /^#?\d{1,3}$/.test(cells[0] || ''));
+
+  const out: any[] = [];
+  dataLines.forEach(line => {
+    const parsed = parseSingleRosterEntry(line, { headerMap, assumeLeadingJerseyCol });
+    if (parsed) out.push(parsed);
+  });
+  return out;
 }
 
 export function getSlotCanonicalRoleGroup(slotPos: unknown): string {

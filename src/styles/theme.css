@@ -127,6 +127,36 @@ html[data-resolved-theme="dark"] .builder-tab-reset-btn {
   border-color: var(--dark-border-strong);
   color: var(--dark-text-muted);
 }
+html[data-resolved-theme="dark"] .builder-phase-add-btn {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-btn:hover {
+  background: var(--dark-bg-hover);
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-btn.open {
+  background: #5865f2;
+  border-color: #7c85f5;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-dropdown {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border-strong);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-option {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .builder-phase-add-option:hover {
+  background: var(--dark-bg-elevated);
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .builder-phase-add-hint {
+  color: var(--dark-text-muted);
+}
 html[data-resolved-theme="dark"] .session-creator-meta {
   color: var(--dark-text-muted);
 }
@@ -559,27 +589,6 @@ html[data-resolved-theme="dark"] .eval-phase-divider td {
   background: var(--dark-bg-muted);
   color: var(--dark-text-secondary);
 }
-html[data-resolved-theme="dark"] .roster-att-card {
-  background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  color: var(--dark-text-primary);
-}
-html[data-resolved-theme="dark"] .roster-att-card.is-present {
-  background: #172b21;
-  border-color: #2c6e49;
-}
-html[data-resolved-theme="dark"] .roster-att-card.is-absent {
-  background: #422126;
-  border-color: #7f2e3a;
-}
-html[data-resolved-theme="dark"] .roster-att-name {
-  color: var(--dark-text-primary);
-}
-html[data-resolved-theme="dark"] #rosterTeamSelect {
-  background: var(--dark-bg-elevated) !important;
-  color: var(--dark-text-primary) !important;
-  border-color: var(--dark-border-strong) !important;
-}
 html[data-resolved-theme="dark"] .roster-bar-header {
   background: var(--dark-bg-canvas);
   border: 1px solid var(--dark-border);
@@ -598,31 +607,15 @@ html[data-resolved-theme="dark"] .roster-bar-row:hover {
 html[data-resolved-theme="dark"] .roster-bar-cell {
   color: var(--dark-text-secondary);
 }
+html[data-resolved-theme="dark"] .roster-bar-meta-label {
+  color: var(--dark-text-muted);
+}
 html[data-resolved-theme="dark"] .roster-player-name-btn {
   color: var(--dark-text-primary) !important;
   text-decoration-color: var(--dark-border-strong) !important;
 }
 html[data-resolved-theme="dark"] .roster-player-name-btn:hover {
   color: #ffffff !important;
-}
-html[data-resolved-theme="dark"] .roster-foot-chip {
-  background: var(--dark-bg-elevated);
-  color: var(--dark-text-secondary);
-  border: 1px solid var(--dark-border-strong);
-}
-html[data-resolved-theme="dark"] .roster-field-val {
-  color: var(--dark-text-secondary);
-}
-html[data-resolved-theme="dark"] .roster-field-val.is-strong {
-  color: var(--dark-text-primary);
-}
-html[data-resolved-theme="dark"] .roster-field-val.is-empty {
-  color: var(--dark-text-muted);
-}
-html[data-resolved-theme="dark"] .roster-empty-state {
-  background: var(--dark-bg-muted);
-  border-color: var(--dark-border-strong);
-  color: var(--dark-text-muted);
 }
 html[data-resolved-theme="dark"] .roster-bar-row .roster-col-select {
   background: var(--dark-bg-canvas) !important;
@@ -982,6 +975,18 @@ html[data-resolved-theme="dark"] .drill-quick-tag-group-title {
 html[data-resolved-theme="dark"] .drill-rank-badge {
   background: var(--dark-bg-elevated);
   color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .drill-combine-drag-handle {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .drill-combine-drag-handle:hover {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .lib-card.is-combine-drop-target::after {
+  background: rgba(6, 78, 59, 0.9);
+  color: #ecfdf5;
+  border-color: #34d399;
 }
 
 html[data-resolved-theme="dark"] .crest-upload-row,
@@ -1471,37 +1476,55 @@ html[data-resolved-theme="dark"] .veo-coaching-cue {
   border-left-color: #60a5fa !important;
   color: var(--dark-text-primary) !important;
 }
-html[data-resolved-theme="dark"] #adminDriveFolderSyncBar {
-  background: var(--dark-bg-muted) !important;
-  border-color: var(--dark-border-strong) !important;
-  color: var(--dark-text-primary) !important;
+
+/* Bulk Spreadsheet Paste Drawer & Live Preview Dark Theme */
+html[data-resolved-theme="dark"] .bulk-paste-drawer {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border-strong);
 }
-html[data-resolved-theme="dark"] #adminDriveFolderSyncBar [style*="color:#0A2647"] {
-  color: var(--dark-text-primary) !important;
+html[data-resolved-theme="dark"] .bulk-paste-title {
+  color: var(--dark-text-primary);
 }
-html[data-resolved-theme="dark"] .drill-media-dropzone {
+html[data-resolved-theme="dark"] .bulk-paste-subtitle,
+html[data-resolved-theme="dark"] .bulk-preview-empty,
+html[data-resolved-theme="dark"] .bulk-preview-note {
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .bulk-col-chip {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .bulk-col-chip-muted {
+  background: var(--dark-bg-surface);
+  color: var(--dark-text-secondary);
+}
+html[data-resolved-theme="dark"] .bulk-paste-preview-box {
   background: var(--dark-bg-surface);
   border-color: var(--dark-border-strong);
 }
-html[data-resolved-theme="dark"] .drill-media-dropzone [style*="color:#475569"] {
-  color: var(--dark-text-secondary) !important;
+html[data-resolved-theme="dark"] .bulk-preview-hdr {
+  background: var(--dark-bg-canvas);
+  border-bottom-color: var(--dark-border);
+  color: var(--dark-text-primary);
 }
-html[data-resolved-theme="dark"] .drill-media-dropzone.drag-over {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: #34d399;
+html[data-resolved-theme="dark"] .bulk-preview-table th {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+  border-bottom: 1px solid var(--dark-border);
 }
-html[data-resolved-theme="dark"] #drillMediaMissingHelperBanner {
-  background: rgba(120, 53, 15, 0.28) !important;
-  border-color: rgba(245, 158, 11, 0.45) !important;
-  color: #fde68a !important;
+html[data-resolved-theme="dark"] .bulk-preview-table td {
+  border-bottom-color: var(--dark-border);
+  color: var(--dark-text-secondary);
 }
-html[data-resolved-theme="dark"] .gsi-material-button {
-  background-color: #131314;
-  border-color: #8e918f;
-  color: #e3e3e3;
+html[data-resolved-theme="dark"] .bulk-prev-jersey {
+  color: #93c5fd;
 }
-html[data-resolved-theme="dark"] .gsi-material-button:hover:not(:disabled) {
-  background-color: #1f2937;
+html[data-resolved-theme="dark"] .bulk-prev-name {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .bulk-prev-muted {
+  color: var(--dark-text-muted);
 }
 
 @media print {

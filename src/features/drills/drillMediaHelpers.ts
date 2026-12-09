@@ -114,11 +114,11 @@ export function renderDrillExtraLinksHtml(rawLinks: unknown): string {
   );
 }
 
-export async function fetchYouTubeChannelMeta(rawUrl: string): Promise<Record<string, any> | null> {
-  const meta = extractYouTubeMeta(rawUrl);
-  if (!meta) return null;
+export async function fetchDrillMediaMeta(rawUrl: string): Promise<Record<string, any> | null> {
+  const safe = sanitizeExternalHttpUrl(rawUrl);
+  if (!safe) return null;
   try {
-    const resp = await fetch('/api/youtube-meta?url=' + encodeURIComponent(meta.watchUrl));
+    const resp = await fetch('/api/media-meta?url=' + encodeURIComponent(safe));
     if (!resp.ok) return null;
     const data = await resp.json();
     if (!data || !data.ok) return null;
@@ -126,6 +126,12 @@ export async function fetchYouTubeChannelMeta(rawUrl: string): Promise<Record<st
   } catch {
     return null;
   }
+}
+
+export async function fetchYouTubeChannelMeta(rawUrl: string): Promise<Record<string, any> | null> {
+  const meta = extractYouTubeMeta(rawUrl);
+  if (!meta) return null;
+  return fetchDrillMediaMeta(meta.watchUrl);
 }
 
 export function hydrateVimeoThumbCards(rootEl: ParentNode | null | undefined): void {
@@ -169,7 +175,11 @@ export function renderDrillVideoThumbHtml(
       ? escapeHtml(item.subCategory)
       : vMeta.kind === 'vimeo'
         ? 'Technical Video'
-        : 'Video Clip';
+        : vMeta.kind === 'instagram'
+          ? 'Instagram Clip'
+          : vMeta.kind === 'facebook'
+            ? 'Facebook Video'
+            : 'Video Clip';
   const vimeoAttr = vMeta.kind === 'vimeo' ? ' data-vimeo-url="' + escapeHtml(vMeta.url) + '"' : '';
   const cachedThumb = vMeta.thumbUrl || (vMeta.kind === 'vimeo' ? vimeoThumbCache[vMeta.url] || '' : '');
   const marginBottom = compact ? '8px' : '8px';
@@ -227,10 +237,6 @@ export function renderDrillVariationChipsHtml(
   );
 }
 
-export function describeDrillMediaStatus(): void {
-  /* reserved no-op helper for module exports */
-}
-
 export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, rawPath: unknown): void {
   if (!imgEl) return;
   const attempt = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
@@ -253,34 +259,23 @@ export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, 
     }
   }
 
-  const wrap = imgEl.closest('.gif-preview-wrap') as HTMLElement | null;
-  if (!wrap) return;
-
-  const isEnlargedLightbox = Boolean(imgEl.closest('#enlargedDiagramMediaStage'));
-  if (!isEnlargedLightbox) {
-    wrap.style.display = 'none';
-    const card = wrap.closest('.lib-card') as HTMLElement | null;
-    if (card) {
-      const enlargeBtn = card.querySelector('.enlarge-drill-gif-btn:not(.gif-preview-wrap)') as HTMLElement | null;
-      if (enlargeBtn) enlargeBtn.style.display = 'none';
+  const wrap = imgEl.closest('.gif-preview-wrap');
+  if (wrap) {
+    imgEl.style.display = 'none';
+    const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
+    if (enlargeHint) enlargeHint.style.display = 'none';
+    if (!wrap.querySelector('.drill-media-unavailable')) {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'drill-media-unavailable';
+      placeholder.style.cssText = 'padding:18px 12px;color:#64748b;font-size:0.76rem;font-weight:700;text-align:center;';
+      const labelHint = extractRepoRelativeDrillPath(rawStr) || rawStr || drillTitle || 'Animation unavailable';
+      placeholder.innerHTML =
+        '&#127916; Drill Animation Unavailable<br>' +
+        '<span style="display:block;font-size:0.67rem;font-weight:600;color:#94a3b8;margin-top:3px;word-break:break-all;">' +
+          escapeHtml(labelHint) +
+        '</span>';
+      wrap.insertBefore(placeholder, wrap.firstChild);
     }
-    return;
-  }
-
-  imgEl.style.display = 'none';
-  const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
-  if (enlargeHint) enlargeHint.style.display = 'none';
-  if (!wrap.querySelector('.drill-media-unavailable')) {
-    const placeholder = document.createElement('div');
-    placeholder.className = 'drill-media-unavailable';
-    placeholder.style.cssText = 'padding:18px 12px;color:#64748b;font-size:0.76rem;font-weight:700;text-align:center;';
-    const labelHint = extractRepoRelativeDrillPath(rawStr) || rawStr || drillTitle || 'Diagram not loaded yet';
-    placeholder.innerHTML =
-      '&#127916; Drill Animation Not Available Yet<br>' +
-      '<span style="display:block;font-size:0.67rem;font-weight:600;color:#94a3b8;margin-top:3px;word-break:break-all;">' +
-        escapeHtml(labelHint) +
-      '</span>';
-    wrap.insertBefore(placeholder, wrap.firstChild);
   }
 }
 

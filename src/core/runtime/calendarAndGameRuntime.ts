@@ -29,9 +29,70 @@ import {
   stopMatchClockTask,
   updateMatchClockDisplayView
 } from '../../features/gameday/gamePlannerState.ts';
+import {
+  DEFAULT_MOVABLE_PHASE_KEYS,
+  isCustomPartTabKey,
+  loadMovablePhaseOrder,
+  resolvePartPhaseKey,
+  resolvePartTabKey,
+  type BuilderPhaseTabKey,
+  type MovableBuilderPhaseKey
+} from '../../features/session-builder/partsEditor.ts';
 import type { AppState } from '../appState.ts';
 import { getTeamDocSlug } from '../snapshotMerge.ts';
 import { openCustomPromptModal, showToast } from '../uiFeedback.ts';
+
+function sanitizeHiddenPhaseTabs(rawHidden: unknown, parts: any[] = []): MovableBuilderPhaseKey[] {
+  if (!Array.isArray(rawHidden)) return [];
+  const validSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const safeParts = Array.isArray(parts) ? parts.filter(p => p && typeof p === 'object') : [];
+  const populatedPhases = new Set<string>(safeParts.map(p => resolvePartPhaseKey(p)));
+  const out: MovableBuilderPhaseKey[] = [];
+  rawHidden.forEach(item => {
+    const k = String(item || '').trim() as MovableBuilderPhaseKey;
+    if (validSet.has(k) && !populatedPhases.has(k) && !out.includes(k)) {
+      out.push(k);
+    }
+  });
+  return out;
+}
+
+function sanitizeSessionTabOrder(rawOrder: unknown, parts: any[] = []): string[] {
+  const customKeys = new Set<string>();
+  const safeParts = Array.isArray(parts) ? parts.filter(p => p && typeof p === 'object') : [];
+  safeParts.forEach(p => {
+    const tk = resolvePartTabKey(p);
+    if (isCustomPartTabKey(tk)) customKeys.add(tk);
+  });
+  if (!Array.isArray(rawOrder) || rawOrder.length === 0) {
+    if (customKeys.size === 0) return [];
+    return [...Array.from(customKeys), ...loadMovablePhaseOrder()];
+  }
+  const builtInSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  rawOrder.forEach(raw => {
+    const k = String(raw || '').trim();
+    if (!k || k === 'attendance' || seen.has(k)) return;
+    if (builtInSet.has(k) || customKeys.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  DEFAULT_MOVABLE_PHASE_KEYS.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  customKeys.forEach(k => {
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  });
+  return out;
+}
 
 export interface CalendarAndGameRuntimeDeps {
   updateStickyActionBar: () => void;
@@ -251,6 +312,12 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         deps.hideSessionCloudConflictBanner();
         state.isSessionReadOnlyView = false;
         state.scrimmageEditUnlocked = false;
+        const hiddenFromSource = sanitizeHiddenPhaseTabs(sourceSession?.hiddenPhaseTabs, sourceSession?.parts);
+        state.hiddenBuilderPhases = hiddenFromSource;
+        state.builderTabOrder = sanitizeSessionTabOrder(sourceSession?.tabOrder, sourceSession?.parts);
+        state.activeBuilderPhaseTab = hiddenFromSource.includes('teamtalk')
+          ? DEFAULT_MOVABLE_PHASE_KEYS.find(k => !hiddenFromSource.includes(k)) || 'attendance'
+          : 'teamtalk';
       },
       setCurrentSessionParts: next => {
         state.currentSessionParts = next;
@@ -302,12 +369,21 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function getStoredTeamState(teamName: string): { savedSessions: any[]; savedGames: any[] } | null {
-    if (!teamName) return null;
-    if (teamName === state.activeTeamName) {
+    const clean = String(teamName || '').trim();
+    if (!clean) return null;
+    const cleanNorm = clean.toLowerCase();
+    const activeNorm = String(state.activeTeamName || '').trim().toLowerCase();
+    if (clean === state.activeTeamName || (activeNorm && cleanNorm === activeNorm)) {
       return { savedSessions: state.savedSessions, savedGames: state.savedGames };
     }
+    const canonicalUserTeam =
+      state.userTeams.find(t => String(t || '').trim().toLowerCase() === cleanNorm) || clean;
     try {
-      const snap = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
+      const snap = JSON.parse(
+        localStorage.getItem('afc_team_state_' + canonicalUserTeam) ||
+          localStorage.getItem('afc_team_state_' + clean) ||
+          'null'
+      );
       if (snap && typeof snap === 'object') {
         return {
           savedSessions: Array.isArray(snap.sessions) ? snap.sessions : [],
@@ -317,7 +393,17 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     } catch {
       /* ignore */
     }
-    const cloudSnap = state.latestCloudTeamSnapshots && state.latestCloudTeamSnapshots[teamName];
+    const snapshots = state.latestCloudTeamSnapshots || {};
+    let cloudSnap = snapshots[canonicalUserTeam] || snapshots[clean];
+    if (!cloudSnap || typeof cloudSnap !== 'object') {
+      const targetSlug = getTeamDocSlug(canonicalUserTeam);
+      for (const k of Object.keys(snapshots)) {
+        if (String(k).trim().toLowerCase() === cleanNorm || (targetSlug && getTeamDocSlug(k) === targetSlug)) {
+          cloudSnap = snapshots[k];
+          break;
+        }
+      }
+    }
     if (cloudSnap && typeof cloudSnap === 'object') {
       return {
         savedSessions: Array.isArray(cloudSnap.sessions) ? cloudSnap.sessions : [],
@@ -352,7 +438,8 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       loadSessionIntoBuilder,
       openCalendarAddEventModal,
       setActiveBuilderPhaseTab: tab => {
-        state.activeBuilderPhaseTab = tab as any;
+        const next = String(tab || '').trim();
+        state.activeBuilderPhaseTab = (next === 'template' ? 'teamtalk' : next) as BuilderPhaseTabKey;
         deps.renderSessionParts();
       },
       renderSettingsPanel: () => deps.renderSettingsPanel(),
@@ -470,6 +557,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   }
 
   function loadSessionIntoBuilder(s: any) {
+    if (!s || typeof s !== 'object') return;
     if (state.currentUserRole === 'Player' && typeof deps.openPlayerLearningSuite === 'function') {
       if (s && s.id) state.currentEditingSessionId = s.id;
       deps.openPlayerLearningSuite(s || null, 'session');
@@ -478,10 +566,16 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     if (state.activeTabKey && state.activeTabKey !== 'builder') {
       state.sessionReturnTab = state.activeTabKey;
     }
-    state.activeBuilderPhaseTab = 'teamtalk';
+    const safeParts = Array.isArray(s.parts) ? s.parts.filter((p: any) => p && typeof p === 'object') : [];
+    const hiddenFromSession = sanitizeHiddenPhaseTabs(s?.hiddenPhaseTabs, safeParts);
+    state.hiddenBuilderPhases = hiddenFromSession;
+    state.builderTabOrder = sanitizeSessionTabOrder(s?.tabOrder, safeParts);
+    state.activeBuilderPhaseTab = hiddenFromSession.includes('teamtalk')
+      ? DEFAULT_MOVABLE_PHASE_KEYS.find(k => !hiddenFromSession.includes(k)) || 'attendance'
+      : 'teamtalk';
     loadSessionIntoBuilderView(s, {
       initLoadedSessionState: sess => {
-        state.currentEditingSessionId = sess.id;
+        state.currentEditingSessionId = sess.id || null;
         state.loadedEditingSessionUpdatedAt = Number(sess.updatedAt || 0);
         state.sessionEditBannerDismissed = false;
         deps.hideSessionCloudConflictBanner();

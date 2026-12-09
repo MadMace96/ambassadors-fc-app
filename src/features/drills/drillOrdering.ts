@@ -1,3 +1,5 @@
+import { canonicalDrillMediaId, getDrillVideoVariations } from '../../shared/utils/media.ts';
+
 export function hasExplicitDrillOrdering(drills: Array<Record<string, any>>): boolean {
   return Array.isArray(drills) && drills.some(d => d && typeof d.sortOrder === 'number' && isFinite(d.sortOrder));
 }
@@ -55,8 +57,6 @@ export function reorderDrillWithinScope(
   const [removedFromScope] = reorderedScope.splice(curScopeIdx, 1);
   reorderedScope.splice(targetScopeIdx, 0, removedFromScope);
 
-  // Replace the occupied scope slots in `drillLibrary` with `reorderedScope` order
-  // while leaving filtered-out items in place.
   const scopeSet = new Set(visibleScopedDrills);
   let scopeCursor = 0;
   for (let i = 0; i < drillLibrary.length; i++) {
@@ -76,4 +76,128 @@ export function reorderDrillWithinScope(
   });
 
   return { moved: true, newRank: clampedRank, totalInScope: visibleScopedDrills.length };
+}
+
+export function combineDrillsAsVariation(
+  sourceDrill: Record<string, any>,
+  targetDrill: Record<string, any>
+): { combined: boolean; addedClips: number } {
+  if (!sourceDrill || !targetDrill || sourceDrill === targetDrill || sourceDrill.deleted || targetDrill.deleted) {
+    return { combined: false, addedClips: 0 };
+  }
+
+  const nowTs = Date.now();
+  const existingTargetVariations = getDrillVideoVariations(targetDrill);
+  const seenMediaKeys = new Set<string>(existingTargetVariations.map(v => canonicalDrillMediaId(v.url)));
+
+  const nextVariations: Array<Record<string, any>> = Array.isArray(targetDrill.videoVariations)
+    ? targetDrill.videoVariations.map((v: any, idx: number) =>
+        typeof v === 'string'
+          ? { id: 'var_' + nowTs + '_' + idx, label: 'Variation ' + (idx + 2), url: v }
+          : { ...v }
+      )
+    : [];
+
+  let targetHasPrimary = Boolean(
+    String(targetDrill.videoUrl || targetDrill.youtubeUrl || targetDrill.vimeoUrl || '').trim() ||
+      existingTargetVariations.some(v => v.isPrimary)
+  );
+
+  const srcTitle = String(sourceDrill.title || '').trim();
+  const sourceClips = getDrillVideoVariations(sourceDrill);
+  let addedClips = 0;
+
+  sourceClips.forEach((clip, idx) => {
+    const canon = canonicalDrillMediaId(clip.url);
+    if (!clip.url || seenMediaKeys.has(canon)) return;
+    seenMediaKeys.add(canon);
+
+    if (!targetHasPrimary) {
+      targetDrill.videoUrl = clip.url;
+      targetDrill.youtubeUrl = clip.url;
+      if (!targetDrill.thumbUrl && clip.meta && clip.meta.thumbUrl) {
+        targetDrill.thumbUrl = clip.meta.thumbUrl;
+      }
+      targetHasPrimary = true;
+      addedClips++;
+      return;
+    }
+
+    const baseLabel = clip.isPrimary
+      ? srcTitle || 'Variation ' + (nextVariations.length + 2)
+      : clip.label && srcTitle && !clip.label.toLowerCase().includes(srcTitle.toLowerCase())
+        ? srcTitle + ' — ' + clip.label
+        : clip.label || srcTitle || 'Variation ' + (nextVariations.length + 2);
+
+    nextVariations.push({
+      id: clip.id && clip.id !== 'primary' ? clip.id : 'var_' + nowTs + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+      label: baseLabel,
+      url: clip.url,
+      ...(clip.channelName ? { channelName: clip.channelName } : {}),
+      ...(clip.channelUrl ? { channelUrl: clip.channelUrl } : {}),
+      ...(typeof clip.defaultMuted === 'boolean' ? { defaultMuted: clip.defaultMuted } : {})
+    });
+    addedClips++;
+  });
+
+  if (nextVariations.length > 0) {
+    targetDrill.videoVariations = nextVariations;
+  }
+
+  if (!targetDrill.channelName && sourceDrill.channelName) {
+    targetDrill.channelName = sourceDrill.channelName;
+  }
+  if (!targetDrill.channelUrl && sourceDrill.channelUrl) {
+    targetDrill.channelUrl = sourceDrill.channelUrl;
+  }
+  if (!targetDrill.thumbUrl && sourceDrill.thumbUrl) {
+    targetDrill.thumbUrl = sourceDrill.thumbUrl;
+  }
+
+  if (!targetDrill.gifUrl && sourceDrill.gifUrl) {
+    targetDrill.gifUrl = sourceDrill.gifUrl;
+    if (!targetDrill.driveFileId && sourceDrill.driveFileId) targetDrill.driveFileId = sourceDrill.driveFileId;
+    if (!targetDrill.driveFileName && sourceDrill.driveFileName) targetDrill.driveFileName = sourceDrill.driveFileName;
+  }
+
+  const dstExtra = String(targetDrill.extraLinks || '').trim();
+  const srcExtra = String(sourceDrill.extraLinks || '').trim();
+  if (srcExtra && !dstExtra.includes(srcExtra)) {
+    targetDrill.extraLinks = dstExtra ? dstExtra + ', ' + srcExtra : srcExtra;
+  }
+
+  const mergedTags: string[] = Array.isArray(targetDrill.tags) ? targetDrill.tags.map(String) : [];
+  const tagLowerSet = new Set(mergedTags.map(t => t.trim().toLowerCase()));
+  (Array.isArray(sourceDrill.tags) ? sourceDrill.tags : []).forEach((t: any) => {
+    const clean = String(t || '').trim();
+    if (clean && !tagLowerSet.has(clean.toLowerCase())) {
+      tagLowerSet.add(clean.toLowerCase());
+      mergedTags.push(clean);
+    }
+  });
+  if (mergedTags.length > 0) targetDrill.tags = mergedTags;
+
+  const srcCp = String(sourceDrill.coachingPoints || '').trim();
+  const dstCp = String(targetDrill.coachingPoints || '').trim();
+  if (srcCp && !dstCp.includes(srcCp)) {
+    targetDrill.coachingPoints = dstCp
+      ? dstCp + '\n' + (srcTitle ? srcTitle + ': ' : '') + srcCp
+      : srcCp;
+  }
+
+  const srcNotes = String(sourceDrill.notes || '').trim();
+  const dstNotes = String(targetDrill.notes || '').trim();
+  if (srcNotes && !dstNotes.includes(srcNotes)) {
+    targetDrill.notes = dstNotes
+      ? dstNotes + '\n' + (srcTitle ? srcTitle + ': ' : '') + srcNotes
+      : srcNotes;
+  }
+
+  targetDrill.customEdited = true;
+  targetDrill.updatedAt = nowTs;
+
+  sourceDrill.deleted = true;
+  sourceDrill.updatedAt = nowTs;
+
+  return { combined: true, addedClips };
 }

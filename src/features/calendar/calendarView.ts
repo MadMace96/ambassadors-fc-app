@@ -31,6 +31,75 @@ export interface CalendarRenderContext {
   showToast?: (msg: string) => void;
 }
 
+export function resolveCalendarTargetTeam(
+  rawTeamName: string | null | undefined,
+  userTeams: string[],
+  activeTeamName: string,
+  getShortTeamTag?: (teamName: string) => string
+): string {
+  const clean = String(rawTeamName || '').trim();
+  const list = Array.isArray(userTeams) ? userTeams.filter(Boolean) : [];
+  if (!clean) return activeTeamName || list[0] || '';
+  if (list.includes(clean)) return clean;
+  const cleanLower = clean.toLowerCase();
+  const caseMatch = list.find(t => String(t || '').trim().toLowerCase() === cleanLower);
+  if (caseMatch) return caseMatch;
+  if (typeof getShortTeamTag === 'function') {
+    const tagMatches = list.filter(t => String(getShortTeamTag(t) || '').trim().toLowerCase() === cleanLower);
+    if (tagMatches.length === 1) return tagMatches[0];
+  }
+  return clean || activeTeamName || '';
+}
+
+export function findCalendarSourceRecord<T extends Record<string, any>>(
+  list: T[] | undefined,
+  id: string | number | null | undefined,
+  kind: 'session' | 'game',
+  matchedEvent?: Record<string, any> | null
+): T | null {
+  const arr = Array.isArray(list) ? list : [];
+  const rec = matchedEvent && matchedEvent.record && typeof matchedEvent.record === 'object' ? (matchedEvent.record as T) : null;
+  if (rec) {
+    const byRef = arr.find(item => item === rec);
+    if (byRef) return byRef;
+  }
+  const cleanId = id == null ? '' : String(id).trim();
+  if (cleanId) {
+    const byId = arr.find(item => item && item.id != null && String(item.id).trim() === cleanId);
+    if (byId) return byId;
+  }
+  if (rec && rec.externalUid) {
+    const uid = String(rec.externalUid).trim();
+    const byUid = arr.find(item => item && String(item.externalUid || '').trim() === uid);
+    if (byUid) return byUid;
+  }
+  const refDate = String((matchedEvent && matchedEvent.date) || (rec && rec.date) || '').trim();
+  const refTime = String((matchedEvent && matchedEvent.time) || (rec && rec.time) || '').trim().toLowerCase();
+  const refName = String((rec && (kind === 'game' ? rec.opponent : rec.title)) || (matchedEvent && matchedEvent.title) || '')
+    .trim()
+    .toLowerCase();
+  if (refDate && refName) {
+    const bySig = arr.find(item => {
+      if (!item || String(item.date || '').trim() !== refDate) return false;
+      const itemName = String(kind === 'game' ? item.opponent || '' : item.title || '').trim().toLowerCase();
+      if (itemName !== refName) return false;
+      const itemTime = String(item.time || '').trim().toLowerCase();
+      return !refTime || !itemTime || itemTime === refTime;
+    });
+    if (bySig) return bySig;
+  }
+  if (rec) {
+    if (!rec.id || String(rec.id).trim() === '') {
+      (rec as Record<string, any>).id = (kind === 'game' ? 'game_' : 'sess_') + Date.now();
+    }
+    if (Array.isArray(list) && !list.includes(rec)) {
+      list.push(rec);
+    }
+    return rec;
+  }
+  return null;
+}
+
 export function renderCalendarNextUpBannerView(params: {
   isPlayerView?: boolean;
   allEvents: Array<Record<string, any>>;
@@ -76,7 +145,12 @@ export function renderCalendarNextUpBannerView(params: {
   const todayEvent = sorted.find(ev => ev.date === todayIso);
   const upcomingEvent = sorted.find(ev => (ev.date || '') > todayIso);
   const targetEv = todayEvent || upcomingEvent || sorted[sorted.length - 1];
-  const targetTeam = targetEv.team || activeTeamName;
+  const displayTeam = targetEv.team || targetEv.sourceTeam || activeTeamName;
+  const targetTeam = resolveCalendarTargetTeam(
+    targetEv.sourceTeam || targetEv.team,
+    userTeams,
+    activeTeamName
+  );
   const isToday = targetEv.date === todayIso;
   const isPast = (targetEv.date || '') < todayIso;
   const isGame = targetEv.kind === 'game';
@@ -99,7 +173,7 @@ export function renderCalendarNextUpBannerView(params: {
       '<div style="display:flex;flex-direction:column;gap:4px;">' +
         '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
           '<span class="badge ' + (isToday ? 'badge-amber' : 'badge-navy') + ' next-up-pill">' + escapeHtml(pillLabel) + '</span>' +
-          '<span style="font-size:0.74rem;font-weight:700;color:#bae6fd;">' + escapeHtml(targetTeam) + '</span>' +
+          '<span style="font-size:0.74rem;font-weight:700;color:#bae6fd;">' + escapeHtml(displayTeam) + '</span>' +
         '</div>' +
         '<div style="font-size:1.05rem;font-weight:900;line-height:1.25;">' + escapeHtml(targetEv.title) + '</div>' +
         '<div style="font-size:0.76rem;color:#e0f2fe;font-weight:600;">' + escapeHtml(metaSub) + '</div>' +
@@ -122,7 +196,7 @@ export function renderCalendarNextUpBannerView(params: {
     if (isGame && isPlayerView) {
       if (typeof showToast === 'function') {
         showToast(
-          (targetTeam ? targetTeam + ' • ' : '') +
+          (displayTeam ? displayTeam + ' • ' : '') +
             targetEv.title +
             ' on ' +
             targetEv.date +
@@ -132,32 +206,46 @@ export function renderCalendarNextUpBannerView(params: {
       }
       return;
     }
-    if (targetTeam && targetTeam !== activeTeamName && userTeams.includes(targetTeam)) {
-      loadTeamStateFromStorage(targetTeam);
-    }
-    const { savedGames, savedSessions } = getTeamState(targetTeam);
-    if (isGame) {
-      const g = savedGames.find(item => item.id === targetEv.id);
-      if (g) {
-        loadGameIntoPlanner(g);
-        if (scrollToAttendance) {
-          setTimeout(() => {
-            const rosterCard = document.getElementById('gameRosterTitle');
-            if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 80);
+    try {
+      if (
+        targetTeam &&
+        targetTeam.toLowerCase() !== String(activeTeamName || '').trim().toLowerCase() &&
+        (userTeams.length === 0 || userTeams.includes(targetTeam))
+      ) {
+        loadTeamStateFromStorage(targetTeam);
+      }
+      const { savedGames, savedSessions } = getTeamState(targetTeam);
+      if (isGame) {
+        const g = findCalendarSourceRecord(savedGames, targetEv.id, 'game', targetEv);
+        if (g) {
+          loadGameIntoPlanner(g);
+          if (scrollToAttendance) {
+            setTimeout(() => {
+              const rosterCard = document.getElementById('gameRosterTitle');
+              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+          }
+        } else if (typeof showToast === 'function') {
+          showToast('Could not locate that game in team storage.');
+        }
+      } else {
+        const s = findCalendarSourceRecord(savedSessions, targetEv.id, 'session', targetEv);
+        if (s) {
+          loadSessionIntoBuilder(s);
+          if (!isPlayerView && scrollToAttendance) {
+            if (typeof setActiveBuilderPhaseTab === 'function') setActiveBuilderPhaseTab('attendance');
+            setTimeout(() => {
+              const rosterCard = document.getElementById('rosterSummaryText');
+              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+          }
+        } else if (typeof showToast === 'function') {
+          showToast('Could not locate that session in team storage.');
         }
       }
-    } else {
-      const s = savedSessions.find(item => item.id === targetEv.id);
-      if (s) {
-        loadSessionIntoBuilder(s);
-        if (!isPlayerView && scrollToAttendance) {
-          if (typeof setActiveBuilderPhaseTab === 'function') setActiveBuilderPhaseTab('attendance');
-          setTimeout(() => {
-            const rosterCard = document.getElementById('rosterSummaryText');
-            if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 80);
-        }
+    } catch {
+      if (typeof showToast === 'function') {
+        showToast('Could not open that calendar item. Try refreshing.');
       }
     }
   };
@@ -266,6 +354,14 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
   }
 
   const allEvents: Array<Record<string, any>> = [];
+  const eventsByKey = new Map<string, Record<string, any>>();
+  const pushCalendarEvent = (ev: Record<string, any>) => {
+    const evKey = 'cal_ev_' + allEvents.length;
+    ev.evKey = evKey;
+    allEvents.push(ev);
+    eventsByKey.set(evKey, ev);
+  };
+
   visibleTeams.forEach(tName => {
     let teamSessions: Array<Record<string, any>> = [];
     let teamGames: Array<Record<string, any>> = [];
@@ -290,15 +386,18 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       }
     }
 
-    teamSessions.forEach(s => {
-      const partsLen = Array.isArray(s.parts) ? s.parts.length : 0;
-      allEvents.push({
-        id: s.id,
+    (Array.isArray(teamSessions) ? teamSessions : []).forEach(s => {
+      if (!s || typeof s !== 'object') return;
+      const partsLen = Array.isArray(s.parts) ? s.parts.filter(Boolean).length : 0;
+      pushCalendarEvent({
+        id: s.id != null ? String(s.id) : '',
         kind: 'session',
         date: s.date,
         time: s.time || '',
         title: s.title || 'Training Session',
         team: s.team || tName,
+        sourceTeam: tName,
+        record: s,
         coach: s.coach || 'Ambassadors FC Staff',
         createdByName: s.createdByName || s.coach || 'Ambassadors FC Staff',
         createdByEmail: s.createdByEmail || '',
@@ -306,11 +405,12 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         isDraft: Boolean(s.isPlaceholder || partsLen === 0)
       });
     });
-    teamGames.forEach(g => {
+    (Array.isArray(teamGames) ? teamGames : []).forEach(g => {
+      if (!g || typeof g !== 'object') return;
       const h1Assigned = Array.isArray(g.lineups && g.lineups[1]) ? g.lineups[1].some((sl: any) => sl && sl.playerName) : false;
       const h2Assigned = Array.isArray(g.lineups && g.lineups[2]) ? g.lineups[2].some((sl: any) => sl && sl.playerName) : false;
-      allEvents.push({
-        id: g.id,
+      pushCalendarEvent({
+        id: g.id != null ? String(g.id) : '',
         kind: 'game',
         date: g.date,
         time: g.time || '',
@@ -319,6 +419,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           (g.opponent || 'Opponent FC') +
           (g.goalsFor || g.goalsAgainst ? ' (' + (g.goalsFor || 0) + '-' + (g.goalsAgainst || 0) + ')' : ''),
         team: g.team || tName,
+        sourceTeam: tName,
+        record: g,
         location: g.location || 'Field 1',
         createdByName: g.createdByName || '',
         isDraft: Boolean(g.isPlaceholder || (!h1Assigned && !h2Assigned))
@@ -379,7 +481,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       (isDraft ? ' draft-event' : '') +
       '"' +
       (mergedStyle ? ' style="' + mergedStyle + '"' : '') +
-      ' data-ev-kind="' + ev.kind + '" data-ev-id="' + escapeHtml(ev.id) + '" data-ev-team="' + escapeHtml(ev.team) + '">' +
+      ' data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '"' +
+      ' data-ev-kind="' + ev.kind + '" data-ev-id="' + escapeHtml(ev.id) + '" data-ev-team="' + escapeHtml(ev.sourceTeam || ev.team) + '">' +
       teamTagHtml +
       timePart +
       escapeHtml(ev.title) +
@@ -407,13 +510,31 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     );
   };
 
-  const openCalendarEventRecord = (kind: string | null, id: string | null, targetTeamName: string) => {
-    const targetTeam = targetTeamName || ctx.activeTeamName;
-    if (isPlayerView && kind === 'game') {
-      const evObj = sortedEvents.find(x => x.kind === 'game' && x.id === id);
+  const openCalendarEventRecord = (
+    kind: string | null,
+    id: string | null,
+    targetTeamName: string,
+    evKey?: string | null
+  ) => {
+    const cleanKey = evKey ? String(evKey).trim() : '';
+    const cleanId = id == null ? '' : String(id).trim();
+    const resolvedKind: 'game' | 'session' = kind === 'game' ? 'game' : 'session';
+    const matchedEv =
+      (cleanKey ? eventsByKey.get(cleanKey) : undefined) ||
+      sortedEvents.find(
+        x =>
+          x.kind === resolvedKind &&
+          ((cleanId && String(x.id || '').trim() === cleanId) ||
+            String(x.sourceTeam || x.team || '').trim().toLowerCase() === String(targetTeamName || '').trim().toLowerCase())
+      );
+    const rawTeam = (matchedEv && (matchedEv.sourceTeam || matchedEv.team)) || targetTeamName || ctx.activeTeamName;
+    const targetTeam = resolveCalendarTargetTeam(rawTeam, ctx.userTeams, ctx.activeTeamName, ctx.getShortCalendarTeamTag);
+
+    if (isPlayerView && resolvedKind === 'game') {
+      const evObj = matchedEv || sortedEvents.find(x => x.kind === 'game' && String(x.id || '') === cleanId);
       if (typeof ctx.showToast === 'function' && evObj) {
         ctx.showToast(
-          (targetTeam ? targetTeam + ' • ' : '') +
+          (evObj.team || targetTeam ? (evObj.team || targetTeam) + ' • ' : '') +
             evObj.title +
             ' on ' +
             evObj.date +
@@ -423,16 +544,35 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       }
       return;
     }
-    if (targetTeam && targetTeam !== ctx.activeTeamName && ctx.userTeams.includes(targetTeam)) {
-      ctx.loadTeamStateFromStorage(targetTeam);
-    }
-    const { savedGames, savedSessions } = ctx.getTeamState(targetTeam);
-    if (kind === 'game') {
-      const g = savedGames.find(item => item.id === id);
-      if (g) ctx.loadGameIntoPlanner(g);
-    } else {
-      const s = savedSessions.find(item => item.id === id);
-      if (s) ctx.loadSessionIntoBuilder(s);
+
+    try {
+      const canSwitch =
+        Boolean(targetTeam) &&
+        targetTeam.toLowerCase() !== String(ctx.activeTeamName || '').trim().toLowerCase() &&
+        (ctx.userTeams.length === 0 || ctx.userTeams.includes(targetTeam));
+      if (canSwitch) {
+        ctx.loadTeamStateFromStorage(targetTeam);
+      }
+      const { savedGames, savedSessions } = ctx.getTeamState(targetTeam);
+      if (resolvedKind === 'game') {
+        const g = findCalendarSourceRecord(savedGames, cleanId, 'game', matchedEv);
+        if (g) {
+          ctx.loadGameIntoPlanner(g);
+        } else if (typeof ctx.showToast === 'function') {
+          ctx.showToast('Could not locate that game in team storage.');
+        }
+      } else {
+        const s = findCalendarSourceRecord(savedSessions, cleanId, 'session', matchedEv);
+        if (s) {
+          ctx.loadSessionIntoBuilder(s);
+        } else if (typeof ctx.showToast === 'function') {
+          ctx.showToast('Could not locate that session in team storage.');
+        }
+      }
+    } catch {
+      if (typeof ctx.showToast === 'function') {
+        ctx.showToast('Could not open that calendar item. Try refreshing.');
+      }
     }
   };
 
@@ -442,7 +582,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       isPlayerView,
       activeTeamName: ctx.activeTeamName,
       getCalendarTeamAccent: ctx.getCalendarTeamAccent,
-      onOpenEvent: (kind, id, teamName) => openCalendarEventRecord(kind, id, teamName),
+      onOpenEvent: (kind, id, teamName, evKey) => openCalendarEventRecord(kind, id, teamName, evKey),
       onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind)
     });
   };
@@ -647,7 +787,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         openCalendarEventRecord(
           evEl.getAttribute('data-ev-kind'),
           evEl.getAttribute('data-ev-id'),
-          evEl.getAttribute('data-ev-team') || ctx.activeTeamName
+          evEl.getAttribute('data-ev-team') || ctx.activeTeamName,
+          evEl.getAttribute('data-cal-ev-key')
         );
       };
     });
@@ -693,7 +834,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       openCalendarEventRecord(
         evEl.getAttribute('data-ev-kind'),
         evEl.getAttribute('data-ev-id'),
-        evEl.getAttribute('data-ev-team') || ctx.activeTeamName
+        evEl.getAttribute('data-ev-team') || ctx.activeTeamName,
+        evEl.getAttribute('data-cal-ev-key')
       );
     };
   });

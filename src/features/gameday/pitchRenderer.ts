@@ -4,6 +4,7 @@ import {
   doesPosMatchExactChannel,
   getFitnessStatusLabel,
   getSlotCanonicalRoleGroup,
+  isTrainOnlyPlayer,
   normalizePlayerAttendanceModel,
   normalizePlayerPosToken
 } from '../../shared/utils/evaluation.ts';
@@ -34,7 +35,7 @@ export function getEligibleGameDayPlayers(
 ): Array<Record<string, any> & { name: string; positions?: string[] }> {
   return (Array.isArray(gameRosterPlayers) ? gameRosterPlayers : []).filter(
     (p): p is Record<string, any> & { name: string; positions?: string[] } =>
-      Boolean(p && typeof p.name === 'string' && p.name.trim() && (includeTrainOnly || !p.trainOnly))
+      Boolean(p && typeof p.name === 'string' && p.name.trim() && (includeTrainOnly || !isTrainOnlyPlayer(p)))
   );
 }
 
@@ -220,6 +221,7 @@ export function renderSetPieceLabView(ctx: GameDayRendererContext): void {
 }
 
 export function renderGamePitchView(ctx: GameDayRendererContext): void {
+  ctx.gameRosterPlayers.forEach(normalizePlayerAttendanceModel);
   const container = document.getElementById('gamePitchContainer');
   const benchEl = document.getElementById('gameBenchContainer');
   const subOffSel = document.getElementById('subOffSelect');
@@ -535,8 +537,8 @@ export function renderGameRosterView(ctx: GameDayRendererContext): void {
 
   const visibleEntries = ctx.gameRosterPlayers
     .map((p, idx) => ({ p, idx }))
-    .filter(({ p }) => Boolean(p) && (Boolean(ctx.includeTrainOnlyInGame) || !p.trainOnly));
-  const hiddenTrainOnlyCount = ctx.gameRosterPlayers.filter(p => p && p.trainOnly).length;
+    .filter(({ p }) => Boolean(p) && (Boolean(ctx.includeTrainOnlyInGame) || !isTrainOnlyPlayer(p)));
+  const hiddenTrainOnlyCount = ctx.gameRosterPlayers.filter(p => isTrainOnlyPlayer(p)).length;
   const availCount = visibleEntries.filter(({ p }) => (p.attendanceStatus || 'present') === 'present').length;
   const unavailCount = visibleEntries.filter(({ p }) => (p.attendanceStatus || 'present') !== 'present').length;
   if (summaryEl) {
