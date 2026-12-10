@@ -525,17 +525,14 @@ export async function syncAllClubTeamsFromCloudTask(ctx: CloudClubSyncContext): 
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser) return;
   const teamCtx = ctx.buildTeamSyncContext();
-  for (const tName of ctx.userTeams) {
-    const refs = getTeamDocRefs(ctx.db, tName);
-    for (const ref of refs) {
-      try {
+  await Promise.allSettled(
+    ctx.userTeams.flatMap(tName =>
+      getTeamDocRefs(ctx.db, tName).map(async ref => {
         const snap = await ref.get();
         if (snap.exists) applyCloudTeamDataTask(tName, snap.data(), teamCtx);
-      } catch {
-        /* ignore single team sync error */
-      }
-    }
-  }
+      })
+    )
+  );
 }
 
 export async function attachFirestoreClubSyncTask(ctx: CloudClubSyncContext): Promise<void> {
@@ -602,14 +599,12 @@ export async function prefetchClubSecurityAndTeamsOnBootTask(ctx: CloudClubSyncC
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
     const refs = getClubDocRefs(ctx.db);
-    for (const ref of refs) {
-      try {
-        const snap = await ref.get();
-        if (snap.exists) applyCloudClubDataTask(snap.data(), ctx);
-      } catch {
-        /* ignore */
+    const results = await Promise.allSettled(refs.map(ref => ref.get()));
+    results.forEach(res => {
+      if (res.status === 'fulfilled' && res.value && res.value.exists) {
+        applyCloudClubDataTask(res.value.data(), ctx);
       }
-    }
+    });
   } catch {
     /* ignore */
   }
@@ -621,14 +616,12 @@ export async function refreshClubDocFromCloudTask(ctx: CloudClubSyncContext): Pr
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
     const refs = getClubDocRefs(ctx.db);
-    for (const ref of refs) {
-      try {
-        const snap = await ref.get();
-        if (snap.exists) applyCloudClubDataTask(snap.data(), ctx);
-      } catch {
-        /* ignore */
+    const results = await Promise.allSettled(refs.map(ref => ref.get()));
+    results.forEach(res => {
+      if (res.status === 'fulfilled' && res.value && res.value.exists) {
+        applyCloudClubDataTask(res.value.data(), ctx);
       }
-    }
+    });
   } catch {
     /* ignore */
   }
@@ -698,28 +691,25 @@ export async function syncUserRegistrationToCloudTask(
   // Read server club doc first so we merge server invites cleanly without ever clobbering existing invites
   let freshestDoc: Record<string, any> | null = null;
   let freshestTs = -1;
-  for (const ref of refs) {
-    try {
-      const snap = await ref.get();
-      if (snap.exists && snap.data()) {
-        const d = snap.data();
-        const ts = Number(d.invitesUpdatedAt || 0);
-        if (!freshestDoc || ts >= freshestTs) {
-          freshestDoc = d;
-          freshestTs = ts;
-        }
+  const regReads = await Promise.allSettled(refs.map(ref => ref.get()));
+  regReads.forEach(res => {
+    if (res.status === 'fulfilled' && res.value && res.value.exists && res.value.data()) {
+      const d = res.value.data();
+      const ts = Number(d.invitesUpdatedAt || 0);
+      if (!freshestDoc || ts >= freshestTs) {
+        freshestDoc = d;
+        freshestTs = ts;
       }
-    } catch {
-      /* ignore single read error */
     }
+  });
+
+  const resolvedDoc = freshestDoc as Record<string, any> | null;
+  if (resolvedDoc) {
+    applyCloudClubDataTask(resolvedDoc, ctx);
   }
 
-  if (freshestDoc) {
-    applyCloudClubDataTask(freshestDoc, ctx);
-  }
-
-  const serverInvites: Array<Record<string, any>> = Array.isArray(freshestDoc?.coachInvites)
-    ? JSON.parse(JSON.stringify(freshestDoc!.coachInvites))
+  const serverInvites: Array<Record<string, any>> = Array.isArray(resolvedDoc?.coachInvites)
+    ? JSON.parse(JSON.stringify(resolvedDoc.coachInvites))
     : [];
   const mergedInvites: Array<Record<string, any>> = [...serverInvites];
   (ctx.getCoachInvitesRegistry() || []).forEach(localInv => {
@@ -779,8 +769,8 @@ export async function syncUserRegistrationToCloudTask(
   }
 
   const serverUserProf =
-    freshestDoc?.userAccessRegistry && typeof freshestDoc.userAccessRegistry === 'object'
-      ? freshestDoc.userAccessRegistry[cleanEmail] || {}
+    resolvedDoc?.userAccessRegistry && typeof resolvedDoc.userAccessRegistry === 'object'
+      ? resolvedDoc.userAccessRegistry[cleanEmail] || {}
       : {};
   const mergedTeams = Array.from(
     new Set([

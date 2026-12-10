@@ -1,5 +1,7 @@
+import { CLUB_ADMIN_EMAIL } from '../shared/constants.ts';
 import { getLocalTodayIso } from '../shared/utils/index.ts';
 import { hydrateDrillMediaResolverFromIdb } from './drillMediaResolver.ts';
+import { hydrateCachedDriveBlobsFromStorage } from './driveOAuthClient.ts';
 
 export interface SmartBootParams {
   paramMode: string;
@@ -9,6 +11,7 @@ export interface SmartBootParams {
   paramCodes: string;
   paramRole: string;
   isSmartInviteLink: boolean;
+  isPreviewBypassRequested: boolean;
 }
 
 export function parseSmartBootParams(): SmartBootParams {
@@ -19,7 +22,12 @@ export function parseSmartBootParams(): SmartBootParams {
   const paramToken = (urlParams.get('token') || '').trim().toUpperCase();
   const paramCodes = (urlParams.get('codes') || '').trim().toUpperCase();
   const paramRole = (urlParams.get('role') || '').trim();
+  const paramPreview = (urlParams.get('preview') || '').trim().toLowerCase();
+  const paramBypass = (urlParams.get('bypass') || '').trim().toLowerCase();
   const isSmartInviteLink = paramMode === 'register' || Boolean(paramCodes) || Boolean(paramToken);
+  const isPreviewBypassRequested =
+    !isSmartInviteLink &&
+    (paramPreview === '1' || paramPreview === 'true' || paramBypass === '1' || paramBypass === 'true');
   return {
     paramMode,
     paramEmail,
@@ -27,7 +35,8 @@ export function parseSmartBootParams(): SmartBootParams {
     paramToken,
     paramCodes,
     paramRole,
-    isSmartInviteLink
+    isSmartInviteLink,
+    isPreviewBypassRequested
   };
 }
 
@@ -335,14 +344,22 @@ export interface AppLifecycleContext {
   applyClubBrandingTheme: () => void;
 }
 
-export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmartInviteLink: boolean): void {
+export function bootstrapInitialWorkspaceState(
+  ctx: AppLifecycleContext,
+  isSmartInviteLink: boolean,
+  isPreviewBypassRequested = false
+): void {
   if (!isSmartInviteLink) {
-    try {
-      const cachedCoach = JSON.parse(localStorage.getItem('afc_last_signed_in_coach') || 'null');
-      if (cachedCoach && cachedCoach.email) {
-        ctx.enterWorkspaceAsCoach(cachedCoach, false);
-      }
-    } catch (e) {}
+    if (isPreviewBypassRequested) {
+      ctx.enterWorkspaceAsCoach({ email: CLUB_ADMIN_EMAIL, displayName: 'Mason Maddox' }, true);
+    } else {
+      try {
+        const cachedCoach = JSON.parse(localStorage.getItem('afc_last_signed_in_coach') || 'null');
+        if (cachedCoach && cachedCoach.email) {
+          ctx.enterWorkspaceAsCoach(cachedCoach, false);
+        }
+      } catch (e) {}
+    }
   }
 
   if (!ctx.getCurrentUser()) {
@@ -352,6 +369,7 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   ctx.migrateLegacyLocalStateToIndexedDB()
     .then(() => ctx.hydrateStateFromIndexedDB())
     .then(() => hydrateDrillMediaResolverFromIdb())
+    .then(() => hydrateCachedDriveBlobsFromStorage())
     .then(() => ctx.refreshSyncQueueCount())
     .then(() => {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
@@ -390,21 +408,15 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
     ctx.setDrillsLiveSyncTimer(timer);
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      if (ctx.persistTeamScheduler.hasPending()) {
-        void ctx.persistTeamScheduler.flush();
-      }
-      return;
+  const runResumeSync = (includeCloudTeamSync: boolean) => {
+    ctx.pruneExpiredToasts();
+    const nowTs = Date.now();
+    if (nowTs - ctx.getLastResumeSyncAt() < 60000) return;
+    ctx.setLastResumeSyncAt(nowTs);
+    if (ctx.getActiveTabKey() === 'drills') {
+      ctx.syncDrillsFromGoogleSheet();
     }
-    if (document.visibilityState === 'visible') {
-      ctx.pruneExpiredToasts();
-      const nowTs = Date.now();
-      if (nowTs - ctx.getLastResumeSyncAt() < 30000) return;
-      ctx.setLastResumeSyncAt(nowTs);
-      if (ctx.getActiveTabKey() === 'drills') {
-        ctx.syncDrillsFromGoogleSheet();
-      }
+    if (includeCloudTeamSync) {
       ctx.flushOfflineSyncQueue().then(() => {
         if (ctx.getCurrentUser()) {
           ctx.syncAllClubTeamsFromCloud();
@@ -418,6 +430,18 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
         }
       }).catch(() => {});
     }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (ctx.persistTeamScheduler.hasPending()) {
+        void ctx.persistTeamScheduler.flush();
+      }
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      runResumeSync(true);
+    }
   });
 
   window.addEventListener('pagehide', () => {
@@ -427,12 +451,7 @@ export function bootstrapInitialWorkspaceState(ctx: AppLifecycleContext, isSmart
   });
 
   window.addEventListener('focus', () => {
-    ctx.pruneExpiredToasts();
-    const nowTs = Date.now();
-    if (ctx.getActiveTabKey() === 'drills' && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
-      ctx.setLastResumeSyncAt(nowTs);
-      ctx.syncDrillsFromGoogleSheet();
-    }
+    runResumeSync(false);
   });
 
   window.addEventListener('afterprint', () => {

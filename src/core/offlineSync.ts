@@ -4,9 +4,11 @@ import {
   saveClubEngagementLocal,
   type ClubEngagementStore
 } from './engagementTracking.ts';
+import { fetchAndCacheDriveBlobUrl } from './driveOAuthClient.ts';
 import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
 import type { ClubActivityNotification } from '../shared/contracts.ts';
 import { normalizePlayerAttendanceModel } from '../shared/utils/evaluation.ts';
+import { extractGoogleDriveFileId } from '../shared/utils/media.ts';
 import { escapeHtml } from '../shared/utils/text.ts';
 import {
   getCurrentSeasonId,
@@ -16,6 +18,7 @@ import {
   idbPutBatch,
   openAfcDatabase
 } from './idb.ts';
+import { computeDataSignature, fastClone } from './perf.ts';
 import { getTeamDocSlug, mergeTeamSnapshots } from './snapshotMerge.ts';
 
 export interface OfflineSyncContext {
@@ -100,12 +103,46 @@ export function setCloudSyncBadgeView(
   }
 }
 
+let lastSyncedClubMetaIdbSig = '';
+const lastSyncedTeamIdbSig: Record<string, string> = {};
+
 export async function syncClubMetaToIndexedDBTask(ctx: OfflineSyncContext): Promise<void> {
   const seasonsRegistry = ctx.getSeasonsRegistry();
   const seasonId = (seasonsRegistry && seasonsRegistry.activeSeasonId) || getCurrentSeasonId();
   const clubBranding = ctx.getClubBranding();
   const clubTeamsRegistry = ctx.getClubTeamsRegistry();
   const drillLibrary = ctx.getDrillLibrary();
+  const drillsGoogleSheetId = ctx.getDrillsGoogleSheetId() || '';
+  const clubSecuritySettings = ctx.getClubSecuritySettings();
+  const coachInvitesRegistry = ctx.getCoachInvitesRegistry();
+  const userAccessRegistry = ctx.getUserAccessRegistry();
+  const videoLibrary = ctx.getVideoLibrary();
+  const archivedSeasonSnapshots = ctx.getArchivedSeasonSnapshots();
+  const permanentPlayersRegistry = ctx.getPermanentPlayersRegistry();
+  const docCurriculumThemes = ctx.getDocCurriculumThemes();
+  const clubNotifications = ctx.getClubNotifications();
+  const clubEngagement = ctx.getClubEngagement ? ctx.getClubEngagement() : undefined;
+
+  const metaSig = computeDataSignature([
+    drillsGoogleSheetId,
+    clubSecuritySettings,
+    coachInvitesRegistry,
+    userAccessRegistry,
+    videoLibrary,
+    drillLibrary,
+    seasonsRegistry,
+    archivedSeasonSnapshots,
+    permanentPlayersRegistry,
+    docCurriculumThemes,
+    clubBranding,
+    clubNotifications,
+    clubEngagement,
+    clubTeamsRegistry
+  ]);
+  if (metaSig === lastSyncedClubMetaIdbSig) {
+    return;
+  }
+
   const seasonRows =
     seasonsRegistry && Array.isArray(seasonsRegistry.seasons) && seasonsRegistry.seasons.length > 0
       ? seasonsRegistry.seasons.map((s: Record<string, any>) => ({
@@ -126,18 +163,18 @@ export async function syncClubMetaToIndexedDBTask(ctx: OfflineSyncContext): Prom
         {
           id: 'ambassadors-fc',
           name: (clubBranding && clubBranding.clubName) || 'Ambassadors FC',
-          drillsGoogleSheetId: ctx.getDrillsGoogleSheetId() || '',
-          clubSecuritySettings: JSON.parse(JSON.stringify(ctx.getClubSecuritySettings())),
-          coachInvitesRegistry: JSON.parse(JSON.stringify(ctx.getCoachInvitesRegistry())),
-          userAccessRegistry: JSON.parse(JSON.stringify(ctx.getUserAccessRegistry())),
-          videoLibrary: JSON.parse(JSON.stringify(ctx.getVideoLibrary())),
-          seasonsRegistry: JSON.parse(JSON.stringify(seasonsRegistry)),
-          archivedSeasonSnapshots: JSON.parse(JSON.stringify(ctx.getArchivedSeasonSnapshots())),
-          permanentPlayersRegistry: JSON.parse(JSON.stringify(ctx.getPermanentPlayersRegistry())),
-          docCurriculumThemes: JSON.parse(JSON.stringify(ctx.getDocCurriculumThemes())),
-          clubBranding: JSON.parse(JSON.stringify(clubBranding)),
-          clubNotifications: JSON.parse(JSON.stringify(ctx.getClubNotifications())),
-          clubEngagement: ctx.getClubEngagement ? JSON.parse(JSON.stringify(ctx.getClubEngagement())) : undefined,
+          drillsGoogleSheetId,
+          clubSecuritySettings: fastClone(clubSecuritySettings),
+          coachInvitesRegistry: fastClone(coachInvitesRegistry),
+          userAccessRegistry: fastClone(userAccessRegistry),
+          videoLibrary: fastClone(videoLibrary),
+          seasonsRegistry: fastClone(seasonsRegistry),
+          archivedSeasonSnapshots: fastClone(archivedSeasonSnapshots),
+          permanentPlayersRegistry: fastClone(permanentPlayersRegistry),
+          docCurriculumThemes: fastClone(docCurriculumThemes),
+          clubBranding: fastClone(clubBranding),
+          clubNotifications: fastClone(clubNotifications),
+          clubEngagement: clubEngagement !== undefined ? fastClone(clubEngagement) : undefined,
           updatedAt: Date.now()
         }
       ],
@@ -162,16 +199,30 @@ export async function syncClubMetaToIndexedDBTask(ctx: OfflineSyncContext): Prom
       'drill_library',
       drillLibrary.map((d, idx) => ({
         id: String(d.id || ('drill_' + idx + '_' + (d.title || 'item'))),
-        ...JSON.parse(JSON.stringify(d))
+        ...fastClone(d)
       })),
       true
     )
   ]);
+  lastSyncedClubMetaIdbSig = metaSig;
 }
 
 export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot: Record<string, any>): Promise<void> {
   if (!teamName || !snapshot) return;
   const slug = getTeamDocSlug(teamName) || teamName;
+  const teamSig = computeDataSignature({
+    sessions: snapshot.sessions,
+    games: snapshot.games,
+    roster: snapshot.roster,
+    gameRoster: snapshot.gameRoster,
+    deletedSessionIds: snapshot.deletedSessionIds,
+    deletedGameIds: snapshot.deletedGameIds,
+    deletedPlayerIds: snapshot.deletedPlayerIds
+  });
+  if (lastSyncedTeamIdbSig[slug] === teamSig) {
+    return;
+  }
+
   const seasonId = getCurrentSeasonId();
   const sessions = Array.isArray(snapshot.sessions) ? snapshot.sessions : [];
   const games = Array.isArray(snapshot.games) ? snapshot.games : [];
@@ -183,7 +234,7 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
       {
         key: 'team_snapshot_' + slug,
         teamName,
-        snapshot: JSON.parse(JSON.stringify(snapshot)),
+        snapshot: fastClone(snapshot),
         updatedAt: Number(snapshot.updatedAt || Date.now())
       }
     ],
@@ -258,7 +309,7 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
     id: String(s.id || (slug + '_s_' + idx)),
     teamSlug: slug,
     teamName,
-    ...JSON.parse(JSON.stringify(s))
+    ...fastClone(s)
   }));
   const attendanceRecs: Array<Record<string, any>> = [];
   sessions.forEach((s: Record<string, any>, idx: number) => {
@@ -276,7 +327,7 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
     id: String(g.id || (slug + '_g_' + idx)),
     teamSlug: slug,
     teamName,
-    ...JSON.parse(JSON.stringify(g))
+    ...fastClone(g)
   }));
 
   const pruneStaleForSlug = async (storeName: string, nextRecs: Array<Record<string, any>>) => {
@@ -297,6 +348,7 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
     pruneStaleForSlug('attendance', attendanceRecs),
     pruneStaleForSlug('lineups', lineupRecs)
   ]);
+  lastSyncedTeamIdbSig[slug] = teamSig;
 }
 
 export async function migrateLegacyLocalStateToIndexedDBTask(ctx: OfflineSyncContext): Promise<boolean> {
@@ -314,7 +366,7 @@ export async function migrateLegacyLocalStateToIndexedDBTask(ctx: OfflineSyncCon
   } = {
     migratedFromVersion: '2.x',
     migratedAt: new Date().toISOString(),
-    clubTeamsRegistry: JSON.parse(JSON.stringify(clubTeamsRegistry)),
+    clubTeamsRegistry: fastClone(clubTeamsRegistry),
     teamStates: {}
   };
   clubTeamsRegistry.forEach(t => {
@@ -404,7 +456,7 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
   const sessions = (sessionRows || [])
     .filter((s: any) => s && s.teamSlug === slug)
     .map((s: any) => {
-      const clone = JSON.parse(JSON.stringify(s));
+      const clone = fastClone(s);
       delete clone.teamSlug;
       delete clone.teamName;
       return clone;
@@ -412,7 +464,7 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
   const games = (lineupRows || [])
     .filter((g: any) => g && g.teamSlug === slug)
     .map((g: any) => {
-      const clone = JSON.parse(JSON.stringify(g));
+      const clone = fastClone(g);
       delete clone.teamSlug;
       delete clone.teamName;
       return clone;
@@ -427,7 +479,7 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
     sessions,
     games,
     roster,
-    gameRoster: JSON.parse(JSON.stringify(roster)),
+    gameRoster: fastClone(roster),
     deletedSessionIds: {},
     deletedGameIds: {},
     deletedPlayerIds: {},
@@ -488,10 +540,10 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
   if (ctx.activeTeamName === teamName) {
     const normalizedSnap = {
       ...mergedSnap,
-      sessions: JSON.parse(JSON.stringify(mergedSnap.sessions || [])),
-      games: JSON.parse(JSON.stringify(mergedSnap.games || [])),
-      roster: JSON.parse(JSON.stringify(mergedSnap.roster || [])).map(normalizePlayerAttendanceModel),
-      gameRoster: JSON.parse(JSON.stringify(mergedSnap.gameRoster || mergedSnap.roster || [])).map(normalizePlayerAttendanceModel)
+      sessions: fastClone(mergedSnap.sessions || []),
+      games: fastClone(mergedSnap.games || []),
+      roster: fastClone(mergedSnap.roster || []).map(normalizePlayerAttendanceModel),
+      gameRoster: fastClone(mergedSnap.gameRoster || mergedSnap.roster || []).map(normalizePlayerAttendanceModel)
     };
     ctx.onRecoverActiveTeamState(normalizedSnap);
     if (ctx.currentUser) {
@@ -630,10 +682,10 @@ export async function hydrateStateFromIndexedDBTask(ctx: OfflineSyncContext): Pr
       if (entry.teamName === ctx.activeTeamName) {
         const normalizedSnap = {
           ...mergedSnap,
-          sessions: JSON.parse(JSON.stringify(mergedSnap.sessions || [])),
-          games: JSON.parse(JSON.stringify(mergedSnap.games || [])),
-          roster: JSON.parse(JSON.stringify(mergedSnap.roster || [])).map(normalizePlayerAttendanceModel),
-          gameRoster: JSON.parse(JSON.stringify(mergedSnap.gameRoster || mergedSnap.roster || [])).map(normalizePlayerAttendanceModel)
+          sessions: fastClone(mergedSnap.sessions || []),
+          games: fastClone(mergedSnap.games || []),
+          roster: fastClone(mergedSnap.roster || []).map(normalizePlayerAttendanceModel),
+          gameRoster: fastClone(mergedSnap.gameRoster || mergedSnap.roster || []).map(normalizePlayerAttendanceModel)
         };
         ctx.onRecoverActiveTeamState(normalizedSnap);
         recoveredActiveTeam = true;
@@ -692,7 +744,7 @@ export async function enqueueOfflineSyncOpTask(
     dedupeId,
     opType,
     entityKey: entityKey || '',
-    payload: JSON.parse(JSON.stringify(payload)),
+    payload: fastClone(payload),
     createdAt: Date.now()
   });
   await idbPutBatch('sync_queue', filtered, true);
@@ -724,7 +776,7 @@ export async function flushOfflineSyncQueueTask(ctx: OfflineSyncContext): Promis
   for (const item of queued.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) {
     try {
       if (item.opType === 'club_update' && item.payload) {
-        const p = JSON.parse(JSON.stringify(item.payload));
+        const p = fastClone(item.payload);
         if (fb && fb.firestore && fb.firestore.FieldValue) {
           p.updatedAt = fb.firestore.FieldValue.serverTimestamp();
         }
@@ -761,17 +813,33 @@ export async function cacheOfflineSidelineAssetsTask(
   try {
     const cache = await caches.open('afc-offline-media-v3');
     const urls = new Set<string>();
+    const driveIds = new Set<string>();
+
+    const collectMediaTarget = (item: Record<string, any> | null | undefined) => {
+      if (!item) return;
+      const driveId = extractGoogleDriveFileId(item.driveFileId || item.gifUrl || '');
+      if (driveId) {
+        driveIds.add(driveId);
+        return;
+      }
+      if (item.gifUrl && /^https?:\/\//i.test(item.gifUrl)) {
+        urls.add(item.gifUrl);
+      }
+    };
+
     (savedSessions || []).forEach(s => {
-      (s.parts || []).forEach((part: Record<string, any>) => {
-        if (part && part.gifUrl && /^https?:\/\//i.test(part.gifUrl)) urls.add(part.gifUrl);
-      });
+      (s.parts || []).forEach((part: Record<string, any>) => collectMediaTarget(part));
     });
-    (drillLibrary || []).slice(0, 40).forEach(d => {
-      if (d && d.gifUrl && /^https?:\/\//i.test(d.gifUrl)) urls.add(d.gifUrl);
-    });
+    (drillLibrary || []).slice(0, 40).forEach(d => collectMediaTarget(d));
+
+    const driveIdList = Array.from(driveIds).slice(0, 40);
+    for (let i = 0; i < driveIdList.length; i += 4) {
+      await Promise.allSettled(driveIdList.slice(i, i + 4).map(fid => fetchAndCacheDriveBlobUrl(fid)));
+    }
+
     await Promise.allSettled(
       Array.from(urls)
-        .slice(0, 45)
+        .slice(0, 35)
         .map(async u => {
           const hit = await cache.match(u);
           if (!hit) {

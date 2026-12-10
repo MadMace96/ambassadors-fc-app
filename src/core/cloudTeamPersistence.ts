@@ -13,6 +13,7 @@ export interface CloudTeamSyncContext {
   activeTeamName: string;
   userTeams: string[];
   currentUser: Record<string, any> | null;
+  isDemoUser?: boolean;
   isClubAdmin?: boolean;
   hydratedCloudTeams: Set<string>;
   latestCloudTeamSnapshots: Record<string, any>;

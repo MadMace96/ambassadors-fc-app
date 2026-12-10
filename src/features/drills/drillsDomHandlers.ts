@@ -2,6 +2,8 @@ import {
   getDrillMediaDriveConfig,
   setDrillMediaDriveFolderUrl
 } from '../../core/drillMediaResolver.ts';
+import { connectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { createDebouncedScheduler } from '../../core/perf.ts';
 
 export interface DrillsAndVideosDomContext {
   getIsClubAdmin: () => boolean;
@@ -10,7 +12,10 @@ export interface DrillsAndVideosDomContext {
   setVideoVisibleLimit: (limit: number) => void;
   renderDrillLibrary: () => void;
   renderVideoLibrary: () => void;
+  renderInBuilderDrillDrawerList?: () => void;
+  renderSessionParts?: () => void;
   syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
+  cacheOfflineSidelineAssets?: () => Promise<any>;
   persistCurrentTeamState?: (opts?: { immediate?: boolean }) => Promise<void>;
   teardownActiveVimeoPlayer: () => void;
   openCreatorDrillsPage: (creatorName: string, creatorUrl: string) => void;
@@ -31,6 +36,54 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
 
   const syncDriveBtn = document.getElementById('syncDriveFolderNowBtn') as HTMLButtonElement | null;
   const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
+  const connectDriveAdminBtn = document.getElementById('connectGoogleDriveAdminBtn') as HTMLButtonElement | null;
+  const connectDriveBannerBtn = document.getElementById('drillLibConnectDriveBtn') as HTMLButtonElement | null;
+
+  const handleConnectGoogleDriveClick = async (triggerBtn: HTMLButtonElement | null) => {
+    const labelSpan = triggerBtn?.querySelector('span');
+    const prevLabel = labelSpan ? labelSpan.textContent : '';
+    if (triggerBtn) triggerBtn.disabled = true;
+    if (labelSpan) labelSpan.textContent = 'Connecting...';
+    try {
+      const authRes = await connectGoogleDriveAccount();
+      if (!authRes.ok) {
+        ctx.showToast(authRes.error || 'Could not connect Google Drive.');
+        return;
+      }
+      if (ctx.getIsClubAdmin() && driveUrlInput && driveUrlInput.value.trim()) {
+        setDrillMediaDriveFolderUrl(driveUrlInput.value.trim());
+      }
+      const idx = ctx.syncDrillsFromDriveFolder ? await ctx.syncDrillsFromDriveFolder() : null;
+      if (ctx.persistCurrentTeamState) void ctx.persistCurrentTeamState({ immediate: true });
+      ctx.renderDrillLibrary();
+      if (typeof ctx.renderInBuilderDrillDrawerList === 'function') ctx.renderInBuilderDrillDrawerList();
+      if (typeof ctx.renderSessionParts === 'function') ctx.renderSessionParts();
+      if (typeof ctx.cacheOfflineSidelineAssets === 'function') void ctx.cacheOfflineSidelineAssets();
+      if (idx && idx.accessState === 'ok') {
+        ctx.showToast('Google Drive connected — loaded ' + idx.files.length + ' GIFs.');
+      } else if (idx && idx.accessState === 'private') {
+        ctx.showToast('Connected' + (authRes.email ? ' (' + authRes.email + ')' : '') + ', but that folder is not shared with this Google account.');
+      } else {
+        ctx.showToast('Google Drive connected' + (authRes.email ? ' as ' + authRes.email : '') + '.');
+      }
+    } finally {
+      if (triggerBtn) triggerBtn.disabled = false;
+      if (labelSpan && prevLabel) labelSpan.textContent = prevLabel;
+      ctx.renderDrillLibrary();
+    }
+  };
+
+  if (connectDriveAdminBtn) {
+    connectDriveAdminBtn.onclick = () => {
+      void handleConnectGoogleDriveClick(connectDriveAdminBtn);
+    };
+  }
+  if (connectDriveBannerBtn) {
+    connectDriveBannerBtn.onclick = () => {
+      void handleConnectGoogleDriveClick(connectDriveBannerBtn);
+    };
+  }
+
   if (driveUrlInput) {
     driveUrlInput.value = getDrillMediaDriveConfig().folderUrl;
   }
@@ -49,10 +102,13 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
         const idx = ctx.syncDrillsFromDriveFolder ? await ctx.syncDrillsFromDriveFolder(res.config.folderUrl) : null;
         if (ctx.persistCurrentTeamState) void ctx.persistCurrentTeamState({ immediate: true });
         ctx.renderDrillLibrary();
+        if (typeof ctx.renderInBuilderDrillDrawerList === 'function') ctx.renderInBuilderDrillDrawerList();
+        if (typeof ctx.renderSessionParts === 'function') ctx.renderSessionParts();
+        if (typeof ctx.cacheOfflineSidelineAssets === 'function') void ctx.cacheOfflineSidelineAssets();
         if (idx && idx.accessState === 'ok') {
           ctx.showToast('Synced ' + idx.files.length + ' Drive GIFs/images.');
         } else if (idx && idx.accessState === 'private') {
-          ctx.showToast(idx.errorMessage || 'Drive folder is private — share with "Anyone with the link" (Viewer).');
+          ctx.showToast(idx.errorMessage || 'Folder is private — click "Connect Google Drive" or share with "Anyone with the link".');
         } else {
           ctx.showToast((idx && idx.errorMessage) || 'Drive folder saved; using cached GIF index.');
         }
@@ -67,11 +123,13 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
   const drillCat = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
   const drillSubCat = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const drillTag = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
+  const drillMedia = document.getElementById('drillMediaFilter') as HTMLSelectElement | null;
   if (drillSearch) {
-    drillSearch.oninput = () => {
+    const scheduleDrillSearch = createDebouncedScheduler(() => {
       ctx.setDrillVisibleLimit(24);
       ctx.renderDrillLibrary();
-    };
+    }, 150);
+    drillSearch.oninput = () => scheduleDrillSearch.schedule();
   }
   if (drillCat) {
     drillCat.onchange = () => {
@@ -94,15 +152,22 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
       ctx.renderDrillLibrary();
     };
   }
+  if (drillMedia) {
+    drillMedia.onchange = () => {
+      ctx.setDrillVisibleLimit(24);
+      ctx.renderDrillLibrary();
+    };
+  }
 
   const vidSearch = document.getElementById('videoSearchInput') as HTMLInputElement | null;
   const vidCat = document.getElementById('videoCategoryFilter') as HTMLSelectElement | null;
   const vidSub = document.getElementById('videoSubCategoryFilter') as HTMLSelectElement | null;
   if (vidSearch) {
-    vidSearch.oninput = () => {
+    const scheduleVidSearch = createDebouncedScheduler(() => {
       ctx.setVideoVisibleLimit(24);
       ctx.renderVideoLibrary();
-    };
+    }, 150);
+    vidSearch.oninput = () => scheduleVidSearch.schedule();
   }
   if (vidCat) {
     vidCat.onchange = () => {

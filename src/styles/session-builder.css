@@ -40,10 +40,8 @@
 .perm-table th {
   background: #0A2647;
   color: #ffffff;
-  font-weight: 800;
-  text-transform: uppercase;
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  font-size: 0.74rem;
   padding: 10px 12px;
   white-space: nowrap;
 }
@@ -123,11 +121,9 @@
 }
 .session-meta-grid input::placeholder { color: #94a3b8; }
 .session-meta-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #bae6fd;
   margin-bottom: 4px;
   display: block;
 }
@@ -867,10 +863,8 @@ body.clean-preview-mode .session-part-card.phase-hidden {
   border-bottom: 1px solid #e2e8f0;
 }
 .warmup-template-label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 700;
   color: #475569;
 }
 .warmup-template-select {

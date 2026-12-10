@@ -2,6 +2,7 @@ import type { SessionPart, SessionRecord } from '../../shared/contracts.ts';
 import { getDrillVideoMeta, resolveDrillMediaCandidates } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
+import { hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import { bindDrillCommentsHandlers, renderDrillCommentsPanelHtml } from '../drills/commentsPanel.ts';
 import {
   hydrateVimeoThumbCards,
@@ -1070,7 +1071,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           partVarChipsHtml +
           (resolvedGif
             ? '<div class="gif-preview-wrap session-part-gif-wrap" data-part-idx="' + idx + '">' +
-                '<img src="' + escapeHtml(resolvedGif) + '" data-raw-path="' + escapeHtml(part.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || part.driveFileId || '') + '" data-drill-title="' + escapeHtml(part.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="Drill GIF" class="gif-preview-img">' +
+                '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(part.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || part.driveFileId || '') + '" data-drive-name="' + escapeHtml(part.driveFileName || '') + '" data-drill-title="' + escapeHtml(part.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="Drill GIF" class="gif-preview-img">' +
                 '<span class="gif-enlarge-hint no-clean-preview">&#128269; Click to Enlarge</span>' +
               '</div>'
             : !hasAnyMedia
@@ -1183,9 +1184,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         (isPhaseVisible ? '' : ' phase-hidden') +
         '" data-part-idx="' +
         idx +
-        '"' +
-        (isTeamTalk ? ' style="border-left:5px solid #0A2647;"' : '') +
-        '>' +
+        '">' +
           '<div class="part-header"' + (isReadOnly ? ' style="cursor:default;"' : ' draggable="true" data-part-idx="' + idx + '" title="Drag header or type badge to reorder this part"') + '>' +
             '<div class="part-header-left">' +
               '<span class="' + (isReadOnly ? '' : 'part-drag-handle') + '" data-part-idx="' + idx + '" style="display:inline-flex;align-items:center;gap:6px;">' +
@@ -1605,6 +1604,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   });
 
   hydrateVimeoThumbCards(container);
+  void hydrateDriveImagesInContainer(container);
   container.querySelectorAll('.drill-video-thumb-card[data-part-vid-idx], .part-var-chip-btn[data-part-vid-idx]').forEach(node => {
     const el = node as HTMLElement;
     el.onclick = () => {

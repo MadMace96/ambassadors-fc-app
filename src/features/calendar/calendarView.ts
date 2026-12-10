@@ -156,10 +156,10 @@ export function renderCalendarNextUpBannerView(params: {
   const isGame = targetEv.kind === 'game';
 
   const pillLabel = isToday
-    ? 'TODAY • ' + (isGame ? 'MATCH DAY' : 'TRAINING SESSION')
+    ? 'Today • ' + (isGame ? 'Match Day' : 'Training Session')
     : isPast
-      ? 'LAST EVENT • ' + targetEv.date
-      : 'NEXT UP • ' + targetEv.date;
+      ? 'Last Event • ' + targetEv.date
+      : 'Next Up • ' + targetEv.date;
 
   const metaSub = isGame
     ? 'Kickoff: ' + (targetEv.time || 'TBD') + ' • ' + (targetEv.location || 'Field TBD')
@@ -302,9 +302,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           .map(tName => {
             const accent = ctx.getCalendarTeamAccent(tName);
             return (
-              '<span class="team-checkbox-pill" style="padding:4px 9px;font-size:0.74rem;border-left:4px solid ' +
-              accent.border +
-              ';cursor:default;">' +
+              '<span class="team-checkbox-pill" style="padding:4px 9px;font-size:0.74rem;cursor:default;">' +
               '<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:' +
               accent.border +
               ';flex-shrink:0;"></span>' +
@@ -356,12 +354,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
   const allEvents: Array<Record<string, any>> = [];
   const eventsByKey = new Map<string, Record<string, any>>();
   const pushCalendarEvent = (ev: Record<string, any>) => {
-    const evKey = 'cal_ev_' + allEvents.length;
+    const evKey = 'cev_' + allEvents.length;
     ev.evKey = evKey;
     allEvents.push(ev);
     eventsByKey.set(evKey, ev);
   };
-
   visibleTeams.forEach(tName => {
     let teamSessions: Array<Record<string, any>> = [];
     let teamGames: Array<Record<string, any>> = [];
@@ -544,7 +541,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       }
       return;
     }
-
     try {
       const canSwitch =
         Boolean(targetTeam) &&
@@ -705,8 +701,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
 
   if (mobileNavEl) {
     if (ctx.calendarViewMode === 'month') {
-      const prevMonthName = monthNames[(month + 11) % 12].toUpperCase();
-      const nextMonthName = monthNames[(month + 1) % 12].toUpperCase();
+      const prevMonthName = monthNames[(month + 11) % 12];
+      const nextMonthName = monthNames[(month + 1) % 12];
       const centerShortLabel = monthNames[month].slice(0, 3) + ' ' + year;
       mobileNavEl.innerHTML =
         '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; ' + escapeHtml(prevMonthName) + '</button>' +
@@ -717,11 +713,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">' + escapeHtml(nextMonthName) + ' &#8250;</button>';
     } else {
       mobileNavEl.innerHTML =
-        '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; PREV</button>' +
+        '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; Prev</button>' +
         '<button type="button" class="cal-mobile-nav-center" id="calMobileCenterTodayBtn" title="Jump to Today">' +
           escapeHtml((label && label.textContent) || 'Today') +
         '</button>' +
-        '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">NEXT &#8250;</button>';
+        '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">Next &#8250;</button>';
     }
     const mobPrev = document.getElementById('calMobilePrevBtn');
     const mobToday = document.getElementById('calMobileCenterTodayBtn');
@@ -757,7 +753,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
             '<strong style="font-size:0.86rem;color:#0A2647;">' + escapeHtml(selLabel) + '</strong>' +
             (selIso === todayIso ? '<span class="badge badge-navy">Today</span>' : '') +
-            '<button type="button" class="btn btn-outline btn-sm" id="calMobileExpandDayBtn" style="font-size:0.68rem;padding:2px 7px;">Expand Day</button>' +
           '</div>' +
           (!isPlayerView
             ? '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -773,10 +768,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '</div>' +
       '</div>';
 
-    const expBtn = document.getElementById('calMobileExpandDayBtn');
     const addSessBtn = document.getElementById('calMobileAddSessionBtn');
     const addGameBtn = document.getElementById('calMobileAddGameBtn');
-    if (expBtn) expBtn.onclick = () => openExpandedDayModal(selIso);
     if (addSessBtn) addSessBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'session');
     if (addGameBtn) addGameBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'game');
 
@@ -807,7 +800,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
         dayEl.classList.add('selected-day-cell');
         renderMobileSelectedAgenda();
-        return;
       }
       openExpandedDayModal(iso);
     };

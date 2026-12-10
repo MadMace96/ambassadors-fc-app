@@ -1,3 +1,5 @@
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import {
@@ -311,7 +313,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
 
   if (builderNavBtn) {
-    builderNavBtn.textContent = 'Session Builder';
+    builderNavBtn.textContent = 'Builder';
     builderNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   }
   if (gamedayNavBtn) {
@@ -442,6 +444,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     tabKey = 'calendar';
   }
   ctx.setActiveTabKey(tabKey);
+  notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -603,6 +606,11 @@ export function enterWorkspaceAsCoachTask(
   ctx.setIsDemoUser(Boolean(isBypass));
 
   const cleanEmail = String(nextUser.email || '').trim().toLowerCase();
+  if (isBypass && cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase()) {
+    ctx.adminViewModePrefs.adminModeEnabled = true;
+    ctx.adminViewModePrefs.previewRole = 'Club Admin';
+    if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
+  }
   if (cleanEmail) {
     if (!ctx.userAccessRegistry[cleanEmail]) {
       const seedPerms = computeUserPermissions(cleanEmail, ctx);
@@ -685,6 +693,7 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
       /* ignore */
     }
   }
+  void disconnectGoogleDriveAccount();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');

@@ -95,6 +95,9 @@ html[data-resolved-theme="dark"] .session-banner {
   border-color: var(--dark-border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
 }
+html[data-resolved-theme="dark"] .auth-preview-note {
+  color: var(--dark-text-muted);
+}
 html[data-resolved-theme="dark"] .builder-phase-tab-item,
 html[data-resolved-theme="dark"] .builder-seq-chip,
 html[data-resolved-theme="dark"] .drawer-cat-chip {
@@ -293,8 +296,7 @@ html[data-resolved-theme="dark"] .next-up-banner {
 }
 html[data-resolved-theme="dark"] .next-up-banner.game-next-up {
   background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  border-left: 4px solid #23a55a;
+  border-color: #2c6e49;
 }
 html[data-resolved-theme="dark"] .next-up-pill {
   background: var(--dark-bg-elevated) !important;
@@ -634,8 +636,7 @@ html[data-resolved-theme="dark"] .admin-role-preview-banner {
 }
 html[data-resolved-theme="dark"] .doc-theme-banner {
   background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  border-left-color: #5865f2;
+  border-color: #5865f2;
 }
 html[data-resolved-theme="dark"] .readonly-bullet-box.cp-accent {
   background: var(--dark-bg-muted);
@@ -1319,8 +1320,7 @@ html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-negative.
   padding: 4px 2px;
 }
 .drill-comment-item {
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #f59e0b;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 8px 10px;
   background: #f8fafc;
@@ -1329,7 +1329,7 @@ html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-negative.
   gap: 5px;
 }
 .drill-comment-item.is-addressed {
-  border-left-color: #10b981;
+  border-color: #86efac;
   background: #f0fdf4;
 }
 .drill-comment-meta {
@@ -1473,7 +1473,7 @@ html[data-resolved-theme="dark"] #profileEditTrainOnlyCheckbox {
 }
 html[data-resolved-theme="dark"] .veo-coaching-cue {
   background: var(--dark-bg-muted) !important;
-  border-left-color: #60a5fa !important;
+  border-color: var(--dark-border-strong) !important;
   color: var(--dark-text-primary) !important;
 }
 

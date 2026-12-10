@@ -31,6 +31,17 @@ export function isBroadSubCategoryHeading(headingText: unknown): boolean {
   );
 }
 
+export function doesDrillHaveGifMedia(d: DrillRecord | Record<string, any> | null | undefined): boolean {
+  if (!d || d.deleted) return false;
+  const resolved = resolveDrillMediaCandidates({
+    gifUrl: d.gifUrl,
+    driveFileId: d.driveFileId,
+    driveFileName: d.driveFileName,
+    title: d.title
+  });
+  return resolved.candidates.length > 0 || Boolean(String(d.driveFileId || '').trim());
+}
+
 export function hasVisibleDrillContent(d: DrillRecord | Record<string, any> | null | undefined): boolean {
   if (!d || d.deleted) return false;
   return Boolean(
@@ -39,6 +50,9 @@ export function hasVisibleDrillContent(d: DrillRecord | Record<string, any> | nu
     getDrillVideoMeta(d as Record<string, any>) ||
     sanitizeExternalHttpUrl(d.channelUrl) ||
     String(d.extraLinks || '').trim() ||
+    String(d.coachingPoints || '').trim() ||
+    String(d.notes || '').trim() ||
+    (Array.isArray(d.tags) && d.tags.some((t: unknown) => String(t || '').trim().length > 0)) ||
     d.isCustomAdded ||
     (d as Record<string, any>).isMigratedTechnicalVideo
   );
@@ -237,18 +251,53 @@ export function renderDrillVariationChipsHtml(
   );
 }
 
+let driveBlobFetcherHook: ((fileId: string) => Promise<string | null>) | null = null;
+let hasDriveTokenCheckerHook: (() => boolean) | null = null;
+
+export function registerDriveBlobFetcher(fn: (fileId: string) => Promise<string | null>): void {
+  driveBlobFetcherHook = fn;
+}
+
+export function registerHasDriveTokenChecker(fn: () => boolean): void {
+  hasDriveTokenCheckerHook = fn;
+}
+
 export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, rawPath: unknown): void {
   if (!imgEl) return;
   const attempt = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
   const rawStr = String(rawPath || imgEl.getAttribute('data-raw-path') || '').trim();
   const explicitDriveId = String(imgEl.getAttribute('data-drive-id') || '').trim();
+  const explicitDriveName = String(imgEl.getAttribute('data-drive-name') || '').trim();
   const drillTitle = String(imgEl.getAttribute('data-drill-title') || imgEl.alt || '').trim();
 
   const resolved = resolveDrillMediaCandidates({
     gifUrl: rawStr,
     driveFileId: explicitDriveId,
+    driveFileName: explicitDriveName,
     title: drillTitle
   });
+  const effectiveDriveId = resolved.driveFileId || explicitDriveId;
+  const hasToken = Boolean(hasDriveTokenCheckerHook && hasDriveTokenCheckerHook());
+
+  if (
+    effectiveDriveId &&
+    hasToken &&
+    driveBlobFetcherHook &&
+    imgEl.getAttribute('data-drive-blob-tried') !== '1'
+  ) {
+    imgEl.setAttribute('data-drive-blob-tried', '1');
+    void driveBlobFetcherHook(effectiveDriveId).then(blobUrl => {
+      if (blobUrl) {
+        clearUnavailableDrillPlaceholder(imgEl);
+        imgEl.style.display = '';
+        imgEl.src = blobUrl;
+      } else {
+        showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
+      }
+    });
+    return;
+  }
+
   const candidates = resolved.candidates;
   if (candidates.length > 0) {
     const nextIdx = attempt + 1;
@@ -259,6 +308,32 @@ export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, 
     }
   }
 
+  if (effectiveDriveId && driveBlobFetcherHook && imgEl.getAttribute('data-drive-blob-tried') !== '1') {
+    imgEl.setAttribute('data-drive-blob-tried', '1');
+    void driveBlobFetcherHook(effectiveDriveId).then(blobUrl => {
+      if (blobUrl) {
+        clearUnavailableDrillPlaceholder(imgEl);
+        imgEl.style.display = '';
+        imgEl.src = blobUrl;
+      } else {
+        showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
+      }
+    });
+    return;
+  }
+
+  showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
+}
+
+function clearUnavailableDrillPlaceholder(imgEl: HTMLImageElement): void {
+  const wrap = imgEl.closest('.gif-preview-wrap');
+  if (!wrap) return;
+  wrap.querySelectorAll('.drill-media-unavailable').forEach(el => el.remove());
+  const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
+  if (enlargeHint) enlargeHint.style.display = '';
+}
+
+function showUnavailableDrillPlaceholder(imgEl: HTMLImageElement, rawStr: string, drillTitle: string): void {
   const wrap = imgEl.closest('.gif-preview-wrap');
   if (wrap) {
     imgEl.style.display = 'none';

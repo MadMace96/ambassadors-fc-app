@@ -88,6 +88,7 @@ export interface RosterAndGovernanceRuntimeDeps {
   getTeamDocRefs: (teamName: string) => any;
   loadTeamStateFromStorage: (teamName: string) => void;
   openDrillVideoInModal?: (part: Record<string, any>, opts?: Record<string, any>) => void;
+  connectAndSyncGoogleDrive?: () => Promise<void>;
   syncUserRegistrationToCloud?: (
     email: string,
     profileUpdates?: Record<string, any> | null,
@@ -406,12 +407,20 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       },
       onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
       onEditOwnProfile: matched => openMatchedPlayerOwnProfile('idp', matched as any),
+      onConnectGoogleDrive: typeof deps.connectAndSyncGoogleDrive === 'function' ? deps.connectAndSyncGoogleDrive : undefined,
       showToast
     };
   }
 
   function openPlayerLearningSuite(initialSession?: any, initialTab: LearningSuiteSubtab = 'session') {
     openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab);
+  }
+
+  function refreshPlayerLearningSuiteIfOpen() {
+    const modal = document.getElementById('playerLearningSuiteModal');
+    if (modal && modal.classList.contains('open')) {
+      renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext());
+    }
   }
 
   function closePlayerLearningSuiteModal() {
@@ -579,7 +588,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         snap.updatedAt = Math.max(Number(snap.updatedAt || 0), nowTs);
         deps.saveTeamSnapshotLocally(teamName, snap);
       } catch {
-        /* ignore malformed snapshot */
+        /* ignore parse errors */
       }
     });
   }
@@ -587,18 +596,17 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   function reconcileUserAccessProfilesToActiveRoster() {
     const activeTeam = String(state.activeTeamName || '').trim();
     const players = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
-    const registry = state.userAccessRegistry && typeof state.userAccessRegistry === 'object' ? state.userAccessRegistry : {};
+    const reg = state.userAccessRegistry || {};
     if (!activeTeam || players.length === 0) return;
 
-    const relevantEntries = Object.entries(registry)
-      .map(([rawEmail, prof]) => {
-        const cleanEmail = String(rawEmail || '').trim().toLowerCase();
-        const rec = (prof || {}) as Record<string, any>;
-        return { cleanEmail, rec };
-      })
+    const relevantEntries = Object.keys(reg)
+      .sort()
+      .map(rawEmail => ({
+        cleanEmail: String(rawEmail || '').trim().toLowerCase(),
+        rec: reg[rawEmail] as Record<string, any>
+      }))
       .filter(({ cleanEmail, rec }) => {
-        if (!cleanEmail || !rec || rec.role !== 'Player') return false;
-        if (rec.approvalStatus === 'pending' || rec.approvalStatus === 'denied') return false;
+        if (!cleanEmail || !rec || typeof rec !== 'object') return false;
         const hasSelfData = Boolean(rec.dob || rec.school || rec.grade || rec.avatarUrl || rec.preferredFoot);
         if (!hasSelfData) return false;
         const assignedTeams = Array.isArray(rec.teams) ? rec.teams : [];
@@ -1434,6 +1442,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     buildFullClubBackupPayload,
     restoreFullClubBackupPayload,
     openPlayerLearningSuite,
+    refreshPlayerLearningSuiteIfOpen,
     closePlayerLearningSuiteModal,
     openMatchedPlayerOwnProfile,
     openPlayerAttendanceModal,

@@ -624,9 +624,14 @@ export type DriveMediaLookupResolver = (
 ) => { id: string; name: string; folderId?: string } | null;
 
 let registeredDriveMediaLookup: DriveMediaLookupResolver | null = null;
+let registeredDriveBlobUrlResolver: ((fileId: string) => string) | null = null;
 
 export function registerDriveMediaLookupResolver(fn: DriveMediaLookupResolver): void {
   registeredDriveMediaLookup = fn;
+}
+
+export function registerDriveBlobUrlResolver(fn: (fileId: string) => string): void {
+  registeredDriveBlobUrlResolver = fn;
 }
 
 export function extractRepoRelativeDrillPath(rawUrl: unknown): string {
@@ -710,10 +715,16 @@ export function resolveDrillMediaCandidates(input: {
 
   const candidates: string[] = [];
   if (matchedDriveId) {
+    if (registeredDriveBlobUrlResolver) {
+      const blobHit = registeredDriveBlobUrlResolver(matchedDriveId);
+      if (blobHit) candidates.push(blobHit);
+    }
     candidates.push(...buildDriveInlineImageCandidates(matchedDriveId));
   }
 
-  if (rawGif) {
+  if (rawGif && !matchedDriveId) {
+    const isVideoLink = Boolean(extractYouTubeMeta(rawGif) || extractVimeoMeta(rawGif) || extractInstagramMeta(rawGif) || extractFacebookMeta(rawGif) || isDirectVideoFile(rawGif));
+    if (!isVideoLink) {
     const ghCandidates = buildGitHubDrillCandidateUrls(rawGif);
     if (ghCandidates.length > 0) {
       candidates.push(...ghCandidates);
@@ -723,6 +734,7 @@ export function resolveDrillMediaCandidates(input: {
       } else {
         candidates.push(rawGif);
       }
+    }
     }
   }
 

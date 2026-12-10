@@ -72,7 +72,7 @@ export function openExpandedCalendarDayModalView(
 
   if (dayEvents.length === 0) {
     listEl.innerHTML =
-      '<div style="padding:26px 16px;text-align:center;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.84rem;font-weight:600;">' +
+      '<div style="padding:26px 16px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.84rem;font-weight:600;">' +
         'No practices or games on this date yet.' +
         (!ctx.isPlayerView ? ' Use the buttons below to schedule a Session or Game.' : '') +
       '</div>';
@@ -103,7 +103,7 @@ export function openExpandedCalendarDayModalView(
             : ev.isDraft ? 'Build Session' : 'Open / Edit';
 
         return (
-          '<div class="cal-expanded-day-card" style="border-left-color:' + escapeHtml(accent.border) + ';">' +
+          '<div class="cal-expanded-day-card" style="border-color:' + escapeHtml(accent.border) + ';">' +
             '<div style="flex:1;min-width:220px;">' +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">' +
                 '<span class="badge" style="background:' + escapeHtml(accent.shades.pillBg) + ';color:' + escapeHtml(accent.shades.pillFg) + ';">' +

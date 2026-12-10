@@ -165,6 +165,9 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     get currentUser() {
       return state.currentUser;
     },
+    get isDemoUser() {
+      return state.isDemoUser;
+    },
     get isClubAdmin() {
       return state.isClubAdmin;
     },

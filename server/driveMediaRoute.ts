@@ -184,7 +184,10 @@ function parseDriveFolderWebHtml(html: string, folderId: string, subFolderName =
   return files;
 }
 
-async function listFolderViaDriveApi(folderId: string, apiKey: string): Promise<{
+async function listFolderViaDriveApi(
+  folderId: string,
+  auth: { apiKey?: string; bearerToken?: string }
+): Promise<{
   ok: boolean;
   accessState: 'ok' | 'private' | 'unreachable';
   files: DriveFolderMediaFile[];
@@ -195,7 +198,7 @@ async function listFolderViaDriveApi(folderId: string, apiKey: string): Promise<
   const queue: Array<{ id: string; subFolder: string; depth: number }> = [{ id: folderId, subFolder: '', depth: 0 }];
   const visitedFolders = new Set<string>();
 
-  while (queue.length > 0 && visitedFolders.size < 16) {
+  while (queue.length > 0 && visitedFolders.size < 40) {
     const cur = queue.shift()!;
     if (!VALID_DRIVE_ID_RE.test(cur.id) || visitedFolders.has(cur.id)) continue;
     visitedFolders.add(cur.id);
@@ -207,15 +210,22 @@ async function listFolderViaDriveApi(folderId: string, apiKey: string): Promise<
         pageSize: '200',
         fields: 'nextPageToken,files(id,name,mimeType)',
         supportsAllDrives: 'true',
-        includeItemsFromAllDrives: 'true',
-        key: apiKey
+        includeItemsFromAllDrives: 'true'
       });
+      if (!auth.bearerToken && auth.apiKey) {
+        qs.set('key', auth.apiKey);
+      }
       if (pageToken) qs.set('pageToken', pageToken);
+
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (auth.bearerToken) {
+        headers.Authorization = `Bearer ${auth.bearerToken}`;
+      }
 
       const upstream = await fetch(`https://www.googleapis.com/drive/v3/files?${qs.toString()}`, {
         method: 'GET',
         signal: AbortSignal.timeout(10000),
-        headers: { Accept: 'application/json' }
+        headers
       });
 
       if (upstream.status === 401 || upstream.status === 403) {
@@ -244,7 +254,7 @@ async function listFolderViaDriveApi(folderId: string, apiKey: string): Promise<
         const name = String(item.name || '').trim();
         const mime = String(item.mimeType || '').trim();
         if (!VALID_DRIVE_ID_RE.test(fid) || !name) continue;
-        if (mime === 'application/vnd.google-apps.folder' && cur.depth < 1) {
+        if (mime === 'application/vnd.google-apps.folder' && cur.depth < 3) {
           queue.push({ id: fid, subFolder: cur.subFolder ? `${cur.subFolder}/${name}` : name, depth: cur.depth + 1 });
           continue;
         }
@@ -340,12 +350,19 @@ async function listFolderViaPublicHtml(folderId: string): Promise<{
   return { ok: true, accessState: 'ok', files: allFiles };
 }
 
+function extractBearerToken(authHeader: unknown): string {
+  const raw = typeof authHeader === 'string' ? authHeader.trim() : '';
+  const m = raw.match(/^Bearer\s+([^\s]{16,4096})$/i);
+  return m ? m[1] : '';
+}
+
 export function registerDriveMediaRoutes(app: Express): void {
   app.get('/api/drive-folder-files', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     const rawFolderUrl = typeof req.query.folderUrl === 'string' ? req.query.folderUrl.trim() : '';
     const rawFolderId = typeof req.query.folderId === 'string' ? req.query.folderId.trim() : '';
     const folderId = extractDriveFolderIdFromInput(rawFolderId || rawFolderUrl);
+    const bearerToken = extractBearerToken(req.headers.authorization);
 
     if (!folderId) {
       res.status(400).json({
@@ -360,18 +377,23 @@ export function registerDriveMediaRoutes(app: Express): void {
 
     try {
       const driveApiKey = String(process.env.GOOGLE_DRIVE_API_KEY || '').trim();
-      if (driveApiKey) {
-        const apiResult = await listFolderViaDriveApi(folderId, driveApiKey);
-        if (apiResult.ok || apiResult.accessState === 'private') {
-          res.json({
-            ok: apiResult.ok,
-            accessState: apiResult.accessState,
-            folderId,
-            source: 'drive-api',
-            files: apiResult.files,
-            ...(apiResult.error ? { error: apiResult.error } : {})
-          });
-          return;
+      if (bearerToken || driveApiKey) {
+        const apiResult = await listFolderViaDriveApi(folderId, {
+          bearerToken: bearerToken || undefined,
+          apiKey: driveApiKey || undefined
+        });
+        if (apiResult.ok || !bearerToken) {
+          if (apiResult.ok || apiResult.accessState === 'private') {
+            res.json({
+              ok: apiResult.ok,
+              accessState: apiResult.accessState,
+              folderId,
+              source: bearerToken ? 'drive-oauth' : 'drive-api',
+              files: apiResult.files,
+              ...(apiResult.error ? { error: apiResult.error } : {})
+            });
+            return;
+          }
         }
       }
 
@@ -395,6 +417,33 @@ export function registerDriveMediaRoutes(app: Express): void {
     }
   });
 
+function detectImageMimeFromMagicBytes(buf: Buffer): string | null {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'image/gif';
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
+}
+
+function isLikelyHtmlPayload(buf: Buffer): boolean {
+  const head = buf.subarray(0, 96).toString('utf8').trimStart().toLowerCase();
+  return head.startsWith('<!doc') || head.startsWith('<html') || head.startsWith('<head') || head.startsWith('<script');
+}
+
   app.get('/api/drive-media-proxy', async (req, res) => {
     const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
     if (!VALID_DRIVE_ID_RE.test(rawId)) {
@@ -402,9 +451,47 @@ export function registerDriveMediaRoutes(app: Express): void {
       return;
     }
 
+    const bearerToken = extractBearerToken(req.headers.authorization);
+    if (bearerToken) {
+      try {
+        const oauthResp = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rawId)}?alt=media&supportsAllDrives=true`,
+          {
+            method: 'GET',
+            signal: AbortSignal.timeout(15000),
+            headers: {
+              Authorization: `Bearer ${bearerToken}`,
+              Accept: 'image/gif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8'
+            }
+          }
+        );
+        if (oauthResp.ok) {
+          const ct = String(oauthResp.headers.get('content-type') || '').toLowerCase();
+          if (ct.startsWith('image/') || ct === 'application/octet-stream' || !ct) {
+            const buf = Buffer.from(await oauthResp.arrayBuffer());
+            if (buf && buf.length >= 32 && !isLikelyHtmlPayload(buf)) {
+              const sniffed = detectImageMimeFromMagicBytes(buf);
+              const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
+              if (resolvedCt) {
+                res.setHeader('Content-Type', resolvedCt);
+                res.setHeader('X-Content-Type-Options', 'nosniff');
+                res.setHeader('Cache-Control', 'private, max-age=3600');
+                res.status(200).send(buf);
+                return;
+              }
+            }
+          }
+        }
+      } catch {
+        // fall through to public candidates if permitted
+      }
+    }
+
     const upstreamCandidates = [
       `https://lh3.googleusercontent.com/d/${encodeURIComponent(rawId)}`,
-      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(rawId)}`
+      `https://drive.google.com/uc?export=view&id=${encodeURIComponent(rawId)}`,
+      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(rawId)}`,
+      `https://drive.google.com/thumbnail?id=${encodeURIComponent(rawId)}&sz=w1000`
     ];
 
     for (const candidateUrl of upstreamCandidates) {
@@ -420,10 +507,13 @@ export function registerDriveMediaRoutes(app: Express): void {
         });
         if (!upstream.ok) continue;
         const ct = String(upstream.headers.get('content-type') || '').toLowerCase();
-        if (!ct.startsWith('image/')) continue;
+        if (!(ct.startsWith('image/') || ct === 'application/octet-stream' || !ct)) continue;
         const buf = Buffer.from(await upstream.arrayBuffer());
-        if (!buf || buf.length < 32) continue;
-        res.setHeader('Content-Type', ct);
+        if (!buf || buf.length < 32 || isLikelyHtmlPayload(buf)) continue;
+        const sniffed = detectImageMimeFromMagicBytes(buf);
+        const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
+        if (!resolvedCt) continue;
+        res.setHeader('Content-Type', resolvedCt);
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Cache-Control', 'public, max-age=86400');
         res.status(200).send(buf);
