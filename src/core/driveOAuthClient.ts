@@ -3,6 +3,7 @@ import { registerDriveBlobFetcher, registerHasDriveTokenChecker } from '../featu
 import { extractGoogleDriveFileId, registerDriveBlobUrlResolver } from '../shared/utils/media.ts';
 
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly'] as const;
+export const DRIVE_WORKSPACE_SCOPES = DRIVE_SCOPES;
 
 const DRIVE_OAUTH_APP_NAME = 'afcDriveOAuth';
 const OFFLINE_MEDIA_CACHE_NAME = 'afc-offline-media-v3';

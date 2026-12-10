@@ -1,10 +1,7 @@
 import {
-  getDrillMediaDriveConfig,
-  getDrillMediaDriveIndex
-} from '../../core/drillMediaResolver.ts';
+  doesDrillHaveGifMedia
+} from './drillMediaHelpers.ts';
 import {
-  getDriveConnectedEmail,
-  hasDriveAccessToken,
   hydrateDriveImagesInContainer
 } from '../../core/driveOAuthClient.ts';
 import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
@@ -27,9 +24,8 @@ import {
   renderDrillVariationChipsHtml,
   renderDrillVideoThumbHtml
 } from './curriculumAnalytics.ts';
-import { doesDrillHaveGifMedia } from './drillMediaHelpers.ts';
 import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
-import { combineDrillsAsVariation, sortDrillsByOrder } from './drillOrdering.ts';
+import { combineDrillsAsVariation, reorderDrillWithinScope, sortDrillsByOrder } from './drillOrdering.ts';
 
 let activeDraggedLibraryDrill: Record<string, any> | null = null;
 
@@ -119,6 +115,8 @@ export function openEnlargedDiagramModalView(
       ? '<div style="width:100%;display:flex;flex-direction:column;gap:10px;">' + mediaBlocks.join('') + '</div>'
       : '<div style="padding:24px;color:#64748b;font-size:0.84rem;">No GIF or YouTube video attached for this drill.</div>';
 
+  void hydrateDriveImagesInContainer(stageEl);
+
   if (ptsWrap && ptsText) {
     if (rawPoints && rawPoints.trim()) {
       ptsText.innerHTML = renderBulletListHtml(rawPoints) || escapeHtml(rawPoints);
@@ -128,7 +126,6 @@ export function openEnlargedDiagramModalView(
     }
   }
   modal.classList.add('open');
-  void hydrateDriveImagesInContainer(stageEl);
 }
 
 export function renderDrillLibraryView(ctx: {
@@ -180,61 +177,19 @@ export function renderDrillLibraryView(ctx: {
   const subCatEl = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const tagEl = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
   const mediaEl = document.getElementById('drillMediaFilter') as HTMLSelectElement | null;
-  const mediaCoverageEl = document.getElementById('drillMediaCoverageSummary');
+
+  const currentUserRole =
+    typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
+  const canAddNewDrills = Boolean(ctx.userLibraryAccess.drills && (ctx.isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewBtn = document.getElementById('adminAddNewDrillBtn');
-  if (addNewBtn) addNewBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
+  if (addNewBtn) addNewBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
   const bulkImportBtn = document.getElementById('adminBulkImportDrillsBtn');
   if (bulkImportBtn) bulkImportBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
-  const driveSyncBar = document.getElementById('adminDriveFolderSyncBar');
-  const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
-  const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
-  const connectDriveAdminBtn = document.getElementById('connectGoogleDriveAdminBtn') as HTMLButtonElement | null;
-  const driveAuthBanner = document.getElementById('drillDriveAuthBanner');
-  const idxState = getDrillMediaDriveIndex();
-  const driveConnected = hasDriveAccessToken();
-  const driveEmail = getDriveConnectedEmail();
 
-  if (driveSyncBar) {
-    driveSyncBar.style.display = ctx.isClubAdmin ? 'block' : 'none';
-    if (ctx.isClubAdmin) {
-      const cfg = getDrillMediaDriveConfig();
-      if (driveUrlInput && document.activeElement !== driveUrlInput) {
-        driveUrlInput.value = cfg.folderUrl;
-      }
-      if (connectDriveAdminBtn) {
-        const labelSpan = connectDriveAdminBtn.querySelector('span');
-        if (labelSpan) {
-          labelSpan.textContent = driveConnected
-            ? 'Drive Connected' + (driveEmail ? ' (' + driveEmail.split('@')[0] + ')' : '')
-            : 'Connect Google Drive';
-        }
-      }
-      if (driveBadge) {
-        if (idxState.accessState === 'ok') {
-          driveBadge.className = 'badge badge-emerald';
-          driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
-        } else if (idxState.accessState === 'private') {
-          driveBadge.className = 'badge badge-red';
-          driveBadge.textContent = driveConnected
-            ? 'Signed-in account lacks folder access'
-            : 'Folder Private — Connect Drive or Share Link';
-        } else if (idxState.files.length > 0) {
-          driveBadge.className = 'badge badge-navy';
-          driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
-        } else {
-          driveBadge.className = 'badge badge-amber';
-          driveBadge.textContent = idxState.accessState === 'unreachable' ? 'Drive Unreachable' : 'Drive Ready to Sync';
-        }
-      }
-    }
-  }
-  if (driveAuthBanner) {
-    const showCoachDriveBanner =
-      ctx.userLibraryAccess.drills &&
-      idxState.accessState === 'private' &&
-      !driveConnected;
-    driveAuthBanner.style.display = showCoachDriveBanner ? 'block' : 'none';
-  }
+  // Keep Drill Library free of Drive popups/banners; background auto-sync populates drills silently.
+  const driveAuthBanner = document.getElementById('drillDriveAuthBanner');
+  if (driveAuthBanner) driveAuthBanner.style.display = 'none';
+
   if (!grid) return;
 
   if (!ctx.userLibraryAccess.drills) {
@@ -275,7 +230,7 @@ export function renderDrillLibraryView(ctx: {
             (safeChannelUrl
               ? '<a href="' + escapeHtml(safeChannelUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" style="text-decoration:none;">Visit Channel &rarr;</a>'
               : '') +
-            (ctx.isClubAdmin
+            (canAddNewDrills
               ? '<button type="button" id="creatorPageAddDrillBtn" class="btn btn-emerald btn-sm">+ Add Drill for ' + escapeHtml(creatorLabel) + '</button>'
               : '') +
           '</div>' +
@@ -323,33 +278,6 @@ export function renderDrillLibraryView(ctx: {
       '<option value="MISSING_GIF">Missing GIF (' + missingGifCount + ')</option>' +
       '<option value="HAS_VIDEO">Has Video (' + videoCount + ')</option>';
     mediaEl.value = ['ALL', 'HAS_GIF', 'MISSING_GIF', 'HAS_VIDEO'].includes(selectedMedia) ? selectedMedia : 'ALL';
-  }
-
-  if (mediaCoverageEl) {
-    if (totalScopedCount === 0) {
-      mediaCoverageEl.style.display = 'none';
-      mediaCoverageEl.innerHTML = '';
-    } else {
-      const showingMissing = (mediaEl ? mediaEl.value : selectedMedia) === 'MISSING_GIF';
-      mediaCoverageEl.style.display = 'flex';
-      mediaCoverageEl.innerHTML =
-        '<span class="badge badge-emerald">' + animatedCount + ' animated GIF' + (animatedCount === 1 ? '' : 's') + '</span>' +
-        '<span class="badge badge-navy">' + videoCount + ' with video</span>' +
-        (missingGifCount > 0
-          ? '<span class="badge badge-amber">' + missingGifCount + ' missing GIF</span>' +
-            '<button type="button" id="drillShowMissingGifQuickBtn" class="btn btn-outline btn-sm" style="font-size:0.71rem;padding:2px 9px;">' +
-              (showingMissing ? 'Show All Media' : 'Review Missing GIFs (' + missingGifCount + ')') +
-            '</button>'
-          : '<span class="badge badge-emerald">&#10003; 100% GIF Coverage</span>');
-      const quickMissingBtn = document.getElementById('drillShowMissingGifQuickBtn');
-      if (quickMissingBtn && mediaEl) {
-        quickMissingBtn.onclick = () => {
-          mediaEl.value = showingMissing ? 'ALL' : 'MISSING_GIF';
-          ctx.setDrillVisibleLimit(24);
-          renderDrillLibraryView({ ...ctx, drillVisibleLimit: 24 });
-        };
-      }
-    }
   }
 
   if (catEl) {
@@ -418,7 +346,18 @@ export function renderDrillLibraryView(ctx: {
       .includes(query);
   });
 
+  const countBadgeEl = document.getElementById('drillLibraryCountBadge');
+  if (countBadgeEl) {
+    const totalCount = validDrills.length;
+    countBadgeEl.textContent =
+      filtered.length !== totalCount
+        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Drill' : 'Drills') + ' Loaded'
+        : totalCount + ' ' + (totalCount === 1 ? 'Drill' : 'Drills') + ' Loaded';
+  }
+
   const displayedDrills = filtered.slice(0, ctx.drillVisibleLimit);
+  const currentUserObj = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
+  const currentCleanEmail = String((currentUserObj && currentUserObj.email) || '').trim().toLowerCase();
 
   grid.innerHTML =
     filtered.length === 0
@@ -439,9 +378,20 @@ export function renderDrillLibraryView(ctx: {
             const varChipsHtml = renderDrillVariationChipsHtml(d, 'drill-var-chip-btn', 'data-drill-vid-idx', idx);
             const tagsHtml = (Array.isArray(d.tags) ? d.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
             const canDragCombine = Boolean(ctx.isClubAdmin && filtered.length > 1);
+            const drillIdStr = String(d.id || '');
+            const isFolderSyncedDrill = drillIdStr.startsWith('local_drill_') || drillIdStr.startsWith('gd_drill_');
+            const canEditThisDrill = Boolean(
+              ctx.isClubAdmin ||
+              (currentUserRole === 'Head Coach' &&
+                (isFolderSyncedDrill ||
+                  (d.isCustomAdded &&
+                    currentCleanEmail &&
+                    String(d.createdByEmail || '').trim().toLowerCase() === currentCleanEmail)))
+            );
             const metaParts: string[] = [];
             if (d.subCategory) metaParts.push('<span>' + escapeHtml(d.subCategory) + '</span>');
             if (creatorTagHtml) metaParts.push(creatorTagHtml);
+
             return (
               '<div class="lib-card' +
               (canDragCombine ? ' is-combinable-drill' : '') +
@@ -459,7 +409,17 @@ export function renderDrillLibraryView(ctx: {
                       '<span class="badge badge-navy">' + escapeHtml(d.category || 'Technical') + '</span>' +
                       (vMeta ? '<span class="badge badge-red">' + vMeta.badgeText + (variations.length > 1 ? ' (' + variations.length + ')' : '') + '</span>' : '') +
                     '</div>' +
-                    '<span style="font-size:0.74rem;font-weight:700;color:#64748b;margin-left:auto;font-variant-numeric:tabular-nums;">' + (d.duration || 15) + ' min</span>' +
+                    '<div style="display:flex;align-items:center;gap:6px;margin-left:auto;">' +
+                      (ctx.isClubAdmin && filtered.length > 1
+                        ? '<div class="drill-rank-controls" title="Reorder drill position (1–' + filtered.length + ')">' +
+                            '<span class="drill-rank-label">#</span>' +
+                            '<input type="number" class="drill-rank-input" data-drill-idx="' + idx + '" value="' + (idx + 1) + '" min="1" max="' + filtered.length + '" aria-label="Drill rank for ' + escapeHtml(d.title || 'drill') + '">' +
+                            '<button type="button" class="drill-rank-btn drill-rank-up-btn" data-drill-idx="' + idx + '" title="Move drill up"' + (idx === 0 ? ' disabled' : '') + '>&uarr;</button>' +
+                            '<button type="button" class="drill-rank-btn drill-rank-down-btn" data-drill-idx="' + idx + '" title="Move drill down"' + (idx === filtered.length - 1 ? ' disabled' : '') + '>&darr;</button>' +
+                          '</div>'
+                        : '') +
+                      '<span style="font-size:0.74rem;font-weight:700;color:#64748b;font-variant-numeric:tabular-nums;">' + (d.duration || 15) + ' min</span>' +
+                    '</div>' +
                   '</div>' +
                   '<h3 style="margin:0 0 ' + (metaParts.length > 0 ? '4px' : '8px') + ';font-size:0.96rem;font-weight:800;color:#0A2647;line-height:1.3;">' + escapeHtml(d.title) + '</h3>' +
                   (metaParts.length > 0
@@ -474,14 +434,7 @@ export function renderDrillLibraryView(ctx: {
                         '<img src="' + escapeHtml(resolvedGif) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(d.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || d.driveFileId || '') + '" data-drive-name="' + escapeHtml(d.driveFileName || '') + '" data-drill-title="' + escapeHtml(d.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(d.title) + '" class="gif-preview-img">' +
                         '<span class="gif-enlarge-hint">&#128269; Click to Enlarge</span>' +
                       '</div>'
-                    : (!vMeta
-                        ? '<div style="margin-bottom:8px;padding:10px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.73rem;color:#64748b;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                            '<span>No animation attached.</span>' +
-                            (ctx.isClubAdmin
-                              ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '" style="font-size:0.7rem;padding:2px 8px;">+ Attach GIF</button>'
-                              : '') +
-                          '</div>'
-                        : '')) +
+                    : '') +
                   extraLinksHtml +
                   (d.coachingPoints
                     ? '<div style="margin-bottom:8px;">' + renderBulletListHtml(d.coachingPoints, { boxClass: 'readonly-bullet-box cp-accent' }) + '</div>'
@@ -491,7 +444,7 @@ export function renderDrillLibraryView(ctx: {
                 '<div class="lib-card-footer">' +
                   '<button type="button" class="btn btn-primary btn-sm add-drill-to-session-btn" data-drill-idx="' + idx + '">+ Add to Session</button>' +
                   '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-                    (ctx.isClubAdmin
+                    (canEditThisDrill
                       ? '<button type="button" class="btn btn-outline btn-sm edit-lib-drill-tags-btn" data-drill-idx="' + idx + '">Edit Drill</button>'
                       : '') +
                     (vMeta
@@ -584,14 +537,15 @@ export function renderDrillLibraryView(ctx: {
       if (d) openEnlargedDiagramModalView(d);
     };
   });
+
   grid.querySelectorAll('.edit-lib-drill-tags-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
-      if (!ctx.isClubAdmin) return;
       const d = filtered[parseInt(btn.getAttribute('data-drill-idx') || '0', 10)];
       if (d) ctx.openAdminDrillMetadataModal(d);
     };
   });
+
   grid.querySelectorAll('.add-drill-to-session-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
@@ -600,6 +554,60 @@ export function renderDrillLibraryView(ctx: {
         ctx.switchTab('builder');
         ctx.showToast('Added "' + d.title + '" to Session Builder!');
       }
+    };
+  });
+
+  const applyDrillRankMove = (idx: number, nextRank: number) => {
+    if (!ctx.isClubAdmin) return;
+    const d = filtered[idx];
+    if (!d) return;
+    const res = reorderDrillWithinScope(ctx.drillLibrary, filtered, d, nextRank);
+    if (!res.moved) {
+      renderDrillLibraryView(ctx);
+      return;
+    }
+    if (typeof ctx.persistCurrentTeamState === 'function') {
+      void ctx.persistCurrentTeamState({ immediate: true });
+    }
+    renderDrillLibraryView(ctx);
+    if (typeof ctx.renderInBuilderDrillDrawerList === 'function') {
+      ctx.renderInBuilderDrillDrawerList();
+    }
+    ctx.showToast('Moved "' + (d.title || 'Drill') + '" to position #' + res.newRank + '.');
+  };
+
+  grid.querySelectorAll('.drill-rank-up-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute('data-drill-idx') || '-1', 10);
+      if (idx > 0) applyDrillRankMove(idx, idx);
+    };
+  });
+
+  grid.querySelectorAll('.drill-rank-down-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute('data-drill-idx') || '-1', 10);
+      if (idx >= 0 && idx < filtered.length - 1) applyDrillRankMove(idx, idx + 2);
+    };
+  });
+
+  grid.querySelectorAll('.drill-rank-input').forEach(node => {
+    const inp = node as HTMLInputElement;
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        inp.blur();
+      }
+    });
+    inp.onchange = () => {
+      const idx = parseInt(inp.getAttribute('data-drill-idx') || '-1', 10);
+      const parsed = parseInt(inp.value, 10);
+      if (isNaN(parsed) || idx < 0) {
+        inp.value = String(idx + 1);
+        return;
+      }
+      applyDrillRankMove(idx, parsed);
     };
   });
 
@@ -683,7 +691,6 @@ export function renderDrillLibraryView(ctx: {
         const srcDrill = activeDraggedLibraryDrill;
         clearCombineDragState();
         if (!srcDrill || srcDrill === cardDrill) return;
-
         const srcTitle = String(srcDrill.title || 'Source Drill').trim();
         const dstTitle = String(cardDrill.title || 'Target Drill').trim();
         if (typeof ctx.openCustomConfirmModal === 'function') {

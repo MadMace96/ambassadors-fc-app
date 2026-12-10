@@ -114,10 +114,12 @@
   display: inline-block;
   background: #f59e0b;
   color: #ffffff;
-  font-size: 0.6rem;
-  font-weight: 800;
-  padding: 1px 6px;
+  font-size: 0.56rem;
+  font-weight: 900;
+  padding: 1px 5px;
   border-radius: 999px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   vertical-align: middle;
 }
 .scrimmage-bench-chip:hover {
@@ -143,7 +145,7 @@
 
 /* GIF Preview Box */
 .gif-drop-box {
-  border: 1px dashed #cbd5e1;
+  border: 2px dashed #cbd5e1;
   border-radius: 12px;
   background: #f8fafc;
   padding: 12px;
@@ -483,15 +485,19 @@ a.creator-tag-chip:hover {
   margin-bottom: 0;
 }
 .drill-quick-tag-group-title {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #475569;
-  margin-bottom: 4px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 3px;
 }
 .badge {
   display: inline-block;
-  font-size: 0.69rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -552,7 +558,7 @@ a.creator-tag-chip:hover {
 /* Locked Access Gate Panel */
 .locked-gate-card {
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  border: 2px dashed #cbd5e1;
   border-radius: 18px;
   padding: 36px 24px;
   text-align: center;

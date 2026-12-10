@@ -14,9 +14,11 @@
   color: #0369a1;
   border: 1px solid #7dd3fc;
   border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 7px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 .opp-pitch-token {
   position: absolute;
@@ -75,10 +77,10 @@
   color: #ffffff;
 }
 .doc-theme-banner {
-  background: linear-gradient(90deg, rgba(10, 38, 71, 0.05) 0%, rgba(5, 150, 105, 0.07) 100%);
-  border: 1px solid #bfdbfe;
-  border-radius: 12px;
-  padding: 12px 14px;
+  background: rgba(10, 38, 71, 0.04);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--afc-radius-surface);
+  padding: 11px 14px;
   margin-bottom: 14px;
   display: flex;
   flex-wrap: wrap;
@@ -100,9 +102,9 @@
   transition: width 0.2s ease;
 }
 .ai-rec-card {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border-strong);
+  border-radius: var(--afc-radius-surface);
   padding: 10px 12px;
   display: flex;
   flex-wrap: wrap;
@@ -209,8 +211,10 @@
   background: #ffffff;
 }
 .version-section-label {
-  font-size: 0.74rem;
-  font-weight: 800;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: #475569;
   margin-bottom: 8px;
 }

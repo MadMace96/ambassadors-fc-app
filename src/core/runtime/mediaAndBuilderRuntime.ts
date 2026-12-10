@@ -1,5 +1,6 @@
 import {
   appendRecentDrillTagsMemory,
+  applyCachedMediaToDrillLibrary,
   computeRecommendedDrillsFromSignals,
   computeSquadRubricGaps as computeSquadRubricGapsBase,
   createDrillEditorController,
@@ -10,6 +11,8 @@ import {
   openEnlargedDiagramModalView,
   renderDrillLibraryView,
   syncDrillsFromDriveFolderTask,
+  syncLocalDrillMediaFilesTask,
+  uploadAndSyncDrillMediaTask,
   syncDrillsFromGitHubRepoTask,
   syncDrillsFromGoogleSheetTask
 } from '../../features/drills/index.ts';
@@ -53,7 +56,6 @@ import {
 } from '../../features/videos/index.ts';
 import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
 import type { AppState } from '../appState.ts';
-import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
 import {
   type ClubEngagementStore,
   getSessionReviewSummary,
@@ -63,6 +65,7 @@ import {
   recordVideoWatchedFullyForUser,
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
+import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
@@ -238,9 +241,16 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   const drillEditorController = createDrillEditorController({
     getIsClubAdmin: () => state.isClubAdmin,
+    getCurrentUserRole: () => state.currentUserRole,
+    getCurrentUserEmail: () => String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase(),
     getDrillLibrary: () => state.drillLibrary,
     rememberRecentDrillTags,
     getRecentDrillTags: () => state.recentDrillTagsMemory,
+    appendDrillToCurrentSession: (d, opts) => appendDrillToCurrentSession(d, opts),
+    switchTab: tabKey => deps.switchTab(tabKey),
+    markHeadCoachDrillWritePending: () => {
+      state.hasPendingHeadCoachDrillWrite = true;
+    },
     persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
     renderDrillLibrary,
     renderInBuilderDrillDrawerList,
@@ -382,7 +392,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   async function syncDrillsFromGoogleSheet() {
-    return syncDrillsFromGoogleSheetTask({
+    const res = await syncDrillsFromGoogleSheetTask({
       drillsGoogleSheetId: state.drillsGoogleSheetId,
       isDrillsSyncInFlight: state.isDrillsSyncInFlight,
       setDrillsSyncInFlight: val => {
@@ -398,6 +408,14 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
+    if (applyCachedMediaToDrillLibrary(state.drillLibrary)) {
+      await deps.persistCurrentTeamState();
+      renderDrillLibrary();
+      renderInBuilderDrillDrawerList();
+      renderSessionParts();
+      deps.updateWorkspaceBadges();
+    }
+    return res;
   }
 
   function renderDrillLibrary() {
@@ -443,9 +461,32 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     });
   }
 
-  async function syncDrillsFromDriveFolder(folderUrlOrId?: string) {
+  async function syncDrillsFromDriveFolder(folderUrlOrId?: string, accessToken?: string) {
     return syncDrillsFromDriveFolderTask({
       folderUrlOrId,
+      accessToken,
+      drillLibrary: state.drillLibrary,
+      persistCurrentTeamState: () => deps.persistCurrentTeamState(),
+      renderDrillLibrary,
+      renderInBuilderDrillDrawerList,
+      renderSessionParts,
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
+    });
+  }
+
+  async function syncLocalDrillMediaFiles() {
+    return syncLocalDrillMediaFilesTask({
+      drillLibrary: state.drillLibrary,
+      persistCurrentTeamState: () => deps.persistCurrentTeamState(),
+      renderDrillLibrary,
+      renderInBuilderDrillDrawerList,
+      renderSessionParts,
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
+    });
+  }
+
+  async function uploadDrillMediaFiles(fileList: File[] | FileList) {
+    return uploadAndSyncDrillMediaTask(fileList, {
       drillLibrary: state.drillLibrary,
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderDrillLibrary,
@@ -856,6 +897,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     syncDrillsFromGoogleSheet,
     renderDrillLibrary,
     syncDrillsFromDriveFolder,
+    syncLocalDrillMediaFiles,
+    uploadDrillMediaFiles,
     connectAndSyncGoogleDrive,
     syncDrillsFromGitHubRepo,
     syncVideosFromGoogleSheet,

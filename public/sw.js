@@ -21,7 +21,13 @@ function isHashedBuildAssetPath(pathname) {
   return /^\/assets\/.+-[a-zA-Z0-9_-]{6,}\.(?:js|mjs|css|woff2?|png|svg|webp)$/i.test(pathname);
 }
 
+const IS_DEV_SW = AFC_BUILD_ID.startsWith('dev-') || AFC_BUILD_ID.includes('__AFC_BUILD_ID__');
+
 self.addEventListener('install', (event) => {
+  if (IS_DEV_SW) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches.open(AFC_SHELL_CACHE)
       .then(async (cache) => {
@@ -76,6 +82,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (IS_DEV_SW) return;
   const req = event.request;
   // Never intercept or cache API mutations or non-GET requests
   if (!req || req.method !== 'GET') return;

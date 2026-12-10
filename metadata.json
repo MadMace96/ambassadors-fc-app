@@ -1,6 +1,6 @@
 {
-  "name": "Ambassadors FC Training App",
-  "description": "Operational and tactical coaching workspace for Ambassadors FC session planning, drill and video libraries, sideline attendance, and matchday lineups.",
+  "name": "Ambassadors FC",
+  "description": "Ambassadors FC coaching operations, player development, drill media library, and live matchday tracking platform.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -21,13 +21,13 @@ import {
 import { initRosterDomHandlers } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
 
-const rt = createAppRuntime();
-const { state } = rt;
-
 onDomReady(() => {
-  initThemeController(showToast);
-  const bootParams = parseSmartBootParams();
-  state.activeUrlInviteToken = bootParams.paramToken;
+  try {
+    const rt = createAppRuntime();
+    const { state } = rt;
+    initThemeController(showToast);
+    const bootParams = parseSmartBootParams();
+    state.activeUrlInviteToken = bootParams.paramToken;
 
   initAuthDomHandlers(
     {
@@ -114,6 +114,7 @@ onDomReady(() => {
       renderSubLogList: rt.renderSubLogList,
       syncDrillsFromGoogleSheet: rt.syncDrillsFromGoogleSheet,
       syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+      syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
       syncDrillsFromGitHubRepo: rt.syncDrillsFromGitHubRepo,
       syncVideosFromGoogleSheet: rt.syncVideosFromGoogleSheet,
       pruneExpiredToasts,
@@ -141,6 +142,7 @@ onDomReady(() => {
   rt.drillEditorController.bindDrillEditModalEvents();
   const { closeVideoPlayer, closeDiagramLightbox } = initDrillsAndVideosDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
+    getCurrentUserRole: () => state.currentUserRole,
     openAdminDrillMetadataModal: rt.openAdminDrillMetadataModal,
     setDrillVisibleLimit: limit => {
       state.drillVisibleLimit = limit;
@@ -153,10 +155,13 @@ onDomReady(() => {
     renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
     renderSessionParts: rt.renderSessionParts,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+    syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
+    uploadDrillMediaFiles: rt.uploadDrillMediaFiles,
     cacheOfflineSidelineAssets: rt.cacheOfflineSidelineAssets,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
+    renderSettingsPanel: rt.renderSettingsPanel,
     showToast
   });
 
@@ -515,4 +520,15 @@ onDomReady(() => {
     },
     switchTab: rt.switchTab
   });
+  } catch (err) {
+    const btn = document.getElementById('previewBypassLoginBtn');
+    if (btn) btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
+    const status = document.getElementById('authStatusText');
+    if (status) {
+      status.textContent = 'App initialization error — please reload the page.';
+    }
+    if (typeof console !== 'undefined' && console.error) {
+      console.error('App boot failed:', err);
+    }
+  }
 });

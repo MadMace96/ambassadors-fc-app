@@ -262,6 +262,50 @@ export function registerHasDriveTokenChecker(fn: () => boolean): void {
   hasDriveTokenCheckerHook = fn;
 }
 
+export function describeDrillMediaStatus(): void {
+  /* reserved no-op helper for module exports */
+}
+
+function clearUnavailableDrillPlaceholder(imgEl: HTMLImageElement): void {
+  const wrap = imgEl.closest('.gif-preview-wrap');
+  if (!wrap) return;
+  wrap.querySelectorAll('.drill-media-unavailable').forEach(el => el.remove());
+  const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
+  if (enlargeHint) enlargeHint.style.display = '';
+}
+
+function hideOrMarkUnavailableDrillImage(imgEl: HTMLImageElement, rawStr: string, drillTitle: string): void {
+  const wrap = imgEl.closest('.gif-preview-wrap') as HTMLElement | null;
+  if (!wrap) return;
+
+  const isEnlargedLightbox = Boolean(imgEl.closest('#enlargedDiagramMediaStage'));
+  if (!isEnlargedLightbox) {
+    wrap.style.display = 'none';
+    const card = wrap.closest('.lib-card') as HTMLElement | null;
+    if (card) {
+      const enlargeBtn = card.querySelector('.enlarge-drill-gif-btn:not(.gif-preview-wrap)') as HTMLElement | null;
+      if (enlargeBtn) enlargeBtn.style.display = 'none';
+    }
+    return;
+  }
+
+  imgEl.style.display = 'none';
+  const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
+  if (enlargeHint) enlargeHint.style.display = 'none';
+  if (!wrap.querySelector('.drill-media-unavailable')) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'drill-media-unavailable';
+    placeholder.style.cssText = 'padding:18px 12px;color:#64748b;font-size:0.76rem;font-weight:700;text-align:center;';
+    const labelHint = extractRepoRelativeDrillPath(rawStr) || rawStr || drillTitle || 'Animation unavailable';
+    placeholder.innerHTML =
+      '&#127916; Drill Animation Not Available Yet<br>' +
+      '<span style="display:block;font-size:0.67rem;font-weight:600;color:#94a3b8;margin-top:3px;word-break:break-all;">' +
+        escapeHtml(labelHint) +
+      '</span>';
+    wrap.insertBefore(placeholder, wrap.firstChild);
+  }
+}
+
 export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, rawPath: unknown): void {
   if (!imgEl) return;
   const attempt = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
@@ -292,7 +336,7 @@ export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, 
         imgEl.style.display = '';
         imgEl.src = blobUrl;
       } else {
-        showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
+        hideOrMarkUnavailableDrillImage(imgEl, rawStr, drillTitle);
       }
     });
     return;
@@ -316,42 +360,13 @@ export function handleDrillGifError(imgEl: HTMLImageElement | null | undefined, 
         imgEl.style.display = '';
         imgEl.src = blobUrl;
       } else {
-        showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
+        hideOrMarkUnavailableDrillImage(imgEl, rawStr, drillTitle);
       }
     });
     return;
   }
 
-  showUnavailableDrillPlaceholder(imgEl, rawStr, drillTitle);
-}
-
-function clearUnavailableDrillPlaceholder(imgEl: HTMLImageElement): void {
-  const wrap = imgEl.closest('.gif-preview-wrap');
-  if (!wrap) return;
-  wrap.querySelectorAll('.drill-media-unavailable').forEach(el => el.remove());
-  const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
-  if (enlargeHint) enlargeHint.style.display = '';
-}
-
-function showUnavailableDrillPlaceholder(imgEl: HTMLImageElement, rawStr: string, drillTitle: string): void {
-  const wrap = imgEl.closest('.gif-preview-wrap');
-  if (wrap) {
-    imgEl.style.display = 'none';
-    const enlargeHint = wrap.querySelector('.gif-enlarge-hint') as HTMLElement | null;
-    if (enlargeHint) enlargeHint.style.display = 'none';
-    if (!wrap.querySelector('.drill-media-unavailable')) {
-      const placeholder = document.createElement('div');
-      placeholder.className = 'drill-media-unavailable';
-      placeholder.style.cssText = 'padding:18px 12px;color:#64748b;font-size:0.76rem;font-weight:700;text-align:center;';
-      const labelHint = extractRepoRelativeDrillPath(rawStr) || rawStr || drillTitle || 'Animation unavailable';
-      placeholder.innerHTML =
-        '&#127916; Drill Animation Unavailable<br>' +
-        '<span style="display:block;font-size:0.67rem;font-weight:600;color:#94a3b8;margin-top:3px;word-break:break-all;">' +
-          escapeHtml(labelHint) +
-        '</span>';
-      wrap.insertBefore(placeholder, wrap.firstChild);
-    }
-  }
+  hideOrMarkUnavailableDrillImage(imgEl, rawStr, drillTitle);
 }
 
 if (typeof window !== 'undefined') {
