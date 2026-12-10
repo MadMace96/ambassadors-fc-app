@@ -1,6 +1,5 @@
 import {
   appendRecentDrillTagsMemory,
-  applyCachedMediaToDrillLibrary,
   computeRecommendedDrillsFromSignals,
   computeSquadRubricGaps as computeSquadRubricGapsBase,
   createDrillEditorController,
@@ -11,8 +10,6 @@ import {
   openEnlargedDiagramModalView,
   renderDrillLibraryView,
   syncDrillsFromDriveFolderTask,
-  syncLocalDrillMediaFilesTask,
-  uploadAndSyncDrillMediaTask,
   syncDrillsFromGitHubRepoTask,
   syncDrillsFromGoogleSheetTask
 } from '../../features/drills/index.ts';
@@ -20,7 +17,6 @@ import {
   appendCoachingLineToPartTask,
   buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase,
   buildStandard5PartTemplate as buildStandard5PartTemplateBase,
-  type BuilderPhaseTabKey,
   createLargeFieldModalController,
   getScrimmagePoolPlayers as getScrimmagePoolPlayersBase,
   hideSessionCloudConflictBannerView,
@@ -54,7 +50,6 @@ import {
   syncVideosFromGoogleSheetTask,
   teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
-import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
 import type { AppState } from '../appState.ts';
 import {
   type ClubEngagementStore,
@@ -66,8 +61,10 @@ import {
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
 import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
+import { syncTaxonomyEntriesFromItem } from '../../features/governance/clubTaxonomy.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
+  saveGovernanceLocalStores?: () => void;
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
   updateWorkspaceBadges: () => void;
   switchTab: (tabKey: string) => void;
@@ -79,8 +76,6 @@ export interface MediaAndBuilderRuntimeDeps {
   markGameDirty?: (dirty: boolean) => void;
   loadTeamStateFromStorage?: (teamName: string) => void;
   loadSessionIntoBuilder?: (s: any) => void;
-  cacheOfflineSidelineAssets?: () => Promise<any>;
-  refreshPlayerLearningSuiteIfOpen?: () => void;
   publishActivityNotification?: (input: {
     kind: 'training_scheduled' | 'session_plan_posted' | 'game_scheduled' | 'drill_comment_added' | 'player_goals_updated';
     teamName: string;
@@ -239,18 +234,20 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     });
   }
 
+  const recordTaxonomyEntries = (entry: { category?: string; subCategory?: string; tags?: string[] }) => {
+    if (syncTaxonomyEntriesFromItem(state.clubTaxonomy, entry) && typeof deps.saveGovernanceLocalStores === 'function') {
+      deps.saveGovernanceLocalStores();
+    }
+  };
+
   const drillEditorController = createDrillEditorController({
     getIsClubAdmin: () => state.isClubAdmin,
-    getCurrentUserRole: () => state.currentUserRole,
-    getCurrentUserEmail: () => String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase(),
     getDrillLibrary: () => state.drillLibrary,
+    getVideoLibrary: () => state.videoLibrary,
+    getClubTaxonomy: () => state.clubTaxonomy,
+    onTaxonomyEntriesUsed: recordTaxonomyEntries,
     rememberRecentDrillTags,
     getRecentDrillTags: () => state.recentDrillTagsMemory,
-    appendDrillToCurrentSession: (d, opts) => appendDrillToCurrentSession(d, opts),
-    switchTab: tabKey => deps.switchTab(tabKey),
-    markHeadCoachDrillWritePending: () => {
-      state.hasPendingHeadCoachDrillWrite = true;
-    },
     persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
     renderDrillLibrary,
     renderInBuilderDrillDrawerList,
@@ -352,7 +349,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       openEnlargedDiagramModal,
       markSessionDirty,
       renderSessionParts,
-      onConnectGoogleDrive: connectAndSyncGoogleDrive,
       showToast
     };
   }
@@ -392,7 +388,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   async function syncDrillsFromGoogleSheet() {
-    const res = await syncDrillsFromGoogleSheetTask({
+    return syncDrillsFromGoogleSheetTask({
       drillsGoogleSheetId: state.drillsGoogleSheetId,
       isDrillsSyncInFlight: state.isDrillsSyncInFlight,
       setDrillsSyncInFlight: val => {
@@ -405,17 +401,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderDrillLibrary,
       renderInBuilderDrillDrawerList,
-      renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
-    if (applyCachedMediaToDrillLibrary(state.drillLibrary)) {
-      await deps.persistCurrentTeamState();
-      renderDrillLibrary();
-      renderInBuilderDrillDrawerList();
-      renderSessionParts();
-      deps.updateWorkspaceBadges();
-    }
-    return res;
   }
 
   function renderDrillLibrary() {
@@ -437,14 +424,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       switchTab: tabKey => deps.switchTab(tabKey),
       persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
       renderInBuilderDrillDrawerList,
-      getCurrentUser: () => state.currentUser,
-      getCurrentUserRole: () => state.currentUserRole,
-      getActiveTeamName: () => state.activeTeamName,
-      getClubEngagement: () => state.clubEngagement,
-      setClubEngagement: next => {
-        state.clubEngagement = next;
-      },
-      publishActivityNotification: deps.publishActivityNotification,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
       openCustomConfirmModal,
       showToast
@@ -461,10 +440,9 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     });
   }
 
-  async function syncDrillsFromDriveFolder(folderUrlOrId?: string, accessToken?: string) {
+  async function syncDrillsFromDriveFolder(folderUrlOrId?: string) {
     return syncDrillsFromDriveFolderTask({
       folderUrlOrId,
-      accessToken,
       drillLibrary: state.drillLibrary,
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderDrillLibrary,
@@ -472,58 +450,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
-  }
-
-  async function syncLocalDrillMediaFiles() {
-    return syncLocalDrillMediaFilesTask({
-      drillLibrary: state.drillLibrary,
-      persistCurrentTeamState: () => deps.persistCurrentTeamState(),
-      renderDrillLibrary,
-      renderInBuilderDrillDrawerList,
-      renderSessionParts,
-      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
-    });
-  }
-
-  async function uploadDrillMediaFiles(fileList: File[] | FileList) {
-    return uploadAndSyncDrillMediaTask(fileList, {
-      drillLibrary: state.drillLibrary,
-      persistCurrentTeamState: () => deps.persistCurrentTeamState(),
-      renderDrillLibrary,
-      renderInBuilderDrillDrawerList,
-      renderSessionParts,
-      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
-    });
-  }
-
-  async function connectAndSyncGoogleDrive() {
-    const authRes = await connectGoogleDriveAccount();
-    if (!authRes.ok) {
-      showToast(authRes.error || 'Could not connect Google Drive.');
-      return;
-    }
-    const idx = await syncDrillsFromDriveFolder();
-    void deps.persistCurrentTeamState({ immediate: true });
-    renderDrillLibrary();
-    renderInBuilderDrillDrawerList();
-    renderSessionParts();
-    if (typeof deps.refreshPlayerLearningSuiteIfOpen === 'function') {
-      deps.refreshPlayerLearningSuiteIfOpen();
-    }
-    if (typeof deps.cacheOfflineSidelineAssets === 'function') {
-      void deps.cacheOfflineSidelineAssets();
-    }
-    if (idx && idx.accessState === 'ok') {
-      showToast('Google Drive connected — loaded ' + idx.files.length + ' GIFs.');
-    } else if (idx && idx.accessState === 'private') {
-      showToast(
-        'Connected' +
-          (authRes.email ? ' (' + authRes.email + ')' : '') +
-          ', but that folder is not shared with this Google account.'
-      );
-    } else {
-      showToast('Google Drive connected' + (authRes.email ? ' as ' + authRes.email : '') + '.');
-    }
   }
 
   function mergeMigratedDrillsIntoDrillLibrary(videoEntries: any[]) {
@@ -532,6 +458,12 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   function openVideoMetadataModal(vidItem: any) {
     openVideoMetadataModalView(vidItem, {
+      getTaxonomySources: () => ({
+        clubTaxonomy: state.clubTaxonomy,
+        drillLibrary: state.drillLibrary,
+        videoLibrary: state.videoLibrary
+      }),
+      onTaxonomyEntriesUsed: recordTaxonomyEntries,
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderVideoLibrary,
       renderInBuilderVideoPickerList,
@@ -897,9 +829,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     syncDrillsFromGoogleSheet,
     renderDrillLibrary,
     syncDrillsFromDriveFolder,
-    syncLocalDrillMediaFiles,
-    uploadDrillMediaFiles,
-    connectAndSyncGoogleDrive,
     syncDrillsFromGitHubRepo,
     syncVideosFromGoogleSheet,
     renderVideoLibrary,

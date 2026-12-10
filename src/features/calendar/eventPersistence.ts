@@ -390,6 +390,10 @@ export function loadSessionIntoBuilderView(
   setVal('sessionDateInput', s.date || getLocalTodayIso());
   setVal('sessionTimeInput', s.time || '');
   setVal('sessionCoachInput', s.coach || 'Ambassadors FC Staff');
+  const teamSel = document.getElementById('sessionTeamSelect') as HTMLSelectElement | null;
+  if (teamSel && s.team && Array.from(teamSel.options).some(opt => opt.value === s.team)) {
+    teamSel.value = s.team;
+  }
 
   const rawParts = Array.isArray(s.parts)
     ? JSON.parse(JSON.stringify(s.parts.filter(p => p && typeof p === 'object')))

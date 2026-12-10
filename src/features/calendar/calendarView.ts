@@ -156,10 +156,10 @@ export function renderCalendarNextUpBannerView(params: {
   const isGame = targetEv.kind === 'game';
 
   const pillLabel = isToday
-    ? 'Today • ' + (isGame ? 'Match Day' : 'Training Session')
+    ? 'TODAY • ' + (isGame ? 'MATCH DAY' : 'TRAINING SESSION')
     : isPast
-      ? 'Last Event • ' + targetEv.date
-      : 'Next Up • ' + targetEv.date;
+      ? 'LAST EVENT • ' + targetEv.date
+      : 'NEXT UP • ' + targetEv.date;
 
   const metaSub = isGame
     ? 'Kickoff: ' + (targetEv.time || 'TBD') + ' • ' + (targetEv.location || 'Field TBD')
@@ -302,7 +302,9 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           .map(tName => {
             const accent = ctx.getCalendarTeamAccent(tName);
             return (
-              '<span class="team-checkbox-pill" style="padding:4px 9px;font-size:0.74rem;cursor:default;">' +
+              '<span class="team-checkbox-pill" style="padding:4px 9px;font-size:0.74rem;border-left:4px solid ' +
+              accent.border +
+              ';cursor:default;">' +
               '<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:' +
               accent.border +
               ';flex-shrink:0;"></span>' +
@@ -354,11 +356,12 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
   const allEvents: Array<Record<string, any>> = [];
   const eventsByKey = new Map<string, Record<string, any>>();
   const pushCalendarEvent = (ev: Record<string, any>) => {
-    const evKey = 'cev_' + allEvents.length;
+    const evKey = 'cal_ev_' + allEvents.length;
     ev.evKey = evKey;
     allEvents.push(ev);
     eventsByKey.set(evKey, ev);
   };
+
   visibleTeams.forEach(tName => {
     let teamSessions: Array<Record<string, any>> = [];
     let teamGames: Array<Record<string, any>> = [];
@@ -467,10 +470,9 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     const timePart = ev.time ? '<span class="cal-event-time">' + escapeHtml(ev.time) + '</span>' : '';
     const draftPart = isDraft ? ' <span style="font-size:0.58rem;font-weight:900;opacity:0.85;">• Plan</span>' : '';
     const creatorName = !isGame && ev.createdByName ? String(ev.createdByName).trim() : '';
-    const creatorHtml =
-      creatorName && creatorName !== 'Ambassadors FC Staff'
-        ? '<span class="cal-event-creator">By ' + escapeHtml(creatorName) + '</span>'
-        : '';
+    const creatorHtml = creatorName
+      ? '<span class="cal-event-creator">By ' + escapeHtml(creatorName) + '</span>'
+      : '';
     const mergedStyle = shadeVarsStyle + (extraStyle || '');
     return (
       '<div class="calendar-event' +
@@ -518,12 +520,13 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     const resolvedKind: 'game' | 'session' = kind === 'game' ? 'game' : 'session';
     const matchedEv =
       (cleanKey ? eventsByKey.get(cleanKey) : undefined) ||
-      sortedEvents.find(
-        x =>
-          x.kind === resolvedKind &&
-          ((cleanId && String(x.id || '').trim() === cleanId) ||
-            String(x.sourceTeam || x.team || '').trim().toLowerCase() === String(targetTeamName || '').trim().toLowerCase())
-      );
+      sortedEvents.find(x => {
+        if (x.kind !== resolvedKind) return false;
+        if (cleanId) {
+          return String(x.id || '').trim() === cleanId;
+        }
+        return String(x.sourceTeam || x.team || '').trim().toLowerCase() === String(targetTeamName || '').trim().toLowerCase();
+      });
     const rawTeam = (matchedEv && (matchedEv.sourceTeam || matchedEv.team)) || targetTeamName || ctx.activeTeamName;
     const targetTeam = resolveCalendarTargetTeam(rawTeam, ctx.userTeams, ctx.activeTeamName, ctx.getShortCalendarTeamTag);
 
@@ -541,6 +544,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       }
       return;
     }
+
     try {
       const canSwitch =
         Boolean(targetTeam) &&
@@ -701,8 +705,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
 
   if (mobileNavEl) {
     if (ctx.calendarViewMode === 'month') {
-      const prevMonthName = monthNames[(month + 11) % 12];
-      const nextMonthName = monthNames[(month + 1) % 12];
+      const prevMonthName = monthNames[(month + 11) % 12].toUpperCase();
+      const nextMonthName = monthNames[(month + 1) % 12].toUpperCase();
       const centerShortLabel = monthNames[month].slice(0, 3) + ' ' + year;
       mobileNavEl.innerHTML =
         '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; ' + escapeHtml(prevMonthName) + '</button>' +
@@ -713,11 +717,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">' + escapeHtml(nextMonthName) + ' &#8250;</button>';
     } else {
       mobileNavEl.innerHTML =
-        '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; Prev</button>' +
+        '<button type="button" class="cal-mobile-nav-link" id="calMobilePrevBtn">&#8249; PREV</button>' +
         '<button type="button" class="cal-mobile-nav-center" id="calMobileCenterTodayBtn" title="Jump to Today">' +
           escapeHtml((label && label.textContent) || 'Today') +
         '</button>' +
-        '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">Next &#8250;</button>';
+        '<button type="button" class="cal-mobile-nav-link" id="calMobileNextBtn">NEXT &#8250;</button>';
     }
     const mobPrev = document.getElementById('calMobilePrevBtn');
     const mobToday = document.getElementById('calMobileCenterTodayBtn');
@@ -763,7 +767,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '</div>' +
         '<div class="cal-mobile-agenda-list">' +
           (dayEvents.length === 0
-            ? '<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">No events on this day.' + (!isPlayerView ? ' Tap + on any calendar box or above to add.' : '') + '</div>'
+            ? '<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">No events on this day.' + (!isPlayerView ? ' Tap any date or + above to add.' : '') + '</div>'
             : dayEvents.map(ev => renderEventChipHtml(ev, 'padding:9px 11px;font-size:0.8rem;')).join('')) +
         '</div>' +
       '</div>';
@@ -793,12 +797,10 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     dayEl.onclick = () => {
       const iso = dayEl.getAttribute('data-date-iso');
       if (!iso) return;
-      const isMobileMonth =
-        typeof window !== 'undefined' && window.innerWidth <= 768 && ctx.calendarViewMode === 'month';
-      if (isMobileMonth) {
-        selectedMobileCalendarDateIso = iso;
-        grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
-        dayEl.classList.add('selected-day-cell');
+      selectedMobileCalendarDateIso = iso;
+      grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
+      dayEl.classList.add('selected-day-cell');
+      if (ctx.calendarViewMode === 'month') {
         renderMobileSelectedAgenda();
       }
       openExpandedDayModal(iso);

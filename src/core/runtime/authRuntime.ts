@@ -38,8 +38,6 @@ export interface AuthRuntimeDeps {
   refreshClubDocFromCloud?: () => Promise<void>;
   attachFirestoreClubSync: () => Promise<void>;
   syncDrillsFromGoogleSheet: () => Promise<any>;
-  syncLocalDrillMediaFiles?: () => Promise<any>;
-  syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
   renderCalendar: () => void;
   renderRoster: () => void;
   renderSessionGameNotesBanner: () => void;
@@ -58,11 +56,7 @@ export interface AuthRuntimeDeps {
 
 export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
   function buildSmartRegistrationInviteUrl(inviteRecord: any) {
-    return buildSmartRegistrationInviteUrlBase(
-      inviteRecord,
-      state.clubTeamsRegistry,
-      state.clubSecuritySettings?.publicAppUrl
-    );
+    return buildSmartRegistrationInviteUrlBase(inviteRecord, state.clubTeamsRegistry);
   }
 
   function getPermissionsRegistryContext() {
@@ -192,16 +186,6 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       attachFirestoreClubSync: () => deps.attachFirestoreClubSync(),
       syncDrillsFromGoogleSheet: async () => {
         await deps.syncDrillsFromGoogleSheet();
-      },
-      syncLocalDrillMediaFiles: async () => {
-        if (typeof deps.syncLocalDrillMediaFiles === 'function') {
-          await deps.syncLocalDrillMediaFiles();
-        }
-      },
-      syncDrillsFromDriveFolder: async () => {
-        if (typeof deps.syncDrillsFromDriveFolder === 'function') {
-          await deps.syncDrillsFromDriveFolder();
-        }
       },
       saveAdminViewModePrefs: () => saveAdminViewModePrefsBase(state.adminViewModePrefs),
       syncAllClubTeamsFromCloud: () => (deps.syncAllClubTeamsFromCloud ? deps.syncAllClubTeamsFromCloud() : Promise.resolve()),

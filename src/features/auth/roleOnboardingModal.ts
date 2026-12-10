@@ -574,7 +574,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
               '<option value=""' + (!def.preferredFoot ? ' selected' : '') + '>Select...</option>' +
               '<option value="Right"' + (def.preferredFoot === 'Right' ? ' selected' : '') + '>Right</option>' +
               '<option value="Left"' + (def.preferredFoot === 'Left' ? ' selected' : '') + '>Left</option>' +
-              '<option value="Both"' + (def.preferredFoot === 'Both' ? ' selected' : '') + '>Both</option>' +
+              '<option value="Two-Footed"' + (def.preferredFoot === 'Two-Footed' || def.preferredFoot === 'Both' ? ' selected' : '') + '>Two-Footed</option>' +
             '</select>' +
           '</div>' +
           '<div>' +
@@ -846,8 +846,12 @@ export function maybePromptRoleOnboardingOnEnter(ctx: RoleOnboardingModalContext
   const email = String((ctx.currentUser && ctx.currentUser.email) || '').trim().toLowerCase();
   if (!email) return;
   const roleKey = resolveRoleOnboardingKey(ctx.effectiveRole);
-  if (hasSeenRoleOnboarding(email, roleKey)) return;
-  markRoleOnboardingSeen(email, roleKey);
+  const playerOnboardingDefaults =
+    roleKey === 'Player' && typeof ctx.getPlayerOnboardingDefaults === 'function'
+      ? ctx.getPlayerOnboardingDefaults()
+      : null;
+  const playerIncomplete = Boolean(roleKey === 'Player' && !(playerOnboardingDefaults && playerOnboardingDefaults.alreadyCompleted));
+  if (hasSeenRoleOnboarding(email, roleKey) && !playerIncomplete) return;
   setTimeout(() => {
     openRoleOnboardingModal(ctx, { initialRole: roleKey, initialStageIndex: 0 });
   }, 150);

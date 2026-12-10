@@ -1,5 +1,4 @@
 import { DRILLS_DEFAULT_GIDS } from '../../shared/constants.ts';
-import { linkDrillsAgainstDriveIndex } from './driveFolderSync.ts';
 import { syncDrillsFromGitHubRepoTask } from './githubRepoSync.ts';
 import {
   ingestDrillMatrix,
@@ -10,9 +9,6 @@ import {
 
 export { parseCsvMatrixRows, syncDrillsFromGitHubRepoTask };
 
-let lastDrillsSheetSyncAt = 0;
-let lastDrillsSheetSyncId = '';
-
 export async function syncDrillsFromGoogleSheetTask(ctx: {
   drillsGoogleSheetId: string;
   isDrillsSyncInFlight: boolean;
@@ -22,28 +18,14 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
   persistCurrentTeamState: () => unknown;
   renderDrillLibrary: () => void;
   renderInBuilderDrillDrawerList: () => void;
-  renderSessionParts?: () => void;
   updateWorkspaceBadges: () => void;
-  force?: boolean;
 }): Promise<boolean> {
   if (!ctx.drillsGoogleSheetId || ctx.isDrillsSyncInFlight) return false;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-  const nowTs = Date.now();
-  if (
-    !ctx.force &&
-    lastDrillsSheetSyncId === ctx.drillsGoogleSheetId &&
-    lastDrillsSheetSyncAt > 0 &&
-    nowTs - lastDrillsSheetSyncAt < 90000
-  ) {
-    return false;
-  }
   ctx.setDrillsSyncInFlight(true);
   try {
     const drillLibrary = ctx.getDrillLibrary();
     const targets: Array<{ sheetName: string; gid: string }> = [];
     const seenSheetKeys = new Set<string>();
-    const seenSheetNamesLower = new Set<string>();
-    const parsedTabKeys = new Set<string>();
     const gidToNameMap: Record<string, string> = {};
     const sheetDrills: Array<Record<string, any>> = [];
     const seenRecords = new Set<string>();
@@ -51,13 +33,10 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
     const addTarget = (sheetName: string, gid: string) => {
       const cleanName = String(sheetName || '').trim();
       const cleanGid = String(gid || '').trim();
-      const nameLower = cleanName.toLowerCase();
-      const key = cleanGid ? 'gid:' + cleanGid : 'name:' + nameLower;
+      const key = cleanGid ? 'gid:' + cleanGid : 'name:' + cleanName.toLowerCase();
       if (!cleanName && !cleanGid) return;
       if (seenSheetKeys.has(key)) return;
-      if (!cleanGid && nameLower && seenSheetNamesLower.has(nameLower)) return;
       seenSheetKeys.add(key);
-      if (nameLower) seenSheetNamesLower.add(nameLower);
       targets.push({ sheetName: cleanName, gid: cleanGid });
     };
 
@@ -92,12 +71,7 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
                   const parentDiv = tbl.closest('div[id]');
                   const divGid = parentDiv ? (parentDiv.id || '').replace(/\D/g, '') : '';
                   const tabTitle = (divGid && gidToNameMap[divGid]) || Object.values(gidToNameMap)[tIdx] || '';
-                  const before = sheetDrills.length;
                   parseHtmlTableIntoDrills(tbl, tabTitle, sheetDrills, seenRecords);
-                  if (sheetDrills.length > before) {
-                    if (divGid) parsedTabKeys.add('gid:' + divGid);
-                    if (tabTitle) parsedTabKeys.add('name:' + tabTitle.trim().toLowerCase());
-                  }
                 });
               }
             } catch {
@@ -126,31 +100,16 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
           for (const m of html.matchAll(/items\.push\(\{\s*name:\s*"([^"]+)"/g)) {
             if (m[1]) addTarget(m[1].trim(), '');
           }
-
-          if (sheetDrills.length > 0 && targets.length > 0) {
-            break;
-          }
         }
       } catch {
         // ignore network errors
       }
     }
 
-    if (targets.length === 0) {
-      ['Technical', 'Fitness', 'Warm-Up', 'Tactical', 'Scrimmage', 'Sheet1'].forEach(t => addTarget(t, ''));
-      DRILLS_DEFAULT_GIDS.forEach(g => addTarget(gidToNameMap[g] || '', g));
-    } else {
-      DRILLS_DEFAULT_GIDS.forEach(g => addTarget(gidToNameMap[g] || '', g));
-    }
+    ['Technical', 'Fitness', 'Warm-Up', 'Warm Up', 'Tactical', 'Scrimmage', 'Sheet1'].forEach(t => addTarget(t, ''));
+    DRILLS_DEFAULT_GIDS.forEach(g => addTarget(gidToNameMap[g] || '', g));
 
-    const remainingTargets = targets.filter(target => {
-      const tabLabel = (target.sheetName || gidToNameMap[target.gid] || '').trim();
-      const byGid = target.gid && parsedTabKeys.has('gid:' + target.gid);
-      const byName = tabLabel && parsedTabKeys.has('name:' + tabLabel.toLowerCase());
-      return !byGid && !byName;
-    });
-
-    const fetchSingleTarget = async (target: { sheetName: string; gid: string }) => {
+    for (const target of targets) {
       let loadedTarget = false;
       const tabLabel = target.sheetName || gidToNameMap[target.gid] || '';
       const queryParam = target.gid ? 'gid=' + encodeURIComponent(target.gid) : 'sheet=' + encodeURIComponent(target.sheetName);
@@ -206,7 +165,7 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
         }
       }
 
-      if (!loadedTarget && targets.length <= 4) {
+      if (!loadedTarget) {
         try {
           const gvizUrl =
             'https://docs.google.com/spreadsheets/d/' +
@@ -246,26 +205,15 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
           // ignore parse errors
         }
       }
-    };
-
-    if (remainingTargets.length > 0) {
-      await Promise.allSettled(remainingTargets.map(fetchSingleTarget));
     }
-
-    lastDrillsSheetSyncAt = Date.now();
-    lastDrillsSheetSyncId = ctx.drillsGoogleSheetId;
 
     if (sheetDrills.length > 0) {
       const { changed, merged } = mergeSyncedSheetDrills(drillLibrary, sheetDrills);
-      const linkStats = linkDrillsAgainstDriveIndex(merged);
-      if (changed || linkStats.updatedExistingCount > 0) {
+      if (changed) {
         ctx.setDrillLibrary(merged);
         ctx.persistCurrentTeamState();
         ctx.renderDrillLibrary();
         ctx.renderInBuilderDrillDrawerList();
-        if (typeof ctx.renderSessionParts === 'function') {
-          ctx.renderSessionParts();
-        }
         ctx.updateWorkspaceBadges();
       }
       return true;

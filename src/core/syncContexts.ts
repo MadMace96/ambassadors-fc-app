@@ -81,6 +81,10 @@ export function buildOfflineSyncContext(state: AppState, actions: SyncRuntimeAct
     setClubBranding: next => {
       state.clubBranding = next;
     },
+    getClubTaxonomy: () => state.clubTaxonomy,
+    setClubTaxonomy: next => {
+      state.clubTaxonomy = next;
+    },
     getClubNotifications: () => state.clubNotifications,
     setClubNotifications: next => {
       state.clubNotifications = next;
@@ -165,9 +169,6 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     get currentUser() {
       return state.currentUser;
     },
-    get isDemoUser() {
-      return state.isDemoUser;
-    },
     get isClubAdmin() {
       return state.isClubAdmin;
     },
@@ -249,6 +250,7 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     getPermanentPlayersRegistry: () => state.permanentPlayersRegistry,
     getDocCurriculumThemes: () => state.docCurriculumThemes,
     getClubBranding: () => state.clubBranding,
+    getClubTaxonomy: () => state.clubTaxonomy,
     getClubNotifications: () => state.clubNotifications,
     getClubEngagement: () => state.clubEngagement,
     getCalendarVisibleTeams: actions.getCalendarVisibleTeams,
@@ -341,6 +343,10 @@ export function buildCloudClubSyncContext(state: AppState, actions: SyncRuntimeA
     getClubBranding: () => state.clubBranding,
     setClubBranding: next => {
       state.clubBranding = next;
+    },
+    getClubTaxonomy: () => state.clubTaxonomy,
+    setClubTaxonomy: next => {
+      state.clubTaxonomy = next;
     },
     getClubNotifications: () => state.clubNotifications,
     setClubNotifications: next => {

@@ -82,107 +82,11 @@ export function isHostedPreviewEnvironment(): boolean {
     (inIframe && !host.endsWith('.github.io'));
 }
 
-export function isAdminPreviewBypassAllowed(): boolean {
-  if (typeof window === 'undefined') return false;
-  const host = String(window.location.hostname || '').toLowerCase();
-  const params = new URLSearchParams(window.location.search || '');
-  if (params.get('preview') === '0') return false;
-  // Never expose instant Admin bypass on Shared public URLs (ais-pre-*), Vercel, GitHub Pages, or custom public domains.
-  if (/^ais-pre-/i.test(host)) return false;
-  if (/^ais-dev-/i.test(host) || host.includes('googleusercontent') || host.includes('scf.usercontent')) {
-    return true;
+export function getBaseAppUrl(): string {
+  if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:') && !isHostedPreviewEnvironment()) {
+    return window.location.origin + window.location.pathname;
   }
-  const isLocalHost = host === 'localhost' || host === '127.0.0.1';
-  const isViteDev = Boolean((import.meta as any).env && (import.meta as any).env.DEV);
-  return isViteDev && isLocalHost;
-}
-
-export const PUBLIC_APP_URL_STORAGE_KEY = 'afc_public_app_url';
-
-export function normalizePublicAppUrl(rawUrl: unknown): string {
-  const trimmed = String(rawUrl || '').trim();
-  if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
-    return parsed.origin + (parsed.pathname || '/');
-  } catch {
-    return '';
-  }
-}
-
-export function getStoredPublicAppUrl(): string {
-  if (typeof localStorage === 'undefined') return '';
-  try {
-    return normalizePublicAppUrl(localStorage.getItem(PUBLIC_APP_URL_STORAGE_KEY) || '');
-  } catch {
-    return '';
-  }
-}
-
-export function savePublicAppUrl(rawUrl: unknown): string {
-  const normalized = normalizePublicAppUrl(rawUrl);
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (normalized) localStorage.setItem(PUBLIC_APP_URL_STORAGE_KEY, normalized);
-      else localStorage.removeItem(PUBLIC_APP_URL_STORAGE_KEY);
-    }
-  } catch {
-    /* ignore */
-  }
-  return normalized;
-}
-
-function isLocalOrSandboxHost(hostRaw: string): boolean {
-  const h = String(hostRaw || '').toLowerCase();
-  return (
-    !h ||
-    h === 'localhost' ||
-    h === '127.0.0.1' ||
-    h === '0.0.0.0' ||
-    /^ais-dev-/i.test(h) ||
-    h.includes('googleusercontent') ||
-    h.includes('scf.usercontent')
-  );
-}
-
-export function getBaseAppUrl(configuredPublicUrl?: string): string {
-  const explicitUrl = normalizePublicAppUrl(configuredPublicUrl);
-  if (explicitUrl) {
-    return explicitUrl;
-  }
-
-  if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-    const host = String(window.location.hostname || '');
-    const pathname = window.location.pathname || '/';
-
-    if (/^ais-dev-/i.test(host)) {
-      const storedUrl = getStoredPublicAppUrl();
-      if (storedUrl && !isLocalOrSandboxHost(new URL(storedUrl).hostname)) {
-        return storedUrl;
-      }
-      const sharedHost = host.replace(/^ais-dev-/i, 'ais-pre-');
-      return window.location.protocol + '//' + sharedHost + (window.location.port ? ':' + window.location.port : '') + pathname;
-    }
-
-    if (!isLocalOrSandboxHost(host)) {
-      const liveUrl = window.location.origin + pathname;
-      try {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem(PUBLIC_APP_URL_STORAGE_KEY, liveUrl);
-        }
-      } catch {
-        /* ignore */
-      }
-      return liveUrl;
-    }
-
-    const storedUrl = getStoredPublicAppUrl();
-    if (storedUrl) return storedUrl;
-    return window.location.origin + pathname;
-  }
-
-  return getStoredPublicAppUrl() || ('https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/');
+  return 'https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/';
 }
 
 export function formatPlayerShortName(fullName: unknown): string {

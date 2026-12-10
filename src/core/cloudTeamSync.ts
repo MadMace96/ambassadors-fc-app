@@ -422,7 +422,7 @@ export function loadTeamStateFromStorageTask(
       !anyTeamSavedLocally &&
       ctx.hydratedCloudTeams.size === 0;
     if (
-      (isHostedPreviewEnvironment() || Boolean(ctx.isDemoUser)) &&
+      isHostedPreviewEnvironment() &&
       isFirstPreviewBoot &&
       !isOfflineNow &&
       !ctx.hydratedCloudTeams.has(teamName) &&

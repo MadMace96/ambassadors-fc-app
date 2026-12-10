@@ -38,12 +38,8 @@ export function appendDrillToCurrentSessionTask(
     existing.title = formattedTitle;
     existing.duration = d.duration || existing.duration || 15;
     existing.gifUrl = d.gifUrl || '';
-    existing.driveFileId = d.driveFileId || '';
-    existing.driveFolderId = d.driveFolderId || '';
-    existing.driveFileName = d.driveFileName || '';
     existing.youtubeUrl = getDrillVideoUrl(d);
     existing.videoUrl = getDrillVideoUrl(d);
-    if (typeof d.defaultMuted === 'boolean') existing.defaultMuted = d.defaultMuted;
     existing.videoVariations = clonedVariations;
     existing.channelName = d.channelName || '';
     existing.channelUrl = d.channelUrl || '';
@@ -58,12 +54,8 @@ export function appendDrillToCurrentSessionTask(
       title: formattedTitle,
       duration: d.duration || 15,
       gifUrl: d.gifUrl || '',
-      driveFileId: d.driveFileId || '',
-      driveFolderId: d.driveFolderId || '',
-      driveFileName: d.driveFileName || '',
       youtubeUrl: drillVidUrl,
       videoUrl: drillVidUrl,
-      ...(typeof d.defaultMuted === 'boolean' ? { defaultMuted: d.defaultMuted } : {}),
       videoVariations: clonedVariations,
       channelName: d.channelName || '',
       channelUrl: d.channelUrl || '',

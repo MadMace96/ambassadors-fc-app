@@ -45,14 +45,6 @@ export function getRubricTierKey(val: unknown): EvalTierKey | 'not_observed' | '
   return 'exceeding';
 }
 
-export function getRubricTierLabel(tier: EvalTierKey | 'not_observed' | 'unrated'): string {
-  if (tier === 'not_observed') return 'N/A (Not Observed)';
-  if (tier === 'below_standard') return 'Below Standard (1-3)';
-  if (tier === 'standard') return 'Standard (4-6)';
-  if (tier === 'exceeding') return 'Exceeding Standard (7-9)';
-  return 'Unrated';
-}
-
 export function formatRubricRatingLabel(val: unknown): string {
   if (isNotObservedRating(val)) return 'N/A (Not Obs.)';
   const score = normalizeRubricScore(val);

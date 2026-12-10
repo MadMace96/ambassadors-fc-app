@@ -5,7 +5,6 @@ import {
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
-import { createDebouncedScheduler } from '../../core/perf.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent } from '../drills/curriculumAnalytics.ts';
 import {
   buildSessionPartsFromAiPlan,
@@ -22,6 +21,7 @@ import { addSessionPartToBuilderTask } from './sessionPartActions.ts';
 
 export interface BuilderDomContext {
   getActiveTeamName: () => string;
+  getUserTeams?: () => string[];
   getCurrentUser?: () => Record<string, any> | null;
   getSessionReturnTab?: () => string;
   setActiveBuilderPhaseTab?: (tab: string) => void;
@@ -39,12 +39,16 @@ export interface BuilderDomContext {
   getCurrentSessionParts: () => any[];
   setCurrentSessionParts: (parts: any[]) => void;
   getSavedSessions: () => any[];
+  setSavedSessions?: (sessions: any[]) => void;
+  getDeletedSessionIds?: () => Record<string, number>;
   getRosterPlayers: () => any[];
   getDrillLibrary: () => any[];
   markSessionDirty: (dirty: boolean) => void;
   hideSessionCloudConflictBanner: () => void;
   updateEditingSessionUI: () => void;
   updateStickyActionBar: () => void;
+  loadTeamStateFromStorage?: (teamName: string) => void;
+  saveCalendarEventToTeam?: (targetTeam: string, kind: 'session' | 'game', record: Record<string, any>) => Promise<void>;
   loadSessionIntoBuilder: (s: any) => void;
   duplicateSessionObject: (s: any) => void;
   recordEventAttendanceSnapshot: (meta: any) => void;
@@ -93,6 +97,13 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', () => ctx.markSessionDirty(true));
   });
+  const sessTeamSelectEl = document.getElementById('sessionTeamSelect') as HTMLSelectElement | null;
+  if (sessTeamSelectEl) {
+    sessTeamSelectEl.onchange = () => {
+      ctx.markSessionDirty(true);
+      ctx.updateEditingSessionUI();
+    };
+  }
 
   const dismissEditBannerBtn = document.getElementById('dismissEditBannerBtn');
   if (dismissEditBannerBtn) {
@@ -168,10 +179,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       moreFiltersToggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
     };
   }
-  if (drawerSearchInp) {
-    const scheduleDrawerSearch = createDebouncedScheduler(() => ctx.renderInBuilderDrillDrawerList(), 150);
-    drawerSearchInp.oninput = () => scheduleDrawerSearch.schedule();
-  }
+  if (drawerSearchInp) drawerSearchInp.oninput = ctx.renderInBuilderDrillDrawerList;
   if (drawerCatSel) {
     drawerCatSel.onchange = () => {
       if (drawerSubCatSel) drawerSubCatSel.value = 'ALL';
@@ -202,10 +210,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       if (e.target === videoPickerBackdrop) ctx.closeInBuilderVideoPickerModal();
     });
   }
-  if (videoSearchInp) {
-    const scheduleVideoPickerSearch = createDebouncedScheduler(() => ctx.renderInBuilderVideoPickerList(), 150);
-    videoSearchInp.oninput = () => scheduleVideoPickerSearch.schedule();
-  }
+  if (videoSearchInp) videoSearchInp.oninput = ctx.renderInBuilderVideoPickerList;
   if (videoCatSel) {
     videoCatSel.onchange = () => {
       if (videoSubSel) videoSubSel.value = 'ALL';
@@ -254,9 +259,15 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   let saveAsNewCopyRequested = false;
   const saveSessionBtn = document.getElementById('saveSessionBtn');
   if (saveSessionBtn) {
-    saveSessionBtn.onclick = () => {
-      const activeTeam = ctx.getActiveTeamName();
-      if (!activeTeam) return ctx.showToast('Join a team first to save sessions.');
+    saveSessionBtn.onclick = async () => {
+      const sourceTeam = ctx.getActiveTeamName();
+      const selTeamVal = String((document.getElementById('sessionTeamSelect') as HTMLSelectElement | null)?.value || '').trim();
+      const allowedTeams = typeof ctx.getUserTeams === 'function' ? ctx.getUserTeams() : [];
+      const targetTeam =
+        selTeamVal && (allowedTeams.length === 0 || allowedTeams.includes(selTeamVal))
+          ? selTeamVal
+          : sourceTeam;
+      if (!targetTeam) return ctx.showToast('Join a team first to save sessions.');
       const attendanceSnapshot = ctx.getRosterPlayers().map(p => {
         normalizePlayerAttendanceModel(p);
         return {
@@ -272,9 +283,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       const sessTitle = ((document.getElementById('sessionTitleInput') as HTMLInputElement | null)?.value || 'Training Session').trim();
       const sessDate = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso();
       const sessTime = ((document.getElementById('sessionTimeInput') as HTMLInputElement | null)?.value || '').trim();
+      const isCrossTeamMove = Boolean(sourceTeam && targetTeam !== sourceTeam);
 
       let targetSessId = ctx.getCurrentEditingSessionId();
-      if (!targetSessId && !saveAsNewCopyRequested) {
+      if (!targetSessId && !saveAsNewCopyRequested && !isCrossTeamMove) {
         const normTitle = sessTitle.toLowerCase();
         const normTime = sessTime.toLowerCase();
         const existingMatch = savedSessions.find(s => {
@@ -313,7 +325,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         typeof ctx.getBuilderTabOrder === 'function' ? [...ctx.getBuilderTabOrder()] : [];
       const sessRecord: Record<string, any> = {
         id: targetSessId,
-        team: activeTeam,
+        team: targetTeam,
         title: sessTitle,
         date: sessDate,
         time: sessTime,
@@ -330,12 +342,51 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         updatedAt: Date.now(),
         attendanceSnapshot
       };
+
+      if (isCrossTeamMove && typeof ctx.saveCalendarEventToTeam === 'function') {
+        if (idx >= 0) {
+          const nextSourceSessions = savedSessions.filter(s => s.id !== targetSessId);
+          if (typeof ctx.setSavedSessions === 'function') {
+            ctx.setSavedSessions(nextSourceSessions);
+          } else {
+            savedSessions.splice(idx, 1);
+          }
+          const delMap = typeof ctx.getDeletedSessionIds === 'function' ? ctx.getDeletedSessionIds() : null;
+          if (delMap && targetSessId) {
+            delMap[targetSessId] = Date.now();
+          }
+          ctx.setCurrentEditingSessionId(null);
+          ctx.setLoadedEditingSessionUpdatedAt(0);
+          ctx.markSessionDirty(false);
+          await Promise.resolve(ctx.persistCurrentTeamState({ immediate: true }));
+        }
+        await ctx.saveCalendarEventToTeam(targetTeam, 'session', sessRecord);
+        if (shouldNotifyPlan && typeof ctx.publishActivityNotification === 'function') {
+          ctx.publishActivityNotification({
+            kind: 'session_plan_posted',
+            teamName: targetTeam,
+            entityId: sessRecord.id,
+            entityType: 'session',
+            title: sessRecord.title,
+            eventDate: sessRecord.date,
+            eventTime: sessRecord.time
+          });
+        }
+        if (typeof ctx.loadTeamStateFromStorage === 'function') {
+          ctx.loadTeamStateFromStorage(targetTeam);
+        }
+        ctx.loadSessionIntoBuilder(sessRecord);
+        ctx.renderCalendar();
+        ctx.showToast('Saved "' + sessRecord.title + '" to ' + targetTeam + '!');
+        return;
+      }
+
       if (idx >= 0) savedSessions[idx] = sessRecord;
       else savedSessions.push(sessRecord);
       if (shouldNotifyPlan && typeof ctx.publishActivityNotification === 'function') {
         ctx.publishActivityNotification({
           kind: 'session_plan_posted',
-          teamName: activeTeam,
+          teamName: targetTeam,
           entityId: sessRecord.id,
           entityType: 'session',
           title: sessRecord.title,

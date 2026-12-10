@@ -170,13 +170,12 @@ export function renderVideoLibraryView(ctx: {
       .includes(query);
   });
 
-  const videoCountBadgeEl = document.getElementById('videoLibraryCountBadge');
-  if (videoCountBadgeEl) {
-    const totalCount = sourceVideos.length;
-    videoCountBadgeEl.textContent =
-      filtered.length !== totalCount
-        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded'
-        : totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded';
+  const videoLibBadge = document.getElementById('videoLibraryCountBadge');
+  if (videoLibBadge) {
+    videoLibBadge.textContent =
+      filtered.length === sourceVideos.length
+        ? sourceVideos.length + (sourceVideos.length === 1 ? ' Video' : ' Videos')
+        : filtered.length + ' of ' + sourceVideos.length + ' Videos';
   }
 
   const displayedVideos = filtered.slice(0, ctx.videoVisibleLimit);

@@ -15,15 +15,39 @@ export async function requestAiSessionSynthesis(params: {
     body: JSON.stringify({
       mode: 'session',
       theme: params.theme,
+      tacticalTheme: params.theme,
       targetDurationMins: params.targetDurationMins,
+      totalDurationMins: params.targetDurationMins,
       expectedAttendance: params.expectedAttendance,
       docFocus: params.docFocus,
+      docMonthlyFocus: params.docFocus,
       squadGaps: params.squadGaps,
-      drills: params.candidateDrills
+      rubricGaps: params.squadGaps,
+      drills: params.candidateDrills,
+      drillCatalog: params.candidateDrills
     })
   });
-  const plan = await resp.json();
-  if (!resp.ok) throw new Error(plan.error || 'AI session synthesis failed');
+  const raw = await resp.json();
+  if (!resp.ok) throw new Error(raw.error || 'AI session synthesis failed');
+  const plan: Record<string, any> = raw && raw.plan && typeof raw.plan === 'object' ? raw.plan : raw;
+  if (!Array.isArray(plan.blocks) && Array.isArray(plan.recommendedParts)) {
+    plan.blocks = plan.recommendedParts.map((part: Record<string, any>) => ({
+      partType: part.partType || 'technical',
+      drillId: part.drillId || '',
+      drillTitle: part.drillTitle || (part.drillId ? part.title || '' : ''),
+      title: part.title || '',
+      duration: Number(part.duration) || 15,
+      coachingPoints: Array.isArray(part.coachingPoints)
+        ? part.coachingPoints
+        : Array.isArray(plan.coachingCues)
+          ? plan.coachingCues
+          : [],
+      notes: [part.rationale, part.attendanceAdaptation].filter(Boolean).join(' ')
+    }));
+  }
+  if (!plan.summary && plan.sessionFocusSummary) {
+    plan.summary = plan.sessionFocusSummary;
+  }
   return plan;
 }
 

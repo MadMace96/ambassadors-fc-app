@@ -77,10 +77,11 @@
   color: #ffffff;
 }
 .doc-theme-banner {
-  background: rgba(10, 38, 71, 0.04);
-  border: 1px solid #cbd5e1;
-  border-radius: var(--afc-radius-surface);
-  padding: 11px 14px;
+  background: linear-gradient(90deg, rgba(10, 38, 71, 0.06) 0%, rgba(5, 150, 105, 0.08) 100%);
+  border: 1.5px solid #93c5fd;
+  border-left: 5px solid var(--afc-primary);
+  border-radius: 12px;
+  padding: 10px 14px;
   margin-bottom: 14px;
   display: flex;
   flex-wrap: wrap;
@@ -102,10 +103,11 @@
   transition: width 0.2s ease;
 }
 .ai-rec-card {
-  background: var(--afc-surface);
-  border: 1px solid var(--afc-border-strong);
-  border-radius: var(--afc-radius-surface);
-  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--afc-primary-mid);
+  border-radius: 10px;
+  padding: 9px 11px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -271,3 +273,165 @@
 .version-log-date {
   color: #64748b;
 }
+
+.dev-taxonomy-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+.dev-taxonomy-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dev-taxonomy-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dev-taxonomy-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.dev-taxonomy-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.dev-tax-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.dev-tax-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dev-tax-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.12);
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+.btn-primary .dev-tax-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+}
+.dev-tax-toolbar {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.3fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.dev-tax-add-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .dev-tax-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+.dev-tax-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.dev-tax-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+.dev-tax-row.is-editing {
+  border-color: var(--afc-primary-mid);
+  box-shadow: 0 0 0 2px rgba(30, 78, 140, 0.12);
+}
+.dev-tax-row-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+.dev-tax-name {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.dev-tax-usage-pill {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.dev-tax-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dev-tax-inline-input {
+  flex: 1;
+  min-width: 170px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+.dev-tax-empty {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  padding: 14px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+html[data-resolved-theme="dark"] .dev-taxonomy-card {
+  background: #27292d;
+  border-color: #3f434a;
+}
+html[data-resolved-theme="dark"] .dev-taxonomy-title,
+html[data-resolved-theme="dark"] .dev-tax-name {
+  color: #f1f5f9;
+}
+html[data-resolved-theme="dark"] .dev-tax-row,
+html[data-resolved-theme="dark"] .dev-tax-empty {
+  background: #1e2024;
+  border-color: #3f434a;
+}
+html[data-resolved-theme="dark"] .dev-tax-usage-pill {
+  background: #2d3138;
+  border-color: #464b54;
+  color: #cbd5e1;
+}
+

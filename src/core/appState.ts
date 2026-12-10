@@ -8,13 +8,13 @@ import { createDefaultSetPieces } from '../shared/utils/index.ts';
 import { ensureInviteToken, loadAdminViewModePrefs, type AdminViewModePrefs } from '../features/auth/index.ts';
 import { loadCalendarHiddenTeams } from '../features/calendar/index.ts';
 import { loadRecentDrillTagsMemory } from '../features/drills/index.ts';
-import { computeDefaultSeasonCode } from '../features/governance/index.ts';
+import { computeDefaultSeasonCode, normalizeClubTaxonomyConfig } from '../features/governance/index.ts';
 import { migrateTechnicalVideosToDrillsTask } from '../features/videos/index.ts';
 import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import type { ClubActivityNotification, MatchStatTag } from '../shared/contracts.ts';
+import type { ClubActivityNotification, ClubTaxonomyConfig, MatchStatTag } from '../shared/contracts.ts';
 
 export interface AppState {
   // Sync / UI tracking flags
@@ -39,7 +39,6 @@ export interface AppState {
   hasUnsavedGameChanges: boolean;
   isSessionReadOnlyView: boolean;
   scrimmageEditUnlocked: boolean;
-  hasPendingHeadCoachDrillWrite: boolean;
 
   // Firebase handles
   app: any;
@@ -85,7 +84,6 @@ export interface AppState {
     revokedTokens: string[];
     removedAccessEmails: Record<string, number>;
     removedTeams?: Record<string, number>;
-    publicAppUrl?: string;
     updatedAt: number;
   };
   seasonsRegistry: {
@@ -97,6 +95,7 @@ export interface AppState {
   permanentPlayersRegistry: Record<string, any>;
   docCurriculumThemes: Record<string, any>;
   clubBranding: Record<string, any>;
+  clubTaxonomy: ClubTaxonomyConfig;
   clubNotifications: ClubActivityNotification[];
   clubEngagement: ClubEngagementStore;
   adminViewModePrefs: AdminViewModePrefs;
@@ -211,7 +210,6 @@ export function createInitialAppState(): AppState {
             storedSec.removedTeams && typeof storedSec.removedTeams === 'object'
               ? storedSec.removedTeams
               : {},
-          publicAppUrl: typeof storedSec.publicAppUrl === 'string' ? storedSec.publicAppUrl : '',
           updatedAt: Number(storedSec.updatedAt || 0)
         }
       : {
@@ -219,7 +217,6 @@ export function createInitialAppState(): AppState {
           revokedTokens: [],
           removedAccessEmails: {},
           removedTeams: {},
-          publicAppUrl: '',
           updatedAt: 0
         };
 
@@ -280,6 +277,9 @@ export function createInitialAppState(): AppState {
     persistNow: true
   });
 
+  const storedTaxonomy = readLocalJson<Record<string, any> | null>('afc_club_taxonomy', null);
+  const clubTaxonomy = normalizeClubTaxonomyConfig(storedTaxonomy, drillLibrary, videoLibrary);
+
   const defaultSlots = FORMATIONS['4-2-2'] || [];
   const gameLineups = {
     1: defaultSlots.map((s: any, i: number) => ({ id: 'h1_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' })),
@@ -308,7 +308,6 @@ export function createInitialAppState(): AppState {
     hasUnsavedGameChanges: false,
     isSessionReadOnlyView: false,
     scrimmageEditUnlocked: false,
-    hasPendingHeadCoachDrillWrite: false,
 
     app,
     auth,
@@ -351,6 +350,7 @@ export function createInitialAppState(): AppState {
     permanentPlayersRegistry,
     docCurriculumThemes,
     clubBranding,
+    clubTaxonomy,
     clubNotifications,
     clubEngagement: loadClubEngagementLocal(),
     adminViewModePrefs: loadAdminViewModePrefs(),

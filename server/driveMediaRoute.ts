@@ -1,10 +1,5 @@
 import type { Express } from 'express';
-import {
-  extractArchiveBufferToPublicDrills,
-  listLocalDrillMediaFiles,
-  saveUploadedBufferToPublicDrills,
-  type LocalDrillMediaFile
-} from './drillMediaUploadRoute.ts';
+import { decodeXmlEntities as decodeHtmlEntities } from './bulkImportYoutube.ts';
 
 export interface DriveFolderMediaFile {
   id: string;
@@ -12,13 +7,11 @@ export interface DriveFolderMediaFile {
   mimeType: string;
   folderId: string;
   subFolder?: string;
-  localUrl?: string;
 }
 
 const VALID_DRIVE_ID_RE = /^[A-Za-z0-9_-]{10,120}$/;
 const ALLOWED_DRIVE_HOSTS = new Set(['drive.google.com', 'docs.google.com']);
 const MEDIA_FILENAME_RE = /\.(?:gif|png|jpg|jpeg|webp)$/i;
-const ZIP_FILENAME_RE = /\.zip$/i;
 
 export function extractDriveFolderIdFromInput(rawInput: string): string {
   const clean = String(rawInput || '').trim();
@@ -44,24 +37,6 @@ export function extractDriveFolderIdFromInput(rawInput: string): string {
     return idParam;
   }
   return '';
-}
-
-function extractBearerToken(authHeader: unknown): string {
-  const raw = String(authHeader || '').trim();
-  const match = raw.match(/^Bearer\s+([^\s]+)$/i);
-  return match && match[1] ? match[1].trim() : '';
-}
-
-function decodeHtmlEntities(input: string): string {
-  return String(input || '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/gi, "'")
-    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec) || 32))
-    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCharCode(parseInt(hex, 16) || 32));
 }
 
 function decodeJsEscapedString(input: string): string {
@@ -91,7 +66,7 @@ async function fetchDriveFolderPage(targetUrl: string): Promise<{
       signal: AbortSignal.timeout(10000),
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9'
       }
     });
@@ -124,9 +99,8 @@ function parseEmbeddedFolderViewHtml(
   html: string,
   folderId: string,
   subFolderName = ''
-): { files: DriveFolderMediaFile[]; subFolders: Array<{ id: string; name: string }>; zipFiles: DriveFolderMediaFile[] } {
+): { files: DriveFolderMediaFile[]; subFolders: Array<{ id: string; name: string }> } {
   const files: DriveFolderMediaFile[] = [];
-  const zipFiles: DriveFolderMediaFile[] = [];
   const subFolders: Array<{ id: string; name: string }> = [];
   const seenIds = new Set<string>();
 
@@ -144,17 +118,6 @@ function parseEmbeddedFolderViewHtml(
       subFolders.push({ id: entryId, name: title });
       continue;
     }
-    if (ZIP_FILENAME_RE.test(title)) {
-      seenIds.add(entryId);
-      zipFiles.push({
-        id: entryId,
-        name: title,
-        mimeType: 'application/zip',
-        folderId,
-        ...(subFolderName ? { subFolder: subFolderName } : {})
-      });
-      continue;
-    }
     if (MEDIA_FILENAME_RE.test(title) || /gif|image/i.test(chunk)) {
       seenIds.add(entryId);
       const extMatch = title.match(/\.([a-z0-9]+)$/i);
@@ -168,7 +131,7 @@ function parseEmbeddedFolderViewHtml(
       });
     }
   }
-  return { files, subFolders, zipFiles };
+  return { files, subFolders };
 }
 
 function parseDriveFolderWebHtml(html: string, folderId: string, subFolderName = ''): DriveFolderMediaFile[] {
@@ -210,56 +173,18 @@ function parseDriveFolderWebHtml(html: string, folderId: string, subFolderName =
   return files;
 }
 
-async function downloadDriveFileBuffer(
-  fileId: string,
-  auth: { oauthToken?: string; apiKey?: string }
-): Promise<Buffer | null> {
-  if (!VALID_DRIVE_ID_RE.test(fileId)) return null;
-  const headers: Record<string, string> = {};
-  let url = '';
-  if (auth.oauthToken) {
-    url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`;
-    headers.Authorization = `Bearer ${auth.oauthToken}`;
-  } else if (auth.apiKey) {
-    url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(auth.apiKey)}`;
-  } else {
-    url = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
-    headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
-  }
-  try {
-    const resp = await fetch(url, {
-      method: 'GET',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(20000),
-      headers
-    });
-    if (!resp.ok) return null;
-    const ct = String(resp.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) return null;
-    const buf = Buffer.from(await resp.arrayBuffer());
-    return buf.length > 0 ? buf : null;
-  } catch {
-    return null;
-  }
-}
-
-async function listFolderViaDriveApi(
-  folderId: string,
-  auth: { oauthToken?: string; apiKey?: string }
-): Promise<{
+async function listFolderViaDriveApi(folderId: string, apiKey: string): Promise<{
   ok: boolean;
   accessState: 'ok' | 'private' | 'unreachable';
   files: DriveFolderMediaFile[];
-  zipFiles: DriveFolderMediaFile[];
   error?: string;
 }> {
   const allFiles: DriveFolderMediaFile[] = [];
-  const zipFiles: DriveFolderMediaFile[] = [];
   const seenIds = new Set<string>();
   const queue: Array<{ id: string; subFolder: string; depth: number }> = [{ id: folderId, subFolder: '', depth: 0 }];
   const visitedFolders = new Set<string>();
 
-  while (queue.length > 0 && visitedFolders.size < 20) {
+  while (queue.length > 0 && visitedFolders.size < 16) {
     const cur = queue.shift()!;
     if (!VALID_DRIVE_ID_RE.test(cur.id) || visitedFolders.has(cur.id)) continue;
     visitedFolders.add(cur.id);
@@ -271,22 +196,15 @@ async function listFolderViaDriveApi(
         pageSize: '200',
         fields: 'nextPageToken,files(id,name,mimeType)',
         supportsAllDrives: 'true',
-        includeItemsFromAllDrives: 'true'
+        includeItemsFromAllDrives: 'true',
+        key: apiKey
       });
-      if (!auth.oauthToken && auth.apiKey) {
-        qs.set('key', auth.apiKey);
-      }
       if (pageToken) qs.set('pageToken', pageToken);
-
-      const headers: Record<string, string> = { Accept: 'application/json' };
-      if (auth.oauthToken) {
-        headers.Authorization = `Bearer ${auth.oauthToken}`;
-      }
 
       const upstream = await fetch(`https://www.googleapis.com/drive/v3/files?${qs.toString()}`, {
         method: 'GET',
         signal: AbortSignal.timeout(10000),
-        headers
+        headers: { Accept: 'application/json' }
       });
 
       if (upstream.status === 401 || upstream.status === 403) {
@@ -294,10 +212,7 @@ async function listFolderViaDriveApi(
           ok: false,
           accessState: 'private',
           files: [],
-          zipFiles: [],
-          error: auth.oauthToken
-            ? 'Your connected Google account does not have permission to read that Drive folder.'
-            : 'Google Drive folder is private. Click "Connect Google Drive" or share the folder with "Anyone with the link".'
+          error: 'Google Drive folder is private or Drive API access denied.'
         };
       }
       if (!upstream.ok) {
@@ -305,7 +220,6 @@ async function listFolderViaDriveApi(
           ok: false,
           accessState: 'unreachable',
           files: [],
-          zipFiles: [],
           error: `Google Drive API returned status ${upstream.status}.`
         };
       }
@@ -319,19 +233,8 @@ async function listFolderViaDriveApi(
         const name = String(item.name || '').trim();
         const mime = String(item.mimeType || '').trim();
         if (!VALID_DRIVE_ID_RE.test(fid) || !name) continue;
-        if (mime === 'application/vnd.google-apps.folder' && cur.depth < 2) {
+        if (mime === 'application/vnd.google-apps.folder' && cur.depth < 1) {
           queue.push({ id: fid, subFolder: cur.subFolder ? `${cur.subFolder}/${name}` : name, depth: cur.depth + 1 });
-          continue;
-        }
-        if ((ZIP_FILENAME_RE.test(name) || mime === 'application/zip' || mime === 'application/x-zip-compressed') && !seenIds.has(fid)) {
-          seenIds.add(fid);
-          zipFiles.push({
-            id: fid,
-            name,
-            mimeType: mime || 'application/zip',
-            folderId: cur.id,
-            ...(cur.subFolder ? { subFolder: cur.subFolder } : {})
-          });
           continue;
         }
         if ((MEDIA_FILENAME_RE.test(name) || /^image\//i.test(mime)) && !seenIds.has(fid)) {
@@ -350,25 +253,23 @@ async function listFolderViaDriveApi(
     }
   }
 
-  return { ok: true, accessState: 'ok', files: allFiles, zipFiles };
+  return { ok: true, accessState: 'ok', files: allFiles };
 }
 
 async function listFolderViaPublicHtml(folderId: string): Promise<{
   ok: boolean;
   accessState: 'ok' | 'private' | 'unreachable';
   files: DriveFolderMediaFile[];
-  zipFiles: DriveFolderMediaFile[];
   error?: string;
 }> {
   const allFiles: DriveFolderMediaFile[] = [];
-  const zipFiles: DriveFolderMediaFile[] = [];
   const seenIds = new Set<string>();
   const folderQueue: Array<{ id: string; subFolder: string; depth: number }> = [{ id: folderId, subFolder: '', depth: 0 }];
   const visitedFolders = new Set<string>();
   let sawPrivate = false;
   let sawReachablePage = false;
 
-  while (folderQueue.length > 0 && visitedFolders.size < 20) {
+  while (folderQueue.length > 0 && visitedFolders.size < 12) {
     const cur = folderQueue.shift()!;
     if (!VALID_DRIVE_ID_RE.test(cur.id) || visitedFolders.has(cur.id)) continue;
     visitedFolders.add(cur.id);
@@ -385,16 +286,9 @@ async function listFolderViaPublicHtml(folderId: string): Promise<{
           allFiles.push(f);
         }
       }
-      for (const zf of parsed.zipFiles) {
-        if (!seenIds.has(zf.id)) {
-          seenIds.add(zf.id);
-          zipFiles.push(zf);
-        }
-      }
-      if (cur.depth < 2) {
+      if (cur.depth < 1) {
         for (const sf of parsed.subFolders) {
-          const nextSub = cur.subFolder ? `${cur.subFolder}/${sf.name}` : sf.name;
-          folderQueue.push({ id: sf.id, subFolder: nextSub, depth: cur.depth + 1 });
+          folderQueue.push({ id: sf.id, subFolder: sf.name, depth: 1 });
         }
       }
     }
@@ -421,8 +315,7 @@ async function listFolderViaPublicHtml(folderId: string): Promise<{
       ok: false,
       accessState: 'private',
       files: [],
-      zipFiles: [],
-      error: 'Google Drive folder is private. Click "Connect Google Drive" below or share the folder with "Anyone with the link" (Viewer).'
+      error: 'Google Drive folder is private or sign-in protected. Share the folder with "Anyone with the link" (Viewer) to enable automatic GIF loading.'
     };
   }
   if (!sawReachablePage) {
@@ -430,55 +323,10 @@ async function listFolderViaPublicHtml(folderId: string): Promise<{
       ok: false,
       accessState: 'unreachable',
       files: [],
-      zipFiles: [],
       error: 'Unable to reach the configured Google Drive folder.'
     };
   }
-  return { ok: true, accessState: 'ok', files: allFiles, zipFiles };
-}
-
-async function cacheDriveMediaToLocalDrills(
-  files: DriveFolderMediaFile[],
-  zipFiles: DriveFolderMediaFile[],
-  auth: { oauthToken?: string; apiKey?: string }
-): Promise<LocalDrillMediaFile[]> {
-  for (const zf of zipFiles.slice(0, 4)) {
-    try {
-      const buf = await downloadDriveFileBuffer(zf.id, auth);
-      if (buf) {
-        extractArchiveBufferToPublicDrills(buf, zf.subFolder || '');
-      }
-    } catch {
-      // ignore archive failure
-    }
-  }
-
-  const afterZipLocal = listLocalDrillMediaFiles();
-  const existingNames = new Set(afterZipLocal.map(f => f.name.toLowerCase()));
-  const missingImages = files.filter(f => f && f.name && !existingNames.has(f.name.toLowerCase())).slice(0, 120);
-  if (missingImages.length > 0) {
-    const concurrency = 4;
-    let cursor = 0;
-    const workers = Array.from({ length: Math.min(concurrency, missingImages.length) }, async () => {
-      while (cursor < missingImages.length) {
-        const idx = cursor++;
-        const item = missingImages[idx];
-        const buf = await downloadDriveFileBuffer(item.id, auth);
-        if (buf) {
-          saveUploadedBufferToPublicDrills(item.name, buf, item.subFolder ? `${item.subFolder}/${item.name}` : item.name, item.subFolder || '');
-        }
-      }
-    });
-    await Promise.allSettled(workers);
-  }
-
-  const updatedLocal = listLocalDrillMediaFiles();
-  const localByName = new Map(updatedLocal.map(f => [f.name.toLowerCase(), f.relativeUrl]));
-  files.forEach(f => {
-    const hit = localByName.get(f.name.toLowerCase());
-    if (hit) f.localUrl = hit;
-  });
-  return updatedLocal;
+  return { ok: true, accessState: 'ok', files: allFiles };
 }
 
 export function registerDriveMediaRoutes(app: Express): void {
@@ -487,7 +335,6 @@ export function registerDriveMediaRoutes(app: Express): void {
     const rawFolderUrl = typeof req.query.folderUrl === 'string' ? req.query.folderUrl.trim() : '';
     const rawFolderId = typeof req.query.folderId === 'string' ? req.query.folderId.trim() : '';
     const folderId = extractDriveFolderIdFromInput(rawFolderId || rawFolderUrl);
-    const oauthToken = extractBearerToken(req.headers.authorization);
 
     if (!folderId) {
       res.status(400).json({
@@ -502,36 +349,15 @@ export function registerDriveMediaRoutes(app: Express): void {
 
     try {
       const driveApiKey = String(process.env.GOOGLE_DRIVE_API_KEY || '').trim();
-      if (oauthToken) {
-        const oauthResult = await listFolderViaDriveApi(folderId, { oauthToken });
-        const localFiles = oauthResult.ok
-          ? await cacheDriveMediaToLocalDrills(oauthResult.files, oauthResult.zipFiles, { oauthToken })
-          : listLocalDrillMediaFiles();
-        res.json({
-          ok: oauthResult.ok,
-          accessState: oauthResult.accessState,
-          folderId,
-          source: 'drive-oauth',
-          files: oauthResult.files,
-          localFiles,
-          ...(oauthResult.error ? { error: oauthResult.error } : {})
-        });
-        return;
-      }
-
       if (driveApiKey) {
-        const apiResult = await listFolderViaDriveApi(folderId, { apiKey: driveApiKey });
+        const apiResult = await listFolderViaDriveApi(folderId, driveApiKey);
         if (apiResult.ok || apiResult.accessState === 'private') {
-          const localFiles = apiResult.ok
-            ? await cacheDriveMediaToLocalDrills(apiResult.files, apiResult.zipFiles, { apiKey: driveApiKey })
-            : listLocalDrillMediaFiles();
           res.json({
             ok: apiResult.ok,
             accessState: apiResult.accessState,
             folderId,
             source: 'drive-api',
             files: apiResult.files,
-            localFiles,
             ...(apiResult.error ? { error: apiResult.error } : {})
           });
           return;
@@ -539,16 +365,12 @@ export function registerDriveMediaRoutes(app: Express): void {
       }
 
       const publicResult = await listFolderViaPublicHtml(folderId);
-      const localFiles = publicResult.ok && (publicResult.zipFiles.length > 0 || publicResult.files.length > 0)
-        ? await cacheDriveMediaToLocalDrills(publicResult.files, publicResult.zipFiles, {})
-        : listLocalDrillMediaFiles();
       res.json({
         ok: publicResult.ok,
         accessState: publicResult.accessState,
         folderId,
         source: 'drive-public',
         files: publicResult.files,
-        localFiles,
         ...(publicResult.error ? { error: publicResult.error } : {})
       });
     } catch {
@@ -557,38 +379,10 @@ export function registerDriveMediaRoutes(app: Express): void {
         accessState: 'unreachable',
         folderId,
         files: [],
-        localFiles: listLocalDrillMediaFiles(),
         error: 'Could not connect to Google Drive right now.'
       });
     }
   });
-
-function detectImageMimeFromMagicBytes(buf: Buffer): string | null {
-  if (!buf || buf.length < 12) return null;
-  if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return 'image/gif';
-  if (
-    buf[0] === 0x89 &&
-    buf[1] === 0x50 &&
-    buf[2] === 0x4e &&
-    buf[3] === 0x47 &&
-    buf[4] === 0x0d &&
-    buf[5] === 0x0a &&
-    buf[6] === 0x1a &&
-    buf[7] === 0x0a
-  ) {
-    return 'image/png';
-  }
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
-    return 'image/webp';
-  }
-  return null;
-}
-
-function isLikelyHtmlPayload(buf: Buffer): boolean {
-  const head = buf.subarray(0, 96).toString('utf8').trimStart().toLowerCase();
-  return head.startsWith('<!doc') || head.startsWith('<html') || head.startsWith('<head') || head.startsWith('<script');
-}
 
   app.get('/api/drive-media-proxy', async (req, res) => {
     const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
@@ -597,47 +391,9 @@ function isLikelyHtmlPayload(buf: Buffer): boolean {
       return;
     }
 
-    const oauthToken = extractBearerToken(req.headers.authorization);
-    if (oauthToken) {
-      try {
-        const authRes = await fetch(
-          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rawId)}?alt=media&supportsAllDrives=true`,
-          {
-            method: 'GET',
-            signal: AbortSignal.timeout(15000),
-            headers: {
-              Authorization: `Bearer ${oauthToken}`,
-              Accept: 'image/gif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8'
-            }
-          }
-        );
-        if (authRes.ok) {
-          const ct = String(authRes.headers.get('content-type') || '').toLowerCase();
-          if (ct.startsWith('image/') || ct === 'application/octet-stream' || !ct) {
-            const buf = Buffer.from(await authRes.arrayBuffer());
-            if (buf && buf.length >= 32 && !isLikelyHtmlPayload(buf)) {
-              const sniffed = detectImageMimeFromMagicBytes(buf);
-              const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
-              if (resolvedCt) {
-                res.setHeader('Content-Type', resolvedCt);
-                res.setHeader('X-Content-Type-Options', 'nosniff');
-                res.setHeader('Cache-Control', 'private, max-age=3600');
-                res.status(200).send(buf);
-                return;
-              }
-            }
-          }
-        }
-      } catch {
-        // fallback to public URLs below
-      }
-    }
-
     const upstreamCandidates = [
       `https://lh3.googleusercontent.com/d/${encodeURIComponent(rawId)}`,
-      `https://drive.google.com/uc?export=view&id=${encodeURIComponent(rawId)}`,
-      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(rawId)}`,
-      `https://drive.google.com/thumbnail?id=${encodeURIComponent(rawId)}&sz=w1000`
+      `https://drive.google.com/uc?export=download&id=${encodeURIComponent(rawId)}`
     ];
 
     for (const candidateUrl of upstreamCandidates) {
@@ -652,14 +408,31 @@ function isLikelyHtmlPayload(buf: Buffer): boolean {
           }
         });
         if (!upstream.ok) continue;
-        const ct = String(upstream.headers.get('content-type') || '').toLowerCase();
-        if (!(ct.startsWith('image/') || ct === 'application/octet-stream' || !ct)) continue;
+        const rawCt = String(upstream.headers.get('content-type') || '').toLowerCase().split(';')[0].trim();
         const buf = Buffer.from(await upstream.arrayBuffer());
-        if (!buf || buf.length < 32 || isLikelyHtmlPayload(buf)) continue;
-        const sniffed = detectImageMimeFromMagicBytes(buf);
-        const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
+        if (!buf || buf.length < 16) continue;
+
+        let resolvedCt = rawCt.startsWith('image/') ? rawCt : '';
+        if (!resolvedCt || resolvedCt === 'image/unknown') {
+          if (buf.length >= 6 && (buf.subarray(0, 6).toString('ascii') === 'GIF87a' || buf.subarray(0, 6).toString('ascii') === 'GIF89a')) {
+            resolvedCt = 'image/gif';
+          } else if (buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+            resolvedCt = 'image/png';
+          } else if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+            resolvedCt = 'image/jpeg';
+          } else if (
+            buf.length >= 12 &&
+            buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+            buf.subarray(8, 12).toString('ascii') === 'WEBP'
+          ) {
+            resolvedCt = 'image/webp';
+          }
+        }
         if (!resolvedCt) continue;
+
         res.setHeader('Content-Type', resolvedCt);
+        res.setHeader('Content-Length', String(buf.length));
+        res.setHeader('Accept-Ranges', 'bytes');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Cache-Control', 'public, max-age=86400');
         res.status(200).send(buf);

@@ -13,11 +13,7 @@ export interface CloudTeamSyncContext {
   activeTeamName: string;
   userTeams: string[];
   currentUser: Record<string, any> | null;
-  isDemoUser?: boolean;
   isClubAdmin?: boolean;
-  currentUserRole?: string;
-  getHasPendingHeadCoachDrillWrite?: () => boolean;
-  setHasPendingHeadCoachDrillWrite?: (dirty: boolean) => void;
   hydratedCloudTeams: Set<string>;
   latestCloudTeamSnapshots: Record<string, any>;
   teamSyncWriteLocks: Record<string, Promise<any>>;
@@ -66,6 +62,7 @@ export interface CloudTeamSyncContext {
   getPermanentPlayersRegistry: () => Record<string, any>;
   getDocCurriculumThemes: () => Record<string, any>;
   getClubBranding: () => Record<string, any>;
+  getClubTaxonomy?: () => Record<string, any>;
   getClubNotifications: () => ClubActivityNotification[];
   getClubEngagement?: () => ClubEngagementStore;
   getCalendarVisibleTeams: () => string[];
@@ -299,6 +296,7 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       permanentPlayersRegistry: ctx.getPermanentPlayersRegistry(),
       docCurriculumThemes: ctx.getDocCurriculumThemes(),
       clubBranding: ctx.getClubBranding(),
+      ...(ctx.getClubTaxonomy ? { clubTaxonomy: ctx.getClubTaxonomy() } : {}),
       clubNotifications: ctx.getClubNotifications(),
       invitesUpdatedAt: nowTs
     }) as Record<string, any>;
@@ -327,13 +325,6 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       permanentPlayersRegistry: ctx.getPermanentPlayersRegistry(),
       clubNotifications: ctx.getClubNotifications()
     }) as Record<string, any>;
-    if (
-      ctx.currentUserRole === 'Head Coach' &&
-      typeof ctx.getHasPendingHeadCoachDrillWrite === 'function' &&
-      ctx.getHasPendingHeadCoachDrillWrite()
-    ) {
-      clubPayload.drills = fastClone(drillLibrary);
-    }
     if (engagementVal) {
       clubPayload.clubEngagement = fastClone(engagementVal);
     }
@@ -372,9 +363,6 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
   ]);
 
   const clubSuccess = clubResults.some(r => r.status === 'fulfilled');
-  if (clubSuccess && typeof ctx.setHasPendingHeadCoachDrillWrite === 'function') {
-    ctx.setHasPendingHeadCoachDrillWrite(false);
-  }
   if (clubSuccess && teamWriteSuccess) {
     ctx.setLastCloudSyncError('');
     await ctx.refreshSyncQueueCount();

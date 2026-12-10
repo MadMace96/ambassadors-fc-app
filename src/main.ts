@@ -4,30 +4,30 @@ import {
   initPwaInstallControls,
   parseSmartBootParams
 } from './core/appLifecycle.ts';
-import { initMobileBackNavigation } from './core/navigationHistory.ts';
 import { onDomReady } from './core/perf.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
 import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
-import { closeExpandedCalendarDayModalView, initCalendarDomHandlers } from './features/calendar/index.ts';
+import { initCalendarDomHandlers } from './features/calendar/index.ts';
 import { initBulkImporterModalController, initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
 import {
   initGovernanceDomHandlers,
   initNotificationsModalController,
-  initSeasonAndCallUpModals
+  initSeasonAndCallUpModals,
+  syncTaxonomyEntriesFromItem
 } from './features/governance/index.ts';
 import { initRosterDomHandlers } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
 
+const rt = createAppRuntime();
+const { state } = rt;
+
 onDomReady(() => {
-  try {
-    const rt = createAppRuntime();
-    const { state } = rt;
-    initThemeController(showToast);
-    const bootParams = parseSmartBootParams();
-    state.activeUrlInviteToken = bootParams.paramToken;
+  initThemeController(showToast);
+  const bootParams = parseSmartBootParams();
+  state.activeUrlInviteToken = bootParams.paramToken;
 
   initAuthDomHandlers(
     {
@@ -114,14 +114,12 @@ onDomReady(() => {
       renderSubLogList: rt.renderSubLogList,
       syncDrillsFromGoogleSheet: rt.syncDrillsFromGoogleSheet,
       syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
-      syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
       syncDrillsFromGitHubRepo: rt.syncDrillsFromGitHubRepo,
       syncVideosFromGoogleSheet: rt.syncVideosFromGoogleSheet,
       pruneExpiredToasts,
       applyClubBrandingTheme: rt.applyClubBrandingTheme
     },
-    bootParams.isSmartInviteLink,
-    bootParams.isPreviewBypassRequested
+    bootParams.isSmartInviteLink
   );
 
   initPwaInstallControls(openCustomConfirmModal, showToast, {
@@ -131,6 +129,12 @@ onDomReady(() => {
   initBulkImporterModalController({
     getIsClubAdmin: () => state.isClubAdmin,
     getDrillLibrary: () => state.drillLibrary,
+    getClubTaxonomy: () => state.clubTaxonomy,
+    onTaxonomyEntriesUsed: entry => {
+      if (syncTaxonomyEntriesFromItem(state.clubTaxonomy, entry)) {
+        rt.saveGovernanceLocalStores();
+      }
+    },
     rememberRecentDrillTags: rt.rememberRecentDrillTags,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     renderDrillLibrary: rt.renderDrillLibrary,
@@ -142,7 +146,6 @@ onDomReady(() => {
   rt.drillEditorController.bindDrillEditModalEvents();
   const { closeVideoPlayer, closeDiagramLightbox } = initDrillsAndVideosDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
-    getCurrentUserRole: () => state.currentUserRole,
     openAdminDrillMetadataModal: rt.openAdminDrillMetadataModal,
     setDrillVisibleLimit: limit => {
       state.drillVisibleLimit = limit;
@@ -152,16 +155,10 @@ onDomReady(() => {
     },
     renderDrillLibrary: rt.renderDrillLibrary,
     renderVideoLibrary: rt.renderVideoLibrary,
-    renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
-    renderSessionParts: rt.renderSessionParts,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
-    syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
-    uploadDrillMediaFiles: rt.uploadDrillMediaFiles,
-    cacheOfflineSidelineAssets: rt.cacheOfflineSidelineAssets,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
-    renderSettingsPanel: rt.renderSettingsPanel,
     showToast
   });
 
@@ -203,6 +200,7 @@ onDomReady(() => {
 
   const { closeTrialModal, closeAiSynthModal } = initBuilderDomHandlers({
     getActiveTeamName: () => state.activeTeamName,
+    getUserTeams: () => state.userTeams,
     getCurrentUser: () => state.currentUser,
     getSessionReturnTab: () => state.sessionReturnTab,
     setActiveBuilderPhaseTab: tab => {
@@ -238,12 +236,18 @@ onDomReady(() => {
       state.currentSessionParts = parts;
     },
     getSavedSessions: () => state.savedSessions,
+    setSavedSessions: sessions => {
+      state.savedSessions = sessions;
+    },
+    getDeletedSessionIds: () => state.deletedSessionIds,
     getRosterPlayers: () => state.rosterPlayers,
     getDrillLibrary: () => state.drillLibrary,
     markSessionDirty: rt.markSessionDirty,
     hideSessionCloudConflictBanner: rt.hideSessionCloudConflictBanner,
     updateEditingSessionUI: rt.updateEditingSessionUI,
     updateStickyActionBar: rt.updateStickyActionBar,
+    loadTeamStateFromStorage: rt.loadTeamStateFromStorage,
+    saveCalendarEventToTeam: rt.saveCalendarEventToTeam,
     loadSessionIntoBuilder: rt.loadSessionIntoBuilder,
     duplicateSessionObject: rt.duplicateSessionObject,
     recordEventAttendanceSnapshot: rt.recordEventAttendanceSnapshot,
@@ -485,13 +489,12 @@ onDomReady(() => {
     openMyProfileBtn.onclick = () => rt.openMatchedPlayerOwnProfile('idp');
   }
 
-  const modalCloseCallbacks = {
+  initGlobalEscapeModalCloser({
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
     closeInBuilderVideoPickerModal: rt.closeInBuilderVideoPickerModal,
     closeDrillEditor: rt.drillEditorController.closeDrillEditor,
     closeDeleteCalendarEventModal: rt.closeDeleteCalendarEventModal,
     closeCalendarAddEventModal: rt.closeCalendarAddEventModal,
-    closeExpandedCalendarDayModal: closeExpandedCalendarDayModalView,
     closePlayerAttProfile,
     closeTrialModal,
     closeSeasonModal,
@@ -503,32 +506,9 @@ onDomReady(() => {
     closeNotificationsModal,
     closeLargeFieldModal: rt.closeLargeFieldModal,
     closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
-    closeRoleOnboardingModal: rt.closeRoleOnboarding
-  };
-
-  initGlobalEscapeModalCloser(modalCloseCallbacks);
-
-  initMobileBackNavigation({
-    ...modalCloseCallbacks,
+    closeRoleOnboardingModal: rt.closeRoleOnboarding,
     getActiveTabKey: () => state.activeTabKey,
-    getActiveDrillCreatorFilter: () => state.activeDrillCreatorFilter,
-    setActiveDrillCreatorFilter: val => {
-      state.activeDrillCreatorFilter = val;
-    },
-    setDrillVisibleLimit: limit => {
-      state.drillVisibleLimit = limit;
-    },
+    getReturnTabKey: () => state.sessionReturnTab || 'calendar',
     switchTab: rt.switchTab
   });
-  } catch (err) {
-    const btn = document.getElementById('previewBypassLoginBtn');
-    if (btn) btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
-    const status = document.getElementById('authStatusText');
-    if (status) {
-      status.textContent = 'App initialization error — please reload the page.';
-    }
-    if (typeof console !== 'undefined' && console.error) {
-      console.error('App boot failed:', err);
-    }
-  }
 });

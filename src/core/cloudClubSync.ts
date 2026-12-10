@@ -13,7 +13,8 @@ import {
   type ClubEngagementStore
 } from './engagementTracking.ts';
 import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
-import type { ClubActivityNotification } from '../shared/contracts.ts';
+import type { ClubActivityNotification, ClubTaxonomyConfig } from '../shared/contracts.ts';
+import { normalizeClubTaxonomyConfig } from '../features/governance/clubTaxonomy.ts';
 import { sortDrillsByOrder } from '../features/drills/drillOrdering.ts';
 import { getLocalTodayIso } from '../shared/utils/text.ts';
 import { computeDataSignature } from './perf.ts';
@@ -53,6 +54,8 @@ export interface CloudClubSyncContext {
   getDocCurriculumThemes: () => Record<string, any>;
   getClubBranding: () => Record<string, any>;
   setClubBranding: (next: Record<string, any>) => void;
+  getClubTaxonomy?: () => ClubTaxonomyConfig;
+  setClubTaxonomy?: (next: ClubTaxonomyConfig) => void;
   getClubNotifications: () => ClubActivityNotification[];
   setClubNotifications: (next: ClubActivityNotification[]) => void;
   getClubEngagement?: () => ClubEngagementStore;
@@ -257,16 +260,11 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
       Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
         ? cloudSec.requireAdminApproval !== false
         : clubSecuritySettings.requireAdminApproval !== false;
-    const resolvedPublicAppUrl =
-      Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
-        ? String(cloudSec.publicAppUrl || '')
-        : String(clubSecuritySettings.publicAppUrl || cloudSec.publicAppUrl || '');
     clubSecuritySettings = {
       requireAdminApproval: useCloudRequire,
       revokedTokens: mergedRevoked,
       removedAccessEmails: mergedRemovedEmails,
       removedTeams: mergedRemovedTeams,
-      publicAppUrl: resolvedPublicAppUrl,
       updatedAt: Math.max(Number(clubSecuritySettings.updatedAt || 0), Number(cloudSec.updatedAt || 0))
     };
     ctx.setClubSecuritySettings(clubSecuritySettings);
@@ -473,6 +471,12 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
       ctx.applyClubBrandingTheme();
     }
   }
+  if (data.clubTaxonomy && typeof data.clubTaxonomy === 'object' && ctx.getClubTaxonomy && ctx.setClubTaxonomy) {
+    const curTax = ctx.getClubTaxonomy();
+    if (Number(data.clubTaxonomy.updatedAt || 0) >= Number(curTax?.updatedAt || 0)) {
+      ctx.setClubTaxonomy(normalizeClubTaxonomyConfig(data.clubTaxonomy, ctx.getDrillLibrary(), ctx.getVideoLibrary()));
+    }
+  }
   if (Array.isArray(data.clubNotifications)) {
     const { merged, newlyAdded } = mergeClubNotificationsLists(ctx.getClubNotifications(), data.clubNotifications);
     ctx.setClubNotifications(merged);
@@ -530,14 +534,17 @@ export async function syncAllClubTeamsFromCloudTask(ctx: CloudClubSyncContext): 
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser) return;
   const teamCtx = ctx.buildTeamSyncContext();
-  await Promise.allSettled(
-    ctx.userTeams.flatMap(tName =>
-      getTeamDocRefs(ctx.db, tName).map(async ref => {
+  for (const tName of ctx.userTeams) {
+    const refs = getTeamDocRefs(ctx.db, tName);
+    for (const ref of refs) {
+      try {
         const snap = await ref.get();
         if (snap.exists) applyCloudTeamDataTask(tName, snap.data(), teamCtx);
-      })
-    )
-  );
+      } catch {
+        /* ignore single team sync error */
+      }
+    }
+  }
 }
 
 export async function attachFirestoreClubSyncTask(ctx: CloudClubSyncContext): Promise<void> {
@@ -604,12 +611,14 @@ export async function prefetchClubSecurityAndTeamsOnBootTask(ctx: CloudClubSyncC
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
     const refs = getClubDocRefs(ctx.db);
-    const results = await Promise.allSettled(refs.map(ref => ref.get()));
-    results.forEach(res => {
-      if (res.status === 'fulfilled' && res.value && res.value.exists) {
-        applyCloudClubDataTask(res.value.data(), ctx);
+    for (const ref of refs) {
+      try {
+        const snap = await ref.get();
+        if (snap.exists) applyCloudClubDataTask(snap.data(), ctx);
+      } catch {
+        /* ignore */
       }
-    });
+    }
   } catch {
     /* ignore */
   }
@@ -621,12 +630,14 @@ export async function refreshClubDocFromCloudTask(ctx: CloudClubSyncContext): Pr
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
     const refs = getClubDocRefs(ctx.db);
-    const results = await Promise.allSettled(refs.map(ref => ref.get()));
-    results.forEach(res => {
-      if (res.status === 'fulfilled' && res.value && res.value.exists) {
-        applyCloudClubDataTask(res.value.data(), ctx);
+    for (const ref of refs) {
+      try {
+        const snap = await ref.get();
+        if (snap.exists) applyCloudClubDataTask(snap.data(), ctx);
+      } catch {
+        /* ignore */
       }
-    });
+    }
   } catch {
     /* ignore */
   }
@@ -696,25 +707,28 @@ export async function syncUserRegistrationToCloudTask(
   // Read server club doc first so we merge server invites cleanly without ever clobbering existing invites
   let freshestDoc: Record<string, any> | null = null;
   let freshestTs = -1;
-  const regReads = await Promise.allSettled(refs.map(ref => ref.get()));
-  regReads.forEach(res => {
-    if (res.status === 'fulfilled' && res.value && res.value.exists && res.value.data()) {
-      const d = res.value.data();
-      const ts = Number(d.invitesUpdatedAt || 0);
-      if (!freshestDoc || ts >= freshestTs) {
-        freshestDoc = d;
-        freshestTs = ts;
+  for (const ref of refs) {
+    try {
+      const snap = await ref.get();
+      if (snap.exists && snap.data()) {
+        const d = snap.data();
+        const ts = Number(d.invitesUpdatedAt || 0);
+        if (!freshestDoc || ts >= freshestTs) {
+          freshestDoc = d;
+          freshestTs = ts;
+        }
       }
+    } catch {
+      /* ignore single read error */
     }
-  });
-
-  const resolvedDoc = freshestDoc as Record<string, any> | null;
-  if (resolvedDoc) {
-    applyCloudClubDataTask(resolvedDoc, ctx);
   }
 
-  const serverInvites: Array<Record<string, any>> = Array.isArray(resolvedDoc?.coachInvites)
-    ? JSON.parse(JSON.stringify(resolvedDoc.coachInvites))
+  if (freshestDoc) {
+    applyCloudClubDataTask(freshestDoc, ctx);
+  }
+
+  const serverInvites: Array<Record<string, any>> = Array.isArray(freshestDoc?.coachInvites)
+    ? JSON.parse(JSON.stringify(freshestDoc!.coachInvites))
     : [];
   const mergedInvites: Array<Record<string, any>> = [...serverInvites];
   (ctx.getCoachInvitesRegistry() || []).forEach(localInv => {
@@ -774,8 +788,8 @@ export async function syncUserRegistrationToCloudTask(
   }
 
   const serverUserProf =
-    resolvedDoc?.userAccessRegistry && typeof resolvedDoc.userAccessRegistry === 'object'
-      ? resolvedDoc.userAccessRegistry[cleanEmail] || {}
+    freshestDoc?.userAccessRegistry && typeof freshestDoc.userAccessRegistry === 'object'
+      ? freshestDoc.userAccessRegistry[cleanEmail] || {}
       : {};
   const mergedTeams = Array.from(
     new Set([

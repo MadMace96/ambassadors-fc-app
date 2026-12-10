@@ -7,23 +7,6 @@ export type EvalRating = EvalNumericRating | EvalTierKey | 'not_observed' | null
 export type EvalStreamKey = 'training' | 'matchday';
 export type ScoreGateState = 'draft_gated' | 'released_to_player';
 
-export interface UserAccessProfileRecord {
-  email?: string;
-  name?: string;
-  role?: string;
-  teams?: string[];
-  teamCodes?: string[];
-  avatarUrl?: string;
-  dob?: string;
-  school?: string;
-  grade?: string;
-  preferredFoot?: string;
-  bio?: string;
-  status?: string;
-  profileUpdatedAt?: number;
-  updatedAt?: number;
-}
-
 export interface PlayerReflectionEntry {
   id: string;
   sessionId?: string;
@@ -305,11 +288,6 @@ export interface DocCurriculumTheme {
   updatedAt?: number;
 }
 
-export interface SeasonRegistryState {
-  activeSeasonId: string;
-  seasons: Array<{ id: string; label: string; createdAt?: number }>;
-}
-
 export interface TeamSnapshot {
   teamName: string;
   teamSlug: string;
@@ -344,4 +322,13 @@ export interface ClubActivityNotification {
   actorName: string;
   actorEmail?: string;
   createdAt: number;
+}
+
+export type TaxonomySectionKey = 'categories' | 'subCategories' | 'tags';
+
+export interface ClubTaxonomyConfig {
+  categories: string[];
+  subCategories: string[];
+  tags: string[];
+  updatedAt: number;
 }

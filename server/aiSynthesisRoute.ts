@@ -15,7 +15,11 @@ export function registerAiSynthesisRoutes(app: Express) {
   app.post('/api/synthesize-session', async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
     const mode = body.mode === 'idp' ? 'idp' : 'session';
-    const rawCatalog = Array.isArray(body.drillCatalog) ? body.drillCatalog : [];
+    const rawCatalog = Array.isArray(body.drillCatalog)
+      ? body.drillCatalog
+      : Array.isArray(body.drills)
+        ? body.drills
+        : [];
     const drillCatalog: DrillCatalogPromptItem[] = rawCatalog
       .slice(0, 80)
       .map(d => {
@@ -32,8 +36,11 @@ export function registerAiSynthesisRoutes(app: Express) {
       })
       .filter(d => d.id && d.title);
 
-    if (mode === 'session' && !String(body.tacticalTheme || '').trim() && !String(body.docMonthlyFocus || '').trim()) {
-      res.status(400).json({ ok: false, error: 'Please provide a Tactical Theme or DOC Monthly Focus to synthesize a session.' });
+    const tacticalThemeInput = String(body.tacticalTheme || body.theme || '').trim();
+    const docMonthlyFocusInput = String(body.docMonthlyFocus || body.docFocus || '').trim();
+
+    if (mode === 'session' && !tacticalThemeInput) {
+      res.status(400).json({ ok: false, error: 'Please provide a Tactical or Technical Theme to synthesize a session.' });
       return;
     }
     if (mode === 'idp' && !String(body.playerName || '').trim()) {
@@ -139,22 +146,28 @@ export function registerAiSynthesisRoutes(app: Express) {
       }
 
       const teamName = String(body.teamName || 'Ambassadors FC').slice(0, 80);
-      const tacticalTheme = String(body.tacticalTheme || '').slice(0, 200);
+      const tacticalTheme = tacticalThemeInput.slice(0, 200);
       const expectedAttendance = Math.max(1, Math.min(40, Number(body.expectedAttendance) || 12));
-      const totalDurationMins = Math.max(30, Math.min(150, Number(body.totalDurationMins) || 75));
-      const docMonthlyFocus = String(body.docMonthlyFocus || '').slice(0, 200);
-      const rubricGaps = Array.isArray(body.rubricGaps) ? body.rubricGaps.slice(0, 12).map(String) : [];
+      const totalDurationMins = Math.max(30, Math.min(150, Number(body.totalDurationMins || body.targetDurationMins) || 75));
+      const docMonthlyFocus = docMonthlyFocusInput.slice(0, 200);
+      const rawRubricGaps = Array.isArray(body.rubricGaps)
+        ? body.rubricGaps
+        : Array.isArray(body.squadGaps)
+          ? body.squadGaps
+          : [];
+      const rubricGaps = rawRubricGaps.slice(0, 12).map(String);
 
-      const promptText = [
+      const promptLines = [
         `Team: ${teamName}`,
         `Tactical Theme: ${tacticalTheme}`,
-        `DOC Monthly Curriculum Focus: ${docMonthlyFocus || 'None specified'}`,
+        ...(docMonthlyFocus ? [`Optional DOC Monthly Curriculum Context: ${docMonthlyFocus}`] : []),
         `Expected Attendance: ${expectedAttendance} players`,
         `Target Session Duration: ${totalDurationMins} minutes`,
         `Squad Rubric Gaps & Active IDP Goals: ${rubricGaps.length ? rubricGaps.join('; ') : 'General ball mastery & decision speed'}`,
         `Available Master Drill Library (${drillCatalog.length} drills):`,
         JSON.stringify(drillCatalog)
-      ].join('\n');
+      ];
+      const promptText = promptLines.join('\n');
 
       const response = await generateWithRetry({
         contents: promptText,

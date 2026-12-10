@@ -72,7 +72,7 @@ export function openExpandedCalendarDayModalView(
 
   if (dayEvents.length === 0) {
     listEl.innerHTML =
-      '<div style="padding:26px 16px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.84rem;font-weight:600;">' +
+      '<div style="padding:26px 16px;text-align:center;border:1.5px dashed #cbd5e1;border-radius:12px;color:#64748b;font-size:0.84rem;font-weight:600;">' +
         'No practices or games on this date yet.' +
         (!ctx.isPlayerView ? ' Use the buttons below to schedule a Session or Game.' : '') +
       '</div>';
@@ -98,12 +98,14 @@ export function openExpandedCalendarDayModalView(
 
         const openLabel = isGame
           ? ctx.isPlayerView ? 'Match Info' : 'Open Lineup'
-          : ctx.isPlayerView
-            ? 'Open Learning Suite'
-            : ev.isDraft ? 'Build Session' : 'Open / Edit';
+          : 'View session';
 
         return (
-          '<div class="cal-expanded-day-card" style="border-color:' + escapeHtml(accent.border) + ';">' +
+          '<div class="cal-expanded-day-card" style="border-left-color:' + escapeHtml(accent.border) + ';cursor:pointer;"' +
+            ' data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '"' +
+            ' data-ev-kind="' + ev.kind + '"' +
+            ' data-ev-id="' + escapeHtml(ev.id) + '"' +
+            ' data-ev-team="' + escapeHtml(targetTeam) + '">' +
             '<div style="flex:1;min-width:220px;">' +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">' +
                 '<span class="badge" style="background:' + escapeHtml(accent.shades.pillBg) + ';color:' + escapeHtml(accent.shades.pillFg) + ';">' +
@@ -130,16 +132,28 @@ export function openExpandedCalendarDayModalView(
       .join('');
   }
 
+  const triggerCardOpen = (el: HTMLElement) => {
+    const k = el.getAttribute('data-ev-kind') === 'game' ? 'game' : 'session';
+    const id = el.getAttribute('data-ev-id') || '';
+    const t = el.getAttribute('data-ev-team') || ctx.activeTeamName;
+    const evKey = el.getAttribute('data-cal-ev-key') || undefined;
+    closeExpandedCalendarDayModalView();
+    ctx.onOpenEvent(k, id, t, evKey);
+  };
+
+  listEl.querySelectorAll('.cal-expanded-day-card').forEach(node => {
+    const cardEl = node as HTMLElement;
+    cardEl.onclick = e => {
+      e.stopPropagation();
+      triggerCardOpen(cardEl);
+    };
+  });
+
   listEl.querySelectorAll('.cal-expanded-open-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = e => {
       e.stopPropagation();
-      const k = btn.getAttribute('data-ev-kind') === 'game' ? 'game' : 'session';
-      const id = btn.getAttribute('data-ev-id') || '';
-      const t = btn.getAttribute('data-ev-team') || ctx.activeTeamName;
-      const evKey = btn.getAttribute('data-cal-ev-key') || undefined;
-      closeExpandedCalendarDayModalView();
-      ctx.onOpenEvent(k, id, t, evKey);
+      triggerCardOpen(btn);
     };
   });
 

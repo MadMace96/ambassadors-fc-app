@@ -1,12 +1,12 @@
 import type { ClubBrandingConfig, DrillRecord, FormationSlot, RubricRole } from './contracts.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
-export const APP_VERSION = '4.7.1';
+export const APP_VERSION = '4.1.0';
 export const GOOGLE_SHEET_ID = '1gdpFb4qxZpsMU9gX80SfMsXdhd_doKlUPOTRy2NHe8w';
 export const DRILLS_GOOGLE_SHEET_ID = '1MKB8hdLU_Vi_DBW4frUbDRec084x519yXw4IruDQhH4';
 export const DRILLS_DEFAULT_GIDS = ['1745720320', '0'];
-export const GITHUB_REPO_OWNER = 'MadMace96';
-export const GITHUB_REPO_NAME = 'ambassadors-fc-app';
+export const GITHUB_REPO_OWNER = 'maddox824';
+export const GITHUB_REPO_NAME = 'training-app';
 export const DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_ID = '1e3IIoBc1i-ApSuHQkhnkEZFxemkqpifo';
 export const DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_URL =
   'https://drive.google.com/drive/folders/1e3IIoBc1i-ApSuHQkhnkEZFxemkqpifo?dmr=1&ec=wgc-drive-hero-goto';
@@ -193,8 +193,6 @@ export const DRILL_QUICK_TAG_GROUPS: Array<{ group: string; tags: string[] }> = 
     ]
   }
 ];
-
-export const COMMON_DRILL_QUICK_TAGS = DRILL_QUICK_TAG_GROUPS.flatMap(g => g.tags);
 
 export const GAME_NOTE_TOPIC_RULES = [
   { id: 'finishing', label: 'Finishing & Shooting', regex: /\b(finish(ing|es|ed)?|shoot(ing)?|shots?|scor(e|ing)|clinical|final\s*third|strike(s|r)?|volley(s)?)\b/i, drillKeywords: ['finishing', 'finish', 'shooting', 'shoot', 'shot', 'goal', 'final third', 'striker', 'volley', 'combo to goal'] },

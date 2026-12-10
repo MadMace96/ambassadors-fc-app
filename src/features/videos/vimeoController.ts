@@ -10,6 +10,7 @@ import {
   normalizeVideoEmbedUrl
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import { showToast } from '../../core/uiFeedback.ts';
 import { renderDrillCreatorTagHtml } from '../drills/curriculumAnalytics.ts';
 
 export const SVG_ICON_PLAY =
@@ -59,7 +60,11 @@ let activeVideoItemForTracking: Record<string, any> | null = null;
 let activeVideoCompletedInOpen = false;
 let activeVideoInitialMuted = true;
 let activeVideoAppliedInitialMute = false;
+let activeVideoKind: 'youtube' | 'vimeo' | 'instagram' | 'facebook' | 'file' | 'unknown' = 'unknown';
+let activeVideoOpenedAt = 0;
 let ytLastPlaybackState: number | null = null;
+let ytKnownDuration = 0;
+let ytKnownCurrentTime = 0;
 const watchedSecondBuckets = new Set<number>();
 let lastTrackedPlaybackSecond: number | null = null;
 let activeVideoCompletionHandler: ((item: Record<string, any>, method: 'auto' | 'manual') => void) | null = null;
@@ -71,6 +76,8 @@ function resetWatchedPlaybackBuckets(): void {
   watchedSecondBuckets.clear();
   lastTrackedPlaybackSecond = null;
   ytLastPlaybackState = null;
+  ytKnownDuration = 0;
+  ytKnownCurrentTime = 0;
 }
 
 function markScrubOrJumpBreak(): void {
@@ -109,6 +116,67 @@ function hasEarnedAutoCompletion(currentSec: number, durationSec: number, ended:
   const requiredBuckets = Math.max(2, Math.floor(durationSec * 0.85));
   const atEndThreshold = ended || currentSec / durationSec >= 0.9;
   return atEndThreshold && watchedSecondBuckets.size >= requiredBuckets;
+}
+
+function getTrackedPlaybackMetrics(): { dur: number; cur: number } {
+  const directVid = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
+  if (directVid) {
+    return {
+      dur: Number(directVid.duration) || 0,
+      cur: Number(directVid.currentTime) || 0
+    };
+  }
+  if (activeVimeoPlayerState.active) {
+    return {
+      dur: Number(activeVimeoPlayerState.duration) || 0,
+      cur: Number(activeVimeoPlayerState.currentTime) || 0
+    };
+  }
+  return {
+    dur: ytKnownDuration || 0,
+    cur: ytKnownCurrentTime || 0
+  };
+}
+
+function evaluateManualWatchEligibility(): { allowed: boolean; message?: string } {
+  if (activeVideoCompletedInOpen) return { allowed: true };
+  if (activeVideoKind === 'instagram' || activeVideoKind === 'facebook' || activeVideoKind === 'unknown') {
+    const elapsedMs = Date.now() - (activeVideoOpenedAt || 0);
+    if (elapsedMs < 4000) {
+      return {
+        allowed: false,
+        message: 'Watch the clip briefly before marking it watched.'
+      };
+    }
+    return { allowed: true };
+  }
+  const { dur } = getTrackedPlaybackMetrics();
+  if (!Number.isFinite(dur) || dur <= 0) {
+    if (watchedSecondBuckets.size >= 3) return { allowed: true };
+    return {
+      allowed: false,
+      message: 'Press play and watch the video through without skipping ahead to mark watched.'
+    };
+  }
+  if (dur <= 2) {
+    if (watchedSecondBuckets.size >= 1) return { allowed: true };
+    return {
+      allowed: false,
+      message: 'Play the video before marking it watched.'
+    };
+  }
+  const requiredBuckets = Math.max(2, Math.floor(dur * 0.7));
+  if (watchedSecondBuckets.size >= requiredBuckets) {
+    return { allowed: true };
+  }
+  const pctWatched = Math.min(99, Math.round((watchedSecondBuckets.size / dur) * 100));
+  return {
+    allowed: false,
+    message:
+      'Watch at least 70% of the clip without skipping ahead to mark watched (' +
+      pctWatched +
+      '% watched).'
+  };
 }
 
 export function updateEmbeddedVideoWatchStatusUi(): void {
@@ -347,6 +415,8 @@ export function initVimeoGlobalListeners(): void {
           }
           const dur = Number(ytData.info.duration || 0);
           const cur = Number(ytData.info.currentTime || 0);
+          if (dur > 0) ytKnownDuration = dur;
+          if (Number.isFinite(cur) && cur >= 0) ytKnownCurrentTime = cur;
           const isPlaying = ytLastPlaybackState === 1;
           recordNaturalPlaybackProgress(cur, dur, false, !isPlaying);
           const isEnded = ytData.info.playerState === 0;
@@ -559,6 +629,10 @@ export function openVideoModalViewer(
   activeVideoAppliedInitialMute = false;
   resetWatchedPlaybackBuckets();
 
+  const rawUrl = String((activeVariation && activeVariation.url) || item.url || '').trim();
+  const vMeta = activeVariation ? activeVariation.meta : getDrillVideoMeta(item);
+  activeVideoKind = (vMeta && vMeta.kind) || (isDirectVideoFile(rawUrl) ? 'file' : 'unknown');
+  activeVideoOpenedAt = Date.now();
   activeVideoItemForTracking = trackedItem;
   activeVideoCompletedInOpen = false;
   activeVideoCompletionHandler = options && typeof options.onVideoCompleted === 'function' ? options.onVideoCompleted : null;
@@ -566,12 +640,16 @@ export function openVideoModalViewer(
   const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
   if (markBtn) {
     markBtn.style.display = options && options.previewOnly ? 'none' : 'inline-flex';
-    markBtn.onclick = () => triggerActiveVideoCompleted('manual');
+    markBtn.onclick = () => {
+      const check = evaluateManualWatchEligibility();
+      if (!check.allowed) {
+        showToast(check.message || 'Watch through the clip without skipping ahead first.', 'warning');
+        return;
+      }
+      triggerActiveVideoCompleted('manual');
+    };
   }
   updateEmbeddedVideoWatchStatusUi();
-
-  const rawUrl = String((activeVariation && activeVariation.url) || item.url || '').trim();
-  const vMeta = activeVariation ? activeVariation.meta : getDrillVideoMeta(item);
   if (titleEl) titleEl.textContent = item.title || 'Training Video';
   if (badgesEl) {
     badgesEl.innerHTML =

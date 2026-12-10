@@ -2,46 +2,22 @@
 .auth-overlay {
   position: fixed;
   inset: 0;
-  background: linear-gradient(180deg, #0A2647 0%, #071b33 100%);
+  background: #0A2647;
   z-index: 200;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 20px 16px;
+  padding: 16px;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
 }
 .auth-card {
-  background: var(--afc-surface);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 18px;
-  max-width: 420px;
-  width: 100%;
-  margin: auto;
-  padding: 24px 22px;
-  text-align: center;
-  box-shadow: 0 20px 44px rgba(2, 6, 23, 0.42);
-}
-.auth-preview-note {
-  font-size: 0.75rem;
-  color: var(--afc-text-subtle);
-  margin-top: 6px;
-}
-.auth-google-btn {
-  width: 100%;
-  min-height: 40px;
-  padding: 9px 14px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  border-radius: var(--afc-radius-surface);
   background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-}
-.auth-google-btn:hover {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  border-radius: 20px;
+  max-width: 430px;
+  width: 100%;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
 }
 
 /* Toast & Custom Modal */
@@ -62,14 +38,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: var(--afc-primary);
+  background: #0A2647;
   color: #ffffff;
-  padding: 10px 13px;
-  border-radius: var(--afc-radius-surface);
+  padding: 9px 12px;
+  border-radius: 10px;
   font-size: 0.8rem;
   font-weight: 700;
-  box-shadow: 0 10px 24px rgba(10, 38, 71, 0.25);
-  border: 1px solid rgba(125, 211, 252, 0.35);
+  box-shadow: 0 8px 20px rgba(10, 38, 71, 0.25);
+  border-left: 4px solid #38bdf8;
   cursor: pointer;
 }
 .toast-text {
@@ -125,9 +101,6 @@
   padding: 16px;
 }
 .modal-backdrop.open { display: flex; }
-#googleAccountPickerModal {
-  z-index: 250;
-}
 .modal-box {
   background: #ffffff;
   border-radius: 16px;
@@ -247,11 +220,6 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-}
-.eval-rating-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
 }
 .eval-rating-tiered-wrap {
   display: flex;
@@ -532,6 +500,13 @@
 }
 .afc-tour-popover.is-player-setup {
   width: min(510px, calc(100vw - 24px));
+}
+@media (max-width: 640px) {
+  .afc-tour-popover,
+  .afc-tour-popover.is-player-setup {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 84px - env(safe-area-inset-bottom, 0px));
+  }
 }
 .onb-player-setup-card {
   margin-top: 8px;
@@ -1113,44 +1088,16 @@
   margin-bottom: 6px;
 }
 
-/* Session Attendance Cards & Horizontal Bar Master Roster Table */
-.roster-att-card {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 11px;
-  padding: 9px 11px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.roster-att-card.is-present {
-  background: #f0fdf4;
-  border-color: #86efac;
-}
-.roster-att-card.is-absent {
-  background: #fef2f2;
-  border-color: #fca5a5;
-}
-.roster-att-name {
-  font-weight: 800;
-  font-size: 0.84rem;
-  color: #0A2647;
-}
-.roster-horizontal-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  width: 100%;
-}
+/* Horizontal Bar Master Roster Table & Sortable Headers */
 .roster-horizontal-table {
   display: flex;
   flex-direction: column;
   gap: 6px;
   width: 100%;
-  min-width: 780px;
 }
 .roster-bar-header {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #0A2647;
@@ -1161,11 +1108,6 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-.roster-hdr-name-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .roster-sort-hdr-btn {
   background: transparent;
@@ -1192,14 +1134,9 @@
 .roster-sort-hdr-btn.active {
   color: #7dd3fc;
 }
-.roster-sort-jersey-btn {
-  margin-left: 0;
-  padding: 2px 6px;
-  background: rgba(255, 255, 255, 0.1);
-}
 .roster-bar-row {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: 64px minmax(165px, 1.55fr) minmax(170px, 1.2fr) minmax(105px, 1fr) 92px 64px minmax(135px, 1.05fr);
   gap: 8px;
   align-items: center;
   background: #ffffff;
@@ -1218,35 +1155,6 @@
   font-size: 0.8rem;
   color: #1e293b;
 }
-.roster-name-inline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.roster-player-name-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 900;
-  font-size: 0.86rem;
-  color: #0A2647;
-  text-decoration: underline dotted #94a3b8;
-}
-.roster-player-name-btn:hover {
-  color: #1e4e8c;
-}
-.roster-foot-chip {
-  font-size: 0.62rem;
-  font-weight: 800;
-  background: #e2e8f0;
-  color: #334155;
-  padding: 1px 5px;
-  border-radius: 4px;
-}
 .roster-pos-inline {
   display: inline-flex;
   align-items: center;
@@ -1261,62 +1169,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 96px;
-  border: none;
-  cursor: pointer;
 }
-.roster-col-select {
-  font-size: 0.7rem;
+.roster-bar-meta-label {
+  display: none;
+  font-size: 0.64rem;
   font-weight: 800;
-  color: #0A2647;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  padding: 2px 5px;
-  cursor: pointer;
-}
-.roster-train-only-pill {
-  font-size: 0.58rem;
-  padding: 1px 6px;
-  white-space: nowrap;
-}
-.roster-bar-cell-school {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.roster-bar-cell-dob {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.roster-bar-cell-grade {
-  white-space: nowrap;
-}
-.roster-field-val {
-  font-weight: 700;
-  color: #1e293b;
-}
-.roster-field-val.is-strong {
-  font-weight: 800;
-  color: #0A2647;
-}
-.roster-field-val.is-empty {
-  color: #94a3b8;
-}
-.roster-bar-cell-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.roster-empty-state {
-  font-size: 0.82rem;
+  text-transform: uppercase;
   color: #64748b;
-  text-align: center;
-  padding: 24px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
+  margin-right: 4px;
 }
 
 /* Dedicated Full-Page 360° Player Profile & Single-Row Tabs */
@@ -1334,6 +1194,7 @@
   align-items: center;
   gap: 6px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   padding: 10px 20px;
@@ -1365,13 +1226,13 @@
   margin-bottom: 8px;
 }
 .bulk-paste-title {
-  font-size: 0.88rem;
-  font-weight: 800;
+  font-size: 0.86rem;
+  font-weight: 900;
   color: #0A2647;
 }
 .bulk-paste-subtitle {
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: 0.74rem;
+  color: #64748b;
   margin-top: 2px;
 }
 .bulk-paste-col-guide {
@@ -1382,8 +1243,8 @@
   margin-bottom: 9px;
 }
 .bulk-col-chip {
-  font-size: 0.69rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 800;
   color: #0A2647;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
@@ -1442,9 +1303,11 @@
   top: 0;
   background: #0A2647;
   color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 7px 9px;
+  font-size: 0.67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 6px 9px;
   white-space: nowrap;
 }
 .bulk-preview-table td {
@@ -1458,7 +1321,6 @@
 }
 .bulk-prev-jersey {
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
   color: #1e4e8c;
 }
 .bulk-prev-name {
@@ -1472,8 +1334,36 @@
   color: #94a3b8;
 }
 .bulk-preview-note {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: #475569;
+}
+
+@media (max-width: 960px) {
+  .roster-bar-header {
+    display: none;
+  }
+  .roster-bar-row {
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+  .roster-bar-cell-jersey { grid-column: 1; grid-row: 1; }
+  .roster-bar-cell-name { grid-column: 2; grid-row: 1; }
+  .roster-bar-cell-pos { grid-column: 1 / -1; }
+  .roster-bar-cell-school,
+  .roster-bar-cell-dob,
+  .roster-bar-cell-grade {
+    grid-column: 1 / -1;
+    font-size: 0.76rem;
+  }
+  .roster-bar-cell-actions {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .roster-bar-meta-label {
+    display: inline;
+  }
 }
 
 @media print {

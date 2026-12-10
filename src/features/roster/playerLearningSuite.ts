@@ -9,14 +9,11 @@ import {
   getRubricRoleLabel,
   getRubricSectionsForRole,
   getRubricTierKey,
-  getRubricTierLabel,
   isNotObservedRating,
   normalizeRubricScore,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
-import { getDrillMediaDriveIndex } from '../../core/drillMediaResolver.ts';
-import { hasDriveAccessToken, hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
 import { bindDrillCommentsHandlers, renderDrillCommentsPanelHtml } from '../drills/commentsPanel.ts';
 import {
@@ -73,7 +70,6 @@ export interface PlayerLearningSuiteContext {
   }) => Promise<void> | void;
   onOpenRoleGuide?: () => void;
   onEditOwnProfile?: (player: PlayerRecord | null) => void;
-  onConnectGoogleDrive?: () => Promise<void>;
   showToast: (msg: string) => void;
 }
 
@@ -229,7 +225,7 @@ function renderSessionPartsReadOnlyHtml(
               : '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">' +
                   (hasGif
                     ? '<div class="pls-media-thumb pls-open-diagram-btn" data-pidx="' + pIdx + '" style="flex:0 0 210px;max-width:100%;cursor:pointer;" title="Click to enlarge diagram">' +
-                        '<img src="' + escapeHtml(resolvedGif) + '" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(part.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || part.driveFileId || '') + '" data-drive-name="' + escapeHtml(part.driveFileName || '') + '" data-drill-title="' + escapeHtml(part.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(part.title || 'Diagram') + '" style="width:100%;border-radius:9px;border:1px solid #cbd5e1;display:block;object-fit:cover;max-height:150px;" loading="lazy" />' +
+                        '<img src="' + escapeHtml(resolvedGif) + '" decoding="async" data-raw-path="' + escapeHtml(part.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || part.driveFileId || '') + '" data-drill-title="' + escapeHtml(part.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(part.title || 'Diagram') + '" style="width:100%;border-radius:9px;border:1px solid #cbd5e1;display:block;object-fit:cover;max-height:150px;" />' +
                       '</div>'
                     : '') +
                   (thumbHtml
@@ -660,13 +656,6 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
           '</div>'
         : '') +
 
-      (getDrillMediaDriveIndex().accessState === 'private' && !hasDriveAccessToken() && typeof ctx.onConnectGoogleDrive === 'function' && parts.some(p => p && !(/team\s*talk|devotional/i.test(String(p.title || ''))))
-        ? '<div id="plsDriveAuthBanner" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:0.78rem;color:#1e3a8a;">' +
-            '<span>Some drill diagrams are in Google Drive — connect your Google account to view them.</span>' +
-            '<button type="button" id="plsConnectDriveBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Connect Google Drive</button>' +
-          '</div>'
-        : '') +
-
       '<div id="plsPartsListContainer" style="display:flex;flex-direction:column;gap:10px;">' +
         renderSessionPartsReadOnlyHtml(parts, ctx, sessId) +
       '</div>' +
@@ -722,7 +711,6 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
   const partsContainer = document.getElementById('plsPartsListContainer');
   if (partsContainer) {
     hydrateVimeoThumbCards(partsContainer);
-    void hydrateDriveImagesInContainer(partsContainer);
     const pRole = String(ctx.currentUserRole || 'Player');
     bindDrillCommentsHandlers(partsContainer, {
       sessionId: sessId,
@@ -769,28 +757,12 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
     };
   });
 
-  const plsConnectDriveBtn = document.getElementById('plsConnectDriveBtn') as HTMLButtonElement | null;
-  if (plsConnectDriveBtn && typeof ctx.onConnectGoogleDrive === 'function') {
-    plsConnectDriveBtn.onclick = async () => {
-      const prev = plsConnectDriveBtn.textContent || 'Connect Google Drive';
-      plsConnectDriveBtn.disabled = true;
-      plsConnectDriveBtn.textContent = 'Connecting...';
-      try {
-        await ctx.onConnectGoogleDrive!();
-      } finally {
-        plsConnectDriveBtn.disabled = false;
-        plsConnectDriveBtn.textContent = prev;
-        renderPlayerLearningSuiteModal(ctx);
-      }
-    };
-  }
-
   bodyEl.querySelectorAll('.pls-play-var-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
       const p = parts[parseInt(btn.getAttribute('data-pidx') || '0', 10)];
       const varIdx = parseInt(btn.getAttribute('data-var-idx') || '0', 10);
-      if (p) ctx.openDrillVideoInModal(p, { variationIndex: varIdx });
+      if (p) ctx.openDrillVideoInModal(p, { variationIdx: varIdx });
     };
   });
 
