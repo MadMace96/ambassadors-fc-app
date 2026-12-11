@@ -356,8 +356,6 @@ export function renderDrillLibraryView(ctx: {
   }
 
   const displayedDrills = filtered.slice(0, ctx.drillVisibleLimit);
-  const currentUserObj = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
-  const currentCleanEmail = String((currentUserObj && currentUserObj.email) || '').trim().toLowerCase();
 
   grid.innerHTML =
     filtered.length === 0
@@ -378,16 +376,7 @@ export function renderDrillLibraryView(ctx: {
             const varChipsHtml = renderDrillVariationChipsHtml(d, 'drill-var-chip-btn', 'data-drill-vid-idx', idx);
             const tagsHtml = (Array.isArray(d.tags) ? d.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
             const canDragCombine = Boolean(ctx.isClubAdmin && filtered.length > 1);
-            const drillIdStr = String(d.id || '');
-            const isFolderSyncedDrill = drillIdStr.startsWith('local_drill_') || drillIdStr.startsWith('gd_drill_');
-            const canEditThisDrill = Boolean(
-              ctx.isClubAdmin ||
-              (currentUserRole === 'Head Coach' &&
-                (isFolderSyncedDrill ||
-                  (d.isCustomAdded &&
-                    currentCleanEmail &&
-                    String(d.createdByEmail || '').trim().toLowerCase() === currentCleanEmail)))
-            );
+            const canEditThisDrill = Boolean(ctx.isClubAdmin || currentUserRole === 'Head Coach');
             const metaParts: string[] = [];
             if (d.subCategory) metaParts.push('<span>' + escapeHtml(d.subCategory) + '</span>');
             if (creatorTagHtml) metaParts.push(creatorTagHtml);

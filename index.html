@@ -231,14 +231,16 @@
             <span id="navUserBadgeText"></span>
           </span>
         </button>
+        <button type="button" id="topBarMobilePreviewBtn" class="nav-tab top-bar-mobile-btn" title="Preview how this app formats on a mobile screen">
+          &#128241; Mobile View
+        </button>
       </nav>
     </div>
+    <!-- Developer-Only Sticky Admin Role Preview Bar -->
+    <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
   </header>
 
   <main class="workspace-wrap">
-
-    <!-- Admin Role Preview Banner (Always visible when previewing non-admin roles) -->
-    <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
 
     <!-- PENDING CLUB ADMIN APPROVAL GATE (v2.8.4) -->
     <div id="pendingAdminApprovalGate" style="display:none;">
@@ -319,12 +321,11 @@
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-            <div id="matchClockBox" style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.3);padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);">
+            <div id="matchClockBox" class="gd-match-clock-box" style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.3);padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);">
               <span style="font-size:0.72rem;font-weight:800;color:#6ee7b7;">TIMER:</span>
-              <input type="text" id="matchClockInput" value="25:00" placeholder="25:00" style="font-family:monospace;font-size:1.1rem;font-weight:900;color:#ffffff;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:2px 6px;width:72px;text-align:center;outline:none;">
+              <input type="text" id="matchClockInput" value="40:00" placeholder="40:00" style="font-family:monospace;font-size:1.1rem;font-weight:900;color:#ffffff;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:6px;padding:2px 6px;width:72px;text-align:center;outline:none;">
               <button type="button" class="btn btn-emerald btn-sm" id="toggleMatchClockBtn" style="padding:3px 9px;font-size:0.72rem;">Start</button>
               <div style="display:flex;gap:3px;">
-                <button type="button" class="btn btn-outline btn-sm set-preset-clock-btn" data-preset="25" style="padding:3px 6px;font-size:0.68rem;">25m</button>
                 <button type="button" class="btn btn-outline btn-sm set-preset-clock-btn" data-preset="40" style="padding:3px 6px;font-size:0.68rem;">40m</button>
                 <button type="button" class="btn btn-outline btn-sm set-preset-clock-btn" data-preset="45" style="padding:3px 6px;font-size:0.68rem;">45m</button>
               </div>
@@ -379,9 +380,6 @@
         </div>
         <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="stats">
           <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Live Stat Tagging</button>
-        </div>
-        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="setpieces">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Set-Piece Lab</button>
         </div>
         <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="attendance">
           <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Attendance &amp; Call-Ups</button>
@@ -502,56 +500,7 @@
         <div id="liveMatchStatTaggerPanel" style="margin-bottom:20px;"></div>
       </div>
 
-      <!-- Page 5: Set-Piece Lab -->
-      <div class="gameday-subpage-panel" data-gameday-panel="setpieces">
-        <div class="card" id="gameSetPieceLabCard" style="margin-bottom:20px;">
-        <div class="card-header">
-          <div>
-            <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">&#9873; Set-Piece Lab &amp; Dead-Ball Roles</h3>
-            <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Assign takers, runners &amp; zonal/marking jobs for Corners, Free Kicks &amp; Throw-Ins. Tap pitch to drop tactical pins.</p>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="setPieceScenarioTabs">
-            <button type="button" class="btn btn-primary btn-sm set-piece-scenario-btn" data-scenario="att_corner">Attacking Corner</button>
-            <button type="button" class="btn btn-outline btn-sm set-piece-scenario-btn" data-scenario="def_corner">Defending Corner</button>
-            <button type="button" class="btn btn-outline btn-sm set-piece-scenario-btn" data-scenario="free_kick">Free Kick</button>
-            <button type="button" class="btn btn-outline btn-sm set-piece-scenario-btn" data-scenario="throw_in">Throw-In</button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="set-piece-lab-grid">
-            <div style="text-align:center;">
-              <div id="setPieceMiniPitch" class="set-piece-pitch" title="Click anywhere on pitch zone to drop or clear tactical markers"></div>
-              <div style="display:flex;justify-content:center;gap:6px;margin-top:8px;">
-                <button type="button" class="btn btn-outline btn-sm" id="clearSetPiecePinsBtn">Clear Zone Pins</button>
-              </div>
-              <div style="font-size:0.68rem;color:#64748b;margin-top:4px;">Tap pitch area to place run/zone markers</div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:10px;">
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;">
-                <div>
-                  <label class="label" for="setPiecePrimaryTakerSelect">Primary Taker / Organizer</label>
-                  <select id="setPiecePrimaryTakerSelect" class="select"></select>
-                </div>
-                <div>
-                  <label class="label" for="setPieceBackupTakerSelect">Backup / Short Option</label>
-                  <select id="setPieceBackupTakerSelect" class="select"></select>
-                </div>
-                <div>
-                  <label class="label" for="setPieceTargetPlayersInput">Runners / Zonal Cover Roles</label>
-                  <input type="text" id="setPieceTargetPlayersInput" class="input" placeholder="e.g. Near Post: #9, Back Post: #4, Edge: #8, Rest Def: #2/#3">
-                </div>
-              </div>
-              <div>
-                <label class="label" for="setPieceNotesInput">Set-Piece Play Call &amp; Triggers</label>
-                <textarea id="setPieceNotesInput" class="textarea" rows="3" placeholder="e.g. Inswinger to 6-yard line; screen keeper; if short corner called, 2v1 isolate wide channel..."></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-        </div>
-      </div>
-
-      <!-- Page 6: Game Day Attendance & Availability -->
+      <!-- Page 5: Game Day Attendance & Availability -->
       <div class="gameday-subpage-panel" data-gameday-panel="attendance">
         <div class="card">
           <div class="card-header">
@@ -695,6 +644,8 @@
           <div id="masterRosterAddControls" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
             <input type="text" id="masterNewPlayerNameInput" class="input" style="flex:1;min-width:210px;" placeholder="Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))">
             <button type="button" class="btn btn-primary" id="masterAddPlayerBtn">+ Add Player to Roster</button>
+            <button type="button" class="btn btn-outline" id="openSeasonManagerModalBtn" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
+            <button type="button" class="btn btn-outline" id="toggleBulkRosterPasteBtn">&#128203; Bulk Copy / Paste</button>
           </div>
 
           <!-- Quick Search, Review Status, Position Filter & Multi-Column Sort Bar -->
@@ -1181,6 +1132,7 @@
                   <button type="button" class="btn btn-primary btn-sm theme-mode-option-btn" data-theme-option="system">&#9680; System (Auto)</button>
                   <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="light">&#9728; Light</button>
                   <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="dark">&#127769; Dark</button>
+                  <button type="button" id="openMobilePreviewFromSettingsBtn" class="btn btn-outline btn-sm top-bar-mobile-btn">&#128241; Mobile Preview</button>
                 </div>
               </div>
             </div>
@@ -1550,53 +1502,53 @@
         <!-- Session Builder Modal Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="builder">
           <div class="sticky-menu-wrap">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="menu">Templates &amp; More &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="menu">Templates<span class="sticky-hide-mobile"> &amp; More</span> &#9662;</button>
             <div class="sticky-up-menu" id="stickyBuilderMoreMenu" role="menu">
               <div id="sessionCreatorMetaLabel" class="sticky-up-menu-meta"></div>
               <button type="button" class="sticky-up-menu-item" id="loadStandardTemplateBtn" role="menuitem" title="Load standard template: Session Focus &amp; Team Talk, Warm-Up, Technical, Technical, Scrimmage, Devotional">&#128203; Standard Template</button>
               <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
               <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
               <button type="button" class="sticky-up-menu-item" id="stickyBuilderAddDrillsBtn" role="menuitem">&#128218; + Add Drills / Search</button>
-              <div class="sticky-up-menu-divider"></div>
-              <button type="button" class="sticky-up-menu-item" id="stickyBuilderBackBtn" role="menuitem">&larr; Back to Calendar</button>
             </div>
           </div>
           <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleCleanPreviewBtn">Preview</button>
           <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyBuilderPrintBtn">Print PDF</button>
           <span id="builderEditToolbarActions" class="sticky-edit-actions">
-            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create with AI</button>
+            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create session with AI</button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveSessionBtn">Save Changes</button>
           </span>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit Session</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
         </div>
 
         <!-- Calendar Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="calendar">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring<span class="sticky-hide-mobile"> Trainings</span></button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync<span class="sticky-hide-mobile"> Calendar</span></button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openQuickNewSessionBtn" title="Schedule or build a new training session">+ New Session</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile &amp; Goals</button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile<span class="sticky-hide-mobile"> &amp; Goals</span></button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; <span class="sticky-hide-mobile">Open </span>Learning Suite</button>
         </div>
 
         <!-- Game Day Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="gameday">
           <div class="sticky-menu-wrap">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="menu">Page: Lineup &amp; Pitch &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="menu"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
             <div class="sticky-up-menu" id="stickyGamedayPagesMenu" role="menu">
               <div class="sticky-up-menu-meta">Game Day Pages</div>
               <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">&#9917; Lineup &amp; Pitch</button>
               <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">&#128260; Substitution Tracker</button>
               <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">&#128221; Halftime &amp; Post-Game Notes</button>
               <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">&#128202; Live Match Stat Tagging</button>
-              <button type="button" class="sticky-up-menu-item" data-gameday-page="setpieces" role="menuitem">&#9873; Set-Piece Lab</button>
               <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">&#128101; Attendance &amp; Availability</button>
             </div>
           </div>
           <div class="sticky-menu-wrap">
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="menu">More &#9662;</button>
             <div class="sticky-up-menu" id="stickyGamedayMoreMenu" role="menu">
+              <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayCopyLastMenuItem" role="menuitem">&#128203; Copy Last Lineup</button>
+              <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayNewGameMenuItem" role="menuitem">+ New Game</button>
+              <div class="sticky-up-menu-divider sticky-mobile-only-item"></div>
               <button type="button" class="sticky-up-menu-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
               <button type="button" class="sticky-up-menu-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
               <button type="button" class="sticky-up-menu-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
@@ -1604,22 +1556,20 @@
               <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
             </div>
           </div>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last Lineup</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="newBlankGameBtn">+ New Game</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="newBlankGameBtn">+ New Game</button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
         </div>
 
         <!-- Roster Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="roster">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openSeasonManagerModalBtn" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleBulkRosterPasteBtn">&#128203; Bulk Copy / Paste</button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
         </div>
 
         <!-- Drills Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="drills">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import Links</button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add New Drill / Video</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import<span class="sticky-hide-mobile"> Links</span></button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add <span class="sticky-hide-mobile">New </span>Drill / Video</button>
         </div>
 
         <!-- 360° Player Profile Controls -->
@@ -1659,8 +1609,9 @@
           </div>
         </div>
 
-        <div class="session-banner">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+        <div class="session-banner sb-banner-full">
+          <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
+          <div class="sb-banner-header-row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <div>
               <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;">Training Plan</span>
               <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
@@ -1670,8 +1621,6 @@
               <div class="sb-duration-chip">
                 Total Duration: <span id="totalSessionMinutes">15</span> min
               </div>
-              <button type="button" class="btn btn-sm sb-banner-corner-btn no-clean-preview" id="backToCalendarFromBuilderBtn" title="Back to Calendar">&larr; Calendar</button>
-              <button type="button" class="btn btn-sm sb-banner-corner-btn no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
             </div>
           </div>
 
@@ -1747,10 +1696,10 @@
     </div>
   </div>
 
-  <!-- In-Builder Drill Library Pop-Up Modal (v2.8.0) -->
-  <div id="inBuilderDrillDrawerBackdrop" class="modal-backdrop">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-label="Pick Drill from Library" style="max-width:860px;width:96%;max-height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
-      <div class="drawer-header" style="padding:16px 20px;">
+  <!-- In-Builder Drill Library Full-Screen Picker -->
+  <div id="inBuilderDrillDrawerBackdrop" class="modal-backdrop sb-picker-backdrop">
+    <div class="modal-box sb-picker-full-box" role="dialog" aria-modal="true" aria-label="Pick Drill from Library">
+      <div class="drawer-header" style="padding:14px 18px;">
         <div>
           <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#7dd3fc;">Session Builder • Drill Library Picker</div>
           <h3 id="inBuilderDrillModalTitle" style="margin:2px 0 0;font-size:1.08rem;font-weight:900;">Pick &amp; Insert Drill From Library</h3>

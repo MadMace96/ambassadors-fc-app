@@ -315,14 +315,9 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     };
   }
 
-  const basePerms =
-    ctx.currentUser && ctx.currentUser.email
-      ? ctx.computeUserPermissions(ctx.currentUser.email, { skipAdminPreview: true })
-      : null;
   const isBaseAdminAccount = Boolean(
     ctx.currentUser &&
-      (String(ctx.currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase() ||
-        (basePerms && (basePerms.isAdmin || basePerms.role === 'Club Admin')))
+      String(ctx.currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()
   );
   if (isBaseAdminAccount) {
     const modeBadge = document.getElementById('adminModeStatusBadge');

@@ -266,7 +266,7 @@ export function computeUserPermissions(
   const isBaseAdmin = isPrimaryAdminEmail || rawRole === 'Club Admin';
 
   const applyAdminPreview =
-    isBaseAdmin &&
+    isPrimaryAdminEmail &&
     !options?.skipAdminPreview &&
     (!ctx.activeUserEmail || ctx.activeUserEmail.trim().toLowerCase() === cleanEmail);
 

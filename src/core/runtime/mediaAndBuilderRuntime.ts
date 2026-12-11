@@ -761,7 +761,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     const curParts: any[] = Array.isArray(state.currentSessionParts) ? state.currentSessionParts : [];
     curParts.forEach((curPart, curIdx) => {
       if (!curPart) return;
-      const isScrim = String(curPart.type || '').toLowerCase() === 'scrimmage' || /scrimmage/i.test(String(curPart.title || ''));
+      const isScrim = String(curPart.type || '').toLowerCase() === 'scrimmage';
       if (!isScrim) return;
       let target = existingParts.find(p => p && curPart.id && p.id === curPart.id);
       if (!target && existingParts[curIdx]) target = existingParts[curIdx];

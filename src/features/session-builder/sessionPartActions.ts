@@ -171,8 +171,7 @@ export function addSessionPartToBuilderTask(
   let targetTabKey: string = basePhaseKey;
 
   if (fromPlusMenu) {
-    const needsOwnCustomTab =
-      typeVal === 'tactical' || (!isPhaseHidden && existingCountInPhase > 0);
+    const needsOwnCustomTab = !isPhaseHidden && existingCountInPhase > 0;
     if (needsOwnCustomTab) {
       const customKey = 'part_' + String(newPartObj.id || Date.now());
       newPartObj.builderTabId = customKey;

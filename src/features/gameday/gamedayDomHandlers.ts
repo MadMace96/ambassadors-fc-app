@@ -241,7 +241,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         ctx.stopMatchClock();
       } else {
         if (ctx.getMatchClockSeconds() <= 0) {
-          const parsed = parseClockInputToSeconds(matchClockInput ? matchClockInput.value : '25:00');
+          const parsed = parseClockInputToSeconds(matchClockInput ? matchClockInput.value : '40:00');
           ctx.setMatchClockSeconds(parsed);
           ctx.setMatchClockInitialSeconds(parsed);
         }
@@ -270,7 +270,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   document.querySelectorAll('.set-preset-clock-btn').forEach(btn => {
     (btn as HTMLElement).onclick = function() {
       ctx.stopMatchClock();
-      const mins = parseInt((this as HTMLElement).getAttribute('data-preset') || '25', 10) || 25;
+      const mins = parseInt((this as HTMLElement).getAttribute('data-preset') || '40', 10) || 40;
       ctx.setMatchClockSeconds(mins * 60);
       ctx.setMatchClockInitialSeconds(mins * 60);
       ctx.updateMatchClockDisplay();

@@ -14,6 +14,7 @@ import {
   type PermissionsRegistryContext
 } from './permissions.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
+import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
   auth: any;
@@ -227,55 +228,49 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     myProfileBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
   }
 
+  const isPrimaryAdminEmail = String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase();
   const previewBanner = document.getElementById('adminRolePreviewBanner');
   if (previewBanner) {
     const activePreviewRole = getEffectiveAdminPreviewRole(ctx.adminViewModePrefs);
-    const showPreviewBanner = isBaseAdmin && activePreviewRole !== 'Club Admin';
+    const showPreviewBanner = isPrimaryAdminEmail;
     previewBanner.style.display = showPreviewBanner ? 'flex' : 'none';
     if (showPreviewBanner) {
       previewBanner.innerHTML =
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-          '<span class="badge badge-amber">Admin Role Preview</span>' +
-          '<span style="font-size:0.8rem;font-weight:800;">Viewing as <strong>' + escapeHtml(activePreviewRole) + '</strong> (' + userTeams.length + ' team' + (userTeams.length === 1 ? '' : 's') + ')</span>' +
-        '</div>' +
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
-          ADMIN_PREVIEW_ROLES.map(r => {
-            const isCurr = activePreviewRole === r;
-            return (
-              '<button type="button" class="btn btn-sm ' +
-              (isCurr ? 'btn-primary' : 'btn-outline') +
-              ' banner-preview-role-btn" data-preview-role="' +
-              escapeHtml(r) +
-              '" style="padding:3px 9px;font-size:0.72rem;">' +
-              escapeHtml(r) +
-              '</button>'
+        '<span class="dev-preview-select-label">Select Role</span>' +
+        '<div id="adminPreviewDropdownHost" class="dev-preview-dropdown-host"></div>';
+
+      const ddHost = document.getElementById('adminPreviewDropdownHost');
+      if (ddHost) {
+        enhanceBuilderPhaseTabsForMobile(ddHost, {
+          phaseDefs: ADMIN_PREVIEW_ROLES.map(r => ({ key: r, label: r })),
+          activePhase: activePreviewRole,
+          presentCount: 0,
+          countByPhase: {},
+          canShowPlusMenu: false,
+          hideArrows: true,
+          onSelectPhase: nextRoleRaw => {
+            const nextRole = (nextRoleRaw || 'Club Admin') as AdminPreviewRole;
+            ctx.adminViewModePrefs.previewRole = nextRole;
+            ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
+            if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
+            applyAccessControlUIView(ctx);
+            if (ctx.syncAllClubTeamsFromCloud) ctx.syncAllClubTeamsFromCloud();
+            ctx.renderCalendar();
+            ctx.renderDrillLibrary();
+            ctx.renderVideoLibrary();
+            ctx.renderRoster();
+            ctx.renderSettingsPanel();
+            ctx.showToast(
+              nextRole === 'Club Admin'
+                ? 'Returned to Club Admin Mode.'
+                : 'Previewing app as ' + nextRole + '.'
             );
-          }).join('') +
-        '</div>';
-      previewBanner.querySelectorAll('.banner-preview-role-btn').forEach(node => {
-        const btn = node as HTMLButtonElement;
-        btn.onclick = () => {
-          const nextRole = (btn.getAttribute('data-preview-role') || 'Club Admin') as AdminPreviewRole;
-          ctx.adminViewModePrefs.previewRole = nextRole;
-          ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
-          if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
-          applyAccessControlUIView(ctx);
-          if (ctx.syncAllClubTeamsFromCloud) ctx.syncAllClubTeamsFromCloud();
-          ctx.renderCalendar();
-          ctx.renderDrillLibrary();
-          ctx.renderVideoLibrary();
-          ctx.renderRoster();
-          ctx.renderSettingsPanel();
-          ctx.showToast(
-            nextRole === 'Club Admin'
-              ? 'Returned to Club Admin Mode.'
-              : 'Previewing app as ' + nextRole + '.'
-          );
-          if (typeof ctx.maybePromptRoleOnboarding === 'function') {
-            ctx.maybePromptRoleOnboarding();
+            if (typeof ctx.maybePromptRoleOnboarding === 'function') {
+              ctx.maybePromptRoleOnboarding();
+            }
           }
-        };
-      });
+        });
+      }
     } else {
       previewBanner.innerHTML = '';
     }
@@ -287,9 +282,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const createTeamBtn = document.getElementById('createNewTeamFromSettingsBtn');
   const roleBadge = document.getElementById('settingsRoleBadge');
   const libBadge = document.getElementById('settingsLibraryBadge');
-  const isPrimaryAdminEmail = String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase();
 
-  if (primaryAdminModeCard) primaryAdminModeCard.style.display = isBaseAdmin || isPrimaryAdminEmail ? 'block' : 'none';
+  if (primaryAdminModeCard) primaryAdminModeCard.style.display = isPrimaryAdminEmail ? 'block' : 'none';
   if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
   if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
   if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
@@ -682,8 +676,9 @@ export function enterWorkspaceAsCoachTask(
   ctx.attachFirestoreClubSync();
   const userTeams = ctx.getUserTeams();
   const activeAfterAccess = ctx.getActiveTeamName();
+  const paramTeam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('team') || '').trim() : '';
   if (userTeams.length > 0 && (!activeAfterAccess || !userTeams.includes(activeAfterAccess))) {
-    ctx.loadTeamStateFromStorage(userTeams[0]);
+    ctx.loadTeamStateFromStorage(paramTeam && userTeams.includes(paramTeam) ? paramTeam : userTeams[0]);
   }
   ctx.renderDrillLibrary();
   ctx.renderVideoLibrary();

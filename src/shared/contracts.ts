@@ -196,6 +196,7 @@ export type SetPieceMap = Record<'att_corner' | 'def_corner' | 'free_kick' | 'th
 export interface MatchStatTag {
   id: string;
   playerName: string;
+  assistPlayerName?: string;
   category: string;
   quality: 'positive' | 'neutral' | 'negative';
   minute: string;
@@ -344,4 +345,13 @@ export interface ClubActivityNotification {
   actorName: string;
   actorEmail?: string;
   createdAt: number;
+}
+
+export type TaxonomySectionKey = 'categories' | 'subCategories' | 'tags';
+
+export interface ClubTaxonomyConfig {
+  categories: string[];
+  subCategories: string[];
+  tags: string[];
+  updatedAt?: number;
 }

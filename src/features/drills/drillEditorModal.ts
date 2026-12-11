@@ -233,20 +233,10 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     if (drillEditModal) drillEditModal.classList.remove('open');
   }
 
-  function canModifyDrillItem(drillItem: any): boolean {
+  function canModifyDrillItem(_drillItem: any): boolean {
     if (ctx.getIsClubAdmin()) return true;
     const role = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : '';
-    if (role !== 'Head Coach') return false;
-    if (!drillItem) return true;
-    const drillIdStr = String(drillItem.id || '');
-    const isFolderSyncedDrill = drillIdStr.startsWith('local_drill_') || drillIdStr.startsWith('gd_drill_');
-    const myEmail = typeof ctx.getCurrentUserEmail === 'function' ? String(ctx.getCurrentUserEmail() || '').trim().toLowerCase() : '';
-    return Boolean(
-      isFolderSyncedDrill ||
-      (drillItem.isCustomAdded &&
-        myEmail &&
-        String(drillItem.createdByEmail || '').trim().toLowerCase() === myEmail)
-    );
+    return role === 'Head Coach';
   }
 
   function openAdminDrillMetadataModal(drillItem: any = null): void {

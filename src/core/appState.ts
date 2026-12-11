@@ -137,7 +137,7 @@ export interface AppState {
   activeAttendanceProfilePlayerIdx: number;
   activePlayerProfileTabKey: string;
   activeBuilderPhaseTab: string;
-  hiddenBuilderPhases: Array<'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'fitness'>;
+  hiddenBuilderPhases: Array<'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'scrimmage' | 'fitness'>;
   builderTabOrder: string[];
   sessionReturnTab: string;
 }
@@ -172,6 +172,9 @@ function ensureDefaultDrillsPresent(drillLibrary: any[]): void {
 export function createInitialAppState(): AppState {
   const initialOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const { app, auth, db } = initFirebaseClient(initialOffline);
+  const allowedBootTabs = new Set(['calendar', 'gameday', 'drills', 'videos', 'roster', 'settings']);
+  const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
+  const initialBootTab = allowedBootTabs.has(rawTabParam) ? rawTabParam : 'calendar';
 
   try {
     localStorage.setItem('afc_drills_google_sheet_id', DRILLS_GOOGLE_SHEET_ID);
@@ -293,7 +296,7 @@ export function createInitialAppState(): AppState {
     hydratedCloudTeams: new Set<string>(),
     latestCloudTeamSnapshots: {},
     teamSyncWriteLocks: {},
-    dirtyTabTracker: createDirtyTabTracker('calendar'),
+    dirtyTabTracker: createDirtyTabTracker(initialBootTab),
     lastAppliedTeamCloudSig: {},
     lastAppliedClubCloudSig: '',
     lastSavedLibrariesSig: '',
@@ -326,7 +329,7 @@ export function createInitialAppState(): AppState {
     isClubAdmin: false,
     currentUserRole: 'Assistant Coach',
     isRegisterMode: false,
-    activeTabKey: 'calendar',
+    activeTabKey: initialBootTab,
     activeDrillCreatorFilter: null,
     latestGeneratedInviteUrl: '',
     activeUrlInviteToken: '',
@@ -377,8 +380,8 @@ export function createInitialAppState(): AppState {
     showOpponentOverlay: false,
     activeSetPieceScenario: 'att_corner',
     gameSetPieces: createDefaultSetPieces(),
-    matchClockSeconds: 25 * 60,
-    matchClockInitialSeconds: 25 * 60,
+    matchClockSeconds: 40 * 60,
+    matchClockInitialSeconds: 40 * 60,
     matchClockInterval: null,
     calendarCursorDate: new Date(),
     calendarViewMode: 'month',

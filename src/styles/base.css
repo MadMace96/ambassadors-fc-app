@@ -480,19 +480,7 @@ select option {
   margin-bottom: 5px;
 }
 
-/* Admin Role Preview Switcher Banner & Read-Only Player Discipline */
-.admin-role-preview-banner {
-  background: #fffbeb;
-  border: 1.5px solid #f59e0b;
-  border-radius: 12px;
-  padding: 10px 14px;
-  margin-bottom: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
+/* Read-Only Player Discipline */
 body.player-readonly-mode #openBulkScheduleModalBtn,
 body.player-readonly-mode #openRosterLoadSummaryBtn,
 body.player-readonly-mode #openCalendarSyncModalBtn,

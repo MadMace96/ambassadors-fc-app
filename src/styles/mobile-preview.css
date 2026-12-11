@@ -1,0 +1,202 @@
+/* In-App Mobile Viewport Preview Mode */
+
+.top-bar-mobile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+html.mobile-preview-frame .top-bar-mobile-btn,
+body.clean-preview-mode .top-bar-mobile-btn {
+  display: none !important;
+}
+
+body.mobile-preview-open {
+  overflow: hidden;
+}
+
+.mobile-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(9, 14, 26, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  flex-direction: column;
+  color: #f8fafc;
+}
+
+.mobile-preview-overlay.open {
+  display: flex;
+}
+
+.mobile-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  flex-shrink: 0;
+}
+
+.mobile-preview-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mobile-preview-title {
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.mobile-preview-dims-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #bfdbfe;
+}
+
+.mobile-preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobile-preview-preset-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 3px;
+}
+
+.mobile-preview-preset-btn {
+  background: transparent;
+  color: #cbd5e1;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-preview-preset-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.mobile-preview-preset-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.mobile-preview-tool-btn {
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobile-preview-tool-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.mobile-preview-close-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mobile-preview-close-btn:hover {
+  background: #b91c1c;
+}
+
+.mobile-preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+.mobile-preview-scale-box {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.mobile-preview-bezel {
+  transform-origin: top left;
+  background: #0f172a;
+  border: 2px solid #334155;
+  border-radius: 34px;
+  padding: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobile-preview-bezel-bar {
+  width: 100%;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mobile-preview-bezel-notch {
+  width: 84px;
+  height: 7px;
+  border-radius: 999px;
+  background: #334155;
+}
+
+.mobile-preview-iframe {
+  display: block;
+  border: none;
+  border-radius: 20px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+@media (max-width: 780px) {
+  .top-bar-mobile-btn {
+    display: none !important;
+  }
+}
+
+@media print {
+  .top-bar-mobile-btn,
+  .mobile-preview-overlay {
+    display: none !important;
+  }
+}

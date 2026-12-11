@@ -667,8 +667,8 @@ html[data-resolved-theme="dark"] .roster-bar-cell-actions {
 
 /* Banners */
 html[data-resolved-theme="dark"] .admin-role-preview-banner {
-  background: #3d3019;
-  border-color: #785a23;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.4);
   color: #fde68a;
 }
 html[data-resolved-theme="dark"] .doc-theme-banner {

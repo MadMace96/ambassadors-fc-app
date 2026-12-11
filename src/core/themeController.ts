@@ -1,3 +1,5 @@
+import { initMobilePreviewController } from './mobilePreview.ts';
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -119,6 +121,7 @@ export function cycleThemeMode(showToast?: (msg: string) => void): void {
 export function initThemeController(showToast?: (msg: string) => void): void {
   const saved = getSavedThemeMode();
   applyThemeMode(saved, false);
+  initMobilePreviewController();
 
   const cycleBtn = document.getElementById('themeModeCycleBtn');
   if (cycleBtn) {

@@ -1,45 +1,21 @@
 import type { SessionPart, SessionRecord } from '../../shared/contracts.ts';
+import { enhanceBuilderPhaseTabsForMobile } from './mobilePhaseNav.ts';
 import { getDrillVideoMeta, resolveDrillMediaCandidates } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import type { ClubEngagementStore } from '../../core/engagementTracking.ts';
 import { hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import { bindDrillCommentsHandlers, renderDrillCommentsPanelHtml } from '../drills/commentsPanel.ts';
-import {
-  hydrateVimeoThumbCards,
-  renderDrillCreatorTagHtml,
-  renderDrillExtraLinksHtml,
-  renderDrillVariationChipsHtml,
-  renderDrillVideoThumbHtml
-} from '../drills/curriculumAnalytics.ts';
+import { hydrateVimeoThumbCards, renderDrillCreatorTagHtml, renderDrillExtraLinksHtml, renderDrillVariationChipsHtml, renderDrillVideoThumbHtml } from '../drills/curriculumAnalytics.ts';
 import { mountBulletEditor, renderBulletListHtml } from './bulletEditor.ts';
 import type { ScrimmageBoardContext } from './scrimmageBoard.ts';
 import { bindScrimmageBoardEvents, renderScrimmagePanelHtml } from './scrimmageBoard.ts';
 import type { TeamTalkContext } from './teamTalkPanel.ts';
-import {
-  bindTeamTalkPanelEvents,
-  getActiveRosterGoalsSummary,
-  getSessionWatchedFilmPool,
-  renderTeamTalkBodyHtml
-} from './teamTalkPanel.ts';
+import { bindTeamTalkPanelEvents, getActiveRosterGoalsSummary, getSessionWatchedFilmPool, renderTeamTalkBodyHtml } from './teamTalkPanel.ts';
 import { openCustomPromptModal } from '../../core/uiFeedback.ts';
-import {
-  deleteWarmupPresetTemplate,
-  getAllWarmupTemplates,
-  getSessionPartTypeDisplayLabel,
-  isTeamTalkPart,
-  loadHiddenBuiltinWarmupIds,
-  restoreHiddenBuiltinWarmups,
-  saveCustomWarmupTemplate
-} from './templates.ts';
+import { deleteWarmupPresetTemplate, getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, loadHiddenBuiltinWarmupIds, restoreHiddenBuiltinWarmups, saveCustomWarmupTemplate } from './templates.ts';
 
 export type BuilderPhaseTabKey =
-  | 'attendance'
-  | 'devotional'
-  | 'teamtalk'
-  | 'warmup'
-  | 'technical'
-  | 'tactical'
-  | 'fitness';
+  | 'attendance' | 'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'scrimmage' | 'fitness';
 
 export type MovableBuilderPhaseKey = Exclude<BuilderPhaseTabKey, 'attendance'>;
 
@@ -100,7 +76,9 @@ export function resolvePartPhaseKey(part: Record<string, any> | null | undefined
   if (typeLower === 'warmup' || /warm[\s-]?up/i.test(typeLower) || /warm[\s-]?up/i.test(titleStr)) return 'warmup';
   if (typeLower === 'devotional' || /devotional/i.test(typeLower)) return 'devotional';
   if (typeLower === 'fitness' || /fitness|conditioning/i.test(typeLower)) return 'fitness';
-  if (typeLower === 'tactical' || typeLower === 'scrimmage' || /scrimmage/i.test(titleStr)) return 'tactical';
+  if (typeLower === 'scrimmage') return 'scrimmage';
+  if (typeLower === 'tactical') return 'tactical';
+  if (/scrimmage/i.test(titleStr)) return 'scrimmage';
   return 'technical';
 }
 
@@ -113,12 +91,7 @@ export function resolvePartTabKey(part: Record<string, any> | null | undefined):
 
 const BUILDER_PHASE_ORDER_STORAGE_KEY = 'afc_builder_phase_order_v1';
 export const DEFAULT_MOVABLE_PHASE_KEYS: MovableBuilderPhaseKey[] = [
-  'devotional',
-  'teamtalk',
-  'warmup',
-  'technical',
-  'tactical',
-  'fitness'
+  'devotional', 'teamtalk', 'warmup', 'technical', 'tactical', 'scrimmage', 'fitness'
 ];
 const BUILTIN_MOVABLE_PHASE_SET = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
 
@@ -132,7 +105,8 @@ export const BUILDER_PHASE_LABELS: Record<BuilderPhaseTabKey, string> = {
   teamtalk: 'Team Talk',
   warmup: 'Warm-Up',
   technical: 'Technical',
-  tactical: 'Scrimmage',
+  tactical: 'Tactical',
+  scrimmage: 'Scrimmage',
   fitness: 'Fitness'
 };
 
@@ -909,6 +883,16 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         });
       });
     }
+
+    const presentCnt = Array.isArray(ctx.rosterPlayers) ? ctx.rosterPlayers.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'absent')) === 'present').length : 0;
+    enhanceBuilderPhaseTabsForMobile(phaseTabsEl, {
+      phaseDefs, activePhase, presentCount: presentCnt, countByPhase, canShowPlusMenu,
+      onSelectPhase: nextTab => {
+        ctx.setActiveBuilderPhaseTab?.(nextTab);
+        ctx.updateEditingSessionUI?.();
+        renderSessionPartsView(ctx);
+      }
+    });
   }
 
   // Sync Attendance Card visibility with the active horizontal phase tab (#builderAddPartCard stays hidden)
@@ -985,9 +969,8 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
             ' block added yet</div>' +
             '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add this phase block now, search the Drill Library, or load the Standard Template from the toolbar.</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-              (activePhase === 'tactical'
-                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>' +
-                  '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="tactical">+ Add Tactical Block</button>'
+              (activePhase === 'scrimmage'
+                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
                 : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
                   escapeHtml(activePhase) +
                   '">+ Add ' +
@@ -1048,7 +1031,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const resolvedGif = gifRes.candidates[0] || '';
       const typeLower = String(part.type || '').toLowerCase();
       const isTeamTalk = isTeamTalkPart(part);
-      const isScrimmage = typeLower === 'scrimmage' || /scrimmage/i.test(String(part.title || ''));
+      const isScrimmage = typeLower === 'scrimmage';
       const isWarmup =
         typeLower === 'warmup' ||
         /warm[\s-]?up/i.test(typeLower) ||
@@ -1239,14 +1222,16 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           escapeHtml(activePhaseDisplayLabel) +
           ' activities in this session yet</div>' +
           (isReadOnly
-            ? '<div style="font-size:0.78rem;color:#64748b;">Switch horizontal phase tabs above to view populated phases.</div>'
+            ? '<div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">Switch horizontal phase tabs above to view populated phases.</div>' +
+              (!document.body?.classList.contains('player-readonly-mode')
+                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-unlock-edit-btn">&#9998; Edit Session</button>'
+                : '')
             : '<div style="font-size:0.78rem;color:#64748b;margin-bottom:12px;">Add a ' +
               escapeHtml(activePhaseDisplayLabel) +
               ' block directly or pull a drill from the library.</div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-                (activePhase === 'tactical'
-                  ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>' +
-                    '<button type="button" class="btn btn-outline btn-sm empty-phase-add-btn" data-add-type="tactical">+ Add Tactical Block</button>'
+                (activePhase === 'scrimmage'
+                  ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
                   : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
                     escapeHtml(activePhase) +
                     '">+ Add ' +
@@ -1269,6 +1254,10 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   container.innerHTML = emptyPhaseNoticeHtml + cardsHtml;
 
   if (totalEl) totalEl.textContent = String(totalMins);
+
+  container.querySelectorAll('.empty-phase-unlock-edit-btn').forEach(node => {
+    (node as HTMLButtonElement).onclick = () => { document.getElementById('editSavedSessionBtn')?.click(); };
+  });
 
   container.querySelectorAll('.empty-phase-add-btn').forEach(node => {
     const btn = node as HTMLButtonElement;

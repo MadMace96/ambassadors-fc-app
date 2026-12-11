@@ -39,8 +39,8 @@ export function registerAiSynthesisRoutes(app: Express) {
     const tacticalThemeInput = String(body.tacticalTheme || body.theme || '').trim();
     const docMonthlyFocusInput = String(body.docMonthlyFocus || body.docFocus || '').trim();
 
-    if (mode === 'session' && !tacticalThemeInput && !docMonthlyFocusInput) {
-      res.status(400).json({ ok: false, error: 'Please provide a Tactical Theme or DOC Monthly Focus to synthesize a session.' });
+    if (mode === 'session' && !tacticalThemeInput) {
+      res.status(400).json({ ok: false, error: 'Please provide a Tactical or Technical Theme to synthesize a session.' });
       return;
     }
     if (mode === 'idp' && !String(body.playerName || '').trim()) {

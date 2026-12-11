@@ -46,15 +46,6 @@ export function openSessionBuilderModalView(opts?: { returnTab?: string; scrollT
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body?.classList.add('sb-modal-open');
-  const ret = String(opts?.returnTab || '').trim();
-  const backBtn = document.getElementById('backToCalendarFromBuilderBtn');
-  if (backBtn) {
-    backBtn.innerHTML = ret && ret !== 'calendar' ? '&larr; Back' : '&larr; Calendar';
-  }
-  const menuBackBtn = document.getElementById('stickyBuilderBackBtn');
-  if (menuBackBtn) {
-    menuBackBtn.innerHTML = ret && ret !== 'calendar' ? '&larr; Back' : '&larr; Back to Calendar';
-  }
   if (opts?.scrollToTop !== false) {
     const bodyEl = document.getElementById('sessionBuilderModalBody');
     if (bodyEl) bodyEl.scrollTop = 0;
@@ -82,8 +73,6 @@ export function bindSessionBuilderModalCloseHandlers(opts: {
     closeSessionBuilderModalView();
     opts.updateStickyActionBar();
   };
-  const backBtn = document.getElementById('backToCalendarFromBuilderBtn');
-  if (backBtn) backBtn.onclick = closeSessionBuilderModal;
   const closeBtn = document.getElementById('closeSessionBuilderModalBtn');
   if (closeBtn) closeBtn.onclick = closeSessionBuilderModal;
   const backdrop = document.getElementById('sessionBuilderModal');
@@ -285,6 +274,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   }
 
   if (activeCtx === 'builder') {
+    pill.style.display = 'inline-flex';
     const isEditingExisting = Boolean(
       ctx.currentEditingSessionId && ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
     );
@@ -320,19 +310,12 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   }
 
   pill.classList.remove('dirty');
-  if (activeCtx === 'calendar') {
-    statusText.textContent = isPlayerView
-      ? (ctx.activeTeamName ? ctx.activeTeamName + ' • Player Schedule' : 'Player Schedule')
-      : (ctx.activeTeamName ? ctx.activeTeamName + ' • Calendar' : 'Team Calendar');
-  } else if (activeCtx === 'gameday') {
-    pill.classList.toggle('dirty', ctx.hasUnsavedGameChanges);
-    statusText.textContent = ctx.hasUnsavedGameChanges ? 'Unsaved match changes' : 'Game saved to Calendar';
-  } else if (activeCtx === 'roster') {
-    const count = ctx.rosterPlayers.length;
-    statusText.textContent = (ctx.activeTeamName ? ctx.activeTeamName + ' • ' : '') + count + (count === 1 ? ' Player' : ' Players');
-  } else if (activeCtx === 'drills') {
-    statusText.textContent = 'Drill Library Management';
+  if (activeCtx === 'gameday' && ctx.hasUnsavedGameChanges) {
+    pill.style.display = 'inline-flex';
+    pill.classList.add('dirty');
+    statusText.textContent = 'Unsaved match changes';
   } else if (activeCtx === 'profile') {
+    pill.style.display = 'inline-flex';
     const playerName = (document.getElementById('playerAttModalName')?.textContent || '').trim();
     statusText.textContent = playerName || '360° Player Profile';
     const subtab = getActivePlayerProfileSubtab();
@@ -348,6 +331,9 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
         saveProfileProxy.style.display = 'none';
       }
     }
+  } else {
+    pill.style.display = 'none';
+    statusText.textContent = '';
   }
 }
 
