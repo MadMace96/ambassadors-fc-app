@@ -1,6 +1,6 @@
 import { buildStandard5PartTemplate as buildStandard5PartTemplateBase } from '../features/session-builder/index.ts';
 import { createInitialAppState, type AppState } from './appState.ts';
-import { bindCloudNetworkListeners } from './firebaseClient.ts';
+import { bindCloudNetworkListeners, loadFirebaseCompatSdkInBackground } from './firebaseClient.ts';
 import { createAuthRuntime, type AuthRuntimeDeps } from './runtime/authRuntime.ts';
 import { createCalendarAndGameRuntime, type CalendarAndGameRuntimeDeps } from './runtime/calendarAndGameRuntime.ts';
 import { createMediaAndBuilderRuntime, type MediaAndBuilderRuntimeDeps } from './runtime/mediaAndBuilderRuntime.ts';
@@ -32,7 +32,7 @@ export function createAppRuntime() {
   Object.assign(bus, authRt, syncRt, mediaBuilderRt, calendarGameRt, rosterGovRt);
 
   bindCloudNetworkListeners({
-    db: state.db,
+    getDb: () => state.db,
     getActiveTeamName: () => state.activeTeamName,
     getCurrentUser: () => state.currentUser,
     setOffline: offline => {
@@ -50,6 +50,27 @@ export function createAppRuntime() {
     attachFirestoreTeamSync: syncRt.attachFirestoreTeamSync,
     cacheOfflineSidelineAssets: syncRt.cacheOfflineSidelineAssets,
     attachFirestoreClubSync: syncRt.attachFirestoreClubSync
+  });
+
+  void loadFirebaseCompatSdkInBackground(state.isCloudNetworkOffline, handles => {
+    const firstReady = !state.db && Boolean(handles.db);
+    state.app = handles.app;
+    state.auth = handles.auth;
+    state.db = handles.db;
+    if (firstReady && !state.isCloudNetworkOffline) {
+      if (state.currentUser) {
+        void syncRt.attachFirestoreClubSync();
+        void syncRt.syncAllClubTeamsFromCloud();
+        if (state.activeTeamName) {
+          void syncRt.attachFirestoreTeamSync(state.activeTeamName);
+        }
+      } else {
+        void syncRt.prefetchClubSecurityAndTeamsOnBoot();
+      }
+    }
+    if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('afc:firebase-ready', { detail: handles }));
+    }
   });
 
   return {

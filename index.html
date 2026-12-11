@@ -29,12 +29,9 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-
-  <!-- Firebase JS SDK (v10.14.1 Compat Libraries) -->
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>
+  <link rel="modulepreload" href="/src/main.ts" />
 
   <script>
     (function () {
@@ -72,45 +69,45 @@
       <div style="width:78px;height:78px;background:#ffffff;border:1px solid #cbd5e1;border-radius:18px;margin:0 auto 12px;padding:7px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(10,38,71,0.12);">
         <img id="authGateClubCrestImg" src="Logo-ambassadors.png" onerror="this.onerror=null;this.src='https://placehold.co/120x120/ffffff/184296?text=AFC';" alt="Club Logo" style="display:block;width:100%;height:100%;object-fit:contain;">
       </div>
-      <div id="authGateClubTitleText" style="font-size:0.72rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#1e4e8c;">Ambassadors FC</div>
+      <div id="authGateClubTitleText" style="font-size:0.78rem;font-weight:700;color:#1e4e8c;">Ambassadors FC</div>
       <h1 style="margin:4px 0 8px;font-size:1.35rem;font-weight:900;color:#0A2647;">Training App</h1>
-
-      <!-- Instant Preview Entry (Shown in Hosted Preview Sandbox) -->
-      <div id="previewBypassWrap" style="display:none;margin-bottom:14px;">
-        <button type="button" id="previewBypassLoginBtn" class="btn btn-emerald" style="width:100%;padding:11px;font-size:0.9rem;border-radius:11px;box-shadow:0 4px 14px rgba(5,150,105,0.28);">
-          &#9889; Open Live App Preview (Admin Mode) &rarr;
-        </button>
-        <div style="font-size:0.7rem;color:#64748b;margin-top:4px;">Instant preview access with sample teams &amp; drill library</div>
-      </div>
 
       <!-- Smart Invite Banner -->
       <div id="invitePrefillBanner" style="display:none;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:0.77rem;font-weight:700;color:#065f46;text-align:left;line-height:1.4;">
-        &#10003; Staff Invitation Detected — Your email and single-use invitation token have been pre-filled below. Set a password to unlock your assigned team(s)!
+        &#10003; Invitation detected &mdash; set a password below to unlock your assigned teams.
       </div>
 
-      <p id="authSubtitleText" style="margin:0 0 16px;font-size:0.81rem;color:#64748b;line-height:1.45;">
-        Sign in with Google or your Staff Email &amp; Password to access your authorized team workspaces.
+      <p id="authSubtitleText" style="margin:0 0 16px;font-size:0.82rem;color:#475569;line-height:1.45;">
+        Sign in with Google or your staff email to access your teams.
       </p>
 
-      <button type="button" id="googleSignInBtn" class="btn btn-primary" style="width:100%;padding:11px;font-size:0.9rem;border-radius:11px;box-shadow:0 4px 14px rgba(10,38,71,0.22);">
+      <button type="button" id="googleSignInBtn" class="btn btn-primary" style="width:100%;padding:11px;font-size:0.9rem;border-radius:11px;box-shadow:0 4px 14px rgba(10,38,71,0.2);">
         <svg width="18" height="18" viewBox="0 0 24 24" style="margin-right:6px;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
         Sign in with Google
       </button>
 
+      <!-- Instant Preview Bypass (Visible above the fold; hidden only with ?preview=0) -->
+      <div id="previewBypassWrap" style="margin-top:10px;margin-bottom:2px;">
+        <button type="button" id="previewBypassLoginBtn" class="btn btn-emerald" style="width:100%;padding:11px 14px;font-size:0.88rem;border-radius:11px;box-shadow:0 4px 12px rgba(5,150,105,0.22);">
+          Skip Sign-In &amp; Open App Preview (Admin Mode)
+        </button>
+        <div class="auth-preview-note">Instant Club Admin preview &mdash; no login required</div>
+      </div>
+
       <div style="display:flex;align-items:center;gap:8px;margin:13px 0 11px;">
         <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-        <span style="font-size:0.7rem;font-weight:800;color:#94a3b8;text-transform:uppercase;">or staff email &amp; password</span>
+        <span style="font-size:0.73rem;font-weight:600;color:#64748b;">or staff email</span>
         <div style="flex:1;height:1px;background:#e2e8f0;"></div>
       </div>
 
       <form id="emailPasswordForm" style="text-align:left;display:flex;flex-direction:column;gap:10px;">
         <div id="authNameFieldWrap" style="display:none;">
           <label class="label" for="authNameInput">Full Name *</label>
-          <input type="text" id="authNameInput" class="input" placeholder="e.g. Jordan Smith" />
+          <input type="text" id="authNameInput" class="input" placeholder="Jordan Smith" />
         </div>
         <div>
           <label class="label" for="authEmailInput">Email *</label>
-          <input type="email" id="authEmailInput" class="input" placeholder="staff@ambassadorsfootball.org" required />
+          <input type="email" id="authEmailInput" class="input" placeholder="coach@ambassadorsfootball.org" required />
         </div>
         <div id="authPasswordFieldWrap">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -120,35 +117,114 @@
           <input type="password" id="authPasswordInput" class="input" style="margin-top:4px;" placeholder="••••••••••••" required />
         </div>
         <div id="authTeamCodeFieldWrap" style="display:none;">
-          <label class="label" for="authTeamCodeInput">Team Join Code (or Invite Code) *</label>
-          <input type="text" id="authTeamCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;font-weight:700;" placeholder="e.g. AFC-1112 (or AFC-1112, AFC-0910)" />
-          <div style="font-size:0.69rem;color:#64748b;margin-top:3px;">Required to unlock team workspaces.</div>
+          <label class="label" for="authTeamCodeInput">Team Join or Invite Code *</label>
+          <input type="text" id="authTeamCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;font-weight:700;" placeholder="AFC-1112" />
+          <div style="font-size:0.71rem;color:#64748b;margin-top:3px;">Required to unlock team workspaces.</div>
         </div>
         <button type="submit" id="authSubmitBtn" class="btn btn-emerald" style="width:100%;padding:11px;font-size:0.88rem;border-radius:10px;margin-top:4px;">
-          Sign In &amp; Sync Cloud Workspace &rarr;
+          Sign In
         </button>
       </form>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:0.75rem;">
-        <button type="button" id="toggleAuthModeBtn" style="background:none;border:none;color:#1e4e8c;font-weight:800;cursor:pointer;padding:0;">Need an account? Register</button>
-        <button type="button" id="forgotPasswordBtn" style="background:none;border:none;color:#64748b;font-weight:700;cursor:pointer;padding:0;">Forgot Password?</button>
+        <button type="button" id="toggleAuthModeBtn" style="background:none;border:none;color:#1e4e8c;font-weight:700;cursor:pointer;padding:0;">Need an account? Register</button>
+        <button type="button" id="forgotPasswordBtn" style="background:none;border:none;color:#64748b;font-weight:600;cursor:pointer;padding:0;">Forgot password?</button>
       </div>
 
-      <div id="authStatusText" style="margin-top:12px;font-size:0.76rem;font-weight:700;color:#dc2626;line-height:1.4;"></div>
+      <div id="authStatusText" style="margin-top:10px;font-size:0.76rem;font-weight:700;color:#dc2626;line-height:1.4;"></div>
     </div>
   </div>
+
+  <script>
+    (function () {
+      var watchdogTimer = null;
+      var earlyBootError = '';
+      window.__afcBootPhase = 'html';
+
+      window.__afcHardResetAppCache = function () {
+        var resetDone = function () {
+          try { window.location.reload(); } catch (e) {}
+        };
+        var jobs = [];
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+              return Promise.all(regs.map(function (r) { return r.unregister(); }));
+            }));
+          }
+          if (window.caches && caches.keys) {
+            jobs.push(caches.keys().then(function (keys) {
+              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+            }));
+          }
+        } catch (e) {}
+        Promise.allSettled(jobs).finally(resetDone);
+      };
+
+      function showBootStallDiagnostic(customMsg, isFatalError) {
+        if (isFatalError) {
+          var btn = document.getElementById('previewBypassLoginBtn');
+          if (btn) btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
+          window.__afcPreviewBypassQueued = false;
+        }
+        var statusEl = document.getElementById('authStatusText');
+        if (!statusEl) return;
+        statusEl.style.color = isFatalError ? '#dc2626' : '#b45309';
+        var phaseTag = window.__afcBootPhase ? ' [' + window.__afcBootPhase + ']' : '';
+        var msgText = (customMsg || earlyBootError || ('Still loading app modules' + phaseTag + ' — opening preview as soon as ready.'));
+        statusEl.innerHTML =
+          '<span>' + msgText.replace(/</g, '&lt;') + '</span> ' +
+          '<button type="button" id="bootCacheResetBtn" class="btn btn-outline btn-sm" style="margin-left:6px;padding:2px 8px;font-size:0.72rem;">Clear Cache &amp; Reload</button>';
+        var resetBtn = document.getElementById('bootCacheResetBtn');
+        if (resetBtn) resetBtn.onclick = window.__afcHardResetAppCache;
+      }
+
+      window.__afcOnMainScriptError = function () {
+        if (window.__afcAuthHandlersReady) return;
+        earlyBootError = 'Failed to load /src/main.ts module bundle.';
+        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
+      };
+
+      window.addEventListener('error', function (ev) {
+        if (window.__afcAuthHandlersReady) return;
+        earlyBootError = (ev && ev.message) ? String(ev.message) : 'Startup script failed to load.';
+        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
+      });
+      window.addEventListener('unhandledrejection', function (ev) {
+        if (window.__afcAuthHandlersReady) return;
+        var reason = ev && ev.reason;
+        earlyBootError = (reason && reason.message) ? String(reason.message) : String(reason || 'Startup module promise rejected.');
+        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
+      });
+
+      var btn = document.getElementById('previewBypassLoginBtn');
+      if (btn) {
+        btn.addEventListener('click', function earlyPreviewQueue() {
+          if (window.__afcAuthHandlersReady) return;
+          window.__afcPreviewBypassQueued = true;
+          btn.textContent = 'Opening App Preview...';
+          if (watchdogTimer) clearTimeout(watchdogTimer);
+          watchdogTimer = setTimeout(function () {
+            if (!window.__afcAuthHandlersReady) {
+              showBootStallDiagnostic(earlyBootError, Boolean(earlyBootError));
+            }
+          }, 8500);
+        });
+      }
+    })();
+  </script>
 
   <!-- Google Account Picker Fallback Modal (Preview Environments Only) -->
   <div id="googleAccountPickerModal" class="modal-backdrop">
     <div class="modal-box" style="max-width:440px;">
       <div style="text-align:center;margin-bottom:14px;">
-        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#1e4e8c;">Preview Google Sign-In</div>
+        <div style="font-size:0.74rem;font-weight:700;color:#1e4e8c;">Preview Google Sign-In</div>
         <h2 style="margin:4px 0 0;font-size:1.1rem;font-weight:900;color:#0A2647;">Continue with Preview Account</h2>
       </div>
       <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
         <label class="label" for="pickerCustomEmail">Staff Email</label>
-        <input type="email" id="pickerCustomEmail" class="input" style="margin-bottom:8px;" placeholder="staff@ambassadorsfootball.org">
-        <input type="text" id="pickerCustomName" class="input" style="margin-bottom:10px;" placeholder="Staff Name">
+        <input type="email" id="pickerCustomEmail" class="input" style="margin-bottom:8px;" value="mmaddox@ambassadorsfootball.org" placeholder="staff@ambassadorsfootball.org">
+        <input type="text" id="pickerCustomName" class="input" style="margin-bottom:10px;" value="Mason Maddox" placeholder="Staff Name">
         <button type="button" id="pickerSubmitCustomBtn" class="btn btn-emerald" style="width:100%;padding:9px;font-size:0.84rem;">
           Continue with Account &rarr;
         </button>
@@ -177,25 +253,21 @@
         <button type="button" class="nav-tab active" data-tab="calendar">
           Calendar
         </button>
-        <button type="button" class="nav-tab" data-tab="builder">
-          Session Builder
-        </button>
         <button type="button" class="nav-tab" data-tab="gameday">
-          Game Day
+          Game Day <span class="tab-pill" id="gameCountBadge">0</span>
         </button>
         <button type="button" class="nav-tab" data-tab="drills">
-          Drills <span class="tab-pill" id="drillCountBadge" style="display:none;">&#128274;</span>
+          Drills <span class="tab-pill" id="drillCountBadge">0</span>
         </button>
         <button type="button" class="nav-tab" data-tab="videos">
-          Videos <span class="tab-pill" id="videoCountBadge" style="display:none;">&#128274;</span>
+          Videos <span class="tab-pill" id="videoCountBadge">0</span>
         </button>
         <button type="button" class="nav-tab" data-tab="roster">
-          Roster
+          Roster <span class="tab-pill" id="rosterCountBadge">0</span>
         </button>
         <button type="button" class="nav-tab" data-tab="settings" title="Account, Sync & Permissions">
-          &#9881; Settings
-          <span id="navSignedInIndicator" style="display:none;align-items:center;gap:4px;background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.5);padding:2px 6px;border-radius:999px;font-size:0.66rem;font-weight:800;">
-            <span id="navSignedInDot" style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+          Settings
+          <span id="navSignedInIndicator" style="display:none;align-items:center;gap:5px;background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.45);padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:700;">
             <img id="navUserAvatarImg" alt="" style="display:none;width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45);" />
             <span id="navUserBadgeText"></span>
           </span>
@@ -266,8 +338,9 @@
               <button type="button" class="btn btn-outline btn-sm" id="nextMonthBtn">&rarr;</button>
               <span id="calendarMonthLabel" style="font-weight:800;font-size:0.88rem;color:#0A2647;min-width:145px;text-align:center;">November 2026</span>
             </div>
+            <button type="button" class="btn btn-emerald btn-sm" id="openNewSessionCalendarBtn" title="Create a new training session and open Session Builder">&#43; New Session</button>
             <button type="button" class="btn btn-outline btn-sm" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
-            <button type="button" class="btn btn-primary btn-sm" id="openCalendarSyncModalBtn" title="Import an existing schedule (.ics, iCal feed, or CSV)">&#128197; Import / Calendar Feeds</button>
+            <button type="button" class="btn btn-primary btn-sm" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
             <button type="button" class="btn btn-emerald btn-sm" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
             <button type="button" class="btn btn-primary btn-sm" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile &amp; Goals</button>
           </div>
@@ -296,11 +369,8 @@
       <div class="session-banner" style="background:linear-gradient(135deg,#0A2647 0%,#065f46 100%);">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div>
-            <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#6ee7b7;">Ambassadors FC • Match Day Command</span>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:4px;">
-              <h1 style="margin:0;font-size:1.35rem;font-weight:900;">Game Lineups &amp; Subbing</h1>
-              <span id="gameCountBadge" class="badge" style="background:rgba(255,255,255,0.16);color:#ffffff;border:1px solid rgba(110,231,183,0.45);font-size:0.74rem;padding:4px 10px;">0 Saved Games</span>
-            </div>
+            <span style="font-size:0.74rem;font-weight:700;color:#a7f3d0;">Match Day</span>
+            <h1 style="margin:3px 0 0;font-size:1.35rem;font-weight:900;">Game Lineups &amp; Subbing</h1>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
@@ -529,19 +599,8 @@
       </div>
     </section>
 
-    <!-- 3. SESSION BUILDER TAB -->
+    <!-- 3. SESSION BUILDER WORKSPACE (Opened from Calendar) -->
     <section id="tab-builder" class="workspace-section">
-      <div class="builder-fullpage-header no-clean-preview">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" id="backToCalendarFromBuilderBtn">&larr; Back to Calendar</button>
-          <span id="sessionCreatorMetaLabel" class="session-creator-meta"></span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span id="builderSavedStatusBadge" class="badge badge-emerald" style="display:none;font-size:0.74rem;padding:5px 10px;">&#10003; Saved to Calendar</span>
-          <button type="button" class="btn btn-outline btn-sm" id="toggleCleanPreviewBtn">Clean Preview</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print / PDF</button>
-        </div>
-      </div>
 
       <div id="editingSessionStatusBanner" class="no-clean-preview" style="display:none;background:#eff6ff;border:1.5px solid #3b82f6;border-radius:12px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:200px;">
@@ -566,24 +625,11 @@
         </div>
       </div>
 
-      <div class="builder-toolbar no-clean-preview">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-emerald" id="editSavedSessionBtn" style="display:none;">&#9998; Edit Session</button>
-          <div id="builderEditToolbarActions" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <button type="button" class="btn btn-emerald" id="saveSessionBtn">Save to Calendar</button>
-            <button type="button" class="btn btn-primary" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; AI Synthesize</button>
-            <button type="button" class="btn btn-outline" id="loadStandardTemplateBtn" title="Load standard template: Session Focus &amp; Team Talk, Warm-Up, Technical, Technical, Scrimmage, Devotional">&#128203; Standard Template</button>
-          </div>
-          <button type="button" class="btn btn-outline" id="duplicateCurrentSessionBtn" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
-          <button type="button" class="btn btn-outline" id="newBlankSessionBtn">New Blank Session</button>
-        </div>
-      </div>
-
       <div class="session-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div>
-            <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;">Ambassadors FC • Training Plan</span>
-            <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
+            <span style="font-size:0.74rem;font-weight:700;color:#bae6fd;">Training Plan</span>
+            <h1 style="margin:3px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
           </div>
           <div style="background:rgba(255,255,255,0.14);padding:6px 12px;border-radius:10px;font-size:0.8rem;font-weight:800;">
             Total Duration: <span id="totalSessionMinutes">15</span> min
@@ -623,8 +669,8 @@
 
       <div id="builderAddPartCard" class="no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:20px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Block (Tap to Add &amp; Open Phase):</span>
-          <button type="button" class="btn btn-primary btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">&#128269; Search Drills by Category &amp; #Tag</button>
+          <span style="font-size:0.8rem;font-weight:800;color:#0A2647;">Add Activity Block</span>
+          <button type="button" class="btn btn-primary btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">Search Drills</button>
         </div>
         <div id="quickAddActivityButtons" style="display:flex;flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="devotional">+ Devotional</button>
@@ -679,9 +725,8 @@
 
       <div id="drillLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <div>
             <h2 id="drillLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Drill Library</h2>
-            <span id="drillLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Drills</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <button type="button" class="btn btn-outline btn-sm" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import Links</button>
@@ -690,8 +735,34 @@
         </div>
 
         <div class="card-body">
+          <div id="adminDriveFolderSyncBar" style="display:none;margin-bottom:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:11px 14px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <div style="font-size:0.78rem;font-weight:900;color:#0A2647;">Google Drive Drill GIFs Folder</div>
+              <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Checking Drive...</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:240px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
+              <button type="button" id="connectGoogleDriveAdminBtn" class="btn btn-outline btn-sm" style="background:#ffffff;border-color:#cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                <span>Connect Google Drive</span>
+              </button>
+              <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
+            </div>
+          </div>
+          <div id="drillDriveAuthBanner" style="display:none;margin-bottom:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px 14px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <div style="font-size:0.82rem;font-weight:800;color:#0A2647;">Google Drive access needed</div>
+                <div style="font-size:0.75rem;color:#475569;margin-top:2px;">Connect Google Drive or share the folder with &ldquo;Anyone with the link&rdquo; to display drill GIFs.</div>
+              </div>
+              <button type="button" id="drillLibConnectDriveBtn" class="btn btn-sm" style="background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 3px rgba(15,23,42,0.08);">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                <span>Connect Google Drive</span>
+              </button>
+            </div>
+          </div>
           <div id="drillCreatorPageBanner" style="display:none;margin-bottom:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px;"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
             <input type="text" id="drillSearchInput" class="input" style="max-width:240px;" placeholder="Search drills by title or tag...">
             <select id="drillCategoryFilter" class="select" style="max-width:190px;">
               <option value="ALL">All Categories</option>
@@ -702,7 +773,14 @@
             <select id="drillTagFilter" class="select" style="max-width:210px;">
               <option value="ALL">All Tags</option>
             </select>
+            <select id="drillMediaFilter" class="select" style="max-width:205px;">
+              <option value="ALL">All Media</option>
+              <option value="HAS_GIF">Has GIF Animation</option>
+              <option value="MISSING_GIF">Missing GIF Animation</option>
+              <option value="HAS_VIDEO">Has Video Clip</option>
+            </select>
           </div>
+          <div id="drillMediaCoverageSummary" style="display:none;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
           <div id="drillLibraryGrid" class="library-grid"></div>
         </div>
       </div>
@@ -728,10 +806,7 @@
       <div id="videoLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-              <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
-              <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Videos</span>
-            </div>
+            <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
             <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.</p>
           </div>
         </div>
@@ -759,7 +834,6 @@
           <div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
               <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;" id="masterRosterTitle">Team Roster</h2>
-              <span id="rosterCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Players</span>
               <select id="rosterTeamSelect" class="select" style="width:auto;min-width:185px;padding:5px 10px;font-weight:800;font-size:0.82rem;color:#0A2647;background:#eff6ff;border-color:#93c5fd;" aria-label="Select Team for Roster"></select>
             </div>
             <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player name to open their 360&#176; Profile &amp; IDP</p>
@@ -832,7 +906,7 @@
             <div id="bulkRosterPreviewBox" class="bulk-paste-preview-box" style="display:none;"></div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
               <button type="button" class="btn btn-emerald btn-sm" id="bulkAppendRosterBtn">+ Import &amp; Add to Roster</button>
-              <button type="button" class="btn btn-outline btn-sm" id="bulkReplaceRosterBtn">Replace Entire Roster with Pasted List</button>
+              <button type="button" class="btn btn-outline btn-sm" id="bulkReplaceRosterBtn">Replace Entire Roster</button>
               <button type="button" class="btn btn-outline btn-sm" id="bulkClearTextareaBtn">Clear Box</button>
             </div>
           </div>
@@ -1222,35 +1296,17 @@
                     <div id="userProfileDobFormattedHint" class="profile-validation-hint"></div>
                   </div>
                   <div id="userProfileSchoolWrap" style="display:none;">
-                    <label class="label" for="userProfileSchoolInput" style="font-size:0.7rem;">School</label>
-                    <input type="text" id="userProfileSchoolInput" class="input" placeholder="e.g. Lincoln High School" maxlength="80" style="padding:5px 8px;font-size:0.78rem;" />
+                    <label class="label" for="userProfileSchoolInput" style="font-size:0.72rem;">School</label>
+                    <input type="text" id="userProfileSchoolInput" class="input" placeholder="Lincoln High School" maxlength="80" style="padding:5px 8px;font-size:0.78rem;" />
                     <div id="userProfileSchoolHint" class="profile-validation-hint"></div>
                   </div>
                   <div id="userProfileGradeWrap" style="display:none;">
-                    <label class="label" for="userProfileGradeInput" style="font-size:0.7rem;">Grade</label>
-                    <input type="text" id="userProfileGradeInput" class="input" placeholder="e.g. 8th or 2029" maxlength="40" style="padding:5px 8px;font-size:0.78rem;" />
+                    <label class="label" for="userProfileGradeInput" style="font-size:0.72rem;">Grade</label>
+                    <input type="text" id="userProfileGradeInput" class="input" placeholder="8th or 2029" maxlength="40" style="padding:5px 8px;font-size:0.78rem;" />
                   </div>
-                  <div id="userProfileFootWrap" style="display:none;">
-                    <label class="label" for="userProfileFootSelect" style="font-size:0.7rem;">Preferred Foot</label>
-                    <select id="userProfileFootSelect" class="select" style="padding:5px 8px;font-size:0.78rem;">
-                      <option value="">Select...</option>
-                      <option value="Right">Right</option>
-                      <option value="Left">Left</option>
-                      <option value="Two-Footed">Two-Footed</option>
-                    </select>
-                  </div>
-                </div>
-                <div id="userProfilePositionsWrap" style="display:none;margin-top:8px;">
-                  <label class="label" for="userProfilePositionsInput" style="font-size:0.7rem;">Positions (Tap chips or type comma-separated)</label>
-                  <input type="text" id="userProfilePositionsInput" class="input" placeholder="e.g. CM, CAM, RW" maxlength="80" style="padding:5px 8px;font-size:0.78rem;" />
-                  <div id="userProfilePosQuickChips" class="onb-pos-chips" style="margin-top:5px;"></div>
-                </div>
-                <div id="userProfileGoalsWrap" style="display:none;margin-top:8px;">
-                  <label class="label" for="userProfileGoalsInput" style="font-size:0.7rem;">Season Goal &amp; Next-Level Focus (Shared with Coaches)</label>
-                  <textarea id="userProfileGoalsInput" class="textarea" rows="2" placeholder="e.g. Weak-foot passing accuracy &amp; scanning before receiving..." maxlength="240" style="padding:5px 8px;font-size:0.78rem;"></textarea>
                 </div>
                 <div style="margin-top:8px;">
-                  <label class="label" for="userProfileBioInput" style="font-size:0.7rem;">Bio / Personal Note</label>
+                  <label class="label" for="userProfileBioInput" style="font-size:0.7rem;">Bio / Position Note</label>
                   <textarea id="userProfileBioInput" class="textarea" rows="2" placeholder="Playing position, coaching focus, or personal note..." maxlength="240" style="padding:5px 8px;font-size:0.78rem;"></textarea>
                 </div>
                 <div style="display:flex;justify-content:flex-end;margin-top:8px;">
@@ -1552,29 +1608,6 @@
               </div>
             </div>
 
-            <!-- Developer Mode: Categories, Subcategories & #Tags Manager -->
-            <div id="developerTaxonomySettingsCard" class="dev-taxonomy-card" style="display:none;">
-              <div class="dev-taxonomy-header">
-                <div>
-                  <div class="dev-taxonomy-title-row">
-                    <h3 class="dev-taxonomy-title">Categories, Subcategories &amp; #Tags Manager</h3>
-                    <span class="badge badge-navy">DEVELOPER</span>
-                  </div>
-                  <p class="dev-taxonomy-subtitle">Edit, merge, add, or remove Categories, Subcategories, and #Tags across all Drills, Videos, and Editor presets.</p>
-                </div>
-                <span class="badge badge-emerald" id="devTaxonomySummaryBadge">0 Categories</span>
-              </div>
-              <div id="devTaxonomyTabsRow" class="dev-tax-tabs-row"></div>
-              <div class="dev-tax-toolbar">
-                <input type="text" id="devTaxonomySearchInput" class="input" placeholder="Search current list..." style="font-size:0.78rem;padding:6px 10px;" />
-                <div class="dev-tax-add-group">
-                  <input type="text" id="devTaxonomyNewInput" class="input" placeholder="Add new item..." style="font-size:0.78rem;padding:6px 10px;" />
-                  <button type="button" class="btn btn-emerald btn-sm" id="devTaxonomyAddBtn" style="white-space:nowrap;">+ Add</button>
-                </div>
-              </div>
-              <div id="devTaxonomyListContainer" class="dev-tax-list"></div>
-            </div>
-
             <div id="seasonArchivingSettingsCard" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:12px;padding:16px;margin-bottom:18px;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
                 <div>
@@ -1622,9 +1655,22 @@
         <span class="unsaved-dot"></span>
         <span id="unsavedStatusText">All changes saved</span>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button type="button" class="btn btn-outline btn-sm" id="stickySecondaryActionBtn" style="background:rgba(255,255,255,0.12);color:#ffffff;border-color:rgba(255,255,255,0.28);">+ Drills</button>
-        <button type="button" class="btn btn-emerald btn-sm" id="stickyPrimarySaveBtn">Save to Calendar</button>
+      <div class="sticky-action-controls">
+        <div id="stickyBuilderMenuWrap" class="sticky-builder-menu-wrap" style="display:none;">
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyBuilderMenuBtn" aria-haspopup="menu" aria-expanded="false" title="Templates, Duplicate Session, or New Blank Session">
+            <span class="sticky-menu-desk-label">Templates &amp; More</span><span class="sticky-menu-mob-label">Actions</span> &#9662;
+          </button>
+          <div id="stickyBuilderMenuPopover" class="sticky-builder-menu-popover" role="menu" aria-label="Session Templates and Actions">
+            <button type="button" class="sticky-builder-menu-item" id="loadStandardTemplateBtn" role="menuitem" title="Load standard 5-part session template">&#128203; Standard Template</button>
+            <button type="button" class="sticky-builder-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
+            <button type="button" class="sticky-builder-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleCleanPreviewBtn" style="display:none;" title="Clean sideline &amp; print preview">Preview</button>
+        <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyPrintPdfBtn" style="display:none;" onclick="window.print()" title="Print or save PDF">Print PDF</button>
+        <button type="button" class="btn btn-sm sticky-ai-btn" id="openAiSynthesizeModalBtn" style="display:none;" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create with AI</button>
+        <button type="button" class="btn btn-outline btn-sm sticky-bar-ghost-btn" id="stickySecondaryActionBtn" style="display:none;">Auto-Fill</button>
+        <button type="button" class="btn btn-emerald sticky-save-primary-lg" id="stickyPrimarySaveBtn">Save Session</button>
       </div>
     </div>
   </div>
@@ -1683,6 +1729,10 @@
           <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;"></div>
         </div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
+        <div id="drawerDriveAuthBanner" style="display:none;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:8px 12px;font-size:0.76rem;color:#1e3a8a;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>Drill GIF animations are in a shared Google Drive folder — connect Google Drive to display them here.</span>
+          <button type="button" id="drawerConnectDriveBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Connect Google Drive</button>
+        </div>
       </div>
 
       <div id="drawerDrillListBody" style="padding:16px 20px;overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px;background:#f1f5f9;"></div>
@@ -1778,8 +1828,7 @@
           </div>
           <div>
             <label class="label" for="modalDrillSubCategoryInput">Sub-Category</label>
-            <input type="text" id="modalDrillSubCategoryInput" list="modalDrillSubCategoryDatalist" class="input" placeholder="e.g. Passing, First Touch">
-            <datalist id="modalDrillSubCategoryDatalist"></datalist>
+            <input type="text" id="modalDrillSubCategoryInput" class="input" placeholder="e.g. Passing, First Touch">
           </div>
           <div>
             <label class="label" for="modalDrillDurationInput">Mins</label>
@@ -1787,21 +1836,40 @@
           </div>
         </div>
 
-        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">&#9654; Drill Video / Social Link (YouTube, Vimeo, Instagram, Facebook)</div>
+        <div id="modalDrillGifCard" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="font-size:0.78rem;font-weight:800;color:#0A2647;">Drill Animation GIF (Google Drive or Link)</div>
+            <button type="button" class="btn btn-outline btn-sm" id="modalDrillClearGifBtn" style="display:none;color:#dc2626;border-color:#fecaca;background:#ffffff;padding:2px 8px;font-size:0.7rem;">Clear GIF</button>
+          </div>
           <div>
-            <label class="label" for="modalDrillYoutubeUrlInput">Video / Post Link (Auto-fills Title, Creator Name &amp; Channel URL)</label>
-            <input type="url" id="modalDrillYoutubeUrlInput" class="input" placeholder="e.g. YouTube, Vimeo, Instagram Reel/Post, or Facebook Video link">
+            <label class="label" for="modalDrillDriveFileSelect">Pick from Synced Google Drive Folder</label>
+            <select id="modalDrillDriveFileSelect" class="select">
+              <option value="">-- Choose Google Drive GIF (or paste URL below) --</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="modalDrillGifUrlInput">GIF / Diagram URL, Drive Link, or Path</label>
+            <input type="text" id="modalDrillGifUrlInput" class="input" placeholder="https://drive.google.com/file/d/.../view or drills/..." />
+            <div id="modalDrillGifHint" style="font-size:0.71rem;color:#64748b;margin-top:4px;">Select a Drive file above or paste a Google Drive link or image URL.</div>
+          </div>
+          <div id="modalDrillGifPreviewWrap" class="gif-preview-wrap" style="display:none;margin:2px 0 0;cursor:default;"></div>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:0.78rem;font-weight:800;color:#0A2647;">Drill Video / Social Link (YouTube, Vimeo, Instagram, Facebook)</div>
+          <div>
+            <label class="label" for="modalDrillYoutubeUrlInput">Video or Post Link (Auto-fills Title, Creator Name &amp; URL)</label>
+            <input type="url" id="modalDrillYoutubeUrlInput" class="input" placeholder="YouTube, Vimeo, Instagram Reel/Post, or Facebook Video link">
             <div id="modalDrillYoutubePreviewHint" style="font-size:0.71rem;color:#64748b;margin-top:4px;">Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill Title &amp; Creator.</div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div>
               <label class="label" for="modalDrillChannelNameInput">Creator / Channel Name</label>
-              <input type="text" id="modalDrillChannelNameInput" class="input" placeholder="e.g. Joner Football or @coachhandle">
+              <input type="text" id="modalDrillChannelNameInput" class="input" placeholder="Joner Football or @coachhandle">
             </div>
             <div>
-              <label class="label" for="modalDrillChannelUrlInput">Channel / Creator URL (For Coaches to Explore)</label>
-              <input type="url" id="modalDrillChannelUrlInput" class="input" placeholder="e.g. YouTube, Instagram, or Facebook profile URL">
+              <label class="label" for="modalDrillChannelUrlInput">Channel / Creator URL</label>
+              <input type="url" id="modalDrillChannelUrlInput" class="input" placeholder="YouTube, Instagram, or Facebook profile URL">
             </div>
           </div>
           <div>
@@ -1814,8 +1882,8 @@
           <div style="margin-top:4px;padding-top:8px;border-top:1px dashed #cbd5e1;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
               <div>
-                <div style="font-size:0.72rem;font-weight:900;color:#0A2647;">Additional Variation Videos (Optional)</div>
-                <div style="font-size:0.68rem;color:#64748b;">Attach extra YouTube, Vimeo, Instagram, or Facebook clips showing progressions or variations.</div>
+                <div style="font-size:0.74rem;font-weight:800;color:#0A2647;">Additional Variation Videos (Optional)</div>
+                <div style="font-size:0.69rem;color:#64748b;">Attach extra YouTube, Vimeo, Instagram, or Facebook clips showing progressions or variations.</div>
               </div>
               <button type="button" class="btn btn-outline btn-sm" id="addDrillVideoVariationBtn" style="background:#ffffff;white-space:nowrap;">+ Add Video Variation</button>
             </div>
@@ -1892,7 +1960,7 @@
         </div>
         <div>
           <label class="label" for="bulkImportDefaultSubCategory">Default Sub-Category</label>
-          <input type="text" id="bulkImportDefaultSubCategory" list="modalDrillSubCategoryDatalist" class="input" placeholder="e.g. Ball Mastery, First Touch">
+          <input type="text" id="bulkImportDefaultSubCategory" class="input" placeholder="e.g. Ball Mastery, First Touch">
         </div>
         <div>
           <label class="label" for="bulkImportDefaultTags">Optional Batch #Tags</label>
@@ -1939,11 +2007,11 @@
         </div>
         <div style="margin-bottom:10px;">
           <label class="label" for="modalVideoCategoryInput">Category</label>
-          <input type="text" id="modalVideoCategoryInput" list="modalDrillCategoryDatalist" class="input" placeholder="e.g. Technical">
+          <input type="text" id="modalVideoCategoryInput" class="input" placeholder="e.g. Technical">
         </div>
         <div style="margin-bottom:10px;">
           <label class="label" for="modalVideoSubCategoryInput">Sub-Category</label>
-          <input type="text" id="modalVideoSubCategoryInput" list="modalDrillSubCategoryDatalist" class="input" placeholder="e.g. Finishing">
+          <input type="text" id="modalVideoSubCategoryInput" class="input" placeholder="e.g. Finishing">
         </div>
         <div style="margin-bottom:10px;">
           <label class="label" for="modalVideoTagsInput">Tags (comma-separated)</label>
@@ -1969,7 +2037,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="Duplicate Players in Bulk Import" style="max-width:680px;width:96%;max-height:88vh;display:flex;flex-direction:column;padding:18px 20px;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:10px;">
         <div>
-          <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1e4e8c;">Master Roster • Bulk Import Review</div>
+          <div style="font-size:0.72rem;font-weight:700;color:#1e4e8c;">Master Roster &bull; Bulk Import Review</div>
           <h3 style="margin:2px 0 4px;font-size:1.05rem;font-weight:900;color:#0A2647;">Duplicate Players Found</h3>
           <div id="bulkMergeSummaryBadges" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
@@ -2067,8 +2135,8 @@
 
       <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0;">
         <button type="button" class="btn btn-outline btn-sm" id="cancelCalEvModalBtn">Cancel</button>
-        <button type="button" class="btn btn-primary btn-sm" id="calEvSaveOnlyBtn">Save to Calendar</button>
-        <button type="button" class="btn btn-emerald btn-sm" id="calEvSaveAndOpenBtn">Save &amp; Build Now</button>
+        <button type="button" class="btn btn-outline btn-sm" id="calEvSaveOnlyBtn">Save Only</button>
+        <button type="button" class="btn btn-emerald btn-sm" id="calEvSaveAndOpenBtn">Save &amp; Build Session</button>
       </div>
     </div>
   </div>
@@ -2425,8 +2493,8 @@
     <div class="modal-box" style="max-width:680px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
         <div>
-          <span class="badge badge-navy">&#10024; AI Session Architect</span>
-          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Synthesize Training Session from Library</h2>
+          <span class="badge badge-navy">&#10024; Create with AI</span>
+          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Create Session Plan from Goals, Film &amp; Library</h2>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="closeAiSynthesizeModalBtn">&times;</button>
       </div>
@@ -2446,7 +2514,7 @@
       </div>
       <div id="aiSynthContextSummary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:0.74rem;color:#334155;margin-bottom:10px;"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Generate Session Plan</button>
+        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Create Session Plan</button>
       </div>
       <div id="aiSynthesizeResultArea" style="max-height:46vh;overflow-y:auto;"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
@@ -2666,6 +2734,6 @@
   <div id="toastContainer"></div>
 
   <!-- Main JavaScript App Entry Point -->
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/main.ts" onerror="window.__afcOnMainScriptError && window.__afcOnMainScriptError()"></script>
 </body>
 </html>

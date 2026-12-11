@@ -1,9 +1,7 @@
-import appletFirebaseConfig from '../../firebase-applet-config.json';
 import { registerDriveBlobFetcher, registerHasDriveTokenChecker } from '../features/drills/drillMediaHelpers.ts';
 import { extractGoogleDriveFileId, registerDriveBlobUrlResolver } from '../shared/utils/media.ts';
 
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly'] as const;
-export const DRIVE_WORKSPACE_SCOPES = DRIVE_SCOPES;
 
 const DRIVE_OAUTH_APP_NAME = 'afcDriveOAuth';
 const OFFLINE_MEDIA_CACHE_NAME = 'afc-offline-media-v3';
@@ -19,7 +17,30 @@ const driveBlobUrlMap = new Map<string, string>();
 const inFlightBlobFetches = new Map<string, Promise<string | null>>();
 const failedAnonymousFetchAt = new Map<string, number>();
 
-function getDriveOAuthAuth(): { fb: any; auth: any } | null {
+let cachedAppletFirebaseConfig: Record<string, any> | null = null;
+
+async function loadAppletFirebaseConfig(fb: any): Promise<Record<string, any> | null> {
+  if (cachedAppletFirebaseConfig) return cachedAppletFirebaseConfig;
+  try {
+    if (typeof fetch === 'function') {
+      const resp = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+      if (resp.ok) {
+        const parsed = await resp.json();
+        if (parsed && typeof parsed === 'object') {
+          cachedAppletFirebaseConfig = parsed;
+          return cachedAppletFirebaseConfig;
+        }
+      }
+    }
+  } catch {
+    // fallback below
+  }
+  const primaryOpts = Array.isArray(fb?.apps) && fb.apps[0]?.options ? fb.apps[0].options : null;
+  if (primaryOpts) cachedAppletFirebaseConfig = primaryOpts;
+  return cachedAppletFirebaseConfig;
+}
+
+async function getDriveOAuthAuth(): Promise<{ fb: any; auth: any } | null> {
   const fb = (globalThis as any).firebase;
   if (!fb || typeof fb.initializeApp !== 'function' || typeof fb.auth !== 'function') {
     return null;
@@ -28,7 +49,9 @@ function getDriveOAuthAuth(): { fb: any; auth: any } | null {
     const existingApp = Array.isArray(fb.apps)
       ? fb.apps.find((app: any) => app && app.name === DRIVE_OAUTH_APP_NAME)
       : null;
-    const driveApp = existingApp || fb.initializeApp(appletFirebaseConfig, DRIVE_OAUTH_APP_NAME);
+    const cfg = existingApp ? null : await loadAppletFirebaseConfig(fb);
+    if (!existingApp && !cfg) return null;
+    const driveApp = existingApp || fb.initializeApp(cfg, DRIVE_OAUTH_APP_NAME);
     const driveAuth = fb.auth(driveApp);
     if (driveAuth && !authStateListenerBound && typeof driveAuth.onAuthStateChanged === 'function') {
       authStateListenerBound = true;
@@ -74,7 +97,7 @@ export function clearDriveAccessToken(): void {
 
 export async function disconnectGoogleDriveAccount(): Promise<void> {
   clearDriveAccessToken();
-  const handle = getDriveOAuthAuth();
+  const handle = await getDriveOAuthAuth();
   if (handle && handle.auth && typeof handle.auth.signOut === 'function') {
     try {
       await handle.auth.signOut();
@@ -89,7 +112,7 @@ export async function connectGoogleDriveAccount(): Promise<{
   email?: string;
   error?: string;
 }> {
-  const handle = getDriveOAuthAuth();
+  const handle = await getDriveOAuthAuth();
   if (!handle || !handle.auth || !handle.fb?.auth?.GoogleAuthProvider) {
     return { ok: false, error: 'Google sign-in SDK is not ready yet. Refresh and try again.' };
   }

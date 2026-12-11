@@ -17,6 +17,7 @@ import {
   appendCoachingLineToPartTask,
   buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase,
   buildStandard5PartTemplate as buildStandard5PartTemplateBase,
+  type BuilderPhaseTabKey,
   createLargeFieldModalController,
   getScrimmagePoolPlayers as getScrimmagePoolPlayersBase,
   hideSessionCloudConflictBannerView,
@@ -50,7 +51,9 @@ import {
   syncVideosFromGoogleSheetTask,
   teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
+import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
 import type { AppState } from '../appState.ts';
+import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
 import {
   type ClubEngagementStore,
   getSessionReviewSummary,
@@ -60,11 +63,8 @@ import {
   recordVideoWatchedFullyForUser,
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
-import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
-import { syncTaxonomyEntriesFromItem } from '../../features/governance/clubTaxonomy.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
-  saveGovernanceLocalStores?: () => void;
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
   updateWorkspaceBadges: () => void;
   switchTab: (tabKey: string) => void;
@@ -76,6 +76,8 @@ export interface MediaAndBuilderRuntimeDeps {
   markGameDirty?: (dirty: boolean) => void;
   loadTeamStateFromStorage?: (teamName: string) => void;
   loadSessionIntoBuilder?: (s: any) => void;
+  cacheOfflineSidelineAssets?: () => Promise<any>;
+  refreshPlayerLearningSuiteIfOpen?: () => void;
   publishActivityNotification?: (input: {
     kind: 'training_scheduled' | 'session_plan_posted' | 'game_scheduled' | 'drill_comment_added' | 'player_goals_updated';
     teamName: string;
@@ -234,18 +236,9 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     });
   }
 
-  const recordTaxonomyEntries = (entry: { category?: string; subCategory?: string; tags?: string[] }) => {
-    if (syncTaxonomyEntriesFromItem(state.clubTaxonomy, entry) && typeof deps.saveGovernanceLocalStores === 'function') {
-      deps.saveGovernanceLocalStores();
-    }
-  };
-
   const drillEditorController = createDrillEditorController({
     getIsClubAdmin: () => state.isClubAdmin,
     getDrillLibrary: () => state.drillLibrary,
-    getVideoLibrary: () => state.videoLibrary,
-    getClubTaxonomy: () => state.clubTaxonomy,
-    onTaxonomyEntriesUsed: recordTaxonomyEntries,
     rememberRecentDrillTags,
     getRecentDrillTags: () => state.recentDrillTagsMemory,
     persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
@@ -349,6 +342,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       openEnlargedDiagramModal,
       markSessionDirty,
       renderSessionParts,
+      onConnectGoogleDrive: connectAndSyncGoogleDrive,
       showToast
     };
   }
@@ -401,6 +395,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderDrillLibrary,
       renderInBuilderDrillDrawerList,
+      renderSessionParts,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
     });
   }
@@ -424,6 +419,14 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       switchTab: tabKey => deps.switchTab(tabKey),
       persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
       renderInBuilderDrillDrawerList,
+      getCurrentUser: () => state.currentUser,
+      getCurrentUserRole: () => state.currentUserRole,
+      getActiveTeamName: () => state.activeTeamName,
+      getClubEngagement: () => state.clubEngagement,
+      setClubEngagement: next => {
+        state.clubEngagement = next;
+      },
+      publishActivityNotification: deps.publishActivityNotification,
       updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
       openCustomConfirmModal,
       showToast
@@ -452,18 +455,42 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     });
   }
 
+  async function connectAndSyncGoogleDrive() {
+    const authRes = await connectGoogleDriveAccount();
+    if (!authRes.ok) {
+      showToast(authRes.error || 'Could not connect Google Drive.');
+      return;
+    }
+    const idx = await syncDrillsFromDriveFolder();
+    void deps.persistCurrentTeamState({ immediate: true });
+    renderDrillLibrary();
+    renderInBuilderDrillDrawerList();
+    renderSessionParts();
+    if (typeof deps.refreshPlayerLearningSuiteIfOpen === 'function') {
+      deps.refreshPlayerLearningSuiteIfOpen();
+    }
+    if (typeof deps.cacheOfflineSidelineAssets === 'function') {
+      void deps.cacheOfflineSidelineAssets();
+    }
+    if (idx && idx.accessState === 'ok') {
+      showToast('Google Drive connected — loaded ' + idx.files.length + ' GIFs.');
+    } else if (idx && idx.accessState === 'private') {
+      showToast(
+        'Connected' +
+          (authRes.email ? ' (' + authRes.email + ')' : '') +
+          ', but that folder is not shared with this Google account.'
+      );
+    } else {
+      showToast('Google Drive connected' + (authRes.email ? ' as ' + authRes.email : '') + '.');
+    }
+  }
+
   function mergeMigratedDrillsIntoDrillLibrary(videoEntries: any[]) {
     return mergeMigratedDrillsIntoDrillLibraryBase(videoEntries, state.drillLibrary);
   }
 
   function openVideoMetadataModal(vidItem: any) {
     openVideoMetadataModalView(vidItem, {
-      getTaxonomySources: () => ({
-        clubTaxonomy: state.clubTaxonomy,
-        drillLibrary: state.drillLibrary,
-        videoLibrary: state.videoLibrary
-      }),
-      onTaxonomyEntriesUsed: recordTaxonomyEntries,
       persistCurrentTeamState: () => deps.persistCurrentTeamState(),
       renderVideoLibrary,
       renderInBuilderVideoPickerList,
@@ -829,6 +856,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     syncDrillsFromGoogleSheet,
     renderDrillLibrary,
     syncDrillsFromDriveFolder,
+    connectAndSyncGoogleDrive,
     syncDrillsFromGitHubRepo,
     syncVideosFromGoogleSheet,
     renderVideoLibrary,

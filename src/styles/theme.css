@@ -74,6 +74,7 @@ html[data-resolved-theme="dark"] .modal-box,
 html[data-resolved-theme="dark"] .auth-card,
 html[data-resolved-theme="dark"] .drawer-panel,
 html[data-resolved-theme="dark"] .session-part-card,
+html[data-resolved-theme="dark"] .session-focus-card,
 html[data-resolved-theme="dark"] .lib-card,
 html[data-resolved-theme="dark"] .locked-gate-card,
 html[data-resolved-theme="dark"] .perm-table-wrap,
@@ -94,7 +95,11 @@ html[data-resolved-theme="dark"] .session-banner {
   border-color: var(--dark-border);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
 }
+html[data-resolved-theme="dark"] .auth-preview-note {
+  color: var(--dark-text-muted);
+}
 html[data-resolved-theme="dark"] .builder-phase-tab-item,
+html[data-resolved-theme="dark"] .builder-seq-chip,
 html[data-resolved-theme="dark"] .drawer-cat-chip {
   background: var(--dark-bg-elevated);
   border-color: var(--dark-border-strong);
@@ -115,7 +120,8 @@ html[data-resolved-theme="dark"] .drawer-cat-chip.active {
 html[data-resolved-theme="dark"] .builder-phase-tab-item.active .builder-phase-tab-btn {
   color: #ffffff;
 }
-html[data-resolved-theme="dark"] .builder-tab-shift-btn {
+html[data-resolved-theme="dark"] .builder-tab-shift-btn,
+html[data-resolved-theme="dark"] .seq-move-btn {
   background: var(--dark-bg-surface);
   border-color: var(--dark-border-strong);
   color: var(--dark-text-primary);
@@ -176,8 +182,10 @@ html[data-resolved-theme="dark"] .lib-card-footer,
 html[data-resolved-theme="dark"] .drawer-filters,
 html[data-resolved-theme="dark"] .drawer-filters-sticky,
 html[data-resolved-theme="dark"] .drawer-more-filters-panel,
+html[data-resolved-theme="dark"] .builder-sequence-strip,
 html[data-resolved-theme="dark"] .drawer-footer,
 html[data-resolved-theme="dark"] .roster-filter-bar,
+html[data-resolved-theme="dark"] .warmup-links-box,
 html[data-resolved-theme="dark"] .warmup-template-bar,
 html[data-resolved-theme="dark"] .scrimmage-builder-panel,
 html[data-resolved-theme="dark"] .scrimmage-large-pitch-stage,
@@ -267,6 +275,7 @@ html[data-resolved-theme="dark"] .calendar-weekday,
 html[data-resolved-theme="dark"] .calendar-day-num,
 html[data-resolved-theme="dark"] .rich-editor-surface ul ul li,
 html[data-resolved-theme="dark"] .readonly-rich-content ul ul li,
+html[data-resolved-theme="dark"] .readonly-bullet-list ul li,
 html[data-resolved-theme="dark"] .warmup-template-label {
   color: var(--dark-text-secondary);
 }
@@ -287,8 +296,7 @@ html[data-resolved-theme="dark"] .next-up-banner {
 }
 html[data-resolved-theme="dark"] .next-up-banner.game-next-up {
   background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  border-left: 4px solid #23a55a;
+  border-color: #2c6e49;
 }
 html[data-resolved-theme="dark"] .next-up-pill {
   background: var(--dark-bg-elevated) !important;
@@ -486,6 +494,7 @@ html[data-resolved-theme="dark"] .callup-badge {
 html[data-resolved-theme="dark"] .fitness-fit,
 html[data-resolved-theme="dark"] .veo-type-benchmark,
 html[data-resolved-theme="dark"] .rating-pill-exceeding,
+html[data-resolved-theme="dark"] .eval-rate-btn.active-exceeding,
 html[data-resolved-theme="dark"] .roster-review-pill.review-complete {
   background: #1b3828;
   color: #86efac;
@@ -627,8 +636,7 @@ html[data-resolved-theme="dark"] .admin-role-preview-banner {
 }
 html[data-resolved-theme="dark"] .doc-theme-banner {
   background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  border-left-color: #5865f2;
+  border-color: #5865f2;
 }
 html[data-resolved-theme="dark"] .readonly-bullet-box.cp-accent {
   background: var(--dark-bg-muted);
@@ -857,6 +865,14 @@ html[data-resolved-theme="dark"] .btn-danger {
 html[data-resolved-theme="dark"] .btn-danger:hover {
   background: #5a2632 !important;
 }
+html[data-resolved-theme="dark"] .next-up-banner .btn-emerald {
+  background: #248046 !important;
+  color: #ffffff !important;
+  border-color: #2ea059 !important;
+}
+html[data-resolved-theme="dark"] .next-up-banner .btn-emerald:hover {
+  background: #1a6334 !important;
+}
 html[data-resolved-theme="dark"] .next-up-banner .next-up-att-btn,
 html[data-resolved-theme="dark"] .next-up-att-btn {
   background: var(--dark-bg-elevated) !important;
@@ -893,6 +909,7 @@ html[data-resolved-theme="dark"] #recTrainPresetHolidaysBtn {
   border-color: #d97706 !important;
   color: #fcd34d !important;
 }
+html[data-resolved-theme="dark"] .btn-close-x,
 html[data-resolved-theme="dark"] button[id^="close"][style*="border-radius:8px"] {
   background: var(--dark-bg-elevated) !important;
   color: var(--dark-text-primary) !important;
@@ -942,8 +959,23 @@ html[data-resolved-theme="dark"] .pitch-token.pinny-black {
   border-color: #cbd5e1 !important;
 }
 
+html[data-resolved-theme="dark"] .drill-rank-controls {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .drill-rank-input,
+html[data-resolved-theme="dark"] .drill-rank-btn {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .drill-rank-label,
 html[data-resolved-theme="dark"] .drill-quick-tag-group-title {
   color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .drill-rank-badge {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-secondary);
 }
 html[data-resolved-theme="dark"] .drill-combine-drag-handle {
   color: var(--dark-text-muted);
@@ -1288,8 +1320,7 @@ html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-negative.
   padding: 4px 2px;
 }
 .drill-comment-item {
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #f59e0b;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 8px 10px;
   background: #f8fafc;
@@ -1298,7 +1329,7 @@ html[data-resolved-theme="dark"] .stat-tagger-quality-btn.stat-quality-negative.
   gap: 5px;
 }
 .drill-comment-item.is-addressed {
-  border-left-color: #10b981;
+  border-color: #86efac;
   background: #f0fdf4;
 }
 .drill-comment-meta {
@@ -1442,7 +1473,7 @@ html[data-resolved-theme="dark"] #profileEditTrainOnlyCheckbox {
 }
 html[data-resolved-theme="dark"] .veo-coaching-cue {
   background: var(--dark-bg-muted) !important;
-  border-left-color: #60a5fa !important;
+  border-color: var(--dark-border-strong) !important;
   color: var(--dark-text-primary) !important;
 }
 

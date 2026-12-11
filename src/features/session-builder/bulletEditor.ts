@@ -910,3 +910,14 @@ export function mountRichTextTextarea(
   textareaControllerMap.set(textarea, ctrl);
   return textarea;
 }
+
+export function syncRichTextTextarea(targetOrId: string | HTMLTextAreaElement | null | undefined): void {
+  if (typeof document === 'undefined' || !targetOrId) return;
+  const textarea =
+    typeof targetOrId === 'string'
+      ? (document.getElementById(targetOrId) as HTMLTextAreaElement | null)
+      : targetOrId;
+  if (!textarea) return;
+  const ctrl = textareaControllerMap.get(textarea);
+  if (ctrl) ctrl.setValue(textarea.value);
+}

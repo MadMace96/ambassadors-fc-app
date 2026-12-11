@@ -1,15 +1,35 @@
 import { escapeHtml, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { SIDE_SPECIFIC_POSITIONS } from '../roster/playerAttendance.ts';
-import {
-  getRoleOnboardingGuide,
-  resolveRoleOnboardingKey,
-  ROLE_ONBOARDING_GUIDES,
-  ROLE_ONBOARDING_ORDER,
-  RUBRIC_TIER_LEGEND,
-  type OnboardingActionTarget,
-  type OnboardingPreviewTab,
-  type RoleOnboardingKey
-} from './roleOnboardingData.ts';
+import type {
+  OnboardingActionTarget,
+  OnboardingPreviewTab,
+  RoleOnboardingKey
+} from './roleOnboardingTypes.ts';
+
+type LoadedGuideModule = typeof import('./roleOnboardingData.ts');
+let loadedGuideModule: LoadedGuideModule | null = null;
+let guideLoadPromise: Promise<LoadedGuideModule> | null = null;
+
+export function resolveRoleOnboardingKey(rawRole: unknown): RoleOnboardingKey {
+  const clean = String(rawRole || '').trim().toLowerCase();
+  if (clean === 'head coach') return 'Head Coach';
+  if (clean === 'assistant coach') return 'Assistant Coach';
+  if (clean === 'team manager') return 'Team Manager';
+  if (clean === 'club admin' || clean === 'director' || clean === 'developer') return 'Club Admin';
+  if (clean === 'player') return 'Player';
+  return 'Assistant Coach';
+}
+
+async function ensureRoleOnboardingDataLoaded(): Promise<LoadedGuideModule> {
+  if (loadedGuideModule) return loadedGuideModule;
+  if (!guideLoadPromise) {
+    guideLoadPromise = import('./roleOnboardingData.ts').then(mod => {
+      loadedGuideModule = mod;
+      return mod;
+    });
+  }
+  return guideLoadPromise;
+}
 
 const SEEN_ROLE_INTROS_STORAGE_KEY = 'afc_seen_role_intros_v1';
 
@@ -201,12 +221,9 @@ function focusAndHighlightStageTarget(tabKey: OnboardingPreviewTab, selectors: s
   clearTargetHighlight();
   if (typeof document === 'undefined') return;
 
-  const navTabEl = document.querySelector(`.nav-tab[data-tab="${tabKey}"]`) as HTMLElement | null;
-  if (navTabEl && navTabEl.style.display !== 'none') {
-    navTabEl.classList.add('tour-spotlight-tab');
-  }
-
-  const fallbackNav = `.nav-tab[data-tab="${tabKey}"]`;
+  const fallbackNav = `.nav-tab[data-tab="${tabKey === 'builder' ? 'calendar' : tabKey}"]`;
+  const navTabEl = document.querySelector(fallbackNav) as HTMLElement | null;
+  if (navTabEl && navTabEl.style.display !== 'none') navTabEl.classList.add('tour-spotlight-tab');
   currentTargetSelectors = [...selectors, fallbackNav];
 
   const resolved = findVisibleTarget(currentTargetSelectors);
@@ -254,7 +271,8 @@ function bindTourListeners(): void {
 }
 
 function stepTourStage(delta: number): void {
-  if (!lastOnboardingContext) return;
+  if (!lastOnboardingContext || !loadedGuideModule) return;
+  const { ROLE_ONBOARDING_GUIDES, getRoleOnboardingGuide } = loadedGuideModule;
   const guide = ROLE_ONBOARDING_GUIDES[activeModalRoleKey] || getRoleOnboardingGuide(lastOnboardingContext.effectiveRole);
   const stages = guide.stages || [];
   if (!stages.length) return;
@@ -262,11 +280,16 @@ function stepTourStage(delta: number): void {
   if (nextIdx >= 0 && nextIdx < stages.length) {
     activeStageIndex = nextIdx;
     detailsExpanded = false;
-    renderRoleOnboardingPopover(lastOnboardingContext, true);
+    renderRoleOnboardingPopover(lastOnboardingContext, true, loadedGuideModule);
   }
 }
 
-function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgroundTab: boolean): void {
+function renderRoleOnboardingPopover(
+  ctx: RoleOnboardingModalContext,
+  syncBackgroundTab: boolean,
+  guideMod: LoadedGuideModule
+): void {
+  const { ROLE_ONBOARDING_GUIDES, ROLE_ONBOARDING_ORDER, RUBRIC_TIER_LEGEND, getRoleOnboardingGuide } = guideMod;
   const modal = document.getElementById('roleOnboardingModal');
   const popEl = document.getElementById('roleOnboardingPopover');
   const stepBadgeEl = document.getElementById('roleIntroStepBadge');
@@ -319,7 +342,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
         activeModalRoleKey = resolveRoleOnboardingKey(roleSelectEl.value || 'Head Coach');
         activeStageIndex = 0;
         detailsExpanded = false;
-        renderRoleOnboardingPopover(ctx, true);
+        renderRoleOnboardingPopover(ctx, true, guideMod);
       };
     } else {
       roleSelectEl.style.display = 'none';
@@ -574,7 +597,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
               '<option value=""' + (!def.preferredFoot ? ' selected' : '') + '>Select...</option>' +
               '<option value="Right"' + (def.preferredFoot === 'Right' ? ' selected' : '') + '>Right</option>' +
               '<option value="Left"' + (def.preferredFoot === 'Left' ? ' selected' : '') + '>Left</option>' +
-              '<option value="Two-Footed"' + (def.preferredFoot === 'Two-Footed' || def.preferredFoot === 'Both' ? ' selected' : '') + '>Two-Footed</option>' +
+              '<option value="Both"' + (def.preferredFoot === 'Both' ? ' selected' : '') + '>Both</option>' +
             '</select>' +
           '</div>' +
           '<div>' +
@@ -731,7 +754,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
       if (!Number.isNaN(idx) && idx >= 0 && idx < stages.length) {
         activeStageIndex = idx;
         detailsExpanded = false;
-        renderRoleOnboardingPopover(ctx, true);
+        renderRoleOnboardingPopover(ctx, true, guideMod);
       }
     };
   });
@@ -740,7 +763,7 @@ function renderRoleOnboardingPopover(ctx: RoleOnboardingModalContext, syncBackgr
   if (toggleDetailsBtn) {
     toggleDetailsBtn.onclick = () => {
       detailsExpanded = !detailsExpanded;
-      renderRoleOnboardingPopover(ctx, false);
+      renderRoleOnboardingPopover(ctx, false, guideMod);
       schedulePopoverReposition();
     };
   }
@@ -830,8 +853,6 @@ export function openRoleOnboardingModal(
   const modal = document.getElementById('roleOnboardingModal');
   if (modal) modal.classList.add('open');
 
-  renderRoleOnboardingPopover(ctx, true);
-
   const closeBtn = document.getElementById('closeRoleOnboardingModalBtn');
   if (closeBtn) {
     closeBtn.onclick = () => {
@@ -840,18 +861,29 @@ export function openRoleOnboardingModal(
       closeRoleOnboardingModal();
     };
   }
+
+  if (loadedGuideModule) {
+    renderRoleOnboardingPopover(ctx, true, loadedGuideModule);
+    return;
+  }
+  const bodyEl = document.getElementById('roleIntroModalBody');
+  if (bodyEl) {
+    bodyEl.innerHTML = '<div style="padding:18px 8px;text-align:center;font-size:0.82rem;font-weight:700;color:#64748b;">Loading interactive guide...</div>';
+  }
+  void ensureRoleOnboardingDataLoaded().then(guideMod => {
+    const activeModal = document.getElementById('roleOnboardingModal');
+    if (activeModal && activeModal.classList.contains('open') && lastOnboardingContext === ctx) {
+      renderRoleOnboardingPopover(ctx, true, guideMod);
+    }
+  });
 }
 
 export function maybePromptRoleOnboardingOnEnter(ctx: RoleOnboardingModalContext): void {
   const email = String((ctx.currentUser && ctx.currentUser.email) || '').trim().toLowerCase();
   if (!email) return;
   const roleKey = resolveRoleOnboardingKey(ctx.effectiveRole);
-  const playerOnboardingDefaults =
-    roleKey === 'Player' && typeof ctx.getPlayerOnboardingDefaults === 'function'
-      ? ctx.getPlayerOnboardingDefaults()
-      : null;
-  const playerIncomplete = Boolean(roleKey === 'Player' && !(playerOnboardingDefaults && playerOnboardingDefaults.alreadyCompleted));
-  if (hasSeenRoleOnboarding(email, roleKey) && !playerIncomplete) return;
+  if (hasSeenRoleOnboarding(email, roleKey)) return;
+  markRoleOnboardingSeen(email, roleKey);
   setTimeout(() => {
     openRoleOnboardingModal(ctx, { initialRole: roleKey, initialStageIndex: 0 });
   }, 150);

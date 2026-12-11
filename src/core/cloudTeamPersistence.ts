@@ -13,6 +13,7 @@ export interface CloudTeamSyncContext {
   activeTeamName: string;
   userTeams: string[];
   currentUser: Record<string, any> | null;
+  isDemoUser?: boolean;
   isClubAdmin?: boolean;
   hydratedCloudTeams: Set<string>;
   latestCloudTeamSnapshots: Record<string, any>;
@@ -62,7 +63,6 @@ export interface CloudTeamSyncContext {
   getPermanentPlayersRegistry: () => Record<string, any>;
   getDocCurriculumThemes: () => Record<string, any>;
   getClubBranding: () => Record<string, any>;
-  getClubTaxonomy?: () => Record<string, any>;
   getClubNotifications: () => ClubActivityNotification[];
   getClubEngagement?: () => ClubEngagementStore;
   getCalendarVisibleTeams: () => string[];
@@ -296,7 +296,6 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       permanentPlayersRegistry: ctx.getPermanentPlayersRegistry(),
       docCurriculumThemes: ctx.getDocCurriculumThemes(),
       clubBranding: ctx.getClubBranding(),
-      ...(ctx.getClubTaxonomy ? { clubTaxonomy: ctx.getClubTaxonomy() } : {}),
       clubNotifications: ctx.getClubNotifications(),
       invitesUpdatedAt: nowTs
     }) as Record<string, any>;

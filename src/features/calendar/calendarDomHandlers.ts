@@ -35,7 +35,8 @@ export interface CalendarDomContext {
   persistCurrentTeamState: (opts?: any) => void;
   loadTeamStateFromStorage: (teamName: string) => void;
   loadGameIntoPlanner: (g: any) => void;
-  loadSessionIntoBuilder: (s: any) => void;
+  loadSessionIntoBuilder: (s: any, opts?: { startEditing?: boolean }) => void;
+  openCalendarAddEventModal?: (isoDate: string, defaultKind?: string) => void;
   publishActivityNotification?: (input: {
     kind: ClubNotificationKind;
     teamName: string;
@@ -88,6 +89,10 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
     };
   }
 
+  const openNewSessionCalBtn = document.getElementById('openNewSessionCalendarBtn');
+  if (openNewSessionCalBtn && typeof ctx.openCalendarAddEventModal === 'function') {
+    openNewSessionCalBtn.onclick = () => ctx.openCalendarAddEventModal!(getLocalTodayIso(), 'session');
+  }
   const openBulkScheduleBtn = document.getElementById('openBulkScheduleModalBtn');
   const openCalendarSyncBtn = document.getElementById('openCalendarSyncModalBtn');
   const calBulkModal = document.getElementById('calendarBulkSyncModal');
@@ -308,7 +313,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           ctx.loadGameIntoPlanner(targetG);
         } else {
           const targetS = ctx.getSavedSessions().find(s => s.id === newRecord.id) || newRecord;
-          ctx.loadSessionIntoBuilder(targetS);
+          ctx.loadSessionIntoBuilder(targetS, { startEditing: true });
         }
       } else {
         ctx.showToast(

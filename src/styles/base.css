@@ -3,6 +3,9 @@
   --afc-primary-mid: #1e4e8c;
   --afc-accent: #059669;
   --afc-accent-dark: #047857;
+  --afc-radius-sm: 8px;
+  --afc-radius-md: 12px;
+  --afc-radius-lg: 16px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body {
@@ -47,9 +50,39 @@ body {
   flex-shrink: 0;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
-.brand-title { font-size: 0.95rem; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.15; }
-.brand-sub { font-size: 0.72rem; color: #bae6fd; font-weight: 600; }
+.brand-title { font-size: 0.98rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.brand-sub { font-size: 0.74rem; color: #cbd5e1; font-weight: 600; }
 
+/* Global Top-Bar Team Switcher Pill */
+.top-team-switcher-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  border-radius: 8px;
+  padding: 2px 7px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.top-team-switcher-wrap:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #7dd3fc;
+}
+.top-team-select {
+  appearance: auto;
+  background: transparent;
+  border: none;
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+  padding: 1px 2px;
+  max-width: 195px;
+}
+.top-team-select option,
 .session-banner select option,
 .session-meta-grid select option,
 select option {
@@ -65,7 +98,6 @@ select option {
   align-items: center;
   gap: 6px;
   overflow-x: auto;
-  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   max-width: 100%;
@@ -110,8 +142,7 @@ select option {
 .nav-tab.active .tab-pill { background: #0A2647; color: #ffffff; }
 
 /* Main Workspace Container */
-.workspace-wrap { max-width: 1220px; margin: 20px auto 96px; padding: 0 16px; }
-body:has(#stickyBottomActionBar.visible) .workspace-wrap { padding-bottom: 68px; }
+.workspace-wrap { max-width: 1220px; margin: 20px auto 84px; padding: 0 16px; }
 .workspace-section { display: none; }
 .workspace-section.active { display: block; }
 
@@ -418,11 +449,9 @@ body:has(#stickyBottomActionBar.visible) .workspace-wrap { padding-bottom: 68px;
 }
 .label {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
   margin-bottom: 5px;
 }
 
@@ -444,8 +473,8 @@ body.player-readonly-mode #openRosterLoadSummaryBtn,
 body.player-readonly-mode #openCalendarSyncModalBtn,
 body.player-readonly-mode .cal-day-add-btn,
 body.player-readonly-mode #nextUpTakeAttendanceBtn,
-body.player-readonly-mode #editSavedSessionBtn,
-body.player-readonly-mode #builderEditToolbarActions,
+body.player-readonly-mode #openNewSessionCalendarBtn,
+body.player-readonly-mode #stickyBuilderMenuWrap, body.player-readonly-mode #openAiSynthesizeModalBtn,
 body.player-readonly-mode #duplicateCurrentSessionBtn,
 body.player-readonly-mode #newBlankSessionBtn,
 body.player-readonly-mode #toggleCleanPreviewBtn,

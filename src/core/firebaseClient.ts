@@ -46,8 +46,82 @@ export function initFirebaseClient(initialOffline: boolean): FirebaseClientHandl
   return { app, auth, db };
 }
 
+const FIREBASE_COMPAT_URLS = [
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+];
+
+let firebaseBgLoadPromise: Promise<FirebaseClientHandles> | null = null;
+
+function loadExternalScriptAsync(src: string): Promise<boolean> {
+  return new Promise(resolve => {
+    if (typeof document === 'undefined' || !document.head) {
+      resolve(false);
+      return;
+    }
+    const existing = Array.from(document.scripts || []).find(s => s.src === src);
+    if (existing) {
+      if ((existing as any).dataset?.loaded === '1') {
+        resolve(true);
+        return;
+      }
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => {
+      script.dataset.loaded = '1';
+      resolve(true);
+    };
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+}
+
+export function loadFirebaseCompatSdkInBackground(
+  initialOffline: boolean,
+  onReady: (handles: FirebaseClientHandles) => void
+): Promise<FirebaseClientHandles> {
+  if (typeof (globalThis as any).firebase !== 'undefined') {
+    const handles = initFirebaseClient(initialOffline);
+    onReady(handles);
+    return Promise.resolve(handles);
+  }
+  if (initialOffline || typeof document === 'undefined') {
+    return Promise.resolve({ app: null, auth: null, db: null });
+  }
+  if (firebaseBgLoadPromise) return firebaseBgLoadPromise;
+
+  firebaseBgLoadPromise = new Promise(resolve => {
+    setTimeout(async () => {
+      for (const url of FIREBASE_COMPAT_URLS) {
+        const ok = await loadExternalScriptAsync(url);
+        if (!ok) {
+          const empty = { app: null, auth: null, db: null };
+          resolve(empty);
+          return;
+        }
+      }
+      const handles = initFirebaseClient(
+        typeof navigator !== 'undefined' && navigator.onLine === false
+      );
+      try {
+        onReady(handles);
+      } catch {
+        // never crash startup if late cloud hydration encounters an error
+      }
+      resolve(handles);
+    }, 0);
+  });
+  return firebaseBgLoadPromise;
+}
+
 export interface NetworkListenersContext {
-  db: any;
+  getDb: () => any;
   getActiveTeamName: () => string;
   getCurrentUser: () => any;
   setOffline: (offline: boolean) => void;
@@ -67,9 +141,10 @@ export function bindCloudNetworkListeners(ctx: NetworkListenersContext): void {
 
   window.addEventListener('offline', () => {
     ctx.setOffline(true);
-    if (ctx.db && typeof ctx.db.disableNetwork === 'function') {
+    const db = ctx.getDb();
+    if (db && typeof db.disableNetwork === 'function') {
       try {
-        ctx.db.disableNetwork().catch(() => {});
+        db.disableNetwork().catch(() => {});
       } catch (e) {}
     }
     ctx.setLastCloudSyncError('Device is offline — changes saved locally');
@@ -78,9 +153,10 @@ export function bindCloudNetworkListeners(ctx: NetworkListenersContext): void {
 
   window.addEventListener('online', () => {
     ctx.setOffline(false);
-    if (ctx.db && typeof ctx.db.enableNetwork === 'function') {
+    const db = ctx.getDb();
+    if (db && typeof db.enableNetwork === 'function') {
       try {
-        ctx.db.enableNetwork().catch(() => {});
+        db.enableNetwork().catch(() => {});
       } catch (e) {}
     }
     ctx.setCloudSyncBadge('syncing', 'Syncing...');
@@ -101,12 +177,13 @@ export function bindCloudNetworkListeners(ctx: NetworkListenersContext): void {
 }
 
 export function createEnsureFirebaseAuthReady(
-  auth: any,
+  getAuth: () => any,
   getInFlightPromise: () => Promise<any> | null,
   setInFlightPromise: (p: Promise<any> | null) => void,
   setLastCloudSyncError: (msg: string) => void
 ): () => Promise<any> {
   return function ensureFirebaseAuthReady(): Promise<any> {
+    const auth = typeof getAuth === 'function' ? getAuth() : null;
     if (!auth) return Promise.resolve(null);
     if (auth.currentUser) return Promise.resolve(auth.currentUser);
     const inFlight = getInFlightPromise();

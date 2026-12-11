@@ -22,6 +22,10 @@ function isHashedBuildAssetPath(pathname) {
 }
 
 self.addEventListener('install', (event) => {
+  if (AFC_BUILD_ID.startsWith('dev-')) {
+    self.skipWaiting();
+    return;
+  }
   event.waitUntil(
     caches.open(AFC_SHELL_CACHE)
       .then(async (cache) => {
@@ -88,6 +92,11 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isSameOrigin = url.origin === self.location.origin;
+
+  // Never intercept Vite dev builds or unbundled /src/* source modules
+  if (AFC_BUILD_ID.startsWith('dev-') || (isSameOrigin && url.pathname.startsWith('/src/'))) {
+    return;
+  }
 
   // Never cache service worker script itself, API endpoints, Vite dev internals, or Firebase/Firestore traffic
   if (

@@ -39,8 +39,8 @@ export function registerAiSynthesisRoutes(app: Express) {
     const tacticalThemeInput = String(body.tacticalTheme || body.theme || '').trim();
     const docMonthlyFocusInput = String(body.docMonthlyFocus || body.docFocus || '').trim();
 
-    if (mode === 'session' && !tacticalThemeInput) {
-      res.status(400).json({ ok: false, error: 'Please provide a Tactical or Technical Theme to synthesize a session.' });
+    if (mode === 'session' && !tacticalThemeInput && !docMonthlyFocusInput) {
+      res.status(400).json({ ok: false, error: 'Please provide a Tactical Theme or DOC Monthly Focus to synthesize a session.' });
       return;
     }
     if (mode === 'idp' && !String(body.playerName || '').trim()) {
@@ -156,6 +156,17 @@ export function registerAiSynthesisRoutes(app: Express) {
           ? body.squadGaps
           : [];
       const rubricGaps = rawRubricGaps.slice(0, 12).map(String);
+      const playerGoals = (Array.isArray(body.playerGoals) ? body.playerGoals : [])
+        .slice(0, 8)
+        .map((g: any) => {
+          const who = Array.isArray(g?.players) ? g.players.slice(0, 3).join(', ') : '';
+          return g?.text ? `${String(g.text).slice(0, 140)}${who ? ` (${who})` : ''}` : '';
+        })
+        .filter(Boolean);
+      const watchedFilm = (Array.isArray(body.watchedFilm) ? body.watchedFilm : [])
+        .slice(0, 6)
+        .map((f: any) => (f?.title ? `${String(f.title).slice(0, 100)}${f?.cue ? ` — ${String(f.cue).slice(0, 120)}` : ''}` : ''))
+        .filter(Boolean);
 
       const promptLines = [
         `Team: ${teamName}`,
@@ -163,7 +174,9 @@ export function registerAiSynthesisRoutes(app: Express) {
         ...(docMonthlyFocus ? [`Optional DOC Monthly Curriculum Context: ${docMonthlyFocus}`] : []),
         `Expected Attendance: ${expectedAttendance} players`,
         `Target Session Duration: ${totalDurationMins} minutes`,
-        `Squad Rubric Gaps & Active IDP Goals: ${rubricGaps.length ? rubricGaps.join('; ') : 'General ball mastery & decision speed'}`,
+        `Squad Rubric Gaps: ${rubricGaps.length ? rubricGaps.join('; ') : 'General ball mastery & decision speed'}`,
+        ...(playerGoals.length ? [`Active Player & Team Goals: ${playerGoals.join('; ')}`] : []),
+        ...(watchedFilm.length ? [`Recent Watched & Attached Film: ${watchedFilm.join('; ')}`] : []),
         `Available Master Drill Library (${drillCatalog.length} drills):`,
         JSON.stringify(drillCatalog)
       ];
@@ -172,12 +185,13 @@ export function registerAiSynthesisRoutes(app: Express) {
       const response = await generateWithRetry({
         contents: promptText,
         systemInstruction:
-          'You are an expert Ambassadors FC coaching director assembling a structured training session. Select drills from Available Master Drill Library using their exact drillId when choosing technical, tactical, warmup, or fitness parts (use empty drillId only for teamtalk, scrimmage, or devotional). Tailor organization & group sizing to the exact expectedAttendance count and hit close to totalDurationMins.',
+          'You are an expert Ambassadors FC coaching director creating a structured training session. Select drills from Available Master Drill Library using their exact drillId for warmup, technical, tactical, or fitness blocks (empty drillId only for teamtalk, scrimmage, or devotional). Align teamTalkFocus and coachingCues with the team\'s Active Player & Team Goals, Recent Watched & Attached Film, and Squad Rubric Gaps, and size blocks to fit expectedAttendance and totalDurationMins.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
             sessionTitle: { type: Type.STRING },
             sessionFocusSummary: { type: Type.STRING },
+            teamTalkFocus: { type: Type.STRING },
             coachingCues: {
               type: Type.ARRAY,
               items: { type: Type.STRING }
@@ -198,7 +212,7 @@ export function registerAiSynthesisRoutes(app: Express) {
               }
             }
           },
-          required: ['sessionTitle', 'sessionFocusSummary', 'coachingCues', 'recommendedParts']
+          required: ['sessionTitle', 'sessionFocusSummary', 'teamTalkFocus', 'coachingCues', 'recommendedParts']
         }
       });
 

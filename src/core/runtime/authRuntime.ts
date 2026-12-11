@@ -124,7 +124,9 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
   function getSessionAccessContext() {
     return {
       ...getPermissionsRegistryContext(),
-      auth: state.auth,
+      get auth() {
+        return state.auth;
+      },
       dirtyTabTracker: state.dirtyTabTracker,
       getCurrentUser: () => state.currentUser,
       setCurrentUser: (u: any) => {

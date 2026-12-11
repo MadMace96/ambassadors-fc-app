@@ -1,4 +1,4 @@
-import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
+import { showToast } from '../../core/uiFeedback.ts';
 import {
   extractVimeoMeta,
   formatPlaybackTime,
@@ -10,8 +10,18 @@ import {
   normalizeVideoEmbedUrl
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
-import { showToast } from '../../core/uiFeedback.ts';
 import { renderDrillCreatorTagHtml } from '../drills/curriculumAnalytics.ts';
+import {
+  evaluateManualWatchEligibility,
+  getTrackedYoutubeMetrics,
+  getTrackedYoutubePlaybackState,
+  hasEarnedAutoCompletion,
+  markScrubOrJumpBreak,
+  recordNaturalPlaybackProgress,
+  resetWatchedPlaybackBuckets,
+  setTrackedVideoContext,
+  setTrackedYoutubePlaybackInfo
+} from './videoWatchTracker.ts';
 
 export const SVG_ICON_PLAY =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
@@ -60,123 +70,20 @@ let activeVideoItemForTracking: Record<string, any> | null = null;
 let activeVideoCompletedInOpen = false;
 let activeVideoInitialMuted = true;
 let activeVideoAppliedInitialMute = false;
-let activeVideoKind: 'youtube' | 'vimeo' | 'instagram' | 'facebook' | 'file' | 'unknown' = 'unknown';
-let activeVideoOpenedAt = 0;
-let ytLastPlaybackState: number | null = null;
-let ytKnownDuration = 0;
-let ytKnownCurrentTime = 0;
-const watchedSecondBuckets = new Set<number>();
-let lastTrackedPlaybackSecond: number | null = null;
 let activeVideoCompletionHandler: ((item: Record<string, any>, method: 'auto' | 'manual') => void) | null = null;
 let activeVideoWatchStatusGetter:
   | ((item: Record<string, any>) => { watched: boolean; watchCount: number; totalClubWatches: number })
   | null = null;
 
-function resetWatchedPlaybackBuckets(): void {
-  watchedSecondBuckets.clear();
-  lastTrackedPlaybackSecond = null;
-  ytLastPlaybackState = null;
-  ytKnownDuration = 0;
-  ytKnownCurrentTime = 0;
-}
-
-function markScrubOrJumpBreak(): void {
-  lastTrackedPlaybackSecond = null;
-}
-
-function recordNaturalPlaybackProgress(
-  currentSec: number,
-  durationSec: number,
-  isScrubbing: boolean,
-  isPaused: boolean
-): void {
-  if (isScrubbing || isPaused || !Number.isFinite(durationSec) || durationSec <= 0) {
-    lastTrackedPlaybackSecond = null;
-    return;
-  }
-  const secIdx = Math.floor(Math.max(0, Math.min(durationSec, currentSec)));
-  const prev = lastTrackedPlaybackSecond;
-  if (prev !== null && secIdx >= prev && secIdx - prev <= 3) {
-    for (let s = prev; s <= secIdx; s++) {
-      watchedSecondBuckets.add(s);
-    }
-  } else {
-    watchedSecondBuckets.add(secIdx);
-  }
-  lastTrackedPlaybackSecond = secIdx;
-}
-
-function hasEarnedAutoCompletion(currentSec: number, durationSec: number, ended: boolean): boolean {
-  if (!Number.isFinite(durationSec) || durationSec <= 0) {
-    return ended && watchedSecondBuckets.size >= 2;
-  }
-  if (durationSec <= 2) {
-    return ended || currentSec >= durationSec * 0.9;
-  }
-  const requiredBuckets = Math.max(2, Math.floor(durationSec * 0.85));
-  const atEndThreshold = ended || currentSec / durationSec >= 0.9;
-  return atEndThreshold && watchedSecondBuckets.size >= requiredBuckets;
-}
-
 function getTrackedPlaybackMetrics(): { dur: number; cur: number } {
   const directVid = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
   if (directVid) {
-    return {
-      dur: Number(directVid.duration) || 0,
-      cur: Number(directVid.currentTime) || 0
-    };
+    return { dur: Number(directVid.duration) || 0, cur: Number(directVid.currentTime) || 0 };
   }
   if (activeVimeoPlayerState.active) {
-    return {
-      dur: Number(activeVimeoPlayerState.duration) || 0,
-      cur: Number(activeVimeoPlayerState.currentTime) || 0
-    };
+    return { dur: Number(activeVimeoPlayerState.duration) || 0, cur: Number(activeVimeoPlayerState.currentTime) || 0 };
   }
-  return {
-    dur: ytKnownDuration || 0,
-    cur: ytKnownCurrentTime || 0
-  };
-}
-
-function evaluateManualWatchEligibility(): { allowed: boolean; message?: string } {
-  if (activeVideoCompletedInOpen) return { allowed: true };
-  if (activeVideoKind === 'instagram' || activeVideoKind === 'facebook' || activeVideoKind === 'unknown') {
-    const elapsedMs = Date.now() - (activeVideoOpenedAt || 0);
-    if (elapsedMs < 4000) {
-      return {
-        allowed: false,
-        message: 'Watch the clip briefly before marking it watched.'
-      };
-    }
-    return { allowed: true };
-  }
-  const { dur } = getTrackedPlaybackMetrics();
-  if (!Number.isFinite(dur) || dur <= 0) {
-    if (watchedSecondBuckets.size >= 3) return { allowed: true };
-    return {
-      allowed: false,
-      message: 'Press play and watch the video through without skipping ahead to mark watched.'
-    };
-  }
-  if (dur <= 2) {
-    if (watchedSecondBuckets.size >= 1) return { allowed: true };
-    return {
-      allowed: false,
-      message: 'Play the video before marking it watched.'
-    };
-  }
-  const requiredBuckets = Math.max(2, Math.floor(dur * 0.7));
-  if (watchedSecondBuckets.size >= requiredBuckets) {
-    return { allowed: true };
-  }
-  const pctWatched = Math.min(99, Math.round((watchedSecondBuckets.size / dur) * 100));
-  return {
-    allowed: false,
-    message:
-      'Watch at least 70% of the clip without skipping ahead to mark watched (' +
-      pctWatched +
-      '% watched).'
-  };
+  return getTrackedYoutubeMetrics();
 }
 
 export function updateEmbeddedVideoWatchStatusUi(): void {
@@ -401,7 +308,7 @@ export function initVimeoGlobalListeners(): void {
         if (!ytData || typeof ytData !== 'object') return;
         if (ytData.event === 'onStateChange') {
           if (typeof ytData.info === 'number') {
-            ytLastPlaybackState = ytData.info;
+            setTrackedYoutubePlaybackInfo(ytData.info);
           }
           if (ytData.info === 0) {
             const dur = Number(ytData.duration || 0);
@@ -410,14 +317,11 @@ export function initVimeoGlobalListeners(): void {
             }
           }
         } else if (ytData.event === 'infoDelivery' && ytData.info && typeof ytData.info === 'object') {
-          if (typeof ytData.info.playerState === 'number') {
-            ytLastPlaybackState = ytData.info.playerState;
-          }
+          const stateNum = typeof ytData.info.playerState === 'number' ? ytData.info.playerState : null;
           const dur = Number(ytData.info.duration || 0);
           const cur = Number(ytData.info.currentTime || 0);
-          if (dur > 0) ytKnownDuration = dur;
-          if (Number.isFinite(cur) && cur >= 0) ytKnownCurrentTime = cur;
-          const isPlaying = ytLastPlaybackState === 1;
+          setTrackedYoutubePlaybackInfo(stateNum, dur, cur);
+          const isPlaying = getTrackedYoutubePlaybackState() === 1;
           recordNaturalPlaybackProgress(cur, dur, false, !isPlaying);
           const isEnded = ytData.info.playerState === 0;
           if (hasEarnedAutoCompletion(cur, dur, isEnded)) {
@@ -511,82 +415,6 @@ export function initVimeoGlobalListeners(): void {
 
 initVimeoGlobalListeners();
 
-export function getWatchedFilmHistoryKey(teamName: string): string {
-  return 'afc_recent_watched_films_' + getTeamDocSlug(teamName || 'club');
-}
-
-export function loadRecentWatchedFilms(teamName: string): Array<Record<string, any>> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(getWatchedFilmHistoryKey(teamName)) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveWatchedFilmInHistory(teamName: string, item: Record<string, any> | null | undefined): boolean {
-  if (!item || (!item.title && !item.url)) return false;
-  const key = getWatchedFilmHistoryKey(teamName);
-  const list = loadRecentWatchedFilms(teamName);
-  const entryTitle = String(item.title || 'Film Clip').trim();
-  const entryUrl = String(item.url || '').trim();
-  const filtered = list.filter(x => {
-    if (!x) return false;
-    if (entryUrl && x.url) return String(x.url).trim() !== entryUrl;
-    return String(x.title || '').trim().toLowerCase() !== entryTitle.toLowerCase();
-  });
-  filtered.unshift({
-    title: entryTitle,
-    category: item.category || 'Team Talk Film',
-    subCategory: item.subCategory || '',
-    cue: item.cue || '',
-    url: entryUrl,
-    tags: Array.isArray(item.tags) ? item.tags.slice(0, 6) : [],
-    watchedAt: Date.now()
-  });
-  try {
-    localStorage.setItem(key, JSON.stringify(filtered.slice(0, 14)));
-  } catch {
-    // ignore storage errors
-  }
-  return true;
-}
-
-export function getFilmDedupeKey(item: Record<string, any> | null | undefined): string {
-  if (!item) return '';
-  const u = String(item.url || '').trim();
-  const t = String(item.title || '').trim().toLowerCase();
-  return u || t;
-}
-
-export function removeWatchedFilmFromHistory(teamName: string, item: Record<string, any> | null | undefined): boolean {
-  if (!item) return false;
-  const targetUrl = String(item.url || '').trim();
-  const targetTitle = String(item.title || '').trim().toLowerCase();
-  const key = getWatchedFilmHistoryKey(teamName);
-  const list = loadRecentWatchedFilms(teamName);
-  let removed = false;
-  const next = list.filter(x => {
-    if (!x) return false;
-    const xUrl = String(x.url || '').trim();
-    const xTitle = String(x.title || '').trim().toLowerCase();
-    const isMatch = targetUrl && xUrl ? xUrl === targetUrl : xTitle === targetTitle;
-    if (isMatch) {
-      removed = true;
-      return false;
-    }
-    return true;
-  });
-  if (removed) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
-  }
-  return removed;
-}
-
 export function openVideoModalViewer(
   item: Record<string, any> | null | undefined,
   options?: {
@@ -631,8 +459,8 @@ export function openVideoModalViewer(
 
   const rawUrl = String((activeVariation && activeVariation.url) || item.url || '').trim();
   const vMeta = activeVariation ? activeVariation.meta : getDrillVideoMeta(item);
-  activeVideoKind = (vMeta && vMeta.kind) || (isDirectVideoFile(rawUrl) ? 'file' : 'unknown');
-  activeVideoOpenedAt = Date.now();
+  setTrackedVideoContext((vMeta && vMeta.kind) || (isDirectVideoFile(rawUrl) ? 'file' : 'unknown'));
+
   activeVideoItemForTracking = trackedItem;
   activeVideoCompletedInOpen = false;
   activeVideoCompletionHandler = options && typeof options.onVideoCompleted === 'function' ? options.onVideoCompleted : null;
@@ -641,7 +469,7 @@ export function openVideoModalViewer(
   if (markBtn) {
     markBtn.style.display = options && options.previewOnly ? 'none' : 'inline-flex';
     markBtn.onclick = () => {
-      const check = evaluateManualWatchEligibility();
+      const check = evaluateManualWatchEligibility(activeVideoCompletedInOpen, getTrackedPlaybackMetrics());
       if (!check.allowed) {
         showToast(check.message || 'Watch through the clip without skipping ahead first.', 'warning');
         return;

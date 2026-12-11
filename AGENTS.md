@@ -11,7 +11,9 @@
 - `src/core/` — Performance utilities (`perf.ts`), IndexedDB/outbox persistence, and cloud sync orchestration.
 - `src/features/` — Vertical feature domains (`auth`, `calendar`, `session-builder`, `drills`, `videos`, `roster`, `gameday`, `governance`), each organized into small files targeting 150–300 LOC with a barrel `index.ts`.
 
-## Performance & Zero-Regression Guardrails
+## Performance, Boot Speed & Anti-Bloat Guardrails
+- Keep initial boot non-blocking: load Firebase compat SDK asynchronously in the background (`src/core/firebaseClient.ts`) and lazy-load large secondary data/modals (e.g., `roleOnboardingData.ts`) on demand.
 - Keep persistence debounced for rapid UI edits and always flush immediately on explicit Save, Backup/Restore, and page unload.
 - Only re-render inactive tabs when activated (dirty-tab tracking) and guard cloud snapshot handlers with content signatures to avoid echo loops.
-- Preserve all Roadmap V18.1 workflows: Team Code gating, `DEVELOPER` role badge, editable Team Codes, Google Sheet Drill/Video sync, Vimeo embed lockdown, offline IndexedDB/Outbox, Multi-Season Archiving, Set-Piece Lab, DOC Governance, Club Branding, AI Session/IDP Synthesis, and Player Load Summaries.
+- Enforce modular file size limits automatically with `npm run check:arch` (and `npm run verify`); decompose files exceeding 500 LOC rather than expanding legacy ceilings.
+- Preserve all Roadmap V18.1 / V21 workflows: Team Code gating, `DEVELOPER` role badge, editable Team Codes, Google Sheet Drill/Video sync, Vimeo embed lockdown + 70% anti-skip watch check, offline IndexedDB/Outbox, Multi-Season Archiving, Set-Piece Lab, DOC Governance, Club Branding, AI Session/IDP Synthesis, Preview Login Bypass, and Player Load Summaries.

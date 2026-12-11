@@ -17,6 +17,14 @@ import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts';
 import type { AttendanceStatsSummary } from './playerAttendance.ts';
 
+export function ratingLabel(r: unknown): string {
+  return formatRubricRatingLabel(r);
+}
+
+export function ratingRank(r: unknown): number {
+  return normalizeRubricScore(r) || 0;
+}
+
 export interface EvalWorkspaceRenderContext {
   player: Record<string, any>;
   activeEvalWindowTab: string;
@@ -236,7 +244,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
           docs.session_3[sec.sectionKey][f.key].criterion ||
           docs.session_2[sec.sectionKey][f.key].criterion ||
           docs.session_1[sec.sectionKey][f.key].criterion;
-        const ratedSeq = [r1, r2, r3].map(r => normalizeRubricScore(r) || 0).filter(v => v > 0);
+        const ratedSeq = [r1, r2, r3].map(ratingRank).filter(v => v > 0);
         let deltaBadge = '<span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">—</span>';
         if (ratedSeq.length >= 2) {
           const diff = ratedSeq[ratedSeq.length - 1] - ratedSeq[0];
@@ -712,7 +720,7 @@ export function printPlayerFeedbackHandout(params: {
                         return (
                           '<div style="display:flex;justify-content:space-between;gap:4px;font-size:0.72rem;margin-bottom:2px;">' +
                             '<span style="color:#334155;">' + escapeHtml(f.label) + '</span>' +
-                            '<strong style="color:#0A2647;font-variant-numeric:tabular-nums;">' + escapeHtml(formatRubricRatingLabel(cell.rating)) + '</strong>' +
+                            '<strong style="color:#0A2647;font-variant-numeric:tabular-nums;">' + escapeHtml(ratingLabel(cell.rating)) + '</strong>' +
                           '</div>'
                         );
                       })

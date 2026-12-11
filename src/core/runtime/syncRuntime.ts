@@ -65,7 +65,7 @@ export interface SyncRuntimeDeps {
 
 export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
   const ensureFirebaseAuthReady = createEnsureFirebaseAuthReady(
-    state.auth,
+    () => state.auth,
     () => state.firebaseCloudReadyPromise,
     p => {
       state.firebaseCloudReadyPromise = p;

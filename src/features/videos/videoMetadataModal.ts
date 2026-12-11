@@ -1,13 +1,6 @@
-import type { ClubTaxonomyConfig, VideoRecord } from '../../shared/contracts.ts';
-import { populateTaxonomyDatalists } from '../governance/clubTaxonomy.ts';
+import type { VideoRecord } from '../../shared/contracts.ts';
 
 export interface VideoMetadataModalDeps {
-  getTaxonomySources?: () => {
-    clubTaxonomy?: ClubTaxonomyConfig;
-    drillLibrary?: Array<Record<string, any>>;
-    videoLibrary?: Array<Record<string, any>>;
-  };
-  onTaxonomyEntriesUsed?: (entry: { category?: string; subCategory?: string; tags?: string[] }) => void;
   persistCurrentTeamState: () => void | Promise<void>;
   renderVideoLibrary: () => void;
   renderInBuilderVideoPickerList: () => void;
@@ -32,11 +25,6 @@ export function openVideoMetadataModalView(
   const cancelBtn = document.getElementById('modalCancelBtn') as HTMLButtonElement | null;
   if (!modal || !videoWrap || !vidItem || !titleEl || !msgEl || !inputWrap || !vTitle || !vCat || !vSub || !vTags || !confirmBtn || !cancelBtn) {
     return;
-  }
-
-  if (typeof deps.getTaxonomySources === 'function') {
-    const src = deps.getTaxonomySources();
-    populateTaxonomyDatalists(src.clubTaxonomy || null, src.drillLibrary || [], src.videoLibrary || []);
   }
 
   titleEl.textContent = 'Edit Video Info & Tags';
@@ -74,13 +62,6 @@ export function openVideoMetadataModalView(
     vidItem.defaultMuted = vAudio ? vAudio.value !== 'audio' : true;
     vidItem.customEdited = true;
     vidItem.updatedAt = Date.now();
-    if (typeof deps.onTaxonomyEntriesUsed === 'function') {
-      deps.onTaxonomyEntriesUsed({
-        category: vidItem.category,
-        subCategory: vidItem.subCategory,
-        tags: vidItem.tags
-      });
-    }
     videoWrap.style.display = 'none';
     modal.classList.remove('open');
     deps.persistCurrentTeamState();

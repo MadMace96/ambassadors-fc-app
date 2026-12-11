@@ -44,7 +44,6 @@ export function saveGovernanceLocalStoresTask(stores: {
   permanentPlayersRegistry: Record<string, any>;
   docCurriculumThemes: Record<string, any>;
   clubBranding: Record<string, any>;
-  clubTaxonomy?: Record<string, any>;
 }): void {
   try {
     localStorage.setItem('afc_seasons_registry', JSON.stringify(stores.seasonsRegistry));
@@ -52,9 +51,6 @@ export function saveGovernanceLocalStoresTask(stores: {
     localStorage.setItem('afc_permanent_players_registry', JSON.stringify(stores.permanentPlayersRegistry));
     localStorage.setItem('afc_doc_curriculum_themes', JSON.stringify(stores.docCurriculumThemes));
     localStorage.setItem('afc_club_branding', JSON.stringify(stores.clubBranding));
-    if (stores.clubTaxonomy && typeof stores.clubTaxonomy === 'object') {
-      localStorage.setItem('afc_club_taxonomy', JSON.stringify(stores.clubTaxonomy));
-    }
   } catch {
     /* ignore */
   }

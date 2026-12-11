@@ -60,7 +60,10 @@ async function startServer() {
   registerMediaMetaRoutes(app);
   registerBulkImportRoutes(app);
 
-  app.get('/firebase-applet-config.json', (_req, res) => {
+  app.get('/firebase-applet-config.json', (req, res, next) => {
+    if (!isProduction && ('import' in req.query || 't' in req.query)) {
+      return next();
+    }
     const cfgPath = path.resolve(__dirname, 'firebase-applet-config.json');
     if (fs.existsSync(cfgPath)) {
       res.setHeader('Cache-Control', 'no-store');

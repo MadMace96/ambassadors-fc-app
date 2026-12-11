@@ -210,6 +210,14 @@ export function mergeDrillCommentArrays(
     .slice(0, 50);
 }
 
+export function normalizeDrillCommentKey(item: Record<string, any> | null | undefined): string {
+  if (!item) return '';
+  const id = String(item.drillId || item.id || '').trim().toLowerCase();
+  if (id && !id.startsWith('part_')) return 'id:' + id;
+  const title = String(item.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return title ? 'title:' + title : id ? 'id:' + id : '';
+}
+
 export function normalizeSessionPartCommentKey(
   sessionId: string | null | undefined,
   item: Record<string, any> | null | undefined,

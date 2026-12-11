@@ -2,7 +2,6 @@ import { getTeamDocSlug, normalizeTombstoneMap } from '../../core/snapshotMerge.
 import { APP_VERSION, DEFAULT_CLUB_BRANDING } from '../../shared/constants.ts';
 import { normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
 import { getDrillMediaDriveConfig, setDrillMediaDriveFolderUrl } from '../../core/drillMediaResolver.ts';
-import { normalizeClubTaxonomyConfig } from './clubTaxonomy.ts';
 
 export function buildFullClubBackupPayload(params: {
   activeTeamName: string;
@@ -23,7 +22,6 @@ export function buildFullClubBackupPayload(params: {
   permanentPlayersRegistry: Record<string, any>;
   docCurriculumThemes: Record<string, any>;
   clubBranding: Record<string, any>;
-  clubTaxonomy?: Record<string, any>;
   coachInvitesRegistry: Array<Record<string, any>>;
   userAccessRegistry: Record<string, any>;
   drillLibrary: Array<Record<string, any>>;
@@ -50,7 +48,6 @@ export function buildFullClubBackupPayload(params: {
     permanentPlayersRegistry,
     docCurriculumThemes,
     clubBranding,
-    clubTaxonomy,
     coachInvitesRegistry,
     userAccessRegistry,
     drillLibrary,
@@ -119,7 +116,6 @@ export function buildFullClubBackupPayload(params: {
     permanentPlayersRegistry: JSON.parse(JSON.stringify(permanentPlayersRegistry)),
     docCurriculumThemes: JSON.parse(JSON.stringify(docCurriculumThemes)),
     clubBranding: JSON.parse(JSON.stringify(clubBranding)),
-    ...(clubTaxonomy ? { clubTaxonomy: JSON.parse(JSON.stringify(clubTaxonomy)) } : {}),
     coachInvitesRegistry: isClubAdmin ? JSON.parse(JSON.stringify(coachInvitesRegistry)) : [],
     userAccessRegistry: isClubAdmin ? JSON.parse(JSON.stringify(userAccessRegistry)) : {},
     drillLibrary: JSON.parse(JSON.stringify(drillLibrary)),
@@ -212,13 +208,6 @@ export async function restoreFullClubBackupPayload(
     }
     if (backupObj.clubBranding && typeof backupObj.clubBranding === 'object') {
       govPatch.clubBranding = Object.assign({}, DEFAULT_CLUB_BRANDING, backupObj.clubBranding);
-    }
-    if (backupObj.clubTaxonomy && typeof backupObj.clubTaxonomy === 'object') {
-      govPatch.clubTaxonomy = normalizeClubTaxonomyConfig(
-        backupObj.clubTaxonomy,
-        Array.isArray(backupObj.drillLibrary) ? backupObj.drillLibrary : [],
-        Array.isArray(backupObj.videoLibrary) ? backupObj.videoLibrary : []
-      );
     }
     if (Array.isArray(backupObj.coachInvitesRegistry)) {
       govPatch.coachInvitesRegistry = JSON.parse(JSON.stringify(backupObj.coachInvitesRegistry)).map(

@@ -1,16 +1,11 @@
 import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import {
-  escapeHtml,
   getLocalTodayIso,
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
-import { extractMonthKeyFromDate, hasVisibleDrillContent } from '../drills/curriculumAnalytics.ts';
-import {
-  buildSessionPartsFromAiPlan,
-  renderAiSessionPlanPreviewHtml,
-  requestAiSessionSynthesis
-} from './aiSynthesis.ts';
+import { createDebouncedScheduler } from '../../core/perf.ts';
+import { bindAiSynthModalHandlers } from './aiSynthesis.ts';
 import { createTeamTalkStandardPart, isTeamTalkPart } from './templates.ts';
 
 import {
@@ -21,7 +16,6 @@ import { addSessionPartToBuilderTask } from './sessionPartActions.ts';
 
 export interface BuilderDomContext {
   getActiveTeamName: () => string;
-  getUserTeams?: () => string[];
   getCurrentUser?: () => Record<string, any> | null;
   getSessionReturnTab?: () => string;
   setActiveBuilderPhaseTab?: (tab: string) => void;
@@ -39,16 +33,12 @@ export interface BuilderDomContext {
   getCurrentSessionParts: () => any[];
   setCurrentSessionParts: (parts: any[]) => void;
   getSavedSessions: () => any[];
-  setSavedSessions?: (sessions: any[]) => void;
-  getDeletedSessionIds?: () => Record<string, number>;
   getRosterPlayers: () => any[];
   getDrillLibrary: () => any[];
   markSessionDirty: (dirty: boolean) => void;
   hideSessionCloudConflictBanner: () => void;
   updateEditingSessionUI: () => void;
   updateStickyActionBar: () => void;
-  loadTeamStateFromStorage?: (teamName: string) => void;
-  saveCalendarEventToTeam?: (targetTeam: string, kind: 'session' | 'game', record: Record<string, any>) => Promise<void>;
   loadSessionIntoBuilder: (s: any) => void;
   duplicateSessionObject: (s: any) => void;
   recordEventAttendanceSnapshot: (meta: any) => void;
@@ -85,25 +75,26 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   closeTrialModal: () => void;
   closeAiSynthModal: () => void;
 } {
-  const backToCalBtn = document.getElementById('backToCalendarFromBuilderBtn');
-  if (backToCalBtn) {
-    backToCalBtn.onclick = () => {
-      const dest = (typeof ctx.getSessionReturnTab === 'function' && ctx.getSessionReturnTab()) || 'calendar';
-      ctx.switchTab(dest === 'builder' ? 'calendar' : dest);
+  const stickyMenuWrap = document.getElementById('stickyBuilderMenuWrap');
+  const stickyMenuBtn = document.getElementById('stickyBuilderMenuBtn');
+  const stickyMenuPopover = document.getElementById('stickyBuilderMenuPopover');
+  const closeStickyMenu = () => {
+    stickyMenuPopover?.classList.remove('open');
+    stickyMenuBtn?.setAttribute('aria-expanded', 'false');
+  };
+  if (stickyMenuBtn && stickyMenuPopover) {
+    stickyMenuBtn.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = !stickyMenuPopover.classList.contains('open');
+      stickyMenuPopover.classList.toggle('open', willOpen);
+      stickyMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     };
+    stickyMenuPopover.addEventListener('click', closeStickyMenu);
+    document.addEventListener('click', (e) => { if (stickyMenuWrap && !stickyMenuWrap.contains(e.target as Node)) closeStickyMenu(); });
   }
-
   ['sessionTitleInput', 'sessionDateInput', 'sessionTimeInput', 'sessionCoachInput'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('input', () => ctx.markSessionDirty(true));
+    document.getElementById(id)?.addEventListener('input', () => ctx.markSessionDirty(true));
   });
-  const sessTeamSelectEl = document.getElementById('sessionTeamSelect') as HTMLSelectElement | null;
-  if (sessTeamSelectEl) {
-    sessTeamSelectEl.onchange = () => {
-      ctx.markSessionDirty(true);
-      ctx.updateEditingSessionUI();
-    };
-  }
 
   const dismissEditBannerBtn = document.getElementById('dismissEditBannerBtn');
   if (dismissEditBannerBtn) {
@@ -179,7 +170,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       moreFiltersToggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
     };
   }
-  if (drawerSearchInp) drawerSearchInp.oninput = ctx.renderInBuilderDrillDrawerList;
+  if (drawerSearchInp) {
+    const scheduleDrawerSearch = createDebouncedScheduler(() => ctx.renderInBuilderDrillDrawerList(), 150);
+    drawerSearchInp.oninput = () => scheduleDrawerSearch.schedule();
+  }
   if (drawerCatSel) {
     drawerCatSel.onchange = () => {
       if (drawerSubCatSel) drawerSubCatSel.value = 'ALL';
@@ -210,7 +204,10 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       if (e.target === videoPickerBackdrop) ctx.closeInBuilderVideoPickerModal();
     });
   }
-  if (videoSearchInp) videoSearchInp.oninput = ctx.renderInBuilderVideoPickerList;
+  if (videoSearchInp) {
+    const scheduleVideoPickerSearch = createDebouncedScheduler(() => ctx.renderInBuilderVideoPickerList(), 150);
+    videoSearchInp.oninput = () => scheduleVideoPickerSearch.schedule();
+  }
   if (videoCatSel) {
     videoCatSel.onchange = () => {
       if (videoSubSel) videoSubSel.value = 'ALL';
@@ -257,17 +254,9 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   }
 
   let saveAsNewCopyRequested = false;
-  const saveSessionBtn = document.getElementById('saveSessionBtn');
-  if (saveSessionBtn) {
-    saveSessionBtn.onclick = async () => {
-      const sourceTeam = ctx.getActiveTeamName();
-      const selTeamVal = String((document.getElementById('sessionTeamSelect') as HTMLSelectElement | null)?.value || '').trim();
-      const allowedTeams = typeof ctx.getUserTeams === 'function' ? ctx.getUserTeams() : [];
-      const targetTeam =
-        selTeamVal && (allowedTeams.length === 0 || allowedTeams.includes(selTeamVal))
-          ? selTeamVal
-          : sourceTeam;
-      if (!targetTeam) return ctx.showToast('Join a team first to save sessions.');
+  const performSaveSession = () => {
+      const activeTeam = ctx.getActiveTeamName();
+      if (!activeTeam) return ctx.showToast('Join a team first to save sessions.');
       const attendanceSnapshot = ctx.getRosterPlayers().map(p => {
         normalizePlayerAttendanceModel(p);
         return {
@@ -283,10 +272,9 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       const sessTitle = ((document.getElementById('sessionTitleInput') as HTMLInputElement | null)?.value || 'Training Session').trim();
       const sessDate = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso();
       const sessTime = ((document.getElementById('sessionTimeInput') as HTMLInputElement | null)?.value || '').trim();
-      const isCrossTeamMove = Boolean(sourceTeam && targetTeam !== sourceTeam);
 
       let targetSessId = ctx.getCurrentEditingSessionId();
-      if (!targetSessId && !saveAsNewCopyRequested && !isCrossTeamMove) {
+      if (!targetSessId && !saveAsNewCopyRequested) {
         const normTitle = sessTitle.toLowerCase();
         const normTime = sessTime.toLowerCase();
         const existingMatch = savedSessions.find(s => {
@@ -325,7 +313,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         typeof ctx.getBuilderTabOrder === 'function' ? [...ctx.getBuilderTabOrder()] : [];
       const sessRecord: Record<string, any> = {
         id: targetSessId,
-        team: targetTeam,
+        team: activeTeam,
         title: sessTitle,
         date: sessDate,
         time: sessTime,
@@ -342,51 +330,12 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         updatedAt: Date.now(),
         attendanceSnapshot
       };
-
-      if (isCrossTeamMove && typeof ctx.saveCalendarEventToTeam === 'function') {
-        if (idx >= 0) {
-          const nextSourceSessions = savedSessions.filter(s => s.id !== targetSessId);
-          if (typeof ctx.setSavedSessions === 'function') {
-            ctx.setSavedSessions(nextSourceSessions);
-          } else {
-            savedSessions.splice(idx, 1);
-          }
-          const delMap = typeof ctx.getDeletedSessionIds === 'function' ? ctx.getDeletedSessionIds() : null;
-          if (delMap && targetSessId) {
-            delMap[targetSessId] = Date.now();
-          }
-          ctx.setCurrentEditingSessionId(null);
-          ctx.setLoadedEditingSessionUpdatedAt(0);
-          ctx.markSessionDirty(false);
-          await Promise.resolve(ctx.persistCurrentTeamState({ immediate: true }));
-        }
-        await ctx.saveCalendarEventToTeam(targetTeam, 'session', sessRecord);
-        if (shouldNotifyPlan && typeof ctx.publishActivityNotification === 'function') {
-          ctx.publishActivityNotification({
-            kind: 'session_plan_posted',
-            teamName: targetTeam,
-            entityId: sessRecord.id,
-            entityType: 'session',
-            title: sessRecord.title,
-            eventDate: sessRecord.date,
-            eventTime: sessRecord.time
-          });
-        }
-        if (typeof ctx.loadTeamStateFromStorage === 'function') {
-          ctx.loadTeamStateFromStorage(targetTeam);
-        }
-        ctx.loadSessionIntoBuilder(sessRecord);
-        ctx.renderCalendar();
-        ctx.showToast('Saved "' + sessRecord.title + '" to ' + targetTeam + '!');
-        return;
-      }
-
       if (idx >= 0) savedSessions[idx] = sessRecord;
       else savedSessions.push(sessRecord);
       if (shouldNotifyPlan && typeof ctx.publishActivityNotification === 'function') {
         ctx.publishActivityNotification({
           kind: 'session_plan_posted',
-          teamName: targetTeam,
+          teamName: activeTeam,
           entityId: sessRecord.id,
           entityType: 'session',
           title: sessRecord.title,
@@ -412,46 +361,37 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       ctx.renderCalendar();
       ctx.renderRoster();
       ctx.renderSessionParts();
-      ctx.showToast('Saved "' + sessRecord.title + '" & attendance log to Calendar!');
-    };
-  }
+      ctx.showToast('Saved "' + sessRecord.title + '"!');
+  };
+  document.addEventListener('afc:save-session', performSaveSession);
 
-  const editSavedSessionBtn = document.getElementById('editSavedSessionBtn');
-  if (editSavedSessionBtn) {
-    editSavedSessionBtn.onclick = () => {
-      ctx.setIsSessionReadOnlyView(false);
-      ctx.setScrimmageEditUnlocked?.(false);
-      ctx.setSessionEditBannerDismissed(false);
-      ctx.updateEditingSessionUI();
-      ctx.updateStickyActionBar();
-      ctx.renderSessionParts();
-      document.getElementById('sessionTitleInput')?.focus();
-    };
-  }
+  document.addEventListener('afc:edit-saved-session', () => {
+    ctx.setIsSessionReadOnlyView(false);
+    ctx.setScrimmageEditUnlocked?.(false);
+    ctx.setSessionEditBannerDismissed(false);
+    ctx.updateEditingSessionUI();
+    ctx.updateStickyActionBar();
+    ctx.renderSessionParts();
+    document.getElementById('sessionTitleInput')?.focus();
+  });
 
   const cancelEditSavedSessionBtn = document.getElementById('cancelEditSavedSessionBtn');
-  if (cancelEditSavedSessionBtn) {
-    cancelEditSavedSessionBtn.onclick = () => {
-      ctx.setIsSessionReadOnlyView(true);
-      ctx.setScrimmageEditUnlocked?.(false);
-      ctx.updateEditingSessionUI();
-      ctx.updateStickyActionBar();
-      ctx.renderSessionParts();
-    };
-  }
+  if (cancelEditSavedSessionBtn) cancelEditSavedSessionBtn.onclick = () => {
+    ctx.setIsSessionReadOnlyView(true);
+    ctx.setScrimmageEditUnlocked?.(false);
+    ctx.updateEditingSessionUI();
+    ctx.updateStickyActionBar();
+    ctx.renderSessionParts();
+  };
 
   const saveAsNewSessionCopyBtn = document.getElementById('saveAsNewSessionCopyBtn');
-  if (saveAsNewSessionCopyBtn) {
-    saveAsNewSessionCopyBtn.onclick = () => {
-      saveAsNewCopyRequested = true;
-      ctx.setCurrentEditingSessionId(null);
-      const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
-      if (titleInp && titleInp.value && !/\(Copy\)/i.test(titleInp.value)) {
-        titleInp.value = titleInp.value.trim() + ' (Copy)';
-      }
-      if (saveSessionBtn) saveSessionBtn.click();
-    };
-  }
+  if (saveAsNewSessionCopyBtn) saveAsNewSessionCopyBtn.onclick = () => {
+    saveAsNewCopyRequested = true;
+    ctx.setCurrentEditingSessionId(null);
+    const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
+    if (titleInp && titleInp.value && !/\(Copy\)/i.test(titleInp.value)) titleInp.value = titleInp.value.trim() + ' (Copy)';
+    performSaveSession();
+  };
 
   const deleteCurrentSessionBtn = document.getElementById('deleteCurrentSessionBtn');
   if (deleteCurrentSessionBtn) {
@@ -597,119 +537,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     });
   }
 
-  const aiSynthModal = document.getElementById('aiSynthesizeModal');
-  const openAiSynthBtn = document.getElementById('openAiSynthesizeModalBtn');
-  const closeAiSynthBtn = document.getElementById('closeAiSynthesizeModalBtn');
-  const cancelAiSynthBtn = document.getElementById('cancelAiSynthesizeModalBtn');
-  const runAiSynthBtn = document.getElementById('runAiSynthesizeBtn') as HTMLButtonElement | null;
-  const applyAiSynthBtn = document.getElementById('applyAiSynthesizedSessionBtn');
-  const aiSynthResultArea = document.getElementById('aiSynthesizeResultArea');
-  let latestAiSessionPlan: any = null;
-
-  const closeAiSynthModal = () => { if (aiSynthModal) aiSynthModal.classList.remove('open'); };
-  if (openAiSynthBtn) {
-    openAiSynthBtn.onclick = () => {
-      if (!aiSynthModal) return;
-      latestAiSessionPlan = null;
-      if (applyAiSynthBtn) applyAiSynthBtn.style.display = 'none';
-      if (aiSynthResultArea) aiSynthResultArea.innerHTML = '';
-
-      const presentCnt = ctx.getRosterPlayers().filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present').length;
-      const attInp = document.getElementById('aiSynthAttendanceInput') as HTMLInputElement | null;
-      if (attInp) attInp.value = String(presentCnt > 0 ? presentCnt : 14);
-
-      const sessDate = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso();
-      const mKey = extractMonthKeyFromDate(sessDate);
-      const docTh = ctx.getDocThemeForMonth(mKey);
-      const sqGaps = ctx.computeSquadRubricGaps();
-      const themeInp = document.getElementById('aiSynthThemeInput') as HTMLInputElement | null;
-      if (themeInp && !themeInp.value.trim()) {
-        themeInp.value = (docTh && docTh.title) || (sqGaps.gapLabels[0] ? sqGaps.gapLabels[0].split(' (')[0] : '') || 'Passing, First Touch & Finishing';
-      }
-      const ctxBox = document.getElementById('aiSynthContextSummary');
-      if (ctxBox) {
-        ctxBox.innerHTML =
-          '<div><strong>Context Used Automatically:</strong> ' +
-            (docTh ? ('<span class="badge badge-navy">DOC: ' + escapeHtml(docTh.title) + '</span> ') : '') +
-            (sqGaps.gapLabels.length ? ('<span class="badge badge-amber">Squad Gaps: ' + escapeHtml(sqGaps.gapLabels.slice(0, 3).join(', ')) + '</span>') : '<span>Current Drill Library (' + ctx.getDrillLibrary().filter(hasVisibleDrillContent).length + ' drills)</span>') +
-          '</div>';
-      }
-      aiSynthModal.classList.add('open');
-    };
-  }
-  if (runAiSynthBtn) {
-    runAiSynthBtn.onclick = async () => {
-      const themeVal = ((document.getElementById('aiSynthThemeInput') as HTMLInputElement | null)?.value || '').trim();
-      const attVal = parseInt((document.getElementById('aiSynthAttendanceInput') as HTMLInputElement | null)?.value || '14', 10) || 14;
-      const durVal = parseInt((document.getElementById('aiSynthDurationInput') as HTMLInputElement | null)?.value || '90', 10) || 90;
-      if (!themeVal) return ctx.showToast('Enter a Tactical or Technical Theme first.');
-
-      const sessDate = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso();
-      const docTh = ctx.getDocThemeForMonth(extractMonthKeyFromDate(sessDate));
-      const sqGaps = ctx.computeSquadRubricGaps();
-      const candidateDrills = (Array.isArray(ctx.getDrillLibrary()) ? ctx.getDrillLibrary() : []).filter(hasVisibleDrillContent).slice(0, 75).map(d => ({
-        id: d.id,
-        title: d.title,
-        category: d.category,
-        subCategory: d.subCategory,
-        duration: d.duration,
-        tags: d.tags || [],
-        coachingPoints: (d.coachingPoints || '').slice(0, 200)
-      }));
-
-      runAiSynthBtn.disabled = true;
-      runAiSynthBtn.textContent = 'Synthesizing Session...';
-      if (applyAiSynthBtn) applyAiSynthBtn.style.display = 'none';
-      if (aiSynthResultArea) aiSynthResultArea.innerHTML = '<div style="padding:18px;text-align:center;color:#1e4e8c;font-weight:700;">Consulting Ambassadors FC Drill Library &amp; building session blocks...</div>';
-
-      try {
-        const plan = await requestAiSessionSynthesis({
-          theme: themeVal,
-          targetDurationMins: durVal,
-          expectedAttendance: attVal,
-          docFocus: docTh ? (docTh.title + (docTh.guidance ? (' — ' + docTh.guidance) : '')) : '',
-          squadGaps: sqGaps.gapLabels,
-          candidateDrills
-        });
-        latestAiSessionPlan = plan;
-
-        const blocks = Array.isArray(plan.blocks) ? plan.blocks : [];
-        if (aiSynthResultArea) {
-          aiSynthResultArea.innerHTML = renderAiSessionPlanPreviewHtml(plan, themeVal);
-        }
-        if (applyAiSynthBtn && blocks.length > 0) applyAiSynthBtn.style.display = 'inline-flex';
-      } catch (err: any) {
-        if (aiSynthResultArea) {
-          aiSynthResultArea.innerHTML = '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;font-size:0.78rem;color:#991b1b;font-weight:700;">&#9888; ' + escapeHtml(err?.message || 'Unable to reach AI synthesizer.') + '</div>';
-        }
-      } finally {
-        runAiSynthBtn.disabled = false;
-        runAiSynthBtn.innerHTML = '&#10024; Generate Session Plan';
-      }
-    };
-  }
-  if (applyAiSynthBtn) {
-    applyAiSynthBtn.onclick = () => {
-      if (!latestAiSessionPlan || !Array.isArray(latestAiSessionPlan.blocks)) return;
-      ctx.setCurrentEditingSessionId(null);
-      ctx.setIsSessionReadOnlyView(false);
-      ctx.setScrimmageEditUnlocked?.(false);
-      ctx.setHiddenBuilderPhases?.([]);
-      ctx.setBuilderTabOrder?.([]);
-      const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
-      if (titleInp && latestAiSessionPlan.sessionTitle) titleInp.value = latestAiSessionPlan.sessionTitle;
-      ctx.setCurrentSessionParts(buildSessionPartsFromAiPlan(latestAiSessionPlan, ctx.getDrillLibrary(), hasVisibleDrillContent));
-      if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('warmup');
-      ctx.markSessionDirty(true);
-      ctx.renderSessionParts();
-      ctx.switchTab('builder');
-      closeAiSynthModal();
-      ctx.showToast('Applied AI-synthesized session to Session Builder!');
-    };
-  }
-  if (closeAiSynthBtn) closeAiSynthBtn.onclick = closeAiSynthModal;
-  if (cancelAiSynthBtn) cancelAiSynthBtn.onclick = closeAiSynthModal;
-  if (aiSynthModal) aiSynthModal.addEventListener('click', (e) => { if (e.target === aiSynthModal) closeAiSynthModal(); });
+  const closeAiSynthModal = bindAiSynthModalHandlers(ctx);
 
   return {
     closeTrialModal,

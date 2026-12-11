@@ -75,20 +75,18 @@ export function showSessionCloudConflictBannerView(
 export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const banner = document.getElementById('editingSessionStatusBanner');
   const bannerText = document.getElementById('editingSessionBannerText');
-  const saveBtn = document.getElementById('saveSessionBtn');
-  const editSavedBtn = document.getElementById('editSavedSessionBtn');
-  const savedBadge = document.getElementById('builderSavedStatusBadge');
-  const editToolbarActions = document.getElementById('builderEditToolbarActions');
   const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn');
+  const printPdfBtn = document.getElementById('stickyPrintPdfBtn');
   const addPartCard = document.getElementById('builderAddPartCard');
   const editableMetaGrid = document.getElementById('sessionEditableMetaGrid');
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
-  const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
   const stickySaveBtn = document.getElementById('stickyPrimarySaveBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
+  const loadTemplateBtn = document.getElementById('loadStandardTemplateBtn');
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
   const newBlankBtn = document.getElementById('newBlankSessionBtn');
+  const aiSynthBtn = document.getElementById('openAiSynthesizeModalBtn');
   const attCard = document.getElementById('sessionAttendanceCard');
   const notesRecBanner = document.getElementById('sessionGameNotesRecBanner');
   const existingSess =
@@ -105,14 +103,20 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   if (isExisting && !isReadOnly && !isPlayerView && bannerText) {
     const origDate = existingSess && existingSess.date ? ' (' + existingSess.date + ')' : '';
     bannerText.textContent =
-      'Editing "' + (existingSess && existingSess.title ? existingSess.title : 'Saved Session') + '"' + origDate + ' — saving updates this Calendar entry in place.';
+      'Editing "' + (existingSess && existingSess.title ? existingSess.title : 'Saved Session') + '"' + origDate + ' — saving updates this session in place.';
   }
-  if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
-  if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
-  if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'flex';
-  if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  if (toggleCleanBtn) toggleCleanBtn.style.display = isReadOnly ? 'none' : 'inline-flex';
+  if (loadTemplateBtn) loadTemplateBtn.style.display = isReadOnly ? 'none' : 'block';
+  if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'block';
+  if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'block';
+  if (aiSynthBtn && ctx.activeTabKey === 'builder') {
+    aiSynthBtn.style.display = !isPlayerView && !isReadOnly ? 'inline-flex' : 'none';
+  }
+  if (toggleCleanBtn && ctx.activeTabKey === 'builder') {
+    toggleCleanBtn.style.display = !isPlayerView ? 'inline-flex' : 'none';
+  }
+  if (printPdfBtn && ctx.activeTabKey === 'builder') {
+    printPdfBtn.style.display = !isPlayerView ? 'inline-flex' : 'none';
+  }
   if (addPartCard) addPartCard.style.display = 'none';
   if (attCard) attCard.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';
@@ -126,12 +130,6 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     (existingSess && existingSess.createdByName) ||
     (ctx.currentUser && (ctx.currentUser.displayName || (ctx.currentUser.email ? String(ctx.currentUser.email).split('@')[0] : ''))) ||
     sessCoachVal;
-
-  if (creatorMetaEl) {
-    creatorMetaEl.textContent = isExisting
-      ? 'Created by ' + creatorName
-      : 'New Session • Author: ' + creatorName;
-  }
 
   if (headingTitle) {
     headingTitle.textContent = isReadOnly ? sessTitleVal || 'Training Session' : 'Session Plan';
@@ -154,9 +152,6 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     }
   }
 
-  if (saveBtn) {
-    saveBtn.textContent = isExisting ? 'Save Changes to Session' : 'Save to Calendar';
-  }
   if (stickySaveBtn && ctx.activeTabKey === 'builder') {
     stickySaveBtn.textContent = isReadOnly ? 'Edit Session' : isExisting ? 'Save Changes' : 'Save Session';
   }
@@ -168,6 +163,11 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   const statusText = document.getElementById('unsavedStatusText');
   const primaryBtn = document.getElementById('stickyPrimarySaveBtn') as HTMLButtonElement | null;
   const secondaryBtn = document.getElementById('stickySecondaryActionBtn') as HTMLButtonElement | null;
+  const builderMenuWrap = document.getElementById('stickyBuilderMenuWrap');
+  const builderMenuPopover = document.getElementById('stickyBuilderMenuPopover');
+  const aiSynthBtn = document.getElementById('openAiSynthesizeModalBtn') as HTMLButtonElement | null;
+  const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn') as HTMLButtonElement | null;
+  const printPdfBtn = document.getElementById('stickyPrintPdfBtn') as HTMLButtonElement | null;
   if (!bar || !pill || !statusText || !primaryBtn || !secondaryBtn) return;
 
   const isPlayerView = ctx.currentUserRole === 'Player';
@@ -178,7 +178,10 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       (ctx.activeTabKey === 'builder' || ctx.activeTabKey === 'gameday')
   );
   bar.classList.toggle('visible', showBar);
-  if (!showBar) return;
+  if (!showBar) {
+    if (builderMenuPopover) builderMenuPopover.classList.remove('open');
+    return;
+  }
 
   if (ctx.activeTabKey === 'builder') {
     const isEditingExisting = Boolean(
@@ -187,39 +190,51 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     const isReadOnly = isEditingExisting && ctx.isSessionReadOnlyView;
     const isScrimmageUnlocked = Boolean(isReadOnly && ctx.scrimmageEditUnlocked);
     pill.classList.toggle('dirty', isScrimmageUnlocked || (!isReadOnly && ctx.hasUnsavedSessionChanges));
+    secondaryBtn.style.display = 'none';
+    if (builderMenuWrap) builderMenuWrap.style.display = 'block';
+    if (toggleCleanBtn) toggleCleanBtn.style.display = 'inline-flex';
+    if (printPdfBtn) printPdfBtn.style.display = 'inline-flex';
+    if (aiSynthBtn) aiSynthBtn.style.display = !isReadOnly ? 'inline-flex' : 'none';
+    primaryBtn.classList.add('sticky-save-primary-lg');
+    primaryBtn.classList.remove('btn-sm');
+
     if (isScrimmageUnlocked) {
-      statusText.textContent = 'Rearranging Scrimmage Lineups Only';
-      primaryBtn.innerHTML = '&#10003; Save Scrimmage Lineup';
-      secondaryBtn.style.display = 'none';
+      statusText.textContent = 'Rearranging Scrimmage Lineups';
+      primaryBtn.innerHTML = '&#10003; Save Lineup';
       primaryBtn.onclick = () => {
         if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
       };
     } else if (isReadOnly) {
       statusText.textContent = 'Saved Session (Clean View)';
       primaryBtn.innerHTML = '&#9998; Edit Session';
-      secondaryBtn.style.display = 'none';
       primaryBtn.onclick = () => {
-        const btn = document.getElementById('editSavedSessionBtn');
-        if (btn) (btn as HTMLElement).click();
+        if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          document.dispatchEvent(new CustomEvent('afc:edit-saved-session'));
+        }
       };
     } else {
       statusText.textContent = ctx.hasUnsavedSessionChanges
         ? isEditingExisting
-          ? 'Unsaved edits to saved session'
+          ? 'Unsaved edits'
           : 'Unsaved session changes'
-        : 'Session saved to Calendar';
+        : 'Session saved';
       primaryBtn.textContent = isEditingExisting ? 'Save Changes' : 'Save Session';
-      secondaryBtn.style.display = ctx.userLibraryAccess.drills ? 'inline-flex' : 'none';
-      secondaryBtn.innerHTML = '&#128218; + Drills';
       primaryBtn.onclick = () => {
-        const btn = document.getElementById('saveSessionBtn');
-        if (btn) (btn as HTMLElement).click();
+        if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
+          document.dispatchEvent(new CustomEvent('afc:save-session'));
+        }
       };
-      secondaryBtn.onclick = () => ctx.openInBuilderDrillDrawer();
     }
   } else if (ctx.activeTabKey === 'gameday') {
+    if (builderMenuWrap) builderMenuWrap.style.display = 'none';
+    if (builderMenuPopover) builderMenuPopover.classList.remove('open');
+    if (toggleCleanBtn) toggleCleanBtn.style.display = 'none';
+    if (printPdfBtn) printPdfBtn.style.display = 'none';
+    if (aiSynthBtn) aiSynthBtn.style.display = 'none';
+    primaryBtn.classList.remove('sticky-save-primary-lg');
+    primaryBtn.classList.add('btn-sm');
     pill.classList.toggle('dirty', ctx.hasUnsavedGameChanges);
-    statusText.textContent = ctx.hasUnsavedGameChanges ? 'Unsaved match changes' : 'Game saved to Calendar';
+    statusText.textContent = ctx.hasUnsavedGameChanges ? 'Unsaved match changes' : 'Game saved';
     primaryBtn.textContent = 'Save Game';
     secondaryBtn.style.display = 'inline-flex';
     secondaryBtn.textContent = 'Auto-Fill';

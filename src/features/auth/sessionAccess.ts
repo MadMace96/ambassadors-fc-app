@@ -1,4 +1,5 @@
-import { pushSpaTabHistory } from '../../core/appLifecycle.ts';
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import {
@@ -138,31 +139,13 @@ export function updateWorkspaceBadgesView(ctx: SessionAccessContext): void {
   const counts = ctx.getBadgeCounts();
   const libAccess = ctx.getUserLibraryAccess();
   const gameBadge = document.getElementById('gameCountBadge');
-  const drillNavLockBadge = document.getElementById('drillCountBadge');
-  const videoNavLockBadge = document.getElementById('videoCountBadge');
-  const drillLibBadge = document.getElementById('drillLibraryCountBadge');
-  const videoLibBadge = document.getElementById('videoLibraryCountBadge');
+  const drillBadge = document.getElementById('drillCountBadge');
+  const videoBadge = document.getElementById('videoCountBadge');
   const rosterBadge = document.getElementById('rosterCountBadge');
-  if (gameBadge) {
-    gameBadge.textContent = counts.gamesCount + (counts.gamesCount === 1 ? ' Saved Game' : ' Saved Games');
-  }
-  if (drillNavLockBadge) {
-    drillNavLockBadge.textContent = '🔒';
-    drillNavLockBadge.style.display = libAccess.drills ? 'none' : 'inline-block';
-  }
-  if (videoNavLockBadge) {
-    videoNavLockBadge.textContent = '🔒';
-    videoNavLockBadge.style.display = libAccess.videos ? 'none' : 'inline-block';
-  }
-  if (drillLibBadge) {
-    drillLibBadge.textContent = counts.drillsCount + (counts.drillsCount === 1 ? ' Drill' : ' Drills');
-  }
-  if (videoLibBadge) {
-    videoLibBadge.textContent = counts.videosCount + (counts.videosCount === 1 ? ' Video' : ' Videos');
-  }
-  if (rosterBadge) {
-    rosterBadge.textContent = counts.rosterCount + (counts.rosterCount === 1 ? ' Player' : ' Players');
-  }
+  if (gameBadge) gameBadge.textContent = String(counts.gamesCount);
+  if (drillBadge) drillBadge.textContent = libAccess.drills ? String(counts.drillsCount) : '🔒';
+  if (videoBadge) videoBadge.textContent = libAccess.videos ? String(counts.videosCount) : '🔒';
+  if (rosterBadge) rosterBadge.textContent = String(counts.rosterCount);
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
 }
 
@@ -323,16 +306,10 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     bulkReplaceBtn.style.display = ctx.canManageMasterRosterDeletes() ? 'inline-flex' : 'none';
   }
 
-  const builderNavBtn = document.querySelector('.nav-tab[data-tab="builder"]') as HTMLElement | null;
   const gamedayNavBtn = document.querySelector('.nav-tab[data-tab="gameday"]') as HTMLElement | null;
   const drillNavBtn = document.querySelector('.nav-tab[data-tab="drills"]') as HTMLElement | null;
   const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
-
-  if (builderNavBtn) {
-    builderNavBtn.textContent = 'Session Builder';
-    builderNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  }
   if (gamedayNavBtn) {
     gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   }
@@ -460,15 +437,13 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ) {
     tabKey = 'calendar';
   }
-  const prevTab = ctx.getActiveTabKey();
-  if (prevTab && prevTab !== tabKey) {
-    pushSpaTabHistory(prevTab, tabKey);
-  }
   ctx.setActiveTabKey(tabKey);
+  notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
+  const navHighlightKey = tabKey === 'builder' ? 'calendar' : tabKey;
   document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === navHighlightKey);
   });
   document.querySelectorAll('.workspace-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === 'tab-' + tabKey);
@@ -626,6 +601,11 @@ export function enterWorkspaceAsCoachTask(
   ctx.setIsDemoUser(Boolean(isBypass));
 
   const cleanEmail = String(nextUser.email || '').trim().toLowerCase();
+  if (isBypass && cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase()) {
+    ctx.adminViewModePrefs.adminModeEnabled = true;
+    ctx.adminViewModePrefs.previewRole = 'Club Admin';
+    if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
+  }
   if (cleanEmail) {
     if (!ctx.userAccessRegistry[cleanEmail]) {
       const seedPerms = computeUserPermissions(cleanEmail, ctx);
@@ -708,6 +688,7 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
       /* ignore */
     }
   }
+  void disconnectGoogleDriveAccount();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');

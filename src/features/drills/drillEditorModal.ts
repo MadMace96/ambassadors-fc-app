@@ -1,10 +1,16 @@
+import {
+  getDrillMediaDriveConfig,
+  getDrillMediaDriveIndex,
+  getPrimaryDriveGifUrl
+} from '../../core/drillMediaResolver.ts';
+import { hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import { DRILL_QUICK_TAG_GROUPS } from '../../shared/constants.ts';
-import type { ClubTaxonomyConfig } from '../../shared/contracts.ts';
 import {
   canonicalDrillMediaId,
   deriveChannelLabelFromUrl,
   escapeHtml,
   extractFacebookMeta,
+  extractGoogleDriveFileId,
   extractInstagramMeta,
   extractVimeoMeta,
   extractYouTubeMeta,
@@ -12,18 +18,15 @@ import {
   getDrillVideoUrl,
   getDrillVideoVariations,
   isDirectVideoFile,
+  resolveDrillMediaCandidates,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/index.ts';
-import { populateTaxonomyDatalists } from '../governance/clubTaxonomy.ts';
 import { fetchDrillMediaMeta } from './curriculumAnalytics.ts';
 import { mountBulletEditor } from '../session-builder/bulletEditor.ts';
 
 export interface DrillEditorModalContext {
   getIsClubAdmin: () => boolean;
   getDrillLibrary: () => any[];
-  getVideoLibrary?: () => any[];
-  getClubTaxonomy?: () => ClubTaxonomyConfig;
-  onTaxonomyEntriesUsed?: (entry: { category?: string; subCategory?: string; tags?: string[] }) => void;
   rememberRecentDrillTags: (tagsList: string[]) => void;
   getRecentDrillTags: () => string[];
   persistCurrentTeamState: (opts?: any) => void;
@@ -239,6 +242,11 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     const chUrlInput = document.getElementById('modalDrillChannelUrlInput') as HTMLInputElement | null;
     const audioSelect = document.getElementById('modalDrillDefaultAudioSelect') as HTMLSelectElement | null;
     const tagsInput = document.getElementById('modalDrillTagsInput') as HTMLInputElement | null;
+    const driveFileSel = document.getElementById('modalDrillDriveFileSelect') as HTMLSelectElement | null;
+    const gifUrlInput = document.getElementById('modalDrillGifUrlInput') as HTMLInputElement | null;
+    const clearGifBtn = document.getElementById('modalDrillClearGifBtn') as HTMLButtonElement | null;
+    const gifHintEl = document.getElementById('modalDrillGifHint');
+    const gifPreviewWrap = document.getElementById('modalDrillGifPreviewWrap');
     const pointsInput = document.getElementById('modalDrillPointsInput') as HTMLTextAreaElement | null;
     const pointsMount = document.getElementById('modalDrillPointsBulletMount');
     const notesInput = document.getElementById('modalDrillNotesInput') as HTMLTextAreaElement | null;
@@ -255,11 +263,11 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     state.activeEditingDrillItem = drillItem || null;
     state.pendingDeleteDrillConfirm = false;
 
-    if (modalTitleEl) modalTitleEl.textContent = isCreateMode ? 'Add New Drill / Video' : 'Edit Drill, Tags & Links';
+    if (modalTitleEl) modalTitleEl.textContent = isCreateMode ? 'Add New Drill / Video' : 'Edit Drill & Links';
     if (modalSubEl) {
       modalSubEl.textContent = isCreateMode
-        ? 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill Title & Creator, or add #tags and coaching bullets.'
-        : 'Update #tags, video/social link (YouTube, Vimeo, Instagram, Facebook), creator tag, and coaching points.';
+        ? 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill title and creator, or attach a Google Drive GIF, tags, and coaching bullets.'
+        : 'Update tags, Google Drive GIF animation, video link, creator tag, and coaching points.';
     }
     if (saveBtn) saveBtn.textContent = isCreateMode ? 'Add Drill to Library' : 'Save Drill Changes';
     if (deleteBtn) {
@@ -268,11 +276,6 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     }
 
     const d = drillItem || {};
-    populateTaxonomyDatalists(
-      typeof ctx.getClubTaxonomy === 'function' ? ctx.getClubTaxonomy() : null,
-      ctx.getDrillLibrary(),
-      typeof ctx.getVideoLibrary === 'function' ? ctx.getVideoLibrary() : []
-    );
     titleInput.value = d.title || '';
     if (catInput) catInput.value = d.category || 'Technical';
     if (subCatInput) subCatInput.value = d.subCategory || '';
@@ -285,6 +288,163 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
     tagsInput.value = Array.isArray(d.tags) ? d.tags.join(', ') : '';
     if (pointsInput) pointsInput.value = d.coachingPoints || '';
     if (notesInput) notesInput.value = d.notes || '';
+
+    const driveIndex = getDrillMediaDriveIndex();
+    const driveFiles = Array.isArray(driveIndex.files) ? driveIndex.files : [];
+    const currentDriveId = extractGoogleDriveFileId(d.driveFileId || d.gifUrl || '');
+    const sortedDriveFiles = [...driveFiles].sort((a, b) =>
+      String((a.subFolder ? a.subFolder + '/' : '') + a.name).localeCompare(
+        String((b.subFolder ? b.subFolder + '/' : '') + b.name)
+      )
+    );
+    if (driveFileSel) {
+      const hasCurrentInList = Boolean(currentDriveId && sortedDriveFiles.some(f => f.id === currentDriveId));
+      const baseLabel =
+        sortedDriveFiles.length > 0
+          ? '-- Choose Google Drive GIF (' + sortedDriveFiles.length + ' available) --'
+          : '-- No Drive GIFs Cached Yet (Paste URL Below) --';
+      driveFileSel.innerHTML =
+        '<option value="">' +
+        escapeHtml(baseLabel) +
+        '</option>' +
+        (currentDriveId && !hasCurrentInList
+          ? '<option value="' +
+            escapeHtml(currentDriveId) +
+            '">' +
+            escapeHtml('Current Linked Drive File: ' + (d.driveFileName || currentDriveId)) +
+            '</option>'
+          : '') +
+        sortedDriveFiles
+          .map(
+            f =>
+              '<option value="' +
+              escapeHtml(f.id) +
+              '">' +
+              escapeHtml((f.subFolder ? f.subFolder + ' / ' : '') + f.name) +
+              '</option>'
+          )
+          .join('');
+      driveFileSel.value = currentDriveId || '';
+    }
+    const rawGifStr = String(d.gifUrl || '').trim();
+    const initialGifInputVal =
+      rawGifStr &&
+      !extractYouTubeMeta(rawGifStr) &&
+      !extractVimeoMeta(rawGifStr) &&
+      !extractInstagramMeta(rawGifStr) &&
+      !extractFacebookMeta(rawGifStr) &&
+      !isDirectVideoFile(rawGifStr)
+        ? rawGifStr
+        : currentDriveId
+          ? getPrimaryDriveGifUrl(currentDriveId)
+          : '';
+    if (gifUrlInput) gifUrlInput.value = initialGifInputVal;
+
+    const refreshModalGifPreview = () => {
+      const selDriveId = (driveFileSel?.value || '').trim();
+      const rawVal = (gifUrlInput?.value || '').trim();
+      const effDriveId = selDriveId || extractGoogleDriveFileId(rawVal) || '';
+      const hasAnyGif = Boolean(selDriveId || rawVal);
+      if (clearGifBtn) clearGifBtn.style.display = hasAnyGif ? 'inline-flex' : 'none';
+
+      if (
+        rawVal &&
+        (extractYouTubeMeta(rawVal) ||
+          extractVimeoMeta(rawVal) ||
+          extractInstagramMeta(rawVal) ||
+          extractFacebookMeta(rawVal) ||
+          isDirectVideoFile(rawVal))
+      ) {
+        if (gifHintEl) {
+          gifHintEl.style.color = '#b45309';
+          gifHintEl.textContent = 'Use the Video / Social Link section below for video URLs.';
+        }
+        if (gifPreviewWrap) {
+          gifPreviewWrap.style.display = 'none';
+          gifPreviewWrap.innerHTML = '';
+        }
+        return;
+      }
+
+      if (!hasAnyGif) {
+        if (gifHintEl) {
+          gifHintEl.style.color = '#64748b';
+          gifHintEl.textContent = 'Select a Drive file above or paste a Google Drive GIF link / image URL.';
+        }
+        if (gifPreviewWrap) {
+          gifPreviewWrap.style.display = 'none';
+          gifPreviewWrap.innerHTML = '';
+        }
+        return;
+      }
+
+      const matchedEntry = effDriveId ? driveFiles.find(f => f.id === effDriveId) : null;
+      const previewFileName = (matchedEntry && matchedEntry.name) || d.driveFileName || '';
+      const resolved = resolveDrillMediaCandidates({
+        gifUrl: rawVal,
+        driveFileId: effDriveId,
+        driveFileName: previewFileName,
+        title: titleInput.value.trim() || d.title || ''
+      });
+      const previewSrc = resolved.candidates[0] || '';
+      if (gifHintEl) {
+        gifHintEl.style.color = '#047857';
+        gifHintEl.textContent = matchedEntry
+          ? '✓ Linked to Drive GIF: ' + (matchedEntry.subFolder ? matchedEntry.subFolder + ' / ' : '') + matchedEntry.name
+          : effDriveId
+            ? '✓ Linked to Google Drive file (' + effDriveId + ')'
+            : '✓ Custom GIF / diagram source ready';
+      }
+      if (gifPreviewWrap) {
+        if (previewSrc) {
+          gifPreviewWrap.style.display = 'flex';
+          gifPreviewWrap.innerHTML =
+            '<img src="' +
+            escapeHtml(previewSrc) +
+            '" referrerpolicy="no-referrer" data-raw-path="' +
+            escapeHtml(rawVal) +
+            '" data-drive-id="' +
+            escapeHtml(resolved.driveFileId || effDriveId) +
+            '" data-drive-name="' +
+            escapeHtml(previewFileName) +
+            '" data-drill-title="' +
+            escapeHtml(titleInput.value.trim() || d.title || 'Drill GIF') +
+            '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="Drill Animation Preview" class="gif-preview-img" style="max-height:175px;">';
+          void hydrateDriveImagesInContainer(gifPreviewWrap);
+        } else {
+          gifPreviewWrap.style.display = 'none';
+          gifPreviewWrap.innerHTML = '';
+        }
+      }
+    };
+
+    if (driveFileSel) {
+      driveFileSel.onchange = () => {
+        const pickedId = driveFileSel.value.trim();
+        if (gifUrlInput) {
+          gifUrlInput.value = pickedId ? getPrimaryDriveGifUrl(pickedId) : '';
+        }
+        refreshModalGifPreview();
+      };
+    }
+    if (gifUrlInput) {
+      gifUrlInput.oninput = () => {
+        const typedId = extractGoogleDriveFileId(gifUrlInput.value.trim());
+        if (driveFileSel) {
+          const matchingOpt = typedId ? Array.from(driveFileSel.options).find(o => o.value === typedId) : null;
+          driveFileSel.value = matchingOpt ? matchingOpt.value : '';
+        }
+        refreshModalGifPreview();
+      };
+    }
+    if (clearGifBtn) {
+      clearGifBtn.onclick = () => {
+        if (driveFileSel) driveFileSel.value = '';
+        if (gifUrlInput) gifUrlInput.value = '';
+        refreshModalGifPreview();
+      };
+    }
+    refreshModalGifPreview();
 
     const primaryCanon = primaryUrl ? canonicalDrillMediaId(primaryUrl) : '';
     const existingVariations = Array.isArray(d.videoVariations) ? d.videoVariations : [];
@@ -415,7 +575,7 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
 
       if (ytHint) {
         ytHint.style.color = '#1e4e8c';
-        ytHint.textContent = '✓ Valid ' + platformLabel + ' link — looking up title & creator...';
+        ytHint.textContent = '✓ Valid ' + platformLabel + ' link — looking up title and creator...';
       }
 
       const targetLookupUrl = info.ytMeta
@@ -451,7 +611,6 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
           titleInput.value = fetchedTitle;
           lastAutoFilledTitle = fetchedTitle;
         }
-
         if (fetchedAuthor && chNameInput && ((changedVideo && !fromInitialOpen) || !chNameInput.value.trim())) {
           chNameInput.value = fetchedAuthor;
         }
@@ -490,14 +649,14 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
       if (!val) {
         lastLookedUpVidKey = '';
         ytHint.style.color = '#64748b';
-        ytHint.textContent = 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill Title & Creator.';
+        ytHint.textContent = 'Paste a YouTube, Vimeo, Instagram, or Facebook link to auto-fill title and creator.';
         return;
       }
       const vidKey = getUrlMediaKey(val);
       if (vidKey) {
         const label = getPlatformLabel(val);
         ytHint.style.color = '#047857';
-        ytHint.textContent = '✓ Valid ' + label + ' link detected — loading title & creator details...';
+        ytHint.textContent = '✓ Valid ' + label + ' link detected — loading title and creator details...';
         if (ytLookupTimer) clearTimeout(ytLookupTimer);
         ytLookupTimer = setTimeout(() => { lookupAndFillVideoChannel(val, true, false); }, 180);
       } else {
@@ -568,22 +727,9 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
 
       if (!quickWrap) return;
       const existingItemTags: unknown[] = Array.isArray(d.tags) ? d.tags : [];
-      const clubTax = typeof ctx.getClubTaxonomy === 'function' ? ctx.getClubTaxonomy() : null;
-      const clubConfiguredTags = clubTax && Array.isArray(clubTax.tags) ? clubTax.tags : null;
-      const clubTagSetLower = clubConfiguredTags ? new Set(clubConfiguredTags.map(t => t.toLowerCase())) : null;
-
-      const baseGroups = clubTagSetLower
-        ? DRILL_QUICK_TAG_GROUPS.map(g => ({
-            group: g.group,
-            tags: g.tags.filter(t => clubTagSetLower.has(t.toLowerCase()))
-          })).filter(g => g.tags.length > 0)
-        : DRILL_QUICK_TAG_GROUPS;
-
-      const baseLower = new Set<string>(baseGroups.flatMap(g => g.tags).map(t => t.toLowerCase()));
-      const clubCustomTags: string[] = clubConfiguredTags
-        ? clubConfiguredTags.filter(t => t && !baseLower.has(t.toLowerCase()))
-        : [];
-      const knownLower = new Set<string>([...baseLower, ...clubCustomTags.map(t => t.toLowerCase())]);
+      const knownLower = new Set<string>(
+        DRILL_QUICK_TAG_GROUPS.flatMap(g => g.tags).map(t => t.toLowerCase())
+      );
       const extraTags: string[] = Array.from(
         new Set<string>(
           existingItemTags
@@ -591,11 +737,9 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
             .filter((t: string) => Boolean(t) && !knownLower.has(t.toLowerCase()))
         )
       );
-      const groupsToRender = [
-        ...baseGroups,
-        ...(clubCustomTags.length ? [{ group: 'Club #Tags', tags: clubCustomTags }] : []),
-        ...(extraTags.length ? [{ group: 'Custom', tags: extraTags }] : [])
-      ];
+      const groupsToRender = extraTags.length
+        ? [...DRILL_QUICK_TAG_GROUPS, { group: 'Custom', tags: extraTags }]
+        : DRILL_QUICK_TAG_GROUPS;
 
       quickWrap.innerHTML = groupsToRender
         .map(g => {
@@ -670,6 +814,8 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
         const catEl = document.getElementById('modalDrillCategoryInput') as HTMLSelectElement | null;
         const subCatEl = document.getElementById('modalDrillSubCategoryInput') as HTMLInputElement | null;
         const durEl = document.getElementById('modalDrillDurationInput') as HTMLInputElement | null;
+        const driveSelEl = document.getElementById('modalDrillDriveFileSelect') as HTMLSelectElement | null;
+        const gifInpEl = document.getElementById('modalDrillGifUrlInput') as HTMLInputElement | null;
         const ytEl = document.getElementById('modalDrillYoutubeUrlInput') as HTMLInputElement | null;
         const chNameEl = document.getElementById('modalDrillChannelNameInput') as HTMLInputElement | null;
         const chUrlEl = document.getElementById('modalDrillChannelUrlInput') as HTMLInputElement | null;
@@ -683,13 +829,14 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
         const newCat = (catEl?.value || '').trim() || 'Technical';
         const newSubCat = (subCatEl?.value || '').trim();
         const newDur = parseInt(durEl?.value || '15', 10);
+        const selectedDriveId = (driveSelEl?.value || '').trim();
+        const rawGifInput = (gifInpEl?.value || '').trim();
         const rawYtUrl = (ytEl?.value || '').trim();
         const rawChannelName = (chNameEl?.value || '').trim();
         const rawChannelUrl = (chUrlEl?.value || '').trim();
         const rawTags = tagsEl?.value || '';
         const newPoints = pointsEl?.value || '';
         const newNotes = notesEl?.value || '';
-        const preservedGifUrl = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.gifUrl) ? state.activeEditingDrillItem.gifUrl : '';
         const preservedExtraLinks = (!isCreateMode && state.activeEditingDrillItem && state.activeEditingDrillItem.extraLinks) ? state.activeEditingDrillItem.extraLinks : '';
 
         if (!newTitle) {
@@ -697,12 +844,25 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
           titleEl?.focus();
           return;
         }
+        if (
+          rawGifInput &&
+          (extractYouTubeMeta(rawGifInput) ||
+            extractVimeoMeta(rawGifInput) ||
+            extractInstagramMeta(rawGifInput) ||
+            extractFacebookMeta(rawGifInput) ||
+            isDirectVideoFile(rawGifInput))
+        ) {
+          ctx.showToast('Use the Video / Social Link field for video links, or enter a GIF / Drive image link above.');
+          gifInpEl?.focus();
+          return;
+        }
         const ytMetaVal = rawYtUrl ? extractYouTubeMeta(rawYtUrl) : null;
         const vimeoMetaVal = rawYtUrl && !ytMetaVal ? extractVimeoMeta(rawYtUrl) : null;
         const igMetaVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal ? extractInstagramMeta(rawYtUrl) : null;
         const fbMetaVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal ? extractFacebookMeta(rawYtUrl) : null;
-        const directFileVal = rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal ? isDirectVideoFile(rawYtUrl) : false;
-        if (rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal && !directFileVal) {
+        const directVideoVal =
+          rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal ? isDirectVideoFile(rawYtUrl) : false;
+        if (rawYtUrl && !ytMetaVal && !vimeoMetaVal && !igMetaVal && !fbMetaVal && !directVideoVal) {
           ctx.showToast('Enter a valid YouTube, Vimeo, Instagram, Facebook, or direct video URL.');
           ytEl?.focus();
           return;
@@ -714,13 +874,26 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
           return;
         }
 
+        const extractedDriveId = rawGifInput ? extractGoogleDriveFileId(rawGifInput) : '';
+        const finalDriveId = selectedDriveId || extractedDriveId || '';
+        const driveFilesList = getDrillMediaDriveIndex().files;
+        const matchedDriveEntry = finalDriveId ? driveFilesList.find(f => f.id === finalDriveId) : null;
+        const isKeepingPrevDrive = Boolean(
+          !isCreateMode &&
+            finalDriveId &&
+            state.activeEditingDrillItem &&
+            finalDriveId === String(state.activeEditingDrillItem.driveFileId || '')
+        );
+        const finalDriveFolderId = matchedDriveEntry?.folderId ||
+          (isKeepingPrevDrive ? String(state.activeEditingDrillItem?.driveFolderId || '') : finalDriveId ? getDrillMediaDriveConfig().folderId : '');
+        const finalDriveFileName = matchedDriveEntry?.name ||
+          (isKeepingPrevDrive ? String(state.activeEditingDrillItem?.driveFileName || '') : '');
+        const finalGifUrl = rawGifInput || (finalDriveId ? getPrimaryDriveGifUrl(finalDriveId) : '');
+
         const parsedTags = Array.from(new Set(
           rawTags.split(/[,#]+/).map(t => t.trim()).filter(Boolean)
         ));
         ctx.rememberRecentDrillTags(parsedTags);
-        if (typeof ctx.onTaxonomyEntriesUsed === 'function') {
-          ctx.onTaxonomyEntriesUsed({ category: newCat, subCategory: newSubCat, tags: parsedTags });
-        }
 
         const resolvedChannelName =
           rawChannelName ||
@@ -745,7 +918,7 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
               ? igMetaVal.watchUrl
               : fbMetaVal
                 ? fbMetaVal.watchUrl
-                : directFileVal
+                : directVideoVal
                   ? sanitizeExternalHttpUrl(rawYtUrl)
                   : '';
         if (savedVideoUrl) seenVarUrls.add(canonicalDrillMediaId(savedVideoUrl));
@@ -795,7 +968,10 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
             subCategory: newSubCat,
             duration: cleanDuration,
             tags: parsedTags,
-            gifUrl: '',
+            gifUrl: finalGifUrl,
+            ...(finalDriveId ? { driveFileId: finalDriveId } : {}),
+            ...(finalDriveFolderId ? { driveFolderId: finalDriveFolderId } : {}),
+            ...(finalDriveFileName ? { driveFileName: finalDriveFileName } : {}),
             youtubeUrl: savedVideoUrl,
             videoUrl: savedVideoUrl,
             ...(resolvedThumbUrl ? { thumbUrl: resolvedThumbUrl } : {}),
@@ -822,7 +998,10 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
           state.activeEditingDrillItem.category = newCat;
           state.activeEditingDrillItem.subCategory = newSubCat;
           state.activeEditingDrillItem.duration = cleanDuration;
-          state.activeEditingDrillItem.gifUrl = preservedGifUrl;
+          state.activeEditingDrillItem.gifUrl = finalGifUrl;
+          state.activeEditingDrillItem.driveFileId = finalDriveId;
+          state.activeEditingDrillItem.driveFolderId = finalDriveFolderId;
+          state.activeEditingDrillItem.driveFileName = finalDriveFileName;
           state.activeEditingDrillItem.youtubeUrl = savedVideoUrl;
           state.activeEditingDrillItem.videoUrl = savedVideoUrl;
           if (resolvedThumbUrl) state.activeEditingDrillItem.thumbUrl = resolvedThumbUrl;

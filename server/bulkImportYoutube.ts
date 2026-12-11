@@ -15,9 +15,7 @@ export function decodeXmlEntities(s: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;|&#x27;/gi, "'")
-    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec) || 32))
-    .replace(/&#x([0-9a-f]+);/gi, (_m, hex) => String.fromCharCode(parseInt(hex, 16) || 32));
+    .replace(/&#39;|&apos;/g, "'");
 }
 
 function parseYoutubeRssFeed(xml: string, fallbackChannelName: string, fallbackChannelUrl: string): ImportedLinkItem[] {

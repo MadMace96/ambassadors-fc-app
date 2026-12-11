@@ -114,12 +114,10 @@
   display: inline-block;
   background: #f59e0b;
   color: #ffffff;
-  font-size: 0.56rem;
-  font-weight: 900;
-  padding: 1px 5px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  padding: 1px 6px;
   border-radius: 999px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   vertical-align: middle;
 }
 .scrimmage-bench-chip:hover {
@@ -145,7 +143,7 @@
 
 /* GIF Preview Box */
 .gif-drop-box {
-  border: 2px dashed #cbd5e1;
+  border: 1px dashed #cbd5e1;
   border-radius: 12px;
   background: #f8fafc;
   padding: 12px;
@@ -169,6 +167,14 @@
   transition: transform 0.15s ease;
 }
 .gif-preview-wrap:hover .gif-preview-img { transform: scale(1.015); }
+.gif-drive-frame {
+  width: 100%;
+  height: 230px;
+  border: 0;
+  display: block;
+  background: #ffffff;
+  pointer-events: none;
+}
 .gif-enlarge-hint {
   position: absolute;
   bottom: 6px;
@@ -203,12 +209,6 @@
 }
 #drillHoverZoomPopover.visible {
   display: flex;
-}
-@media (hover: none), (pointer: coarse) {
-  #drillHoverZoomPopover,
-  #drillHoverZoomPopover.visible {
-    display: none !important;
-  }
 }
 #drillHoverZoomPopover img {
   max-width: 100%;
@@ -371,6 +371,64 @@ a.creator-tag-chip:hover {
   justify-content: space-between;
   gap: 6px;
 }
+.drill-rank-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 2px 4px;
+}
+.drill-rank-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #64748b;
+  padding-left: 2px;
+}
+.drill-rank-input {
+  width: 38px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 1px 2px;
+  outline: none;
+}
+.drill-rank-input:focus {
+  border-color: #1e4e8c;
+}
+.drill-rank-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0A2647;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 3px 5px;
+  cursor: pointer;
+}
+.drill-rank-btn:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #1e4e8c;
+}
+.drill-rank-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.drill-rank-badge {
+  font-size: 0.71rem;
+  font-weight: 800;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
 .drill-combine-drag-handle {
   display: inline-flex;
   align-items: center;
@@ -398,18 +456,18 @@ a.creator-tag-chip:hover {
 }
 .lib-card.is-combine-drop-target {
   border-color: #059669 !important;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.28), 0 8px 20px rgba(5, 150, 105, 0.16);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.25), 0 8px 20px rgba(5, 150, 105, 0.14);
 }
 .lib-card.is-combine-drop-target::after {
   content: "Drop here to combine as variation";
   position: absolute;
   inset: 8px;
-  border: 2px dashed #059669;
+  border: 1.5px dashed #059669;
   border-radius: 10px;
-  background: rgba(236, 253, 245, 0.9);
+  background: rgba(236, 253, 245, 0.92);
   color: #065f46;
   font-size: 0.84rem;
-  font-weight: 900;
+  font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -425,19 +483,15 @@ a.creator-tag-chip:hover {
   margin-bottom: 0;
 }
 .drill-quick-tag-group-title {
-  font-size: 0.65rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  margin-bottom: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 4px;
 }
 .badge {
   display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.69rem;
+  font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -498,7 +552,7 @@ a.creator-tag-chip:hover {
 /* Locked Access Gate Panel */
 .locked-gate-card {
   background: #ffffff;
-  border: 2px dashed #cbd5e1;
+  border: 1px dashed #cbd5e1;
   border-radius: 18px;
   padding: 36px 24px;
   text-align: center;
@@ -697,29 +751,15 @@ body.large-field-fullbleed #stickyBottomActionBar {
 @media (orientation: landscape) and (max-height: 620px), (max-width: 1080px) and (orientation: landscape) {
   #scrimmageLargeFieldModal .scrimmage-large-modal-box,
   #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-fullbleed {
-    padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    padding: 6px 8px;
     gap: 5px;
   }
   .scrimmage-large-header {
     padding-bottom: 5px;
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-  }
-  .scrimmage-large-title-wrap {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-  .scrimmage-large-header-controls {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    margin-left: auto;
+    gap: 5px;
   }
   .scrimmage-large-title {
     font-size: 0.86rem;
-    white-space: nowrap;
   }
   .scrimmage-large-footer {
     display: none;

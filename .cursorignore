@@ -1,0 +1,8 @@
+# Keep AI context focused and fast; exclude builds, dependencies, and attachment dumps
+dist/
+node_modules/
+.git/
+public/assets/aistudio/*.png
+public/assets/aistudio/*.jpg
+public/assets/aistudio/*.html
+*.tsbuildinfo

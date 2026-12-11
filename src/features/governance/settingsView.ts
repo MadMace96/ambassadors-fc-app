@@ -8,17 +8,28 @@ import {
   normalizeSchoolName,
   validateAndFormatDob
 } from '../../shared/utils/text.ts';
-import { SIDE_SPECIFIC_POSITIONS } from '../roster/playerAttendance.ts';
 import { renderAccessibleTeamsSection, renderCoachInvitesSection } from './settingsInvitesAndTeams.ts';
 import { mountRichTextTextarea, sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
 import {
-  approvePendingUserAction,
-  denyPendingUserAction,
+  approvePendingUserAction as approvePendingUserBase,
+  denyPendingUserAction as denyPendingUserBase,
   renderLivePermissionsTableSection,
   type SettingsViewContext
 } from './settingsPermissionsTable.ts';
 
 export type { SettingsViewContext };
+
+export function approvePendingUserAction(targetEmail: string, ctx: SettingsViewContext): void {
+  approvePendingUserBase(targetEmail, ctx, renderSettingsPanelView);
+}
+
+export function denyPendingUserAction(targetEmail: string, ctx: SettingsViewContext): void {
+  denyPendingUserBase(targetEmail, ctx, renderSettingsPanelView);
+}
+
+export function renderLivePermissionsTableView(ctx: SettingsViewContext): void {
+  renderLivePermissionsTableSection(ctx, renderSettingsPanelView);
+}
 
 export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const nameEl = document.getElementById('settingsCoachNameText');
@@ -56,13 +67,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const schoolHintEl = document.getElementById('userProfileSchoolHint') as HTMLElement | null;
   const gradeWrap = document.getElementById('userProfileGradeWrap') as HTMLElement | null;
   const gradeInput = document.getElementById('userProfileGradeInput') as HTMLInputElement | null;
-  const footWrap = document.getElementById('userProfileFootWrap') as HTMLElement | null;
-  const footSelect = document.getElementById('userProfileFootSelect') as HTMLSelectElement | null;
-  const positionsWrap = document.getElementById('userProfilePositionsWrap') as HTMLElement | null;
-  const positionsInput = document.getElementById('userProfilePositionsInput') as HTMLInputElement | null;
-  const posQuickChipsEl = document.getElementById('userProfilePosQuickChips') as HTMLElement | null;
-  const goalsWrap = document.getElementById('userProfileGoalsWrap') as HTMLElement | null;
-  const goalsInput = document.getElementById('userProfileGoalsInput') as HTMLTextAreaElement | null;
   const bioInput = document.getElementById('userProfileBioInput') as HTMLTextAreaElement | null;
   const formattedNameEl = document.getElementById('userProfileFormattedNameLine') as HTMLElement | null;
   const openRoleIntroBtn = document.getElementById('openRoleIntroFromSettingsBtn') as HTMLButtonElement | null;
@@ -72,9 +76,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const isPlayerProfile = Boolean(effectivePerms && effectivePerms.role === 'Player');
   if (schoolWrap) schoolWrap.style.display = isPlayerProfile ? 'block' : 'none';
   if (gradeWrap) gradeWrap.style.display = isPlayerProfile ? 'block' : 'none';
-  if (footWrap) footWrap.style.display = isPlayerProfile ? 'block' : 'none';
-  if (positionsWrap) positionsWrap.style.display = isPlayerProfile ? 'block' : 'none';
-  if (goalsWrap) goalsWrap.style.display = isPlayerProfile ? 'block' : 'none';
 
   const shortDisplayName = formatPlayerShortName((ctx.currentUser && ctx.currentUser.displayName) || userProfileRecord.name || '');
   if (formattedNameEl) {
@@ -174,79 +175,10 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
       ? String(userProfileRecord.grade || (matchedPlayerProf && matchedPlayerProf.grade) || '')
       : '';
   }
-  const parsePosTokens = (raw: unknown): string[] =>
-    Array.from(
-      new Set(
-        String(raw || '')
-          .split(/[,/|\s]+/)
-          .map(s => s.trim().toUpperCase())
-          .filter(Boolean)
-      )
-    );
-  if (footSelect) {
-    const rawFoot = isPlayerProfile
-      ? String(userProfileRecord.preferredFoot || (matchedPlayerProf && matchedPlayerProf.preferredFoot) || '')
-      : '';
-    footSelect.value = rawFoot === 'Both' ? 'Two-Footed' : rawFoot;
-  }
-  if (positionsInput) {
-    const seedPos = Array.isArray(userProfileRecord.positions) && userProfileRecord.positions.length > 0
-      ? userProfileRecord.positions.map(String)
-      : Array.isArray(matchedPlayerProf && matchedPlayerProf.positions)
-        ? matchedPlayerProf!.positions!.map(String)
-        : [];
-    positionsInput.value = isPlayerProfile ? seedPos.join(', ') : '';
-    const renderPosQuickChips = () => {
-      if (!posQuickChipsEl) return;
-      const curSet = new Set(parsePosTokens(positionsInput.value));
-      posQuickChipsEl.innerHTML = SIDE_SPECIFIC_POSITIONS.map(
-        (pos: string) =>
-          '<button type="button" class="onb-pos-chip' +
-          (curSet.has(pos.toUpperCase()) ? ' active' : '') +
-          '" data-settings-pos="' +
-          escapeHtml(pos) +
-          '">' +
-          escapeHtml(pos) +
-          '</button>'
-      ).join('');
-      posQuickChipsEl.querySelectorAll('.onb-pos-chip').forEach(node => {
-        const chip = node as HTMLButtonElement;
-        chip.onclick = () => {
-          const tag = String(chip.getAttribute('data-settings-pos') || '').toUpperCase();
-          if (!tag) return;
-          const next = new Set(parsePosTokens(positionsInput.value));
-          if (next.has(tag)) next.delete(tag);
-          else next.add(tag);
-          positionsInput.value = Array.from(next).join(', ');
-          renderPosQuickChips();
-        };
-      });
-    };
-    if (isPlayerProfile) {
-      renderPosQuickChips();
-      positionsInput.oninput = () => renderPosQuickChips();
-    } else if (posQuickChipsEl) {
-      posQuickChipsEl.innerHTML = '';
-    }
-  }
-  if (goalsInput) {
-    const firstPlayerGoal =
-      matchedPlayerProf && Array.isArray(matchedPlayerProf.developmentGoals) && matchedPlayerProf.developmentGoals[0]
-        ? String(matchedPlayerProf.developmentGoals[0].text || '')
-        : '';
-    goalsInput.value = isPlayerProfile
-      ? String(
-          userProfileRecord.goalsText ||
-            (matchedPlayerProf && matchedPlayerProf.nextLevelFocus) ||
-            firstPlayerGoal ||
-            ''
-        )
-      : '';
-  }
   if (bioInput) {
     bioInput.value = String(userProfileRecord.bio || '');
     bioInput.placeholder = isPlayerProfile
-      ? 'Personal player bio or extra note...'
+      ? 'Playing position, goals, or personal note...'
       : 'Coaching background, licensing, or personal note...';
     mountRichTextTextarea(bioInput, {
       minHeight: 58,
@@ -303,14 +235,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         dob: 'dob' in fullUpdates ? String(fullUpdates.dob || '') : existingProf.dob,
         school: 'school' in fullUpdates ? String(fullUpdates.school || '') : existingProf.school,
         grade: 'grade' in fullUpdates ? String(fullUpdates.grade || '') : existingProf.grade,
-        preferredFoot:
-          'preferredFoot' in fullUpdates ? String(fullUpdates.preferredFoot || '') : existingProf.preferredFoot,
-        positions: Array.isArray(fullUpdates.positions)
-          ? fullUpdates.positions
-          : Array.isArray(existingProf.positions)
-            ? existingProf.positions
-            : undefined,
-        goalsText: 'goalsText' in fullUpdates ? String(fullUpdates.goalsText || '') : existingProf.goalsText,
         avatarUrl: 'avatarUrl' in fullUpdates ? String(fullUpdates.avatarUrl || '') : existingProf.avatarUrl
       });
     }
@@ -375,15 +299,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         const cleanGrade = (gradeInput ? gradeInput.value : '').replace(/\s+/g, ' ').trim();
         profilePatch.grade = cleanGrade;
         if (gradeInput) gradeInput.value = cleanGrade;
-        const cleanFoot = footSelect ? String(footSelect.value || '').trim() : '';
-        profilePatch.preferredFoot = cleanFoot;
-        const cleanPositions = positionsInput ? parsePosTokens(positionsInput.value) : [];
-        profilePatch.positions = cleanPositions;
-        if (positionsInput) positionsInput.value = cleanPositions.join(', ');
-        const cleanGoals = goalsInput ? String(goalsInput.value || '').replace(/\s+/g, ' ').trim() : '';
-        profilePatch.goalsText = cleanGoals;
-        profilePatch.nextLevelFocus = cleanGoals;
-        if (goalsInput) goalsInput.value = cleanGoals;
       }
       persistPersonalProfilePatch(profilePatch, 'Saved personal profile & synced roster!');
     };
@@ -570,16 +485,16 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
             })
             .join('');
     pendingQueueEl.querySelectorAll('.queue-approve-btn').forEach(btn => {
-      (btn as HTMLElement).onclick = () => approvePendingUserAction(btn.getAttribute('data-email') || '', ctx, renderSettingsPanelView);
+      (btn as HTMLElement).onclick = () => approvePendingUserAction(btn.getAttribute('data-email') || '', ctx);
     });
     pendingQueueEl.querySelectorAll('.queue-deny-btn').forEach(btn => {
-      (btn as HTMLElement).onclick = () => denyPendingUserAction(btn.getAttribute('data-email') || '', ctx, renderSettingsPanelView);
+      (btn as HTMLElement).onclick = () => denyPendingUserAction(btn.getAttribute('data-email') || '', ctx);
     });
   }
 
   renderCoachInvitesSection(ctx, renderSettingsPanelView);
   if (ctx.isClubAdmin) {
-    renderLivePermissionsTableSection(ctx, renderSettingsPanelView);
+    renderLivePermissionsTableView(ctx);
 
     const shareAppUrlEl = document.getElementById('shareableAppUrlText');
     const shareTeamsBox = document.getElementById('shareableTeamsContainer');

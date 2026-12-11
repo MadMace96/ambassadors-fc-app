@@ -1,4 +1,3 @@
-import type { ClubTaxonomyConfig } from '../../shared/contracts.ts';
 import {
   deriveChannelLabelFromUrl,
   extractVimeoMeta,
@@ -8,7 +7,6 @@ import {
   sanitizeExternalHttpUrl
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
-import { buildTaxonomyAuditList, populateTaxonomyDatalists } from '../governance/clubTaxonomy.ts';
 
 export interface BulkImporterItem {
   title: string;
@@ -27,8 +25,6 @@ export interface BulkImporterItem {
 export interface BulkImporterControllerContext {
   getIsClubAdmin: () => boolean;
   getDrillLibrary: () => Array<Record<string, any>>;
-  getClubTaxonomy?: () => ClubTaxonomyConfig;
-  onTaxonomyEntriesUsed?: (entry: { category?: string; subCategory?: string; tags?: string[] }) => void;
   rememberRecentDrillTags: (tags: string[]) => void;
   persistCurrentTeamState: () => unknown;
   renderDrillLibrary: () => void;
@@ -227,18 +223,6 @@ export function initBulkImporterModalController(ctx: BulkImporterControllerConte
         ctx.showToast('Only Club Admins can bulk import drills.');
         return;
       }
-      const clubTax = typeof ctx.getClubTaxonomy === 'function' ? ctx.getClubTaxonomy() : null;
-      const drillLib = ctx.getDrillLibrary();
-      populateTaxonomyDatalists(clubTax, drillLib, []);
-      if (bulkCatSel && clubTax) {
-        const prevCat = bulkCatSel.value || 'Technical';
-        const cats = buildTaxonomyAuditList('categories', clubTax, drillLib, []).map(e => e.name);
-        if (cats.length > 0) {
-          bulkCatSel.innerHTML = cats
-            .map(c => '<option value="' + escapeHtml(c) + '"' + (c === prevCat ? ' selected' : '') + '>' + escapeHtml(c) + '</option>')
-            .join('');
-        }
-      }
       bulkImportState = { items: [], channelName: '', channelUrl: '', sourceType: '' };
       if (bulkUrlInp) bulkUrlInp.value = '';
       if (bulkStatusEl) bulkStatusEl.textContent = 'Paste a creator page, playlist, sheet, or webpage link above and click Fetch Links.';
@@ -320,9 +304,6 @@ export function initBulkImporterModalController(ctx: BulkImporterControllerConte
       });
 
       if (importedCount > 0) {
-        if (typeof ctx.onTaxonomyEntriesUsed === 'function') {
-          ctx.onTaxonomyEntriesUsed({ category: defCat, subCategory: defSub, tags: defTags });
-        }
         ctx.persistCurrentTeamState();
         ctx.renderDrillLibrary();
         ctx.renderInBuilderDrillDrawerList();

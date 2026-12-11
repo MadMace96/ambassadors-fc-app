@@ -301,7 +301,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
                   '<div class="roster-bar-cell roster-bar-cell-name">' +
                     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
                       '<button type="button" class="open-player-att-profile-btn roster-player-name-btn" data-idx="' + idx + '" title="' + escapeHtml(player.name) + ' — Open 360° Player Profile &amp; IDP" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;font-weight:900;font-size:0.86rem;color:#0A2647;text-decoration:underline dotted #94a3b8;">' +
-                        escapeHtml(formatPlayerShortName(player.name)) +
+                        escapeHtml(player.name) +
                       '</button>' +
                       (footShort
                         ? '<span style="font-size:0.62rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 5px;border-radius:4px;" title="Preferred Foot: ' + escapeHtml(player.preferredFoot) + '">' + escapeHtml(footShort) + '</span>'

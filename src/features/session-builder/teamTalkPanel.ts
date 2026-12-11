@@ -174,35 +174,6 @@ export function appendCoachingLineToPartTask(
   ctx.renderSessionParts();
 }
 
-export function autoDraftTeamTalkCoachingPointsTask(partIdx: number, ctx: TeamTalkContext): void {
-  const part = ctx.getCurrentSessionParts()[partIdx];
-  if (!part) return;
-  const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
-  const filmPool = getSessionWatchedFilmPool(ctx);
-  const lines: string[] = [];
-  goalsList.slice(0, 3).forEach(g => {
-    const who = g.players.slice(0, 3).join(', ');
-    lines.push('[Goal Focus — ' + who + '] ' + g.text);
-  });
-  filmPool.slice(0, 2).forEach(f => {
-    const detail = f.cue || f.category || 'Connect film concepts to live training reps';
-    lines.push('[Film Watched: ' + f.title + '] ' + detail);
-  });
-  if (lines.length === 0) {
-    ctx.showToast('Add player goals in the Roster or attach/watch a Team Talk video first.');
-    return;
-  }
-  const res = appendRichBulletLines(part.coachingPoints || '', lines);
-  if (res.addedCount === 0) {
-    ctx.showToast('Goals & film references are already in Coaching Points.');
-    return;
-  }
-  part.coachingPoints = res.html;
-  ctx.markSessionDirty(true);
-  ctx.renderSessionParts();
-  ctx.showToast('Added ' + res.addedCount + ' goal & film coaching point' + (res.addedCount === 1 ? '' : 's') + '!');
-}
-
 export function renderTeamTalkBodyHtml(
   part: SessionPart & Record<string, any>,
   idx: number,
@@ -294,7 +265,6 @@ export function renderTeamTalkBodyHtml(
           (!isReadOnly
             ? '<div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">' +
                 '<button type="button" class="btn btn-outline btn-sm open-teamtalk-video-picker-btn" data-part-idx="' + idx + '" style="border-color:#0A2647;color:#0A2647;">&#127916; + Team Talk Video</button>' +
-                '<button type="button" class="btn btn-emerald btn-sm auto-draft-teamtalk-cp-btn" data-part-idx="' + idx + '">&#10024; Auto-Draft from Goals &amp; Film</button>' +
               '</div>'
             : '') +
         '</div>' +
@@ -364,11 +334,6 @@ export function bindTeamTalkPanelEvents(
   container.querySelectorAll('.open-teamtalk-video-picker-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => ctx.openInBuilderVideoPickerModal(parseInt(btn.getAttribute('data-part-idx') || '-1', 10));
-  });
-
-  container.querySelectorAll('.auto-draft-teamtalk-cp-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => autoDraftTeamTalkCoachingPointsTask(parseInt(btn.getAttribute('data-part-idx') || '-1', 10), ctx);
   });
 
   container.querySelectorAll('.add-goal-to-part-cp-btn').forEach(node => {

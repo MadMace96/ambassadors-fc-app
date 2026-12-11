@@ -5,5 +5,3 @@ export * from './clubGovernanceState.ts';
 export * from './governanceDomHandlers.ts';
 export * from './seasonAndCallUpModals.ts';
 export * from './notificationsController.ts';
-export * from './clubTaxonomy.ts';
-export * from './taxonomyManagerView.ts';
