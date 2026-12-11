@@ -412,13 +412,20 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   }
 
   function openPlayerLearningSuite(initialSession?: any, initialTab: LearningSuiteSubtab = 'session') {
-    void import('../../features/roster/playerLearningSuite.ts').then(m => m.openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab));
+    void import('../../features/roster/playerLearningSuite.ts').then(m =>
+      m.openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab)
+    );
   }
+
   function refreshPlayerLearningSuiteIfOpen() {
-    if (document.getElementById('playerLearningSuiteModal')?.classList.contains('open')) {
-      void import('../../features/roster/playerLearningSuite.ts').then(m => m.renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext()));
+    const modal = document.getElementById('playerLearningSuiteModal');
+    if (modal && modal.classList.contains('open')) {
+      void import('../../features/roster/playerLearningSuite.ts').then(m =>
+        m.renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext())
+      );
     }
   }
+
   function closePlayerLearningSuiteModal() {
     document.getElementById('playerLearningSuiteModal')?.classList.remove('open');
   }

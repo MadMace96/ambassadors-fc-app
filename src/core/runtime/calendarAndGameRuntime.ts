@@ -556,7 +556,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     });
   }
 
-  function loadSessionIntoBuilder(s: any, opts?: { startEditing?: boolean }) {
+  function loadSessionIntoBuilder(s: any, opts?: { startInEditMode?: boolean }) {
     if (!s || typeof s !== 'object') return;
     if (state.currentUserRole === 'Player' && typeof deps.openPlayerLearningSuite === 'function') {
       if (s && s.id) state.currentEditingSessionId = s.id;
@@ -579,7 +579,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         state.loadedEditingSessionUpdatedAt = Number(sess.updatedAt || 0);
         state.sessionEditBannerDismissed = false;
         deps.hideSessionCloudConflictBanner();
-        state.isSessionReadOnlyView = !(opts?.startEditing || s.isPlaceholder);
+        state.isSessionReadOnlyView = !(opts?.startInEditMode || s.isPlaceholder);
         state.scrimmageEditUnlocked = false;
       },
       setCurrentSessionParts: parts => {

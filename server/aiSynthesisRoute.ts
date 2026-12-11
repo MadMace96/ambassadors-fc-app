@@ -168,7 +168,7 @@ export function registerAiSynthesisRoutes(app: Express) {
         .map((f: any) => (f?.title ? `${String(f.title).slice(0, 100)}${f?.cue ? ` — ${String(f.cue).slice(0, 120)}` : ''}` : ''))
         .filter(Boolean);
 
-      const promptLines = [
+      const promptText = [
         `Team: ${teamName}`,
         `Tactical Theme: ${tacticalTheme}`,
         ...(docMonthlyFocus ? [`Optional DOC Monthly Curriculum Context: ${docMonthlyFocus}`] : []),
@@ -179,8 +179,7 @@ export function registerAiSynthesisRoutes(app: Express) {
         ...(watchedFilm.length ? [`Recent Watched & Attached Film: ${watchedFilm.join('; ')}`] : []),
         `Available Master Drill Library (${drillCatalog.length} drills):`,
         JSON.stringify(drillCatalog)
-      ];
-      const promptText = promptLines.join('\n');
+      ].join('\n');
 
       const response = await generateWithRetry({
         contents: promptText,

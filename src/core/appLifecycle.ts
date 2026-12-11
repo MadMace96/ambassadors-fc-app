@@ -1,5 +1,5 @@
 import { CLUB_ADMIN_EMAIL } from '../shared/constants.ts';
-import { getLocalTodayIso } from '../shared/utils/index.ts';
+import { getLocalTodayIso, isAdminPreviewBypassAllowed } from '../shared/utils/index.ts';
 import { hydrateDrillMediaResolverFromIdb } from './drillMediaResolver.ts';
 import { hydrateCachedDriveBlobsFromStorage } from './driveOAuthClient.ts';
 
@@ -27,6 +27,7 @@ export function parseSmartBootParams(): SmartBootParams {
   const isSmartInviteLink = paramMode === 'register' || Boolean(paramCodes) || Boolean(paramToken);
   const isPreviewBypassRequested =
     !isSmartInviteLink &&
+    isAdminPreviewBypassAllowed() &&
     (paramPreview === '1' || paramPreview === 'true' || paramBypass === '1' || paramBypass === 'true');
   return {
     paramMode,
@@ -155,35 +156,50 @@ export function initPwaInstallControls(
     }
   };
 
-  const isViteDev = Boolean((import.meta as any)?.env?.DEV);
+  const isViteDev = Boolean((import.meta as any).env && (import.meta as any).env.DEV);
+
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.location.protocol !== 'blob:') {
     if (isViteDev) {
-      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => { void r.unregister(); })).catch(() => {});
-      if (typeof caches !== 'undefined' && caches.keys) {
-        caches.keys().then(keys => keys.filter(k => k.startsWith('afc-shell-') || k.startsWith('afc-app-shell-')).forEach(k => { void caches.delete(k); })).catch(() => {});
-      }
+      navigator.serviceWorker
+        .getRegistrations()
+        .then(regs => Promise.all(regs.map(r => r.unregister())))
+        .catch(() => {});
     } else {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadControllerAtBoot) { hadControllerAtBoot = true; return; }
+        if (!hadControllerAtBoot) {
+          hadControllerAtBoot = true;
+          return;
+        }
         void safeReloadForSwUpdate();
       });
-      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
-        if (!reg) return;
-        swRegistration = reg;
-        if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-        reg.addEventListener('updatefound', () => {
-          const worker = reg.installing;
-          if (!worker) return;
-          worker.addEventListener('statechange', () => {
-            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-              try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch {}
-            }
+
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then(reg => {
+          if (!reg) return;
+          swRegistration = reg;
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                try {
+                  worker.postMessage({ type: 'SKIP_WAITING' });
+                } catch {}
+              }
+            });
           });
-        });
-        void checkForSwUpdate(true);
-      }).catch(() => {});
+          void checkForSwUpdate(true);
+        })
+        .catch(() => {});
+
       navigator.serviceWorker.addEventListener('message', evt => {
-        if (evt?.data?.type === 'AFC_SW_UPDATED' && navigator.serviceWorker.controller) void checkLiveServerVersion(true);
+        if (evt && evt.data && evt.data.type === 'AFC_SW_UPDATED' && navigator.serviceWorker.controller) {
+          void checkLiveServerVersion(true);
+        }
       });
     }
   }
@@ -332,6 +348,7 @@ export interface AppLifecycleContext {
   renderSubLogList: () => void;
   syncDrillsFromGoogleSheet: () => Promise<any>;
   syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
+  syncLocalDrillMediaFiles?: () => Promise<any>;
   syncDrillsFromGitHubRepo?: () => Promise<any>;
   syncVideosFromGoogleSheet: () => Promise<any>;
   pruneExpiredToasts: () => void;
@@ -344,7 +361,7 @@ export function bootstrapInitialWorkspaceState(
   isPreviewBypassRequested = false
 ): void {
   if (!isSmartInviteLink) {
-    if (isPreviewBypassRequested) {
+    if (isPreviewBypassRequested && isAdminPreviewBypassAllowed()) {
       ctx.enterWorkspaceAsCoach({ email: CLUB_ADMIN_EMAIL, displayName: 'Mason Maddox' }, true);
     } else {
       try {
@@ -356,28 +373,13 @@ export function bootstrapInitialWorkspaceState(
     }
   }
 
-  if (!ctx.getCurrentUser()) {
-    ctx.prefetchClubSecurityAndTeamsOnBoot();
-  }
-
-  ctx.migrateLegacyLocalStateToIndexedDB()
-    .then(() => ctx.hydrateStateFromIndexedDB())
-    .then(() => hydrateDrillMediaResolverFromIdb())
-    .then(() => hydrateCachedDriveBlobsFromStorage())
-    .then(() => ctx.refreshSyncQueueCount())
-    .then(() => {
-      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        ctx.flushOfflineSyncQueue();
-        if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
-          void ctx.syncDrillsFromDriveFolder().finally(() => {
-            ctx.cacheOfflineSidelineAssets();
-          });
-        } else {
-          ctx.cacheOfflineSidelineAssets();
-        }
+  if (!ctx.getCurrentUser() && !isPreviewBypassRequested) {
+    setTimeout(() => {
+      if (!ctx.getCurrentUser()) {
+        void ctx.prefetchClubSecurityAndTeamsOnBoot();
       }
-    })
-    .catch(() => {});
+    }, 60);
+  }
 
   const todayIso = getLocalTodayIso();
   const sessDateEl = document.getElementById('sessionDateInput') as HTMLInputElement | null;
@@ -388,29 +390,73 @@ export function bootstrapInitialWorkspaceState(
   ctx.renderSessionParts();
   ctx.renderGamePitch();
   ctx.renderSubLogList();
-  ctx.syncDrillsFromGoogleSheet();
-  ctx.syncVideosFromGoogleSheet();
   ctx.applyClubBrandingTheme();
+
+  setTimeout(() => {
+    ctx.migrateLegacyLocalStateToIndexedDB()
+      .then(() => ctx.hydrateStateFromIndexedDB())
+      .then(() => hydrateDrillMediaResolverFromIdb())
+      .then(() => hydrateCachedDriveBlobsFromStorage())
+      .then(() => ctx.refreshSyncQueueCount())
+      .then(() => {
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          ctx.flushOfflineSyncQueue();
+          if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
+            void ctx.syncLocalDrillMediaFiles();
+          }
+          if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
+            void ctx.syncDrillsFromDriveFolder().finally(() => {
+              ctx.cacheOfflineSidelineAssets();
+            });
+          } else {
+            ctx.cacheOfflineSidelineAssets();
+          }
+        }
+      })
+      .catch(() => {});
+
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      void ctx.syncDrillsFromGoogleSheet();
+      void ctx.syncVideosFromGoogleSheet();
+    }
+  }, 120);
+
+  const syncAllDrillSourcesQuietly = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void ctx.syncDrillsFromGoogleSheet();
+    if (typeof ctx.syncLocalDrillMediaFiles === 'function') {
+      void ctx.syncLocalDrillMediaFiles();
+    }
+    if (typeof ctx.syncDrillsFromDriveFolder === 'function') {
+      void ctx.syncDrillsFromDriveFolder();
+    }
+  };
 
   if (!ctx.getDrillsLiveSyncTimer()) {
     const timer = setInterval(() => {
       const anyOpenModal = Boolean(document.querySelector('.modal-backdrop.open'));
       if (document.visibilityState === 'visible' && ctx.getActiveTabKey() === 'drills' && !anyOpenModal) {
-        ctx.syncDrillsFromGoogleSheet();
+        syncAllDrillSourcesQuietly();
       }
-    }, 120000);
+    }, 45000);
     ctx.setDrillsLiveSyncTimer(timer);
   }
 
-  const runResumeSync = (includeCloudTeamSync: boolean) => {
-    ctx.pruneExpiredToasts();
-    const nowTs = Date.now();
-    if (nowTs - ctx.getLastResumeSyncAt() < 60000) return;
-    ctx.setLastResumeSyncAt(nowTs);
-    if (ctx.getActiveTabKey() === 'drills') {
-      ctx.syncDrillsFromGoogleSheet();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (ctx.persistTeamScheduler.hasPending()) {
+        void ctx.persistTeamScheduler.flush();
+      }
+      return;
     }
-    if (includeCloudTeamSync) {
+    if (document.visibilityState === 'visible') {
+      ctx.pruneExpiredToasts();
+      const nowTs = Date.now();
+      if (nowTs - ctx.getLastResumeSyncAt() < 30000) return;
+      ctx.setLastResumeSyncAt(nowTs);
+      if (ctx.getActiveTabKey() === 'drills') {
+        syncAllDrillSourcesQuietly();
+      }
       ctx.flushOfflineSyncQueue().then(() => {
         if (ctx.getCurrentUser()) {
           ctx.syncAllClubTeamsFromCloud();
@@ -424,18 +470,6 @@ export function bootstrapInitialWorkspaceState(
         }
       }).catch(() => {});
     }
-  };
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      if (ctx.persistTeamScheduler.hasPending()) {
-        void ctx.persistTeamScheduler.flush();
-      }
-      return;
-    }
-    if (document.visibilityState === 'visible') {
-      runResumeSync(true);
-    }
   });
 
   window.addEventListener('pagehide', () => {
@@ -445,7 +479,12 @@ export function bootstrapInitialWorkspaceState(
   });
 
   window.addEventListener('focus', () => {
-    runResumeSync(false);
+    ctx.pruneExpiredToasts();
+    const nowTs = Date.now();
+    if (ctx.getActiveTabKey() === 'drills' && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
+      ctx.setLastResumeSyncAt(nowTs);
+      syncAllDrillSourcesQuietly();
+    }
   });
 
   window.addEventListener('afterprint', () => {
@@ -472,51 +511,42 @@ export interface EscapeCloseCallbacks {
   closeLargeFieldModal: () => void;
   closePlayerLearningSuiteModal?: () => void;
   closeRoleOnboardingModal?: () => void;
+  closeSessionBuilderModal?: () => void;
 }
 
 export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (document.getElementById('inBuilderDrillDrawerBackdrop')?.classList.contains('open')) cbs.closeInBuilderDrillDrawer();
-    if (document.getElementById('inBuilderVideoPickerModal')?.classList.contains('open')) cbs.closeInBuilderVideoPickerModal();
-    if (document.getElementById('drillEditModal')?.classList.contains('open')) cbs.closeDrillEditor();
-    if (document.getElementById('bulkImportDrillsModal')?.classList.contains('open')) {
-      document.getElementById('bulkImportDrillsModal')?.classList.remove('open');
-    }
-    if (document.getElementById('deleteCalendarEventModal')?.classList.contains('open')) cbs.closeDeleteCalendarEventModal();
-    if (document.getElementById('calendarAddEventModal')?.classList.contains('open')) cbs.closeCalendarAddEventModal();
-    if (document.getElementById('calendarExpandedDayModal')?.classList.contains('open')) {
-      if (typeof cbs.closeExpandedCalendarDayModal === 'function') cbs.closeExpandedCalendarDayModal();
-      else document.getElementById('calendarExpandedDayModal')?.classList.remove('open');
-    }
-    if (document.getElementById('playerAttendanceModal')?.classList.contains('open')) cbs.closePlayerAttProfile();
-    if (document.getElementById('playerLearningSuiteModal')?.classList.contains('open') && typeof cbs.closePlayerLearningSuiteModal === 'function') {
-      cbs.closePlayerLearningSuiteModal();
-    }
-    if (document.getElementById('roleOnboardingModal')?.classList.contains('open') && typeof cbs.closeRoleOnboardingModal === 'function') {
-      cbs.closeRoleOnboardingModal();
-    }
-    if (document.getElementById('trialPlayerModal')?.classList.contains('open')) cbs.closeTrialModal();
-    if (document.getElementById('seasonManagerModal')?.classList.contains('open')) cbs.closeSeasonModal();
-    if (document.getElementById('clubCallUpModal')?.classList.contains('open')) cbs.closeCallUpModal();
-    if (document.getElementById('aiSynthesizeModal')?.classList.contains('open')) cbs.closeAiSynthModal();
-    if (document.getElementById('loadSummaryModal')?.classList.contains('open')) cbs.closeLoadModal();
-    if (document.getElementById('enlargedDiagramModal')?.classList.contains('open')) cbs.closeDiagramLightbox();
-    if (document.getElementById('embeddedVideoModal')?.classList.contains('open')) cbs.closeVideoPlayer();
-    if (document.getElementById('notificationsModal')?.classList.contains('open')) cbs.closeNotificationsModal();
-    if (document.getElementById('scrimmageLargeFieldModal')?.classList.contains('open')) cbs.closeLargeFieldModal();
-    if (document.getElementById('editTeamDetailsModal')?.classList.contains('open')) {
-      document.getElementById('editTeamDetailsModal')?.classList.remove('open');
-    }
-    if (document.getElementById('customModalBackdrop')?.classList.contains('open')) {
-      document.getElementById('customModalBackdrop')?.classList.remove('open');
-    }
-    if (document.getElementById('googleAccountPickerModal')?.classList.contains('open')) {
-      document.getElementById('googleAccountPickerModal')?.classList.remove('open');
-    }
-    if (document.getElementById('stickyBuilderMenuPopover')?.classList.contains('open')) {
-      document.getElementById('stickyBuilderMenuPopover')?.classList.remove('open');
-      document.getElementById('stickyBuilderMenuBtn')?.setAttribute('aria-expanded', 'false');
+    const layers: Array<[string, () => void]> = [
+      ['googleAccountPickerModal', () => document.getElementById('googleAccountPickerModal')?.classList.remove('open')],
+      ['customModalBackdrop', () => document.getElementById('customModalBackdrop')?.classList.remove('open')],
+      ['roleOnboardingModal', () => cbs.closeRoleOnboardingModal?.()],
+      ['enlargedDiagramModal', cbs.closeDiagramLightbox],
+      ['embeddedVideoModal', cbs.closeVideoPlayer],
+      ['scrimmageLargeFieldModal', cbs.closeLargeFieldModal],
+      ['inBuilderDrillDrawerBackdrop', cbs.closeInBuilderDrillDrawer],
+      ['inBuilderVideoPickerModal', cbs.closeInBuilderVideoPickerModal],
+      ['drillEditModal', cbs.closeDrillEditor],
+      ['bulkImportDrillsModal', () => document.getElementById('bulkImportDrillsModal')?.classList.remove('open')],
+      ['deleteCalendarEventModal', cbs.closeDeleteCalendarEventModal],
+      ['calendarAddEventModal', cbs.closeCalendarAddEventModal],
+      ['calendarExpandedDayModal', () => (cbs.closeExpandedCalendarDayModal ? cbs.closeExpandedCalendarDayModal() : document.getElementById('calendarExpandedDayModal')?.classList.remove('open'))],
+      ['playerAttendanceModal', cbs.closePlayerAttProfile],
+      ['playerLearningSuiteModal', () => cbs.closePlayerLearningSuiteModal?.()],
+      ['trialPlayerModal', cbs.closeTrialModal],
+      ['seasonManagerModal', cbs.closeSeasonModal],
+      ['clubCallUpModal', cbs.closeCallUpModal],
+      ['aiSynthesizeModal', cbs.closeAiSynthModal],
+      ['loadSummaryModal', cbs.closeLoadModal],
+      ['notificationsModal', cbs.closeNotificationsModal],
+      ['editTeamDetailsModal', () => document.getElementById('editTeamDetailsModal')?.classList.remove('open')],
+      ['sessionBuilderModal', () => cbs.closeSessionBuilderModal?.()]
+    ];
+    for (const [id, closeFn] of layers) {
+      if (document.getElementById(id)?.classList.contains('open')) {
+        closeFn();
+        return;
+      }
     }
   });
 }

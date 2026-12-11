@@ -24,6 +24,7 @@ export interface MobileBackNavCallbacks extends EscapeCloseCallbacks {
 }
 
 const NAV_MODAL_IDS = [
+  'sessionBuilderModal',
   'inBuilderDrillDrawerBackdrop',
   'inBuilderVideoPickerModal',
   'drillEditModal',
@@ -158,6 +159,9 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
 
   const closeModalCleanlyById = (id: string) => {
     switch (id) {
+      case 'sessionBuilderModal':
+        cbs.closeSessionBuilderModal?.();
+        break;
       case 'inBuilderDrillDrawerBackdrop':
         cbs.closeInBuilderDrillDrawer();
         break;
@@ -166,9 +170,6 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
         break;
       case 'drillEditModal':
         cbs.closeDrillEditor();
-        break;
-      case 'bulkImportDrillsModal':
-        document.getElementById('bulkImportDrillsModal')?.classList.remove('open');
         break;
       case 'deleteCalendarEventModal':
         cbs.closeDeleteCalendarEventModal();
@@ -182,12 +183,6 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
         } else {
           document.getElementById('calendarExpandedDayModal')?.classList.remove('open');
         }
-        break;
-      case 'calendarBulkSyncModal':
-        document.getElementById('calendarBulkSyncModal')?.classList.remove('open');
-        break;
-      case 'bulkRosterMergeModal':
-        document.getElementById('bulkRosterMergeModal')?.classList.remove('open');
         break;
       case 'playerAttendanceModal':
         cbs.closePlayerAttProfile();
@@ -233,18 +228,12 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
       case 'scrimmageLargeFieldModal':
         cbs.closeLargeFieldModal();
         break;
-      case 'editTeamDetailsModal':
-        document.getElementById('editTeamDetailsModal')?.classList.remove('open');
-        break;
       case 'customModalBackdrop': {
         const videoWrap = document.getElementById('modalVideoEditWrap');
         if (videoWrap) videoWrap.style.display = 'none';
         document.getElementById('customModalBackdrop')?.classList.remove('open');
         break;
       }
-      case 'googleAccountPickerModal':
-        document.getElementById('googleAccountPickerModal')?.classList.remove('open');
-        break;
       default:
         document.getElementById(id)?.classList.remove('open');
         break;

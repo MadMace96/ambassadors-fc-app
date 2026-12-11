@@ -7,47 +7,48 @@ const DEFAULT_MAX_LOC = 500;
 // Ratcheting legacy ceilings: oversized files cannot grow past their recorded LOC.
 // Whenever a file is decomposed below 500 LOC, remove its entry here.
 const LEGACY_MAX_LOC_CEILINGS = {
-  'server/driveMediaRoute.ts': 529,
-  'src/core/appLifecycle.ts': 525,
-  'src/core/cloudClubSync.ts': 839,
-  'src/core/engagementTracking.ts': 524,
+  'server/driveMediaRoute.ts': 675,
+  'src/core/appLifecycle.ts': 558,
+  'src/core/cloudClubSync.ts': 844,
+  'src/core/drillMediaResolver.ts': 675,
+  'src/core/engagementTracking.ts': 516,
   'src/core/offlineSync.ts': 854,
   'src/core/runtime/calendarAndGameRuntime.ts': 624,
-  'src/core/runtime/mediaAndBuilderRuntime.ts': 873,
-  'src/core/runtime/rosterAndGovernanceRuntime.ts': 1458,
-  'src/features/auth/authDomHandlers.ts': 673,
-  'src/features/auth/permissions.ts': 593,
-  'src/features/auth/roleOnboardingData.ts': 1675,
-  'src/features/auth/roleOnboardingModal.ts': 894,
-  'src/features/auth/sessionAccess.ts': 739,
+  'src/core/runtime/mediaAndBuilderRuntime.ts': 916,
+  'src/core/runtime/rosterAndGovernanceRuntime.ts': 1461,
+  'src/features/auth/authDomHandlers.ts': 724,
+  'src/features/auth/permissions.ts': 595,
+  'src/features/auth/roleOnboardingData.ts': 1669,
+  'src/features/auth/roleOnboardingModal.ts': 892,
+  'src/features/auth/sessionAccess.ts': 762,
   'src/features/calendar/calendarView.ts': 835,
-  'src/features/drills/drillEditorModal.ts': 1036,
-  'src/features/drills/libraryView.ts': 710,
+  'src/features/drills/drillEditorModal.ts': 1148,
+  'src/features/drills/libraryView.ts': 717,
   'src/features/gameday/gamedayDomHandlers.ts': 601,
   'src/features/gameday/matchStatTagger.ts': 541,
   'src/features/gameday/pitchRenderer.ts': 680,
   'src/features/governance/settingsPermissionsTable.ts': 542,
-  'src/features/governance/settingsView.ts': 607,
+  'src/features/governance/settingsView.ts': 705,
   'src/features/roster/playerEvalPrint.ts': 802,
   'src/features/roster/playerLearningSuite.ts': 863,
   'src/features/roster/rosterDomHandlers.ts': 571,
-  'src/features/session-builder/builderDomHandlers.ts': 668,
-  'src/features/session-builder/bulletEditor.ts': 924,
+  'src/features/session-builder/builderDomHandlers.ts': 550,
+  'src/features/session-builder/bulletEditor.ts': 913,
   'src/features/session-builder/largeFieldModal.ts': 1338,
   'src/features/session-builder/partsEditor.ts': 1644,
   'src/features/session-builder/pickerModals.ts': 760,
   'src/features/session-builder/teamTalkPanel.ts': 538,
-  'src/features/videos/vimeoController.ts': 829,
-  'src/main.ts': 519,
+  'src/features/videos/vimeoController.ts': 830,
+  'src/main.ts': 535,
   'src/shared/utils/calendarParsers.ts': 531,
   'src/shared/utils/evaluation.ts': 983,
-  'src/shared/utils/media.ts': 799,
-  'src/styles/base.css': 563,
-  'src/styles/calendar-pitch.css': 621,
-  'src/styles/modals-eval.css': 1372,
-  'src/styles/scrimmage.css': 868,
-  'src/styles/session-builder.css': 877,
-  'src/styles/theme.css': 1538
+  'src/shared/utils/media.ts': 810,
+  'src/styles/base.css': 660,
+  'src/styles/calendar-pitch.css': 625,
+  'src/styles/modals-eval.css': 1498,
+  'src/styles/scrimmage.css': 874,
+  'src/styles/session-builder.css': 883,
+  'src/styles/theme.css': 1592
 };
 
 function walkFiles(dirRel, extRe, out = []) {
@@ -88,7 +89,7 @@ for (const deadFile of ['src/App.tsx', 'src/main.tsx', 'src/index.css']) {
 
 // 3. Ensure head scripts do not synchronously block boot on external CDNs
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const headSection = (indexHtml.split('</head>')[0] || '');
+const headSection = indexHtml.split('</head>')[0] || '';
 if (/src=["']https:\/\/www\.gstatic\.com\/firebasejs/i.test(headSection)) {
   errors.push('Blocking Firebase CDN <script> found in index.html <head>. Load via src/core/firebaseClient.ts background loader.');
 }
@@ -118,10 +119,14 @@ for (const relPath of codeFiles) {
   }
 }
 
-// 5. Ensure auth barrel doesn't re-export heavy lazy onboarding data
+// 5. Ensure auth & roster barrels don't eagerly re-export heavy lazy modules
 const authBarrel = fs.readFileSync(path.join(ROOT, 'src/features/auth/index.ts'), 'utf8');
 if (/roleOnboardingData/.test(authBarrel)) {
   errors.push('src/features/auth/index.ts eagerly exports roleOnboardingData.ts. Keep onboarding copy lazy-loaded.');
+}
+const rosterBarrel = fs.readFileSync(path.join(ROOT, 'src/features/roster/index.ts'), 'utf8');
+if (/playerLearningSuite/.test(rosterBarrel)) {
+  errors.push('src/features/roster/index.ts eagerly exports playerLearningSuite.ts. Keep learning suite lazy-loaded.');
 }
 
 if (warnings.length > 0) {

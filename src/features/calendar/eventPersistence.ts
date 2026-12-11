@@ -12,6 +12,7 @@ import type {
 import { normalizeGameSetPieces } from '../../shared/utils/evaluation.ts';
 import { getLocalTodayIso } from '../../shared/utils/text.ts';
 import { ensureStandardTeamTalkPart } from '../session-builder/templates.ts';
+import { closeSessionBuilderModalView, isSessionBuilderModalOpen } from '../session-builder/sessionStatusUi.ts';
 import type { DeleteCalendarModalState } from './eventModals.ts';
 import { closeDeleteCalendarEventModalView } from './eventModals.ts';
 
@@ -259,10 +260,10 @@ export async function executeDeleteCalendarEventTask(
   ctx.renderCalendar();
   ctx.updateWorkspaceBadges();
   const activeTab = ctx.getActiveTabKey();
-  if (
-    (kind === 'session' && activeTab === 'builder' && !ctx.getCurrentEditingSessionId()) ||
-    (kind === 'game' && activeTab === 'gameday' && !ctx.getCurrentEditingGameId())
-  ) {
+  if (kind === 'session' && isSessionBuilderModalOpen() && !ctx.getCurrentEditingSessionId()) {
+    closeSessionBuilderModalView();
+    ctx.switchTab(activeTab || 'calendar');
+  } else if (kind === 'game' && activeTab === 'gameday' && !ctx.getCurrentEditingGameId()) {
     ctx.switchTab('calendar');
   }
   ctx.showToast(

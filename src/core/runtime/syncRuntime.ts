@@ -1,6 +1,7 @@
 import { ensureInviteToken, getInviteTeamsArray } from '../../features/auth/index.ts';
 import { syncMasterRosterToGameDayTask } from '../../features/roster/index.ts';
 import { buildPreviewDemoRosterAndSessions } from '../../features/session-builder/sessionPartActions.ts';
+import { isSessionBuilderModalOpen } from '../../features/session-builder/sessionStatusUi.ts';
 import { migrateTechnicalVideosToDrillsTask } from '../../features/videos/index.ts';
 import { getLocalTodayIso } from '../../shared/utils/index.ts';
 import type { AppState } from '../appState.ts';
@@ -78,13 +79,13 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
   function renderActiveTeamTabOnly(tabKey: string) {
     if (tabKey === 'calendar') deps.renderCalendar();
     else if (tabKey === 'roster') deps.renderRoster();
-    else if (tabKey === 'builder') deps.renderSessionParts();
     else if (tabKey === 'gameday') {
       deps.renderGameRoster();
       deps.renderGamePitch();
     } else if (tabKey === 'drills') deps.renderDrillLibrary();
     else if (tabKey === 'videos') deps.renderVideoLibrary();
     else if (tabKey === 'settings') deps.renderSettingsPanel();
+    if (isSessionBuilderModalOpen()) deps.renderSessionParts();
   }
 
   function migrateTechnicalVideosToDrills(persistNow = false) {

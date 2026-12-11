@@ -28,6 +28,7 @@ export interface CalendarDomContext {
   ) => Promise<{ addedSessions: number; addedGames: number }>;
   saveCalendarEventToTeam: (targetTeam: string, kind: 'session' | 'game', record: any) => Promise<void>;
   closeCalendarAddEventModal: () => void;
+  openCalendarAddEventModal?: (isoDate: string, defaultKind?: string) => void;
   closeDeleteCalendarEventModal: () => void;
   resetSeriesDeleteArmState: () => void;
   executeDeleteCalendarEvent: (deleteAllMatching: boolean) => Promise<void>;
@@ -35,8 +36,7 @@ export interface CalendarDomContext {
   persistCurrentTeamState: (opts?: any) => void;
   loadTeamStateFromStorage: (teamName: string) => void;
   loadGameIntoPlanner: (g: any) => void;
-  loadSessionIntoBuilder: (s: any, opts?: { startEditing?: boolean }) => void;
-  openCalendarAddEventModal?: (isoDate: string, defaultKind?: string) => void;
+  loadSessionIntoBuilder: (s: any, opts?: { startInEditMode?: boolean }) => void;
   publishActivityNotification?: (input: {
     kind: ClubNotificationKind;
     teamName: string;
@@ -89,10 +89,6 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
     };
   }
 
-  const openNewSessionCalBtn = document.getElementById('openNewSessionCalendarBtn');
-  if (openNewSessionCalBtn && typeof ctx.openCalendarAddEventModal === 'function') {
-    openNewSessionCalBtn.onclick = () => ctx.openCalendarAddEventModal!(getLocalTodayIso(), 'session');
-  }
   const openBulkScheduleBtn = document.getElementById('openBulkScheduleModalBtn');
   const openCalendarSyncBtn = document.getElementById('openCalendarSyncModalBtn');
   const calBulkModal = document.getElementById('calendarBulkSyncModal');
@@ -188,6 +184,14 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
 
     if (openBulkScheduleBtn) openBulkScheduleBtn.onclick = () => openCalBulkSyncModal('recurring');
     if (openCalendarSyncBtn) openCalendarSyncBtn.onclick = () => openCalBulkSyncModal('sync');
+  }
+
+  const quickNewSessionBtn = document.getElementById('openQuickNewSessionBtn');
+  if (quickNewSessionBtn) {
+    quickNewSessionBtn.onclick = () => {
+      if (typeof document !== 'undefined' && document.body?.classList.contains('player-readonly-mode')) return;
+      ctx.openCalendarAddEventModal?.(getLocalTodayIso(), 'session');
+    };
   }
 
   const calEvModalEl = document.getElementById('calendarAddEventModal');
@@ -313,7 +317,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           ctx.loadGameIntoPlanner(targetG);
         } else {
           const targetS = ctx.getSavedSessions().find(s => s.id === newRecord.id) || newRecord;
-          ctx.loadSessionIntoBuilder(targetS, { startEditing: true });
+          ctx.loadSessionIntoBuilder(targetS, { startInEditMode: true });
         }
       } else {
         ctx.showToast(

@@ -85,6 +85,16 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
   {
+    version: '4.7.1',
+    date: '2026-12-10',
+    note: 'v4.7.1 Release — Session Tab Ordering, Variation Combining, Instagram/Facebook Film Support & Mobile Polish: Added movable/hideable Session Builder phase tabs with the "+" Activity Block picker and variation drag-to-combine in the Drill Library; expanded Drill & Video URL auto-fill for Instagram Reels and Facebook Videos; added Google Drive GIF selector & magic-byte media proxy support; synced Player Grade profiles between Settings and Roster; reserved drill comments strictly for scheduled Session Plans; and preserved left-to-right Roster layout, clean nav headers, silent local/Drive drill auto-sync, and Head Coach drill creation.'
+  },
+  {
+    version: '4.5.0',
+    date: '2026-12-09',
+    note: 'v4.5.0 Release — Roster Left-to-Right Layout, Dark-Mode Contrast & Live Onboarding Links: Updated Master Roster columns strictly left-to-right (Name, Position, School, Grade, Date of Birth) without vertical stacking; fixed dark-mode contrast on the Roster, Session Attendance cards, and 360° Player Profile header & tabs; normalized Train Only tag handling; synced GitHub repo metadata; and fixed Email Invite & Registration links to always use the live active app domain with cloud pre-fetch before registration checks.'
+  },
+  {
     version: '4.1.0',
     date: '2026-12-07',
     note: 'v4.1 Roadmap Expansion — Rubric N/A, Gated Matchday Tracking, Train Only & Live Stat Tagging: Added N/A (Not Observed) rubric rating excluded from averages across scoring, comparisons, and printable handouts; introduced Dual Evaluation Stream tracking (Training vs Matchday) with Gated Draft score privacy until 1-on-1 review; added Train Only player designation with per-match Game Day override; built Live Match Stat Tagging with sample-size vs quality weighting and one-tap Player 360° + Veo clip sync; grouped Settings Access Control by Team Code with Active vs Pending subsections; added Warm-Up quick Clear button; standardized First Name + Last Initial display; and hardened Large Tactical Field landscape/full-screen sizing.'
@@ -221,6 +231,16 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '4.1.0',
     date: '2026-12-07',
     note: 'v4.1 Roadmap Expansion — Rubric N/A, Gated Matchday Tracking, Train Only & Live Stat Tagging: Added N/A (Not Observed) rubric rating excluded from averages across scoring, comparisons, and printable handouts; introduced Dual Evaluation Stream tracking (Training vs Matchday) with Gated Draft score privacy until 1-on-1 review; added Train Only player designation with per-match Game Day override; built Live Match Stat Tagging with sample-size vs quality weighting and one-tap Player 360° + Veo clip sync; grouped Settings Access Control by Team Code with Active vs Pending subsections; added Warm-Up quick Clear button; standardized First Name + Last Initial display; and hardened Large Tactical Field landscape/full-screen sizing.'
+  },
+  {
+    version: '4.5.0',
+    date: '2026-12-09',
+    note: 'v4.5.0 Release — Roster Left-to-Right Layout, Dark-Mode Contrast & Live Onboarding Links: Updated Master Roster columns strictly left-to-right (Name, Position, School, Grade, Date of Birth) without vertical stacking; fixed dark-mode contrast on the Roster, Session Attendance cards, and 360° Player Profile header & tabs; normalized Train Only tag handling; synced GitHub repo metadata; and fixed Email Invite & Registration links to always use the live active app domain with cloud pre-fetch before registration checks.'
+  },
+  {
+    version: '4.7.1',
+    date: '2026-12-10',
+    note: 'v4.7.1 Release — Session Tab Ordering, Variation Combining, Instagram/Facebook Film Support & Mobile Polish: Added movable/hideable Session Builder phase tabs with the "+" Activity Block picker and variation drag-to-combine in the Drill Library; expanded Drill & Video URL auto-fill for Instagram Reels and Facebook Videos; added Google Drive GIF selector & magic-byte media proxy support; synced Player Grade profiles between Settings and Roster; reserved drill comments strictly for scheduled Session Plans; and preserved left-to-right Roster layout, clean nav headers, silent local/Drive drill auto-sync, and Head Coach drill creation.'
   }
 ];
 

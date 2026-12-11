@@ -8,145 +8,17 @@
   background: var(--afc-primary);
   border-top-color: var(--afc-primary-mid);
 }
-.sticky-action-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-.sticky-bar-ghost-btn {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  min-height: 40px;
-  white-space: nowrap;
-}
-.sticky-bar-ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.sticky-ai-btn {
-  background: #2563eb;
-  color: #ffffff;
-  border: 1px solid rgba(147, 197, 253, 0.45);
-  min-height: 40px;
-  padding: 8px 14px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.sticky-ai-btn:hover {
-  background: #1d4ed8;
-}
-.sticky-save-primary-lg {
-  min-height: 44px;
-  padding: 10px 24px;
-  font-size: 0.94rem;
-  font-weight: 800;
-  border-radius: 10px;
-  white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
-}
-.sticky-builder-menu-wrap {
-  position: relative;
-}
-.sticky-menu-mob-label { display: none; }
-.sticky-builder-menu-popover {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  right: 0;
-  min-width: 215px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
-  display: none;
-  flex-direction: column;
-  gap: 3px;
-  z-index: 60;
-}
-.sticky-builder-menu-popover.open {
-  display: flex;
-}
-.sticky-builder-menu-item {
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 0.83rem;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.sticky-builder-menu-item:hover {
-  background: #eff6ff;
-  color: #0A2647;
-}
-html[data-resolved-theme="dark"] .sticky-builder-menu-popover {
-  background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-}
-html[data-resolved-theme="dark"] .sticky-builder-menu-item {
-  color: var(--dark-text-primary);
-}
-html[data-resolved-theme="dark"] .sticky-builder-menu-item:hover {
-  background: var(--dark-bg-hover);
-}
-@media (max-width: 720px) {
-  .workspace-wrap {
-    margin-bottom: 122px;
-  }
-  .sticky-action-bar {
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
-  }
-  .sticky-action-inner {
-    gap: 6px;
-  }
-  .sticky-action-controls {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-  #unsavedStatusPill {
-    padding: 5px 8px;
-    flex-shrink: 0;
-  }
-  #unsavedStatusText {
-    display: none;
-  }
-  .sticky-menu-desk-label { display: none; }
-  .sticky-menu-mob-label { display: inline; }
-  .sticky-bar-ghost-btn,
-  .sticky-ai-btn {
-    min-height: 40px;
-    padding: 7px 10px;
-    font-size: 0.78rem;
-  }
-  .sticky-save-primary-lg {
-    min-height: 42px;
-    padding: 8px 15px;
-    font-size: 0.86rem;
-  }
-  .sticky-builder-menu-popover {
-    left: 0;
-    right: auto;
-  }
-}
 .callup-badge {
   display: inline-block;
   background: #e0f2fe;
   color: #0369a1;
   border: 1px solid #7dd3fc;
   border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 7px;
+  font-size: 0.62rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 .opp-pitch-token {
   position: absolute;
@@ -205,10 +77,10 @@ html[data-resolved-theme="dark"] .sticky-builder-menu-item:hover {
   color: #ffffff;
 }
 .doc-theme-banner {
-  background: linear-gradient(90deg, rgba(10, 38, 71, 0.05) 0%, rgba(5, 150, 105, 0.07) 100%);
-  border: 1px solid #bfdbfe;
-  border-radius: 12px;
-  padding: 12px 14px;
+  background: rgba(10, 38, 71, 0.04);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--afc-radius-surface);
+  padding: 11px 14px;
   margin-bottom: 14px;
   display: flex;
   flex-wrap: wrap;
@@ -230,9 +102,9 @@ html[data-resolved-theme="dark"] .sticky-builder-menu-item:hover {
   transition: width 0.2s ease;
 }
 .ai-rec-card {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border-strong);
+  border-radius: var(--afc-radius-surface);
   padding: 10px 12px;
   display: flex;
   flex-wrap: wrap;
@@ -339,8 +211,10 @@ html[data-resolved-theme="dark"] .sticky-builder-menu-item:hover {
   background: #ffffff;
 }
 .version-section-label {
-  font-size: 0.74rem;
-  font-weight: 800;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: #475569;
   margin-bottom: 8px;
 }

@@ -13,6 +13,7 @@ import {
   type AdminPreviewRole,
   type PermissionsRegistryContext
 } from './permissions.ts';
+import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
   auth: any;
@@ -60,6 +61,8 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   refreshClubDocFromCloud?: () => Promise<void> | void;
   attachFirestoreClubSync: () => Promise<void> | void;
   syncDrillsFromGoogleSheet: () => Promise<void> | void;
+  syncLocalDrillMediaFiles?: () => Promise<void> | void;
+  syncDrillsFromDriveFolder?: () => Promise<void> | void;
   renderCalendar: () => void;
   renderRoster: () => void;
   renderSessionGameNotesBanner: () => void;
@@ -138,14 +141,32 @@ export function populateTeamDropdownsView(
 export function updateWorkspaceBadgesView(ctx: SessionAccessContext): void {
   const counts = ctx.getBadgeCounts();
   const libAccess = ctx.getUserLibraryAccess();
-  const gameBadge = document.getElementById('gameCountBadge');
-  const drillBadge = document.getElementById('drillCountBadge');
-  const videoBadge = document.getElementById('videoCountBadge');
-  const rosterBadge = document.getElementById('rosterCountBadge');
-  if (gameBadge) gameBadge.textContent = String(counts.gamesCount);
-  if (drillBadge) drillBadge.textContent = libAccess.drills ? String(counts.drillsCount) : '🔒';
-  if (videoBadge) videoBadge.textContent = libAccess.videos ? String(counts.videosCount) : '🔒';
-  if (rosterBadge) rosterBadge.textContent = String(counts.rosterCount);
+  const drillHeaderBadge = document.getElementById('drillLibraryCountBadge');
+  const videoHeaderBadge = document.getElementById('videoLibraryCountBadge');
+  const drillSearchEl = document.getElementById('drillSearchInput') as HTMLInputElement | null;
+  const drillCatEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
+  const isDrillFiltered = Boolean(
+    (drillSearchEl && drillSearchEl.value.trim()) ||
+    (drillCatEl && drillCatEl.value && drillCatEl.value !== 'ALL')
+  );
+  if (drillHeaderBadge && !isDrillFiltered) {
+    const n = counts.drillsCount;
+    drillHeaderBadge.textContent = libAccess.drills
+      ? n + ' ' + (n === 1 ? 'Drill' : 'Drills') + ' Loaded'
+      : 'Locked';
+  }
+  const vidSearchEl = document.getElementById('videoSearchInput') as HTMLInputElement | null;
+  const vidCatEl = document.getElementById('videoCategoryFilter') as HTMLSelectElement | null;
+  const isVideoFiltered = Boolean(
+    (vidSearchEl && vidSearchEl.value.trim()) ||
+    (vidCatEl && vidCatEl.value && vidCatEl.value !== 'ALL')
+  );
+  if (videoHeaderBadge && !isVideoFiltered) {
+    const vCount = counts.videosCount;
+    videoHeaderBadge.textContent = libAccess.videos
+      ? vCount + ' ' + (vCount === 1 ? 'Video' : 'Videos') + ' Loaded'
+      : 'Locked';
+  }
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
 }
 
@@ -272,8 +293,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
   if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
   if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  const canAddNewDrills = Boolean(userLibraryAccess.drills && (isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewDrillBtn = document.getElementById('adminAddNewDrillBtn');
-  if (addNewDrillBtn) addNewDrillBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
+  if (addNewDrillBtn) addNewDrillBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
   const bulkImportDrillsBtn = document.getElementById('adminBulkImportDrillsBtn');
   if (bulkImportDrillsBtn) bulkImportDrillsBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
   const bulkImportModal = document.getElementById('bulkImportDrillsModal');
@@ -310,12 +332,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const drillNavBtn = document.querySelector('.nav-tab[data-tab="drills"]') as HTMLElement | null;
   const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
-  if (gamedayNavBtn) {
-    gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  }
-  if (rosterNavBtn) {
-    rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  }
+  if (gamedayNavBtn) gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (drillNavBtn) {
     drillNavBtn.classList.toggle('locked-tab', !userLibraryAccess.drills);
     drillNavBtn.style.display = isPlayerView || (isTeamManager && !userLibraryAccess.drills) ? 'none' : 'inline-flex';
@@ -326,8 +344,10 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   }
 
   let activeTabKey = ctx.getActiveTabKey();
+  if (isPlayerView && isSessionBuilderModalOpen()) closeSessionBuilderModalView();
   if (
-    (isPlayerView && (activeTabKey === 'builder' || activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
+    activeTabKey === 'builder' ||
+    (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
     (activeTabKey === 'drills' && !userLibraryAccess.drills && isTeamManager) ||
     (activeTabKey === 'videos' && !userLibraryAccess.videos && isTeamManager)
   ) {
@@ -358,9 +378,10 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const approvalDetailsEl = document.getElementById('pendingApprovalDetailsText');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['calendar', 'builder', 'gameday', 'roster'];
-  const gatedTabs = ['calendar', 'builder', 'gameday', 'roster', 'drills', 'videos'];
+  const teamTabs = ['calendar', 'gameday', 'roster'];
+  const gatedTabs = ['calendar', 'gameday', 'roster', 'drills', 'videos'];
   const hasAnyTeam = userTeams.length > 0;
+  if (!hasAnyTeam || isPendingApproval || isDeniedApproval) closeSessionBuilderModalView();
 
   if (approvalGate) {
     approvalGate.style.display = (isPendingApproval || isDeniedApproval) && gatedTabs.includes(activeTabKey) ? 'block' : 'none';
@@ -429,9 +450,29 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   const libAccess = ctx.getUserLibraryAccess();
   const role = ctx.getCurrentUserRole();
   const isPlayerView = role === 'Player';
-  let tabKey = rawTabKey;
+  const currentUser = ctx.getCurrentUser();
+  const perms = currentUser ? computeUserPermissions(currentUser.email, ctx) : { approvalStatus: 'approved' };
+  const isPendingOrDenied = perms.approvalStatus === 'pending' || perms.approvalStatus === 'denied';
+  const hasAnyTeam = ctx.getUserTeams().length > 0;
+
+  if (rawTabKey === 'builder' && !isPlayerView && !isPendingOrDenied && hasAnyTeam) {
+    const baseTab = ctx.getActiveTabKey() && ctx.getActiveTabKey() !== 'builder' ? ctx.getActiveTabKey() : 'calendar';
+    ctx.setActiveTabKey(baseTab);
+    ctx.dirtyTabTracker.consumeDirty('builder');
+    document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === baseTab));
+    document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.toggle('active', sec.id === 'tab-' + baseTab));
+    openSessionBuilderModalView({ returnTab: baseTab });
+    ctx.renderRoster();
+    ctx.renderSessionGameNotesBanner();
+    ctx.renderSessionParts();
+    ctx.updateStickyActionBar();
+    return;
+  }
+
+  closeSessionBuilderModalView();
+  let tabKey = rawTabKey === 'builder' ? 'calendar' : rawTabKey;
   if (
-    (isPlayerView && (tabKey === 'builder' || tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
+    (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
     (tabKey === 'drills' && !libAccess.drills && role === 'Team Manager') ||
     (tabKey === 'videos' && !libAccess.videos && role === 'Team Manager')
   ) {
@@ -441,29 +482,18 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
-  const navHighlightKey = tabKey === 'builder' ? 'calendar' : tabKey;
-  document.querySelectorAll('.nav-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-tab') === navHighlightKey);
-  });
+  document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
   document.querySelectorAll('.workspace-section').forEach(sec => {
     sec.classList.toggle('active', sec.id === 'tab-' + tabKey);
-    if (sec.id === 'playerAttendanceModal') {
-      sec.classList.remove('open');
-    }
+    if (sec.id === 'playerAttendanceModal') sec.classList.remove('open');
   });
 
-  const currentUser = ctx.getCurrentUser();
-  const perms = currentUser ? computeUserPermissions(currentUser.email, ctx) : { approvalStatus: 'approved' };
-  const isPendingOrDenied = perms.approvalStatus === 'pending' || perms.approvalStatus === 'denied';
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['calendar', 'builder', 'gameday', 'roster'];
-  const gatedTabs = ['calendar', 'builder', 'gameday', 'roster', 'drills', 'videos'];
-  const hasAnyTeam = ctx.getUserTeams().length > 0;
+  const teamTabs = ['calendar', 'gameday', 'roster'];
+  const gatedTabs = ['calendar', 'gameday', 'roster', 'drills', 'videos'];
 
-  if (approvalGate) {
-    approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
-  }
+  if (approvalGate) approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
   if (isPendingOrDenied && gatedTabs.includes(tabKey)) {
     const sec = document.getElementById('tab-' + tabKey);
     if (sec) sec.classList.remove('active');
@@ -472,9 +502,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     return;
   }
 
-  if (pendingGate) {
-    pendingGate.style.display = !hasAnyTeam && teamTabs.includes(tabKey) ? 'block' : 'none';
-  }
+  if (pendingGate) pendingGate.style.display = !hasAnyTeam && teamTabs.includes(tabKey) ? 'block' : 'none';
   if (!hasAnyTeam && teamTabs.includes(tabKey)) {
     const sec = document.getElementById('tab-' + tabKey);
     if (sec) sec.classList.remove('active');
@@ -487,14 +515,11 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     ctx.renderGameRoster();
     ctx.renderGamePitch();
   }
-  if (tabKey === 'builder') {
-    ctx.renderRoster();
-    ctx.renderSessionGameNotesBanner();
-    ctx.renderSessionParts();
-  }
   if (tabKey === 'drills') {
     ctx.renderDrillLibrary();
-    ctx.syncDrillsFromGoogleSheet();
+    void ctx.syncLocalDrillMediaFiles?.();
+    void ctx.syncDrillsFromDriveFolder?.();
+    void ctx.syncDrillsFromGoogleSheet();
   }
   if (tabKey === 'videos') ctx.renderVideoLibrary();
   if (tabKey === 'roster') ctx.renderRoster();

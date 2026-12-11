@@ -15,6 +15,9 @@ export interface CloudTeamSyncContext {
   currentUser: Record<string, any> | null;
   isDemoUser?: boolean;
   isClubAdmin?: boolean;
+  currentUserRole?: string;
+  getHasPendingHeadCoachDrillWrite?: () => boolean;
+  setHasPendingHeadCoachDrillWrite?: (dirty: boolean) => void;
   hydratedCloudTeams: Set<string>;
   latestCloudTeamSnapshots: Record<string, any>;
   teamSyncWriteLocks: Record<string, Promise<any>>;
@@ -324,6 +327,13 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       permanentPlayersRegistry: ctx.getPermanentPlayersRegistry(),
       clubNotifications: ctx.getClubNotifications()
     }) as Record<string, any>;
+    if (
+      ctx.currentUserRole === 'Head Coach' &&
+      typeof ctx.getHasPendingHeadCoachDrillWrite === 'function' &&
+      ctx.getHasPendingHeadCoachDrillWrite()
+    ) {
+      clubPayload.drills = fastClone(drillLibrary);
+    }
     if (engagementVal) {
       clubPayload.clubEngagement = fastClone(engagementVal);
     }
@@ -362,6 +372,9 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
   ]);
 
   const clubSuccess = clubResults.some(r => r.status === 'fulfilled');
+  if (clubSuccess && typeof ctx.setHasPendingHeadCoachDrillWrite === 'function') {
+    ctx.setHasPendingHeadCoachDrillWrite(false);
+  }
   if (clubSuccess && teamWriteSuccess) {
     ctx.setLastCloudSyncError('');
     await ctx.refreshSyncQueueCount();

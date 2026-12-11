@@ -1,5 +1,11 @@
 import { normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  bindStickyBarPopoverAndProxyHandlers,
+  closeAllStickyUpMenus,
+  getActivePlayerProfileSubtab,
+  isPlayerProfileViewOpen
+} from './stickyBarPopovers.ts';
 
 export interface SessionStatusUiContext {
   currentUser: Record<string, any> | null;
@@ -25,6 +31,78 @@ export interface SessionStatusUiContext {
   setPendingCloudConflictSession: (sess: Record<string, any> | null) => void;
   recordEventAttendanceSnapshot: (meta: Record<string, any>) => void;
   openInBuilderDrillDrawer: () => void;
+}
+
+export function isSessionBuilderModalOpen(): boolean {
+  if (typeof document === 'undefined') return false;
+  return Boolean(document.getElementById('sessionBuilderModal')?.classList.contains('open'));
+}
+
+export function openSessionBuilderModalView(opts?: { returnTab?: string; scrollToTop?: boolean }): void {
+  if (typeof document === 'undefined') return;
+  const modal = document.getElementById('sessionBuilderModal');
+  if (!modal) return;
+  closeAllStickyUpMenus();
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body?.classList.add('sb-modal-open');
+  const ret = String(opts?.returnTab || '').trim();
+  const backBtn = document.getElementById('backToCalendarFromBuilderBtn');
+  if (backBtn) {
+    backBtn.innerHTML = ret && ret !== 'calendar' ? '&larr; Back' : '&larr; Calendar';
+  }
+  const menuBackBtn = document.getElementById('stickyBuilderBackBtn');
+  if (menuBackBtn) {
+    menuBackBtn.innerHTML = ret && ret !== 'calendar' ? '&larr; Back' : '&larr; Back to Calendar';
+  }
+  if (opts?.scrollToTop !== false) {
+    const bodyEl = document.getElementById('sessionBuilderModalBody');
+    if (bodyEl) bodyEl.scrollTop = 0;
+  }
+}
+
+export function closeSessionBuilderModalView(): void {
+  if (typeof document === 'undefined') return;
+  closeAllStickyUpMenus();
+  const modal = document.getElementById('sessionBuilderModal');
+  if (modal) {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+  document.body?.classList.remove('sb-modal-open');
+  document.body?.classList.remove('clean-preview-mode');
+}
+
+export function bindSessionBuilderModalCloseHandlers(opts: {
+  updateStickyActionBar: () => void;
+  openInBuilderDrillDrawer?: (opts?: any) => void;
+  showToast: (msg: string) => void;
+}): () => void {
+  const closeSessionBuilderModal = () => {
+    closeSessionBuilderModalView();
+    opts.updateStickyActionBar();
+  };
+  const backBtn = document.getElementById('backToCalendarFromBuilderBtn');
+  if (backBtn) backBtn.onclick = closeSessionBuilderModal;
+  const closeBtn = document.getElementById('closeSessionBuilderModalBtn');
+  if (closeBtn) closeBtn.onclick = closeSessionBuilderModal;
+  const backdrop = document.getElementById('sessionBuilderModal');
+  if (backdrop) {
+    backdrop.addEventListener('click', e => {
+      if (e.target !== backdrop) return;
+      if (document.getElementById('unsavedStatusPill')?.classList.contains('dirty')) {
+        opts.showToast('Unsaved session edits — click Save or × to close.');
+        return;
+      }
+      closeSessionBuilderModal();
+    });
+  }
+  bindStickyBarPopoverAndProxyHandlers({
+    closeSessionBuilderModal,
+    openInBuilderDrillDrawer: opts.openInBuilderDrillDrawer,
+    updateStickyActionBar: opts.updateStickyActionBar
+  });
+  return closeSessionBuilderModal;
 }
 
 export function syncLiveSessionAttendanceSnapshotTask(ctx: SessionStatusUiContext): void {
@@ -75,18 +153,21 @@ export function showSessionCloudConflictBannerView(
 export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const banner = document.getElementById('editingSessionStatusBanner');
   const bannerText = document.getElementById('editingSessionBannerText');
+  const saveBtn = document.getElementById('saveSessionBtn');
+  const editSavedBtn = document.getElementById('editSavedSessionBtn');
+  const savedBadge = document.getElementById('builderSavedStatusBadge');
+  const editToolbarActions = document.getElementById('builderEditToolbarActions');
   const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn');
-  const printPdfBtn = document.getElementById('stickyPrintPdfBtn');
   const addPartCard = document.getElementById('builderAddPartCard');
   const editableMetaGrid = document.getElementById('sessionEditableMetaGrid');
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
-  const stickySaveBtn = document.getElementById('stickyPrimarySaveBtn');
+  const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
+  const loadTplBtn = document.getElementById('loadStandardTemplateBtn');
+  const addDrillsMenuBtn = document.getElementById('stickyBuilderAddDrillsBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
-  const loadTemplateBtn = document.getElementById('loadStandardTemplateBtn');
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
   const newBlankBtn = document.getElementById('newBlankSessionBtn');
-  const aiSynthBtn = document.getElementById('openAiSynthesizeModalBtn');
   const attCard = document.getElementById('sessionAttendanceCard');
   const notesRecBanner = document.getElementById('sessionGameNotesRecBanner');
   const existingSess =
@@ -105,18 +186,16 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     bannerText.textContent =
       'Editing "' + (existingSess && existingSess.title ? existingSess.title : 'Saved Session') + '"' + origDate + ' — saving updates this session in place.';
   }
-  if (loadTemplateBtn) loadTemplateBtn.style.display = isReadOnly ? 'none' : 'block';
-  if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'block';
-  if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'block';
-  if (aiSynthBtn && ctx.activeTabKey === 'builder') {
-    aiSynthBtn.style.display = !isPlayerView && !isReadOnly ? 'inline-flex' : 'none';
+  if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
+  if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
+  if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
+  if (loadTplBtn) loadTplBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
+  if (addDrillsMenuBtn) {
+    addDrillsMenuBtn.style.display = isPlayerView || isReadOnly || !ctx.userLibraryAccess.drills ? 'none' : 'flex';
   }
-  if (toggleCleanBtn && ctx.activeTabKey === 'builder') {
-    toggleCleanBtn.style.display = !isPlayerView ? 'inline-flex' : 'none';
-  }
-  if (printPdfBtn && ctx.activeTabKey === 'builder') {
-    printPdfBtn.style.display = !isPlayerView ? 'inline-flex' : 'none';
-  }
+  if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'flex';
+  if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'flex';
+  if (toggleCleanBtn) toggleCleanBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (addPartCard) addPartCard.style.display = 'none';
   if (attCard) attCard.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';
@@ -130,6 +209,12 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     (existingSess && existingSess.createdByName) ||
     (ctx.currentUser && (ctx.currentUser.displayName || (ctx.currentUser.email ? String(ctx.currentUser.email).split('@')[0] : ''))) ||
     sessCoachVal;
+
+  if (creatorMetaEl) {
+    creatorMetaEl.textContent = isExisting
+      ? 'Created by ' + creatorName
+      : 'New Session • Author: ' + creatorName;
+  }
 
   if (headingTitle) {
     headingTitle.textContent = isReadOnly ? sessTitleVal || 'Training Session' : 'Session Plan';
@@ -152,8 +237,8 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     }
   }
 
-  if (stickySaveBtn && ctx.activeTabKey === 'builder') {
-    stickySaveBtn.textContent = isReadOnly ? 'Edit Session' : isExisting ? 'Save Changes' : 'Save Session';
+  if (saveBtn) {
+    saveBtn.textContent = isExisting ? 'Save Changes' : 'Save to Calendar';
   }
 }
 
@@ -161,90 +246,108 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   const bar = document.getElementById('stickyBottomActionBar');
   const pill = document.getElementById('unsavedStatusPill');
   const statusText = document.getElementById('unsavedStatusText');
-  const primaryBtn = document.getElementById('stickyPrimarySaveBtn') as HTMLButtonElement | null;
-  const secondaryBtn = document.getElementById('stickySecondaryActionBtn') as HTMLButtonElement | null;
-  const builderMenuWrap = document.getElementById('stickyBuilderMenuWrap');
-  const builderMenuPopover = document.getElementById('stickyBuilderMenuPopover');
-  const aiSynthBtn = document.getElementById('openAiSynthesizeModalBtn') as HTMLButtonElement | null;
-  const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn') as HTMLButtonElement | null;
-  const printPdfBtn = document.getElementById('stickyPrintPdfBtn') as HTMLButtonElement | null;
-  if (!bar || !pill || !statusText || !primaryBtn || !secondaryBtn) return;
+  if (!bar || !pill || !statusText) return;
 
+  const approvalBlocked = document.getElementById('pendingAdminApprovalGate')?.style.display === 'block';
+  const pendingTeamBlocked = document.getElementById('pendingTeamAccessGate')?.style.display === 'block';
+  const hasWorkspaceAccess = Boolean(ctx.currentUser && ctx.userTeams.length > 0 && !approvalBlocked && !pendingTeamBlocked);
   const isPlayerView = ctx.currentUserRole === 'Player';
-  const showBar = Boolean(
-    !isPlayerView &&
-      ctx.currentUser &&
-      ctx.userTeams.length > 0 &&
-      (ctx.activeTabKey === 'builder' || ctx.activeTabKey === 'gameday')
-  );
-  bar.classList.toggle('visible', showBar);
-  if (!showBar) {
-    if (builderMenuPopover) builderMenuPopover.classList.remove('open');
+  const builderOpen = isSessionBuilderModalOpen();
+  const profileOpen = !builderOpen && isPlayerProfileViewOpen();
+
+  let activeCtx = '';
+  if (hasWorkspaceAccess) {
+    if (builderOpen && !isPlayerView) {
+      activeCtx = 'builder';
+    } else if (profileOpen) {
+      activeCtx = 'profile';
+    } else if (ctx.activeTabKey === 'calendar') {
+      activeCtx = 'calendar';
+    } else if (ctx.activeTabKey === 'gameday' && !isPlayerView) {
+      activeCtx = 'gameday';
+    } else if (ctx.activeTabKey === 'roster' && !isPlayerView) {
+      activeCtx = 'roster';
+    } else if (ctx.activeTabKey === 'drills' && !isPlayerView && ctx.userLibraryAccess.drills) {
+      const canImport = document.getElementById('adminBulkImportDrillsBtn')?.style.display !== 'none';
+      const canAdd = document.getElementById('adminAddNewDrillBtn')?.style.display !== 'none';
+      if (canImport || canAdd) activeCtx = 'drills';
+    }
+  }
+
+  bar.classList.toggle('visible', Boolean(activeCtx));
+  document.querySelectorAll<HTMLElement>('.sticky-ctx-group').forEach(group => {
+    const isMatch = group.getAttribute('data-sticky-ctx') === activeCtx;
+    group.classList.toggle('active', isMatch);
+  });
+  if (!activeCtx) {
+    closeAllStickyUpMenus();
     return;
   }
 
-  if (ctx.activeTabKey === 'builder') {
+  if (activeCtx === 'builder') {
     const isEditingExisting = Boolean(
       ctx.currentEditingSessionId && ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
     );
     const isReadOnly = isEditingExisting && ctx.isSessionReadOnlyView;
     const isScrimmageUnlocked = Boolean(isReadOnly && ctx.scrimmageEditUnlocked);
+    const editActions = document.getElementById('builderEditToolbarActions');
+    const editSavedBtn = document.getElementById('editSavedSessionBtn');
+    const scrimmageSaveBtn = document.getElementById('stickySaveScrimmageOnlyBtn') as HTMLButtonElement | null;
     pill.classList.toggle('dirty', isScrimmageUnlocked || (!isReadOnly && ctx.hasUnsavedSessionChanges));
-    secondaryBtn.style.display = 'none';
-    if (builderMenuWrap) builderMenuWrap.style.display = 'block';
-    if (toggleCleanBtn) toggleCleanBtn.style.display = 'inline-flex';
-    if (printPdfBtn) printPdfBtn.style.display = 'inline-flex';
-    if (aiSynthBtn) aiSynthBtn.style.display = !isReadOnly ? 'inline-flex' : 'none';
-    primaryBtn.classList.add('sticky-save-primary-lg');
-    primaryBtn.classList.remove('btn-sm');
 
     if (isScrimmageUnlocked) {
-      statusText.textContent = 'Rearranging Scrimmage Lineups';
-      primaryBtn.innerHTML = '&#10003; Save Lineup';
-      primaryBtn.onclick = () => {
-        if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
-      };
+      statusText.textContent = 'Rearranging Scrimmage Lineups Only';
+      if (editActions) editActions.style.display = 'none';
+      if (editSavedBtn) editSavedBtn.style.display = 'none';
+      if (scrimmageSaveBtn) {
+        scrimmageSaveBtn.style.display = 'inline-flex';
+        scrimmageSaveBtn.onclick = () => {
+          if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
+        };
+      }
     } else if (isReadOnly) {
-      statusText.textContent = 'Saved Session (Clean View)';
-      primaryBtn.innerHTML = '&#9998; Edit Session';
-      primaryBtn.onclick = () => {
-        if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          document.dispatchEvent(new CustomEvent('afc:edit-saved-session'));
-        }
-      };
+      statusText.textContent = 'Saved session (View)';
+      if (editActions) editActions.style.display = 'none';
+      if (editSavedBtn) editSavedBtn.style.display = 'inline-flex';
+      if (scrimmageSaveBtn) scrimmageSaveBtn.style.display = 'none';
     } else {
-      statusText.textContent = ctx.hasUnsavedSessionChanges
-        ? isEditingExisting
-          ? 'Unsaved edits'
-          : 'Unsaved session changes'
-        : 'Session saved';
-      primaryBtn.textContent = isEditingExisting ? 'Save Changes' : 'Save Session';
-      primaryBtn.onclick = () => {
-        if (typeof document !== 'undefined' && typeof CustomEvent !== 'undefined') {
-          document.dispatchEvent(new CustomEvent('afc:save-session'));
-        }
-      };
+      statusText.textContent = ctx.hasUnsavedSessionChanges ? 'Unsaved changes' : 'Session saved';
+      if (editActions) editActions.style.display = 'inline-flex';
+      if (editSavedBtn) editSavedBtn.style.display = 'none';
+      if (scrimmageSaveBtn) scrimmageSaveBtn.style.display = 'none';
     }
-  } else if (ctx.activeTabKey === 'gameday') {
-    if (builderMenuWrap) builderMenuWrap.style.display = 'none';
-    if (builderMenuPopover) builderMenuPopover.classList.remove('open');
-    if (toggleCleanBtn) toggleCleanBtn.style.display = 'none';
-    if (printPdfBtn) printPdfBtn.style.display = 'none';
-    if (aiSynthBtn) aiSynthBtn.style.display = 'none';
-    primaryBtn.classList.remove('sticky-save-primary-lg');
-    primaryBtn.classList.add('btn-sm');
+    return;
+  }
+
+  pill.classList.remove('dirty');
+  if (activeCtx === 'calendar') {
+    statusText.textContent = isPlayerView
+      ? (ctx.activeTeamName ? ctx.activeTeamName + ' • Player Schedule' : 'Player Schedule')
+      : (ctx.activeTeamName ? ctx.activeTeamName + ' • Calendar' : 'Team Calendar');
+  } else if (activeCtx === 'gameday') {
     pill.classList.toggle('dirty', ctx.hasUnsavedGameChanges);
-    statusText.textContent = ctx.hasUnsavedGameChanges ? 'Unsaved match changes' : 'Game saved';
-    primaryBtn.textContent = 'Save Game';
-    secondaryBtn.style.display = 'inline-flex';
-    secondaryBtn.textContent = 'Auto-Fill';
-    primaryBtn.onclick = () => {
-      const btn = document.getElementById('saveGameBtn');
-      if (btn) (btn as HTMLElement).click();
-    };
-    secondaryBtn.onclick = () => {
-      const btn = document.getElementById('autoFillGameHalfBtn');
-      if (btn) (btn as HTMLElement).click();
-    };
+    statusText.textContent = ctx.hasUnsavedGameChanges ? 'Unsaved match changes' : 'Game saved to Calendar';
+  } else if (activeCtx === 'roster') {
+    const count = ctx.rosterPlayers.length;
+    statusText.textContent = (ctx.activeTeamName ? ctx.activeTeamName + ' • ' : '') + count + (count === 1 ? ' Player' : ' Players');
+  } else if (activeCtx === 'drills') {
+    statusText.textContent = 'Drill Library Management';
+  } else if (activeCtx === 'profile') {
+    const playerName = (document.getElementById('playerAttModalName')?.textContent || '').trim();
+    statusText.textContent = playerName || '360° Player Profile';
+    const subtab = getActivePlayerProfileSubtab();
+    const saveProfileProxy = document.getElementById('stickyProfileSaveBtn');
+    if (saveProfileProxy) {
+      if (subtab === 'profile') {
+        saveProfileProxy.style.display = 'inline-flex';
+        saveProfileProxy.innerHTML = '&#10003; Save Profile &amp; Sync';
+      } else if (subtab === 'idp') {
+        saveProfileProxy.style.display = 'inline-flex';
+        saveProfileProxy.innerHTML = '&#10003; Save Goals &amp; Summary';
+      } else {
+        saveProfileProxy.style.display = 'none';
+      }
+    }
   }
 }
+

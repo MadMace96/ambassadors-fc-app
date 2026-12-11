@@ -1,0 +1,126 @@
+/* Session Builder Pop-Up Modal (Opened from Calendar & Session Actions) */
+body.sb-modal-open {
+  overflow: hidden;
+}
+
+body.sb-modal-open .sticky-action-bar {
+  z-index: 135;
+}
+
+body.player-readonly-mode #openQuickNewSessionBtn {
+  display: none !important;
+}
+
+#sessionBuilderModal {
+  z-index: 130;
+  padding: 12px 14px 74px;
+  align-items: center;
+  justify-content: center;
+}
+
+body.clean-preview-mode #exitCleanPreviewBar {
+  z-index: 140;
+}
+
+body.clean-preview-mode #sessionBuilderModal {
+  padding: 14px;
+}
+
+.sb-modal-box {
+  max-width: 1220px;
+  width: 96vw;
+  max-height: calc(100vh - 88px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  background: var(--afc-surface-canvas, #f1f5f9);
+}
+
+body.clean-preview-mode .sb-modal-box {
+  max-height: calc(100vh - 76px);
+}
+
+.sb-modal-header {
+  margin-bottom: 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid var(--afc-border, #e2e8f0);
+  flex-shrink: 0;
+  padding: 12px 18px;
+}
+
+.sb-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-resolved-theme="dark"] #sessionBuilderModal .sb-modal-box {
+  background: var(--dark-bg-canvas);
+  border: 1px solid var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] #sessionBuilderModal .sb-modal-header {
+  background: var(--dark-bg-surface);
+  border-bottom-color: var(--dark-border);
+}
+
+@media (max-width: 768px) {
+  #sessionBuilderModal {
+    padding: 0 0 64px;
+    align-items: stretch;
+  }
+
+  .sb-modal-box {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .sb-modal-header {
+    padding: 10px 12px;
+  }
+
+  .sb-modal-body {
+    padding: 12px 12px 24px;
+  }
+}
+
+@media print {
+  body.sb-modal-open .workspace-wrap {
+    display: none !important;
+  }
+
+  #sessionBuilderModal.open {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  #sessionBuilderModal.open .sb-modal-box {
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  #sessionBuilderModal.open .sb-modal-body {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+}

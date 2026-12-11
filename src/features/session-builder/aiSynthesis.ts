@@ -254,7 +254,9 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
   const resultArea = document.getElementById('aiSynthesizeResultArea');
   let latestPlan: any = null;
 
-  const closeModal = () => { if (modal) modal.classList.remove('open'); };
+  const closeModal = () => {
+    if (modal) modal.classList.remove('open');
+  };
 
   const gatherContext = () => {
     const sessDate = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || getLocalTodayIso();
@@ -310,20 +312,25 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       if (!themeVal) return ctx.showToast('Enter a Tactical or Technical Theme first.');
 
       const { docTh, sqGaps, goalsFilm } = gatherContext();
-      const candidateDrills = (Array.isArray(ctx.getDrillLibrary()) ? ctx.getDrillLibrary() : []).filter(hasVisibleDrillContent).slice(0, 75).map(d => ({
-        id: d.id,
-        title: d.title,
-        category: d.category,
-        subCategory: d.subCategory,
-        duration: d.duration,
-        tags: d.tags || [],
-        coachingPoints: (d.coachingPoints || '').slice(0, 200)
-      }));
+      const candidateDrills = (Array.isArray(ctx.getDrillLibrary()) ? ctx.getDrillLibrary() : [])
+        .filter(hasVisibleDrillContent)
+        .slice(0, 75)
+        .map(d => ({
+          id: d.id,
+          title: d.title,
+          category: d.category,
+          subCategory: d.subCategory,
+          duration: d.duration,
+          tags: d.tags || [],
+          coachingPoints: (d.coachingPoints || '').slice(0, 200)
+        }));
 
       runBtn.disabled = true;
-      runBtn.textContent = 'Creating Session...';
+      runBtn.textContent = 'Synthesizing Session...';
       if (applyBtn) applyBtn.style.display = 'none';
-      if (resultArea) resultArea.innerHTML = '<div style="padding:18px;text-align:center;color:#1e4e8c;font-weight:700;">Consulting Goals, Film &amp; Ambassadors FC Drill Library...</div>';
+      if (resultArea) {
+        resultArea.innerHTML = '<div style="padding:18px;text-align:center;color:#1e4e8c;font-weight:700;">Consulting Goals, Film &amp; Ambassadors FC Drill Library...</div>';
+      }
 
       try {
         const plan = await requestAiSessionSynthesis({
@@ -331,7 +338,7 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
           theme: themeVal,
           targetDurationMins: durVal,
           expectedAttendance: attVal,
-          docFocus: docTh ? (docTh.title + (docTh.guidance ? (' — ' + docTh.guidance) : '')) : '',
+          docFocus: docTh ? docTh.title + (docTh.guidance ? ' — ' + docTh.guidance : '') : '',
           squadGaps: sqGaps.gapLabels,
           playerGoals: goalsFilm.playerGoals,
           watchedFilm: goalsFilm.watchedFilm,
@@ -343,11 +350,14 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
         if (applyBtn && blocks.length > 0) applyBtn.style.display = 'inline-flex';
       } catch (err: any) {
         if (resultArea) {
-          resultArea.innerHTML = '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;font-size:0.78rem;color:#991b1b;font-weight:700;">&#9888; ' + escapeHtml(err?.message || 'Unable to reach AI synthesizer.') + '</div>';
+          resultArea.innerHTML =
+            '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;font-size:0.78rem;color:#991b1b;font-weight:700;">&#9888; ' +
+            escapeHtml(err?.message || 'Unable to reach AI synthesizer.') +
+            '</div>';
         }
       } finally {
         runBtn.disabled = false;
-        runBtn.innerHTML = '&#10024; Create Session Plan';
+        runBtn.innerHTML = '&#10024; Generate Session Plan';
       }
     };
   }
@@ -365,18 +375,18 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       ctx.setCurrentSessionParts(
         buildSessionPartsFromAiPlan(latestPlan, ctx.getDrillLibrary(), hasVisibleDrillContent, ctx.getCurrentSessionParts())
       );
-      if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
+      if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('warmup');
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
       ctx.switchTab('builder');
       closeModal();
-      ctx.showToast('Created & applied AI session to Session Builder!');
+      ctx.showToast('Applied AI-synthesized session to Session Builder!');
     };
   }
 
   if (closeBtn) closeBtn.onclick = closeModal;
   if (cancelBtn) cancelBtn.onclick = closeModal;
-  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
   return closeModal;
 }

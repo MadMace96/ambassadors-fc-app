@@ -27,11 +27,10 @@
     })();
   </script>
 
+  <link rel="modulepreload" href="/src/main.ts" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>
-  <link rel="modulepreload" href="/src/main.ts" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <script>
     (function () {
@@ -74,21 +73,21 @@
 
       <!-- Smart Invite Banner -->
       <div id="invitePrefillBanner" style="display:none;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:0.77rem;font-weight:700;color:#065f46;text-align:left;line-height:1.4;">
-        &#10003; Invitation detected &mdash; set a password below to unlock your assigned teams.
+        &#10003; Staff Invitation Detected — Your email and single-use invitation token have been pre-filled below. Set a password to unlock your assigned team(s)!
       </div>
 
       <p id="authSubtitleText" style="margin:0 0 16px;font-size:0.82rem;color:#475569;line-height:1.45;">
-        Sign in with Google or your staff email to access your teams.
+        Sign in with Google or your Staff Email &amp; Password to access your authorized team workspaces.
       </p>
 
-      <button type="button" id="googleSignInBtn" class="btn btn-primary" style="width:100%;padding:11px;font-size:0.9rem;border-radius:11px;box-shadow:0 4px 14px rgba(10,38,71,0.2);">
-        <svg width="18" height="18" viewBox="0 0 24 24" style="margin-right:6px;"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+      <button type="button" id="googleSignInBtn" class="btn auth-google-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
         Sign in with Google
       </button>
 
-      <!-- Instant Preview Bypass (Visible above the fold; hidden only with ?preview=0) -->
-      <div id="previewBypassWrap" style="margin-top:10px;margin-bottom:2px;">
-        <button type="button" id="previewBypassLoginBtn" class="btn btn-emerald" style="width:100%;padding:11px 14px;font-size:0.88rem;border-radius:11px;box-shadow:0 4px 12px rgba(5,150,105,0.22);">
+      <!-- Instant Preview Bypass (Hidden on public domains; shown only in dev sandbox preview) -->
+      <div id="previewBypassWrap" style="display:none;margin-top:10px;margin-bottom:2px;">
+        <button type="button" id="previewBypassLoginBtn" class="btn btn-emerald" style="width:100%;min-height:40px;font-size:0.875rem;border-radius:var(--afc-radius-surface);">
           Skip Sign-In &amp; Open App Preview (Admin Mode)
         </button>
         <div class="auth-preview-note">Instant Club Admin preview &mdash; no login required</div>
@@ -96,18 +95,18 @@
 
       <div style="display:flex;align-items:center;gap:8px;margin:13px 0 11px;">
         <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-        <span style="font-size:0.73rem;font-weight:600;color:#64748b;">or staff email</span>
+        <span style="font-size:0.73rem;font-weight:600;color:#64748b;">or staff email &amp; password</span>
         <div style="flex:1;height:1px;background:#e2e8f0;"></div>
       </div>
 
       <form id="emailPasswordForm" style="text-align:left;display:flex;flex-direction:column;gap:10px;">
         <div id="authNameFieldWrap" style="display:none;">
           <label class="label" for="authNameInput">Full Name *</label>
-          <input type="text" id="authNameInput" class="input" placeholder="Jordan Smith" />
+          <input type="text" id="authNameInput" class="input" placeholder="e.g. Jordan Smith" />
         </div>
         <div>
           <label class="label" for="authEmailInput">Email *</label>
-          <input type="email" id="authEmailInput" class="input" placeholder="coach@ambassadorsfootball.org" required />
+          <input type="email" id="authEmailInput" class="input" placeholder="staff@ambassadorsfootball.org" required />
         </div>
         <div id="authPasswordFieldWrap">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -117,12 +116,12 @@
           <input type="password" id="authPasswordInput" class="input" style="margin-top:4px;" placeholder="••••••••••••" required />
         </div>
         <div id="authTeamCodeFieldWrap" style="display:none;">
-          <label class="label" for="authTeamCodeInput">Team Join or Invite Code *</label>
-          <input type="text" id="authTeamCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;font-weight:700;" placeholder="AFC-1112" />
+          <label class="label" for="authTeamCodeInput">Team Join Code (or Invite Code) *</label>
+          <input type="text" id="authTeamCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;font-weight:700;" placeholder="e.g. AFC-1112 (or AFC-1112, AFC-0910)" />
           <div style="font-size:0.71rem;color:#64748b;margin-top:3px;">Required to unlock team workspaces.</div>
         </div>
         <button type="submit" id="authSubmitBtn" class="btn btn-emerald" style="width:100%;padding:11px;font-size:0.88rem;border-radius:10px;margin-top:4px;">
-          Sign In
+          Sign In &amp; Sync Cloud Workspace &rarr;
         </button>
       </form>
 
@@ -137,78 +136,37 @@
 
   <script>
     (function () {
-      var watchdogTimer = null;
-      var earlyBootError = '';
-      window.__afcBootPhase = 'html';
-
-      window.__afcHardResetAppCache = function () {
-        var resetDone = function () {
-          try { window.location.reload(); } catch (e) {}
-        };
-        var jobs = [];
-        try {
-          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-            jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
-              return Promise.all(regs.map(function (r) { return r.unregister(); }));
-            }));
-          }
-          if (window.caches && caches.keys) {
-            jobs.push(caches.keys().then(function (keys) {
-              return Promise.all(keys.map(function (k) { return caches.delete(k); }));
-            }));
-          }
-        } catch (e) {}
-        Promise.allSettled(jobs).finally(resetDone);
-      };
-
-      function showBootStallDiagnostic(customMsg, isFatalError) {
-        if (isFatalError) {
-          var btn = document.getElementById('previewBypassLoginBtn');
-          if (btn) btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
-          window.__afcPreviewBypassQueued = false;
-        }
-        var statusEl = document.getElementById('authStatusText');
-        if (!statusEl) return;
-        statusEl.style.color = isFatalError ? '#dc2626' : '#b45309';
-        var phaseTag = window.__afcBootPhase ? ' [' + window.__afcBootPhase + ']' : '';
-        var msgText = (customMsg || earlyBootError || ('Still loading app modules' + phaseTag + ' — opening preview as soon as ready.'));
-        statusEl.innerHTML =
-          '<span>' + msgText.replace(/</g, '&lt;') + '</span> ' +
-          '<button type="button" id="bootCacheResetBtn" class="btn btn-outline btn-sm" style="margin-left:6px;padding:2px 8px;font-size:0.72rem;">Clear Cache &amp; Reload</button>';
-        var resetBtn = document.getElementById('bootCacheResetBtn');
-        if (resetBtn) resetBtn.onclick = window.__afcHardResetAppCache;
-      }
-
-      window.__afcOnMainScriptError = function () {
-        if (window.__afcAuthHandlersReady) return;
-        earlyBootError = 'Failed to load /src/main.ts module bundle.';
-        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
-      };
-
-      window.addEventListener('error', function (ev) {
-        if (window.__afcAuthHandlersReady) return;
-        earlyBootError = (ev && ev.message) ? String(ev.message) : 'Startup script failed to load.';
-        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
-      });
-      window.addEventListener('unhandledrejection', function (ev) {
-        if (window.__afcAuthHandlersReady) return;
-        var reason = ev && ev.reason;
-        earlyBootError = (reason && reason.message) ? String(reason.message) : String(reason || 'Startup module promise rejected.');
-        if (window.__afcPreviewBypassQueued) showBootStallDiagnostic(earlyBootError, true);
-      });
-
+      var host = String(window.location.hostname || '').toLowerCase();
+      var params = new URLSearchParams(window.location.search || '');
+      var isPublicOrDisabled = params.get('preview') === '0' || /^ais-pre-/i.test(host);
+      var isDevPreview =
+        !isPublicOrDisabled &&
+        (/^ais-dev-/i.test(host) ||
+          host.indexOf('googleusercontent') !== -1 ||
+          host.indexOf('scf.usercontent') !== -1 ||
+          host === 'localhost' ||
+          host === '127.0.0.1');
+      var wrap = document.getElementById('previewBypassWrap');
       var btn = document.getElementById('previewBypassLoginBtn');
+      if (!isDevPreview) {
+        if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        return;
+      }
+      if (wrap) wrap.style.display = 'block';
       if (btn) {
         btn.addEventListener('click', function earlyPreviewQueue() {
           if (window.__afcAuthHandlersReady) return;
           window.__afcPreviewBypassQueued = true;
           btn.textContent = 'Opening App Preview...';
-          if (watchdogTimer) clearTimeout(watchdogTimer);
-          watchdogTimer = setTimeout(function () {
-            if (!window.__afcAuthHandlersReady) {
-              showBootStallDiagnostic(earlyBootError, Boolean(earlyBootError));
+          setTimeout(function () {
+            if (!window.__afcAuthHandlersReady && window.__afcPreviewBypassQueued) {
+              btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
+              var status = document.getElementById('authStatusText');
+              if (status && !status.textContent) {
+                status.textContent = 'App scripts are still loading or failed to initialize — tap again in a moment or reload.';
+              }
             }
-          }, 8500);
+          }, 12000);
         });
       }
     })();
@@ -254,20 +212,21 @@
           Calendar
         </button>
         <button type="button" class="nav-tab" data-tab="gameday">
-          Game Day <span class="tab-pill" id="gameCountBadge">0</span>
+          Game Day
         </button>
         <button type="button" class="nav-tab" data-tab="drills">
-          Drills <span class="tab-pill" id="drillCountBadge">0</span>
+          Drills
         </button>
         <button type="button" class="nav-tab" data-tab="videos">
-          Videos <span class="tab-pill" id="videoCountBadge">0</span>
+          Videos
         </button>
         <button type="button" class="nav-tab" data-tab="roster">
-          Roster <span class="tab-pill" id="rosterCountBadge">0</span>
+          Roster
         </button>
         <button type="button" class="nav-tab" data-tab="settings" title="Account, Sync & Permissions">
-          Settings
-          <span id="navSignedInIndicator" style="display:none;align-items:center;gap:5px;background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.45);padding:2px 7px;border-radius:999px;font-size:0.68rem;font-weight:700;">
+          &#9881; Settings
+          <span id="navSignedInIndicator" style="display:none;align-items:center;gap:4px;background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.5);padding:2px 6px;border-radius:999px;font-size:0.66rem;font-weight:800;">
+            <span id="navSignedInDot" style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
             <img id="navUserAvatarImg" alt="" style="display:none;width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45);" />
             <span id="navUserBadgeText"></span>
           </span>
@@ -338,11 +297,6 @@
               <button type="button" class="btn btn-outline btn-sm" id="nextMonthBtn">&rarr;</button>
               <span id="calendarMonthLabel" style="font-weight:800;font-size:0.88rem;color:#0A2647;min-width:145px;text-align:center;">November 2026</span>
             </div>
-            <button type="button" class="btn btn-emerald btn-sm" id="openNewSessionCalendarBtn" title="Create a new training session and open Session Builder">&#43; New Session</button>
-            <button type="button" class="btn btn-outline btn-sm" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
-            <button type="button" class="btn btn-primary btn-sm" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
-            <button type="button" class="btn btn-emerald btn-sm" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
-            <button type="button" class="btn btn-primary btn-sm" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile &amp; Goals</button>
           </div>
         </div>
         <div class="card-body cal-card-body">
@@ -357,20 +311,11 @@
 
     <!-- 2. GAME DAY PLANNER & SUBBING TRACKER TAB -->
     <section id="tab-gameday" class="workspace-section">
-      <div class="builder-toolbar no-clean-preview">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <button type="button" class="btn btn-emerald" id="saveGameBtn">Save Game to Calendar</button>
-          <button type="button" class="btn btn-outline" id="newBlankGameBtn">+ New Game</button>
-          <button type="button" class="btn btn-outline" id="copyLastGameLineupBtn" title="Pull forward starting lineups & formation from your previous match">&#128203; Copy Last Game's Lineup</button>
-          <button type="button" class="btn btn-outline btn-sm" id="deleteCurrentGameBtn" style="display:none;border-color:#dc2626;color:#dc2626;" title="Delete this saved game from the Calendar">Delete Game</button>
-        </div>
-      </div>
-
-      <div class="session-banner" style="background:linear-gradient(135deg,#0A2647 0%,#065f46 100%);">
+      <div class="session-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div>
-            <span style="font-size:0.74rem;font-weight:700;color:#a7f3d0;">Match Day</span>
-            <h1 style="margin:3px 0 0;font-size:1.35rem;font-weight:900;">Game Lineups &amp; Subbing</h1>
+            <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#6ee7b7;">Ambassadors FC • Match Day Command</span>
+            <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;">Game Lineups &amp; Subbing</h1>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
@@ -421,64 +366,87 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-header">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <span style="font-size:0.85rem;font-weight:900;color:#0A2647;">Active Lineup:</span>
-            <button type="button" class="btn btn-primary btn-sm" id="selectHalf1Btn">1st Half Lineup</button>
-            <button type="button" class="btn btn-outline btn-sm" id="selectHalf2Btn">2nd Half Lineup</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <div class="team-shape-picker">
-              Formation:
-              <select id="gameFormationSelect">
-                <optgroup label="Indoor &amp; Small-Sided Formations">
-                  <option value="4-2-2" selected>4-2-2 (9v9 Indoor)</option>
-                  <option value="3-4-1">3-4-1 (9v9 Indoor)</option>
+      <!-- Game Day Separate Pages Switcher -->
+      <div id="gamedaySubpageTabsBar" class="builder-phase-tabs-bar no-clean-preview" role="tablist" aria-label="Game Day Pages">
+        <div class="builder-phase-tab-item gameday-subpage-tab-item active" data-gameday-page="lineup">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="true">Lineup &amp; Pitch</button>
+        </div>
+        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="subs">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Substitution Tracker</button>
+        </div>
+        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="notes">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Coaching Notes</button>
+        </div>
+        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="stats">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Live Stat Tagging</button>
+        </div>
+        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="setpieces">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Set-Piece Lab</button>
+        </div>
+        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="attendance">
+          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Attendance &amp; Call-Ups</button>
+        </div>
+      </div>
+
+      <!-- Page 1: Lineup & Pitch -->
+      <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <span style="font-size:0.85rem;font-weight:900;color:#0A2647;">Active Lineup:</span>
+              <button type="button" class="btn btn-primary btn-sm" id="selectHalf1Btn">1st Half Lineup</button>
+              <button type="button" class="btn btn-outline btn-sm" id="selectHalf2Btn">2nd Half Lineup</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <div class="team-shape-picker">
+                Formation:
+                <select id="gameFormationSelect">
+                  <optgroup label="Indoor &amp; Small-Sided Formations">
+                    <option value="4-2-2" selected>4-2-2 (9v9 Indoor)</option>
+                    <option value="3-4-1">3-4-1 (9v9 Indoor)</option>
+                    <option value="3-2-1">3-2-1 (7v7)</option>
+                    <option value="2-3-1">2-3-1 (7v7)</option>
+                    <option value="2-2-1">2-2-1 (6v6)</option>
+                  </optgroup>
+                  <optgroup label="Outdoor 11v11 Formations">
+                    <option value="4-4-2 Flat">4-4-2 Flat (11v11)</option>
+                    <option value="4-4-2 Diamond">4-4-2 Diamond (11v11)</option>
+                    <option value="4-3-3">4-3-3 (11v11)</option>
+                    <option value="4-1-2-3">4-1-2-3 (11v11)</option>
+                    <option value="3-5-2">3-5-2 (11v11)</option>
+                    <option value="3-4-3">3-4-3 (11v11)</option>
+                  </optgroup>
+                </select>
+              </div>
+              <div class="team-shape-picker">
+                Opp Shape:
+                <select id="opponentFormationSelect">
+                  <option value="4-2-2">4-2-2 (9v9)</option>
+                  <option value="3-4-1">3-4-1 (9v9)</option>
                   <option value="3-2-1">3-2-1 (7v7)</option>
                   <option value="2-3-1">2-3-1 (7v7)</option>
-                  <option value="2-2-1">2-2-1 (6v6)</option>
-                </optgroup>
-                <optgroup label="Outdoor 11v11 Formations">
-                  <option value="4-4-2 Flat">4-4-2 Flat (11v11)</option>
-                  <option value="4-4-2 Diamond">4-4-2 Diamond (11v11)</option>
-                  <option value="4-3-3">4-3-3 (11v11)</option>
-                  <option value="4-1-2-3">4-1-2-3 (11v11)</option>
-                  <option value="3-5-2">3-5-2 (11v11)</option>
-                  <option value="3-4-3">3-4-3 (11v11)</option>
-                </optgroup>
-              </select>
+                  <option value="4-4-2 Flat">4-4-2 Flat</option>
+                  <option value="4-3-3" selected>4-3-3</option>
+                  <option value="3-5-2">3-5-2</option>
+                  <option value="3-4-3">3-4-3</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="toggleOpponentOverlayBtn" style="padding:2px 7px;font-size:0.7rem;">Overlay: OFF</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
             </div>
-            <div class="team-shape-picker">
-              Opp Shape:
-              <select id="opponentFormationSelect">
-                <option value="4-2-2">4-2-2 (9v9)</option>
-                <option value="3-4-1">3-4-1 (9v9)</option>
-                <option value="3-2-1">3-2-1 (7v7)</option>
-                <option value="2-3-1">2-3-1 (7v7)</option>
-                <option value="4-4-2 Flat">4-4-2 Flat</option>
-                <option value="4-3-3" selected>4-3-3</option>
-                <option value="3-5-2">3-5-2</option>
-                <option value="3-4-3">3-4-3</option>
-              </select>
-              <button type="button" class="btn btn-outline btn-sm" id="toggleOpponentOverlayBtn" style="padding:2px 7px;font-size:0.7rem;">Overlay: OFF</button>
-            </div>
-            <button type="button" class="btn btn-outline btn-sm" id="autoFillGameHalfBtn">Auto-Fill Roster</button>
-            <button type="button" class="btn btn-outline btn-sm" id="copyHalf1ToHalf2Btn">Copy 1st &rarr; 2nd Half</button>
-            <button type="button" class="btn btn-outline btn-sm" id="clearGamePlaceholdersBtn">Reset Placeholders</button>
-            <button type="button" class="btn btn-outline btn-sm" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
           </div>
-        </div>
-        <div class="card-body">
-          <div class="game-lineup-layout">
-            <div id="gameBenchContainer"></div>
-            <div id="gamePitchContainer"></div>
+          <div class="card-body">
+            <div class="game-lineup-layout">
+              <div id="gameBenchContainer"></div>
+              <div id="gamePitchContainer"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-bottom:20px;">
-        <div class="card">
+      <!-- Page 2: Substitution Tracker -->
+      <div class="gameday-subpage-panel" data-gameday-panel="subs">
+        <div class="card" style="margin-bottom:20px;">
           <div class="card-header">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Substitution Tracker</h3>
@@ -502,34 +470,41 @@
               </div>
               <button type="button" class="btn btn-emerald btn-sm" id="logSubBtn" style="height:35px;">+ Sub</button>
             </div>
-            <div id="subLogList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+            <div id="subLogList" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;"></div>
           </div>
         </div>
+      </div>
 
-        <div class="card">
+      <!-- Page 3: Halftime & Post-Game Coaching Notes -->
+      <div class="gameday-subpage-panel" data-gameday-panel="notes">
+        <div class="card" style="margin-bottom:20px;">
           <div class="card-header">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Halftime &amp; Post-Game Coaching Notes</h3>
               <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Notes entered here automatically recommend matching drills in your next Session Builder plan.</p>
             </div>
           </div>
-          <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
             <div>
               <label class="label" for="halftimeTalkInput">Halftime Talk Key Points</label>
-              <textarea id="halftimeTalkInput" class="textarea" rows="3" placeholder="1. Positives from 1st half...&#10;2. Key tactical adjustment..."></textarea>
+              <textarea id="halftimeTalkInput" class="textarea" rows="4" placeholder="1. Positives from 1st half...&#10;2. Key tactical adjustment..."></textarea>
             </div>
             <div>
               <label class="label" for="postGameNotesInput">Post-Game Notes &amp; Next Training Priorities</label>
-              <textarea id="postGameNotesInput" class="textarea" rows="3" placeholder="e.g. Finishing under pressure in the final third, first touch out of tight spaces, pressing recovery runs..."></textarea>
+              <textarea id="postGameNotesInput" class="textarea" rows="4" placeholder="e.g. Finishing under pressure in the final third, first touch out of tight spaces, pressing recovery runs..."></textarea>
             </div>
           </div>
         </div>
       </div>
 
-      <div id="liveMatchStatTaggerPanel" style="margin-bottom:20px;"></div>
+      <!-- Page 4: Live Match Stat Tagging -->
+      <div class="gameday-subpage-panel" data-gameday-panel="stats">
+        <div id="liveMatchStatTaggerPanel" style="margin-bottom:20px;"></div>
+      </div>
 
-      <!-- Set-Piece Lab -->
-      <div class="card" id="gameSetPieceLabCard" style="margin-bottom:20px;">
+      <!-- Page 5: Set-Piece Lab -->
+      <div class="gameday-subpage-panel" data-gameday-panel="setpieces">
+        <div class="card" id="gameSetPieceLabCard" style="margin-bottom:20px;">
         <div class="card-header">
           <div>
             <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">&#9873; Set-Piece Lab &amp; Dead-Ball Roles</h3>
@@ -573,140 +548,37 @@
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;" id="gameRosterTitle">Game Day Attendance &amp; Availability</h3>
-            <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
-          </div>
-          <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:800;color:#475569;cursor:pointer;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
-              <input type="checkbox" id="includeTrainOnlyGameCheckbox" style="width:14px;height:14px;accent-color:#0A2647;cursor:pointer;">
-              <span>Include Train-Only</span>
-            </label>
-            <button type="button" class="btn btn-outline btn-sm" id="markAllGamePresentBtn">All Available</button>
-            <button type="button" class="btn btn-outline btn-sm" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
-            <button type="button" class="btn btn-outline btn-sm" id="openGameCallUpModalBtn" style="border-color:#0369a1;color:#0369a1;" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
-            <input type="text" id="newGamePlayerNameInput" class="input" style="width:185px;padding:5px 9px;" placeholder="e.g. Lucas Miller (GK)">
-            <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add Player</button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="gameRosterGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. SESSION BUILDER WORKSPACE (Opened from Calendar) -->
-    <section id="tab-builder" class="workspace-section">
-
-      <div id="editingSessionStatusBanner" class="no-clean-preview" style="display:none;background:#eff6ff;border:1.5px solid #3b82f6;border-radius:12px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:200px;">
-          <span class="badge badge-navy" style="background:#1d4ed8;color:#ffffff;">&#9998; Editing Saved Session</span>
-          <span id="editingSessionBannerText" style="font-size:0.82rem;font-weight:800;color:#0A2647;">Changes will update this existing Calendar session while preserving attendance &amp; lineups.</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" id="cancelEditSavedSessionBtn" title="Return to clean read-only session view">Done / View Clean</button>
-          <button type="button" class="btn btn-outline btn-sm" id="saveAsNewSessionCopyBtn" title="Save current plan as a separate new session instead of overwriting">Save as New Copy</button>
-          <button type="button" class="btn btn-outline btn-sm" id="exitEditingSessionModeBtn">Start Fresh Plan</button>
-          <button type="button" class="btn btn-danger btn-sm" id="deleteCurrentSessionBtn" title="Delete this saved session from the Calendar">Delete Session</button>
-          <button type="button" class="btn btn-outline btn-sm" id="dismissEditBannerBtn" title="Hide this helper strip while editing" style="padding:4px 8px;">&times;</button>
-        </div>
-      </div>
-      <div id="sessionCloudConflictBanner" class="no-clean-preview" style="display:none;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="font-size:0.8rem;font-weight:800;color:#92400e;">
-          &#9888; <span id="sessionCloudConflictText">This session was updated on another device while this editor was open.</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" id="loadLatestCloudSessionBtn">Load Latest Version</button>
-          <button type="button" class="btn btn-outline btn-sm" id="keepLocalSessionEditsBtn">Keep My Edits</button>
         </div>
       </div>
 
-      <div class="session-banner">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <span style="font-size:0.74rem;font-weight:700;color:#bae6fd;">Training Plan</span>
-            <h1 style="margin:3px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
+      <!-- Page 6: Game Day Attendance & Availability -->
+      <div class="gameday-subpage-panel" data-gameday-panel="attendance">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;" id="gameRosterTitle">Game Day Attendance &amp; Availability</h3>
+              <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
+            </div>
+            <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:800;color:#475569;cursor:pointer;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
+                <input type="checkbox" id="includeTrainOnlyGameCheckbox" style="width:14px;height:14px;accent-color:#0A2647;cursor:pointer;">
+                <span>Include Train-Only</span>
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" id="markAllGamePresentBtn">All Available</button>
+              <button type="button" class="btn btn-outline btn-sm" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
+              <button type="button" class="btn btn-outline btn-sm" id="openGameCallUpModalBtn" style="border-color:#0369a1;color:#0369a1;" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
+              <input type="text" id="newGamePlayerNameInput" class="input" style="width:185px;padding:5px 9px;" placeholder="e.g. Lucas Miller (GK)">
+              <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add Player</button>
+            </div>
           </div>
-          <div style="background:rgba(255,255,255,0.14);padding:6px 12px;border-radius:10px;font-size:0.8rem;font-weight:800;">
-            Total Duration: <span id="totalSessionMinutes">15</span> min
+          <div class="card-body">
+            <div id="gameRosterGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;"></div>
           </div>
-        </div>
-
-        <div class="session-meta-grid" id="sessionEditableMetaGrid">
-          <div>
-            <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
-            <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
-          </div>
-          <div>
-            <label class="session-meta-label" for="sessionTeamSelect">Team</label>
-            <select id="sessionTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-          </div>
-          <div>
-            <label class="session-meta-label" for="sessionDateInput">Date</label>
-            <input type="date" id="sessionDateInput">
-          </div>
-          <div>
-            <label class="session-meta-label" for="sessionTimeInput">Time</label>
-            <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
-          </div>
-          <div>
-            <label class="session-meta-label" for="sessionCoachInput">Coach</label>
-            <input type="text" id="sessionCoachInput" value="Ambassadors FC Staff" placeholder="Coach Name">
-          </div>
-        </div>
-        <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
-      </div>
-
-      <div id="builderPhaseTabsBar" class="builder-phase-tabs-bar no-clean-preview" role="tablist" aria-label="Session Builder Phases"></div>
-
-      <div id="sessionDocThemeBanner" class="doc-theme-banner no-clean-preview" style="display:none;"></div>
-      <div id="sessionGameNotesRecBanner" class="game-notes-rec-banner no-clean-preview" style="display:none;"></div>
-      <div id="playerSessionReadOnlyOverview" style="display:none;margin-bottom:16px;"></div>
-
-      <div id="builderAddPartCard" class="no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:20px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:14px 16px;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:0.8rem;font-weight:800;color:#0A2647;">Add Activity Block</span>
-          <button type="button" class="btn btn-primary btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">Search Drills</button>
-        </div>
-        <div id="quickAddActivityButtons" style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="devotional">+ Devotional</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="teamtalk">+ Team Talk</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="warmup">+ Warm-Up</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="technical">+ Technical</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="tactical">+ Tactical</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="scrimmage">+ Scrimmage</button>
-          <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="fitness">+ Fitness</button>
-        </div>
-      </div>
-
-      <div id="sessionPartsContainer"></div>
-
-      <div id="sessionEngagementSummaryCard" class="card" style="display:none;margin-bottom:16px;"></div>
-
-      <!-- Session Attendance & Absence Reasons Card -->
-      <div id="sessionAttendanceCard" class="card" style="display:none;">
-        <div class="card-header">
-          <div>
-            <h3 style="margin:0;font-size:0.95rem;font-weight:800;color:#0A2647;">Session Attendance &amp; Absence Notes</h3>
-            <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="rosterSummaryText">0 Present • 0 Not Present</p>
-          </div>
-          <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button type="button" class="btn btn-outline btn-sm" id="markAllPresentBtn">All Present</button>
-            <input type="text" id="newPlayerNameInput" class="input" style="width:210px;padding:5px 9px;" placeholder="e.g. Lucas Miller (GK)">
-            <button type="button" class="btn btn-primary btn-sm" id="addPlayerBtn">+ Add Player</button>
-          </div>
-        </div>
-        <div class="card-body">
-          <div id="rosterGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;"></div>
         </div>
       </div>
     </section>
 
-    <!-- 4. DRILL LIBRARY TAB (3-Tier: Category -> Sub-Category -> Tags) -->
+    <!-- 3. DRILL LIBRARY TAB (3-Tier: Category -> Sub-Category -> Tags) -->
     <section id="tab-drills" class="workspace-section">
       <div id="drillLibraryLockedPanel" style="display:none;">
         <div class="locked-gate-card">
@@ -714,55 +586,29 @@
           <span class="badge badge-red" style="margin-bottom:8px;">Drill Library Locked</span>
           <h2 style="margin:4px 0 8px;font-size:1.15rem;font-weight:900;color:#0A2647;">Authorized Coaching Access Required</h2>
           <p style="margin:0 0 16px;font-size:0.82rem;color:#64748b;line-height:1.5;">
-            The Ambassadors FC Drill Library is reserved for authorized club coaches. Enter a valid Team Join Code below or contact your Club Admin.
+            The Ambassadors FC Drill Library is reserved for authorized club coaches. Enter a valid Team Join Code below (e.g. <code>AFC-1112</code>) or contact your Club Admin.
           </p>
           <div style="display:flex;gap:8px;max-width:340px;margin:0 auto;">
             <input type="text" id="drillLockCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;text-align:center;font-weight:800;" placeholder="e.g. AFC-1112" />
             <button type="button" id="drillLockUnlockBtn" class="btn btn-emerald">Unlock</button>
+          </div>
+          <div id="drillLockPreviewSwitchWrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+            <button type="button" id="drillLockPreviewAdminBtn" class="btn btn-outline btn-sm">Switch to Preview Admin Mode (Full Library) &rarr;</button>
           </div>
         </div>
       </div>
 
       <div id="drillLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <h2 id="drillLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Drill Library</h2>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-            <button type="button" class="btn btn-outline btn-sm" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import Links</button>
-            <button type="button" class="btn btn-emerald btn-sm" id="adminAddNewDrillBtn" style="display:none;">+ Add New Drill / Video</button>
+            <span id="drillLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Drills Loaded</span>
           </div>
         </div>
 
         <div class="card-body">
-          <div id="adminDriveFolderSyncBar" style="display:none;margin-bottom:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:11px 14px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <div style="font-size:0.78rem;font-weight:900;color:#0A2647;">Google Drive Drill GIFs Folder</div>
-              <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Checking Drive...</span>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-              <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:240px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
-              <button type="button" id="connectGoogleDriveAdminBtn" class="btn btn-outline btn-sm" style="background:#ffffff;border-color:#cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:6px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                <span>Connect Google Drive</span>
-              </button>
-              <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
-            </div>
-          </div>
-          <div id="drillDriveAuthBanner" style="display:none;margin-bottom:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px 14px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-              <div>
-                <div style="font-size:0.82rem;font-weight:800;color:#0A2647;">Google Drive access needed</div>
-                <div style="font-size:0.75rem;color:#475569;margin-top:2px;">Connect Google Drive or share the folder with &ldquo;Anyone with the link&rdquo; to display drill GIFs.</div>
-              </div>
-              <button type="button" id="drillLibConnectDriveBtn" class="btn btn-sm" style="background:#ffffff;border:1px solid #cbd5e1;color:#0f172a;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 1px 3px rgba(15,23,42,0.08);">
-                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                <span>Connect Google Drive</span>
-              </button>
-            </div>
-          </div>
-          <div id="drillCreatorPageBanner" style="display:none;margin-bottom:16px;background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px;"></div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div id="drillCreatorPageBanner" style="display:none;margin-bottom:14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:var(--afc-radius-surface);padding:14px 16px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
             <input type="text" id="drillSearchInput" class="input" style="max-width:240px;" placeholder="Search drills by title or tag...">
             <select id="drillCategoryFilter" class="select" style="max-width:190px;">
               <option value="ALL">All Categories</option>
@@ -780,7 +626,6 @@
               <option value="HAS_VIDEO">Has Video Clip</option>
             </select>
           </div>
-          <div id="drillMediaCoverageSummary" style="display:none;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
           <div id="drillLibraryGrid" class="library-grid"></div>
         </div>
       </div>
@@ -806,7 +651,10 @@
       <div id="videoLibraryContentCard" class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
-            <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <h2 id="videoLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
+              <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Videos Loaded</span>
+            </div>
             <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.</p>
           </div>
         </div>
@@ -836,11 +684,9 @@
               <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;" id="masterRosterTitle">Team Roster</h2>
               <select id="rosterTeamSelect" class="select" style="width:auto;min-width:185px;padding:5px 10px;font-weight:800;font-size:0.82rem;color:#0A2647;background:#eff6ff;border-color:#93c5fd;" aria-label="Select Team for Roster"></select>
             </div>
-            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player name to open their 360&#176; Profile &amp; IDP</p>
+            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player card or review badge to open their 360&#176; Profile &amp; Evaluations</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            <button type="button" class="btn btn-outline btn-sm" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
-            <button type="button" class="btn btn-outline btn-sm" id="openSeasonManagerModalBtn" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
             <span id="masterRosterReviewProgressChip" class="badge badge-navy" style="font-size:0.74rem;padding:5px 10px;">0/0 Reviewed</span>
           </div>
         </div>
@@ -849,7 +695,6 @@
           <div id="masterRosterAddControls" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
             <input type="text" id="masterNewPlayerNameInput" class="input" style="flex:1;min-width:210px;" placeholder="Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))">
             <button type="button" class="btn btn-primary" id="masterAddPlayerBtn">+ Add Player to Roster</button>
-            <button type="button" class="btn btn-outline" id="toggleBulkRosterPasteBtn">&#128203; Bulk Copy / Paste Roster</button>
           </div>
 
           <!-- Quick Search, Review Status, Position Filter & Multi-Column Sort Bar -->
@@ -922,9 +767,6 @@
         <div class="profile-fullpage-header">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
             <button type="button" class="btn btn-outline btn-sm" id="closePlayerAttModalBtn">&larr; Back to Roster</button>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-              <button type="button" class="btn btn-outline btn-sm" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; Print / Export Feedback</button>
-            </div>
           </div>
           <div style="margin-top:12px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
@@ -1029,7 +871,7 @@
             </div>
 
             <div style="display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile &amp; Sync</button>
             </div>
           </div>
 
@@ -1229,10 +1071,6 @@
             <div id="playerAttHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
-
-        <div class="profile-fullpage-footer" style="display:flex;justify-content:flex-start;padding:12px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;">
-          <button type="button" class="btn btn-outline btn-sm" id="donePlayerAttModalBtn">&larr; Back to Roster</button>
-        </div>
       </div>
     </section>
 
@@ -1260,7 +1098,7 @@
                 <h3 style="margin:0;font-size:0.88rem;font-weight:800;color:#0A2647;">Signed-In Account</h3>
                 <div style="display:flex;align-items:center;gap:6px;">
                   <button type="button" class="btn btn-outline btn-sm" id="openRoleIntroFromSettingsBtn" style="padding:3px 9px;font-size:0.72rem;">Role Guide &amp; Intro</button>
-                  <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v4.0.0</span>
+                  <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.74rem;padding:3px 9px;">v4.7.1</span>
                 </div>
               </div>
               <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
@@ -1425,7 +1263,13 @@
                   <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Quick App Access &amp; Shareable Onboarding Links</h3>
                   <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">Generate a pre-filled registration link for players or staff with pre-selected teams and role — great for team group chats.</p>
                 </div>
-                <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;"></span>
+                <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;word-break:break-all;"></span>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;">
+                <label class="label" for="shareableAppUrlInput" style="margin:0;font-size:0.71rem;white-space:nowrap;">Live App Domain:</label>
+                <input type="url" id="shareableAppUrlInput" class="input" placeholder="https://your-live-app-domain.com/" style="flex:1;min-width:210px;padding:4px 8px;font-size:0.74rem;font-family:monospace;" />
+                <button type="button" class="btn btn-outline btn-sm" id="saveShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;">Save Domain</button>
+                <button type="button" class="btn btn-outline btn-sm" id="resetShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;" title="Use the active browser domain automatically">Use Current</button>
               </div>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
                 <div>
@@ -1618,6 +1462,53 @@
               </div>
             </div>
 
+            <div id="adminDriveFolderSyncBar" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:18px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <div>
+                  <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Drill Media &amp; Google Drive Auto-Sync</h3>
+                  <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;">New GIFs or ZIPs added to your shared Google Drive folder or local drills directory populate the Drill Library automatically.</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <span id="localDrillMediaStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">0 Local GIFs</span>
+                  <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Drive Ready</span>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+                <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:230px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
+                <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
+                <button type="button" id="connectGoogleDriveBtn" class="gsi-material-button" title="Authorize Google Drive read access so private drill folders and archives sync automatically">
+                  <div class="gsi-material-button-state"></div>
+                  <div class="gsi-material-button-content-wrapper">
+                    <div class="gsi-material-button-icon">
+                      <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                        <path fill="none" d="M0 0h48v48H0z"></path>
+                      </svg>
+                    </div>
+                    <span id="connectGoogleDriveBtnLabel" class="gsi-material-button-contents">Connect Google Drive</span>
+                  </div>
+                </button>
+              </div>
+              <div id="drillMediaDropzone" class="drill-media-dropzone">
+                <input type="file" id="drillZipFileInput" accept=".zip,application/zip" style="display:none;" />
+                <input type="file" id="drillFolderFileInput" webkitdirectory multiple accept=".gif,.png,.jpg,.jpeg,.webp,image/gif,image/png,image/jpeg,image/webp" style="display:none;" />
+                <input type="file" id="drillMultiFilesInput" multiple accept=".zip,.gif,.png,.jpg,.jpeg,.webp" style="display:none;" />
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+                  <div style="font-size:0.74rem;color:#475569;font-weight:700;">
+                    Upload a <code>drills.zip</code> or local <code>drills/</code> folder directly:
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <button type="button" id="uploadDrillZipBtn" class="btn btn-outline btn-sm">&#128230; Upload .ZIP</button>
+                    <button type="button" id="uploadDrillFolderBtn" class="btn btn-outline btn-sm">&#128193; Upload Folder</button>
+                    <button type="button" id="uploadDrillFilesBtn" class="btn btn-outline btn-sm">&#127916; Select GIF Files</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <details id="appVersionAccordion" class="version-accordion-card">
               <summary class="version-accordion-summary">
                 <div class="version-accordion-title-wrap">
@@ -1625,7 +1516,7 @@
                   <span class="version-accordion-subtitle">Expand to view completed features by category &amp; release history</span>
                 </div>
                 <div class="version-accordion-meta">
-                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.0.0</span>
+                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.7.1</span>
                   <span id="adminFeatureCountBadge" class="badge badge-emerald">7 Categories</span>
                   <span class="version-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
@@ -1648,29 +1539,210 @@
 
   </main>
 
-  <!-- Sticky Bottom Action Bar (Session Builder & Game Day) -->
+  <!-- Sticky Bottom Action Bar (Context-Aware Across Builder & Workspace Tabs) -->
   <div id="stickyBottomActionBar" class="sticky-action-bar">
     <div class="sticky-action-inner">
       <div id="unsavedStatusPill" class="unsaved-status-pill">
         <span class="unsaved-dot"></span>
-        <span id="unsavedStatusText">All changes saved</span>
+        <span id="unsavedStatusText">Session saved</span>
       </div>
       <div class="sticky-action-controls">
-        <div id="stickyBuilderMenuWrap" class="sticky-builder-menu-wrap" style="display:none;">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyBuilderMenuBtn" aria-haspopup="menu" aria-expanded="false" title="Templates, Duplicate Session, or New Blank Session">
-            <span class="sticky-menu-desk-label">Templates &amp; More</span><span class="sticky-menu-mob-label">Actions</span> &#9662;
-          </button>
-          <div id="stickyBuilderMenuPopover" class="sticky-builder-menu-popover" role="menu" aria-label="Session Templates and Actions">
-            <button type="button" class="sticky-builder-menu-item" id="loadStandardTemplateBtn" role="menuitem" title="Load standard 5-part session template">&#128203; Standard Template</button>
-            <button type="button" class="sticky-builder-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
-            <button type="button" class="sticky-builder-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
+        <!-- Session Builder Modal Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="builder">
+          <div class="sticky-menu-wrap">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="menu">Templates &amp; More &#9662;</button>
+            <div class="sticky-up-menu" id="stickyBuilderMoreMenu" role="menu">
+              <div id="sessionCreatorMetaLabel" class="sticky-up-menu-meta"></div>
+              <button type="button" class="sticky-up-menu-item" id="loadStandardTemplateBtn" role="menuitem" title="Load standard template: Session Focus &amp; Team Talk, Warm-Up, Technical, Technical, Scrimmage, Devotional">&#128203; Standard Template</button>
+              <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
+              <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
+              <button type="button" class="sticky-up-menu-item" id="stickyBuilderAddDrillsBtn" role="menuitem">&#128218; + Add Drills / Search</button>
+              <div class="sticky-up-menu-divider"></div>
+              <button type="button" class="sticky-up-menu-item" id="stickyBuilderBackBtn" role="menuitem">&larr; Back to Calendar</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleCleanPreviewBtn">Preview</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyBuilderPrintBtn">Print PDF</button>
+          <span id="builderEditToolbarActions" class="sticky-edit-actions">
+            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create with AI</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveSessionBtn">Save Changes</button>
+          </span>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit Session</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
+        </div>
+
+        <!-- Calendar Tab Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="calendar">
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring Trainings</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync Calendar</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openQuickNewSessionBtn" title="Schedule or build a new training session">+ New Session</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile &amp; Goals</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; Open Learning Suite</button>
+        </div>
+
+        <!-- Game Day Tab Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="gameday">
+          <div class="sticky-menu-wrap">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="menu">Page: Lineup &amp; Pitch &#9662;</button>
+            <div class="sticky-up-menu" id="stickyGamedayPagesMenu" role="menu">
+              <div class="sticky-up-menu-meta">Game Day Pages</div>
+              <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">&#9917; Lineup &amp; Pitch</button>
+              <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">&#128260; Substitution Tracker</button>
+              <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">&#128221; Halftime &amp; Post-Game Notes</button>
+              <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">&#128202; Live Match Stat Tagging</button>
+              <button type="button" class="sticky-up-menu-item" data-gameday-page="setpieces" role="menuitem">&#9873; Set-Piece Lab</button>
+              <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">&#128101; Attendance &amp; Availability</button>
+            </div>
+          </div>
+          <div class="sticky-menu-wrap">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="menu">More &#9662;</button>
+            <div class="sticky-up-menu" id="stickyGamedayMoreMenu" role="menu">
+              <button type="button" class="sticky-up-menu-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
+              <button type="button" class="sticky-up-menu-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
+              <button type="button" class="sticky-up-menu-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
+              <div class="sticky-up-menu-divider"></div>
+              <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last Lineup</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="newBlankGameBtn">+ New Game</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
+        </div>
+
+        <!-- Roster Tab Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="roster">
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openSeasonManagerModalBtn" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleBulkRosterPasteBtn">&#128203; Bulk Copy / Paste</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
+        </div>
+
+        <!-- Drills Tab Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="drills">
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import Links</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add New Drill / Video</button>
+        </div>
+
+        <!-- 360° Player Profile Controls -->
+        <div class="sticky-ctx-group" data-sticky-ctx="profile">
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="donePlayerAttModalBtn">&larr; Back to Roster</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; Print / Export Feedback</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Builder Pop-Up Modal (Opened from Calendar & Session Actions) -->
+  <div id="sessionBuilderModal" class="modal-backdrop sb-modal-backdrop" aria-hidden="true">
+    <div class="modal-box sb-modal-box" role="dialog" aria-modal="true" aria-label="Session Builder">
+      <div id="sessionBuilderModalBody" class="sb-modal-body">
+        <div id="editingSessionStatusBanner" class="no-clean-preview" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:200px;">
+            <span class="badge badge-navy" style="background:#1e4e8c;color:#ffffff;">&#9998; Editing Saved Session</span>
+            <span id="editingSessionBannerText" style="font-size:0.82rem;font-weight:700;color:#0A2647;">Changes will update this existing Calendar session while preserving attendance &amp; lineups.</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="cancelEditSavedSessionBtn" title="Return to clean read-only session view">Done / View Clean</button>
+            <button type="button" class="btn btn-outline btn-sm" id="saveAsNewSessionCopyBtn" title="Save current plan as a separate new session instead of overwriting">Save as New Copy</button>
+            <button type="button" class="btn btn-outline btn-sm" id="exitEditingSessionModeBtn">Start Fresh Plan</button>
+            <button type="button" class="btn btn-danger btn-sm" id="deleteCurrentSessionBtn" title="Delete this saved session from the Calendar">Delete Session</button>
+            <button type="button" class="btn btn-outline btn-sm" id="dismissEditBannerBtn" title="Hide this helper strip while editing" style="padding:4px 8px;">&times;</button>
           </div>
         </div>
-        <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="toggleCleanPreviewBtn" style="display:none;" title="Clean sideline &amp; print preview">Preview</button>
-        <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyPrintPdfBtn" style="display:none;" onclick="window.print()" title="Print or save PDF">Print PDF</button>
-        <button type="button" class="btn btn-sm sticky-ai-btn" id="openAiSynthesizeModalBtn" style="display:none;" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create with AI</button>
-        <button type="button" class="btn btn-outline btn-sm sticky-bar-ghost-btn" id="stickySecondaryActionBtn" style="display:none;">Auto-Fill</button>
-        <button type="button" class="btn btn-emerald sticky-save-primary-lg" id="stickyPrimarySaveBtn">Save Session</button>
+        <div id="sessionCloudConflictBanner" class="no-clean-preview" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div style="font-size:0.82rem;font-weight:700;color:#92400e;">
+            &#9888; <span id="sessionCloudConflictText">This session was updated on another device while this editor was open.</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="loadLatestCloudSessionBtn">Load Latest Version</button>
+            <button type="button" class="btn btn-outline btn-sm" id="keepLocalSessionEditsBtn">Keep My Edits</button>
+          </div>
+        </div>
+
+        <div class="session-banner">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;">Training Plan</span>
+              <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
+            </div>
+            <div class="sb-banner-top-right">
+              <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
+              <div class="sb-duration-chip">
+                Total Duration: <span id="totalSessionMinutes">15</span> min
+              </div>
+              <button type="button" class="btn btn-sm sb-banner-corner-btn no-clean-preview" id="backToCalendarFromBuilderBtn" title="Back to Calendar">&larr; Calendar</button>
+              <button type="button" class="btn btn-sm sb-banner-corner-btn no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
+            </div>
+          </div>
+
+          <div class="session-meta-grid" id="sessionEditableMetaGrid">
+            <div>
+              <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
+              <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
+            </div>
+            <div>
+              <label class="session-meta-label" for="sessionTeamSelect">Team</label>
+              <select id="sessionTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
+            </div>
+            <div>
+              <label class="session-meta-label" for="sessionDateInput">Date</label>
+              <input type="date" id="sessionDateInput">
+            </div>
+            <div>
+              <label class="session-meta-label" for="sessionTimeInput">Time</label>
+              <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
+            </div>
+            <div>
+              <label class="session-meta-label" for="sessionCoachInput">Coach</label>
+              <input type="text" id="sessionCoachInput" value="Ambassadors FC Staff" placeholder="Coach Name">
+            </div>
+          </div>
+          <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
+        </div>
+
+        <div id="builderPhaseTabsBar" class="builder-phase-tabs-bar no-clean-preview" role="tablist" aria-label="Session Builder Phases"></div>
+
+        <div id="sessionDocThemeBanner" class="doc-theme-banner no-clean-preview" style="display:none;"></div>
+        <div id="sessionGameNotesRecBanner" class="game-notes-rec-banner no-clean-preview" style="display:none;"></div>
+        <div id="playerSessionReadOnlyOverview" style="display:none;margin-bottom:16px;"></div>
+
+        <div id="builderAddPartCard" class="card no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:16px;padding:14px 18px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Block (Tap to Add &amp; Open Phase):</span>
+            <button type="button" class="btn btn-outline btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">&#128269; Search Drills by Category &amp; #Tag</button>
+          </div>
+          <div id="quickAddActivityButtons" style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="devotional">+ Devotional</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="teamtalk">+ Team Talk</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="warmup">+ Warm-Up</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="technical">+ Technical</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="tactical">+ Tactical</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="scrimmage">+ Scrimmage</button>
+            <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="fitness">+ Fitness</button>
+          </div>
+        </div>
+
+        <div id="sessionPartsContainer"></div>
+
+        <div id="sessionEngagementSummaryCard" class="card" style="display:none;margin-bottom:16px;"></div>
+
+        <!-- Session Attendance & Absence Reasons Card -->
+        <div id="sessionAttendanceCard" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h3 style="margin:0;font-size:0.95rem;font-weight:800;color:#0A2647;">Session Attendance &amp; Absence Notes</h3>
+              <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="rosterSummaryText">0 Present • 0 Not Present</p>
+            </div>
+            <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="markAllPresentBtn">All Present</button>
+              <input type="text" id="newPlayerNameInput" class="input" style="width:210px;padding:5px 9px;" placeholder="e.g. Lucas Miller (GK)">
+              <button type="button" class="btn btn-primary btn-sm" id="addPlayerBtn">+ Add Player</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="rosterGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1729,10 +1801,6 @@
           <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;"></div>
         </div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
-        <div id="drawerDriveAuthBanner" style="display:none;background:#eff6ff;border:1px solid #93c5fd;border-radius:9px;padding:8px 12px;font-size:0.76rem;color:#1e3a8a;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <span>Drill GIF animations are in a shared Google Drive folder — connect Google Drive to display them here.</span>
-          <button type="button" id="drawerConnectDriveBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">Connect Google Drive</button>
-        </div>
       </div>
 
       <div id="drawerDrillListBody" style="padding:16px 20px;overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px;background:#f1f5f9;"></div>
@@ -1799,7 +1867,7 @@
     <div class="modal-box" style="max-width:580px;width:96%;max-height:92vh;overflow-y:auto;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
         <div>
-          <span class="badge badge-navy">Admin Drill Editor</span>
+          <span id="drillEditModalBadge" class="badge badge-navy">Admin Drill Editor</span>
           <h3 id="drillEditModalTitle" style="margin:4px 0 0;font-size:1.05rem;font-weight:900;color:#0A2647;">Edit Drill, Tags &amp; Links</h3>
         </div>
         <button type="button" id="closeDrillEditModalBtn" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-size:1.2rem;font-weight:900;color:#0f172a;cursor:pointer;line-height:1;">&times;</button>
@@ -1920,9 +1988,10 @@
         <div>
           <button type="button" class="btn btn-danger btn-sm" id="deleteDrillModalBtn" style="display:none;">Delete Drill</button>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
           <button type="button" class="btn btn-outline btn-sm" id="cancelDrillEditModalBtn">Cancel</button>
           <button type="button" class="btn btn-emerald btn-sm" id="saveDrillEditModalBtn">Save Drill Changes</button>
+          <button type="button" class="btn btn-primary btn-sm" id="saveDrillAndAddToSessionBtn" style="display:none;">Add to Library &amp; Session Plan</button>
         </div>
       </div>
     </div>
@@ -2037,7 +2106,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="Duplicate Players in Bulk Import" style="max-width:680px;width:96%;max-height:88vh;display:flex;flex-direction:column;padding:18px 20px;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:10px;">
         <div>
-          <div style="font-size:0.72rem;font-weight:700;color:#1e4e8c;">Master Roster &bull; Bulk Import Review</div>
+          <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#1e4e8c;">Master Roster • Bulk Import Review</div>
           <h3 style="margin:2px 0 4px;font-size:1.05rem;font-weight:900;color:#0A2647;">Duplicate Players Found</h3>
           <div id="bulkMergeSummaryBadges" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
         </div>
@@ -2135,8 +2204,8 @@
 
       <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0;">
         <button type="button" class="btn btn-outline btn-sm" id="cancelCalEvModalBtn">Cancel</button>
-        <button type="button" class="btn btn-outline btn-sm" id="calEvSaveOnlyBtn">Save Only</button>
-        <button type="button" class="btn btn-emerald btn-sm" id="calEvSaveAndOpenBtn">Save &amp; Build Session</button>
+        <button type="button" class="btn btn-primary btn-sm" id="calEvSaveOnlyBtn">Save to Calendar</button>
+        <button type="button" class="btn btn-emerald btn-sm" id="calEvSaveAndOpenBtn">Save &amp; Build Now</button>
       </div>
     </div>
   </div>
@@ -2493,8 +2562,8 @@
     <div class="modal-box" style="max-width:680px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
         <div>
-          <span class="badge badge-navy">&#10024; Create with AI</span>
-          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Create Session Plan from Goals, Film &amp; Library</h2>
+          <span class="badge badge-navy">&#10024; AI Session Architect</span>
+          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Synthesize Training Session from Library</h2>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="closeAiSynthesizeModalBtn">&times;</button>
       </div>
@@ -2514,7 +2583,7 @@
       </div>
       <div id="aiSynthContextSummary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:0.74rem;color:#334155;margin-bottom:10px;"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Create Session Plan</button>
+        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Generate Session Plan</button>
       </div>
       <div id="aiSynthesizeResultArea" style="max-height:46vh;overflow-y:auto;"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
@@ -2734,6 +2803,6 @@
   <div id="toastContainer"></div>
 
   <!-- Main JavaScript App Entry Point -->
-  <script type="module" src="/src/main.ts" onerror="window.__afcOnMainScriptError && window.__afcOnMainScriptError()"></script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

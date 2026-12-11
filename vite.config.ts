@@ -14,7 +14,7 @@ function readAppVersionFromConstants(rootDir: string): string {
   } catch {
     // ignore fallback
   }
-  return '4.1.0';
+  return '4.7.1';
 }
 
 function afcPwaVersionedSwPlugin(): Plugin {

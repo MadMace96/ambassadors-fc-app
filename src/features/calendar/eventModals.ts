@@ -131,7 +131,7 @@ export function openCalendarAddEventModalView(
     }
     if (locWrap) locWrap.style.display = activeKind === 'game' ? 'block' : 'none';
     if (structWrap) structWrap.style.display = activeKind === 'session' ? 'block' : 'none';
-    if (saveOpenBtn) saveOpenBtn.textContent = activeKind === 'game' ? 'Save & Open Game Day' : 'Save & Build Session';
+    if (saveOpenBtn) saveOpenBtn.textContent = activeKind === 'game' ? 'Save & Open Game Day' : 'Save & Build Now';
   };
 
   syncCalEvKindUI(kind);

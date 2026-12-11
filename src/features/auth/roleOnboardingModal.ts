@@ -221,9 +221,12 @@ function focusAndHighlightStageTarget(tabKey: OnboardingPreviewTab, selectors: s
   clearTargetHighlight();
   if (typeof document === 'undefined') return;
 
-  const fallbackNav = `.nav-tab[data-tab="${tabKey === 'builder' ? 'calendar' : tabKey}"]`;
-  const navTabEl = document.querySelector(fallbackNav) as HTMLElement | null;
-  if (navTabEl && navTabEl.style.display !== 'none') navTabEl.classList.add('tour-spotlight-tab');
+  const navTabEl = document.querySelector(`.nav-tab[data-tab="${tabKey}"]`) as HTMLElement | null;
+  if (navTabEl && navTabEl.style.display !== 'none') {
+    navTabEl.classList.add('tour-spotlight-tab');
+  }
+
+  const fallbackNav = tabKey === 'builder' ? '#openQuickNewSessionBtn, .nav-tab[data-tab="calendar"]' : `.nav-tab[data-tab="${tabKey}"]`;
   currentTargetSelectors = [...selectors, fallbackNav];
 
   const resolved = findVisibleTarget(currentTargetSelectors);
@@ -853,6 +856,19 @@ export function openRoleOnboardingModal(
   const modal = document.getElementById('roleOnboardingModal');
   if (modal) modal.classList.add('open');
 
+  const bodyEl = document.getElementById('roleIntroModalBody');
+  if (!loadedGuideModule && bodyEl) {
+    bodyEl.innerHTML = '<div style="padding:18px;font-size:0.8rem;color:#64748b;">Loading role guide...</div>';
+  }
+  const requestRoleKey = activeModalRoleKey;
+  const requestStageIdx = activeStageIndex;
+  void ensureRoleOnboardingDataLoaded().then(guideMod => {
+    if (!modal || !modal.classList.contains('open')) return;
+    activeModalRoleKey = requestRoleKey;
+    activeStageIndex = requestStageIdx;
+    renderRoleOnboardingPopover(ctx, true, guideMod);
+  });
+
   const closeBtn = document.getElementById('closeRoleOnboardingModalBtn');
   if (closeBtn) {
     closeBtn.onclick = () => {
@@ -861,21 +877,6 @@ export function openRoleOnboardingModal(
       closeRoleOnboardingModal();
     };
   }
-
-  if (loadedGuideModule) {
-    renderRoleOnboardingPopover(ctx, true, loadedGuideModule);
-    return;
-  }
-  const bodyEl = document.getElementById('roleIntroModalBody');
-  if (bodyEl) {
-    bodyEl.innerHTML = '<div style="padding:18px 8px;text-align:center;font-size:0.82rem;font-weight:700;color:#64748b;">Loading interactive guide...</div>';
-  }
-  void ensureRoleOnboardingDataLoaded().then(guideMod => {
-    const activeModal = document.getElementById('roleOnboardingModal');
-    if (activeModal && activeModal.classList.contains('open') && lastOnboardingContext === ctx) {
-      renderRoleOnboardingPopover(ctx, true, guideMod);
-    }
-  });
 }
 
 export function maybePromptRoleOnboardingOnEnter(ctx: RoleOnboardingModalContext): void {

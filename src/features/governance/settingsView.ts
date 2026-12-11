@@ -1,3 +1,12 @@
+import {
+  getDrillMediaDriveConfig,
+  getDrillMediaDriveIndex,
+  getLocalDrillMediaFiles
+} from '../../core/drillMediaResolver.ts';
+import {
+  getConnectedDriveAccountEmail,
+  hasConnectedDriveToken
+} from '../auth/driveAuthClient.ts';
 import { syncThemeControlsUi } from '../../core/themeController.ts';
 import { APP_FEATURE_ROADMAP_CATEGORIES } from '../../core/versionLog.ts';
 import { APP_VERSION, CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
@@ -5,7 +14,9 @@ import {
   escapeHtml,
   formatPlayerShortName,
   getBaseAppUrl,
+  normalizePublicAppUrl,
   normalizeSchoolName,
+  savePublicAppUrl,
   validateAndFormatDob
 } from '../../shared/utils/text.ts';
 import { renderAccessibleTeamsSection, renderCoachInvitesSection } from './settingsInvitesAndTeams.ts';
@@ -497,15 +508,58 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     renderLivePermissionsTableView(ctx);
 
     const shareAppUrlEl = document.getElementById('shareableAppUrlText');
+    const shareAppUrlInput = document.getElementById('shareableAppUrlInput') as HTMLInputElement | null;
+    const saveShareAppUrlBtn = document.getElementById('saveShareableAppUrlBtn');
+    const resetShareAppUrlBtn = document.getElementById('resetShareableAppUrlBtn');
     const shareTeamsBox = document.getElementById('shareableTeamsContainer');
     const shareRoleSel = document.getElementById('shareableRoleSelect') as HTMLSelectElement | null;
     const genShareBtn = document.getElementById('generateShareableLinkBtn');
     const copyShareBtn = document.getElementById('copyShareableLinkBtn');
     const shareResultBox = document.getElementById('shareableLinkResultBox');
     const shareUrlTextEl = document.getElementById('shareableLinkUrlText');
-    const baseAppUrl = getBaseAppUrl();
+    const getActiveInviteBaseUrl = () => getBaseAppUrl(ctx.clubSecuritySettings?.publicAppUrl);
 
-    if (shareAppUrlEl) shareAppUrlEl.textContent = baseAppUrl;
+    if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
+    if (shareAppUrlInput) {
+      shareAppUrlInput.value = normalizePublicAppUrl(ctx.clubSecuritySettings?.publicAppUrl) || '';
+    }
+    if (saveShareAppUrlBtn && shareAppUrlInput) {
+      saveShareAppUrlBtn.onclick = () => {
+        const raw = shareAppUrlInput.value.trim();
+        const normalized = normalizePublicAppUrl(raw);
+        if (raw && !normalized) {
+          ctx.showToast('Enter a valid https:// app URL (or click Use Current).');
+          return;
+        }
+        ctx.clubSecuritySettings.publicAppUrl = normalized;
+        ctx.clubSecuritySettings.updatedAt = Date.now();
+        savePublicAppUrl(normalized);
+        try {
+          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
+        } catch {
+          // ignore storage errors
+        }
+        ctx.persistCurrentTeamState();
+        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
+        ctx.showToast(normalized ? 'Saved live onboarding domain!' : 'Cleared custom domain — using active app URL.');
+      };
+    }
+    if (resetShareAppUrlBtn && shareAppUrlInput) {
+      resetShareAppUrlBtn.onclick = () => {
+        shareAppUrlInput.value = '';
+        ctx.clubSecuritySettings.publicAppUrl = '';
+        ctx.clubSecuritySettings.updatedAt = Date.now();
+        savePublicAppUrl('');
+        try {
+          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
+        } catch {
+          // ignore storage errors
+        }
+        ctx.persistCurrentTeamState();
+        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
+        ctx.showToast('Using current live browser URL for invite & registration links.');
+      };
+    }
     if (shareTeamsBox) {
       const prevChecked = new Set(
         Array.from(shareTeamsBox.querySelectorAll('input.shareable-team-cb:checked')).map(
@@ -550,7 +604,7 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         params.set('mode', 'register');
         params.set('codes', codes.join(','));
         if (shareRoleSel.value) params.set('role', shareRoleSel.value);
-        const generatedUrl = baseAppUrl + '?' + params.toString();
+        const generatedUrl = getActiveInviteBaseUrl() + '?' + params.toString();
         if (shareResultBox) shareResultBox.style.display = 'block';
         if (shareUrlTextEl) shareUrlTextEl.textContent = generatedUrl;
         if (copyShareBtn) copyShareBtn.style.display = 'inline-flex';
@@ -601,6 +655,50 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
           '</div>'
       )
       .join('');
+  }
+  if (ctx.isClubAdmin) {
+    const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
+    const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
+    const localBadge = document.getElementById('localDrillMediaStatusBadge');
+    const connectDriveLabelEl = document.getElementById('connectGoogleDriveBtnLabel');
+    const cfg = getDrillMediaDriveConfig();
+    const localFiles = getLocalDrillMediaFiles();
+    const idxState = getDrillMediaDriveIndex();
+    const driveConnected = hasConnectedDriveToken();
+    const driveEmail = getConnectedDriveAccountEmail();
+
+    if (driveUrlInput && document.activeElement !== driveUrlInput) {
+      driveUrlInput.value = cfg.folderUrl;
+    }
+    if (localBadge) {
+      if (localFiles.length > 0) {
+        localBadge.className = 'badge badge-emerald';
+        localBadge.textContent = localFiles.length + ' Local GIFs Ready';
+      } else {
+        localBadge.className = 'badge badge-amber';
+        localBadge.textContent = '0 Local GIFs';
+      }
+    }
+    if (connectDriveLabelEl) {
+      connectDriveLabelEl.textContent = driveConnected
+        ? 'Drive Connected' + (driveEmail ? ' (' + driveEmail.split('@')[0] + ')' : '')
+        : 'Connect Google Drive';
+    }
+    if (driveBadge) {
+      if (idxState.accessState === 'ok') {
+        driveBadge.className = 'badge badge-emerald';
+        driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
+      } else if (idxState.accessState === 'private') {
+        driveBadge.className = 'badge badge-red';
+        driveBadge.textContent = 'Drive Folder Private';
+      } else if (idxState.files.length > 0) {
+        driveBadge.className = 'badge badge-navy';
+        driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
+      } else {
+        driveBadge.className = 'badge badge-amber';
+        driveBadge.textContent = idxState.accessState === 'unreachable' ? 'Drive Unreachable' : 'Drive Ready';
+      }
+    }
   }
   ctx.renderDocGovernanceSettings();
 }

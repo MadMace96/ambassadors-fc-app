@@ -13,6 +13,7 @@ import {
   type MovableBuilderPhaseKey
 } from './partsEditor.ts';
 import { addSessionPartToBuilderTask } from './sessionPartActions.ts';
+import { bindSessionBuilderModalCloseHandlers } from './sessionStatusUi.ts';
 
 export interface BuilderDomContext {
   getActiveTeamName: () => string;
@@ -74,26 +75,13 @@ export interface BuilderDomContext {
 export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   closeTrialModal: () => void;
   closeAiSynthModal: () => void;
+  closeSessionBuilderModal: () => void;
 } {
-  const stickyMenuWrap = document.getElementById('stickyBuilderMenuWrap');
-  const stickyMenuBtn = document.getElementById('stickyBuilderMenuBtn');
-  const stickyMenuPopover = document.getElementById('stickyBuilderMenuPopover');
-  const closeStickyMenu = () => {
-    stickyMenuPopover?.classList.remove('open');
-    stickyMenuBtn?.setAttribute('aria-expanded', 'false');
-  };
-  if (stickyMenuBtn && stickyMenuPopover) {
-    stickyMenuBtn.onclick = (e) => {
-      e.stopPropagation();
-      const willOpen = !stickyMenuPopover.classList.contains('open');
-      stickyMenuPopover.classList.toggle('open', willOpen);
-      stickyMenuBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    };
-    stickyMenuPopover.addEventListener('click', closeStickyMenu);
-    document.addEventListener('click', (e) => { if (stickyMenuWrap && !stickyMenuWrap.contains(e.target as Node)) closeStickyMenu(); });
-  }
+  const closeSessionBuilderModal = bindSessionBuilderModalCloseHandlers(ctx);
+
   ['sessionTitleInput', 'sessionDateInput', 'sessionTimeInput', 'sessionCoachInput'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', () => ctx.markSessionDirty(true));
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => ctx.markSessionDirty(true));
   });
 
   const dismissEditBannerBtn = document.getElementById('dismissEditBannerBtn');
@@ -254,7 +242,9 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   }
 
   let saveAsNewCopyRequested = false;
-  const performSaveSession = () => {
+  const saveSessionBtn = document.getElementById('saveSessionBtn');
+  if (saveSessionBtn) {
+    saveSessionBtn.onclick = () => {
       const activeTeam = ctx.getActiveTeamName();
       if (!activeTeam) return ctx.showToast('Join a team first to save sessions.');
       const attendanceSnapshot = ctx.getRosterPlayers().map(p => {
@@ -361,37 +351,46 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       ctx.renderCalendar();
       ctx.renderRoster();
       ctx.renderSessionParts();
-      ctx.showToast('Saved "' + sessRecord.title + '"!');
-  };
-  document.addEventListener('afc:save-session', performSaveSession);
+      ctx.showToast('Saved "' + sessRecord.title + '" & attendance log to Calendar!');
+    };
+  }
 
-  document.addEventListener('afc:edit-saved-session', () => {
-    ctx.setIsSessionReadOnlyView(false);
-    ctx.setScrimmageEditUnlocked?.(false);
-    ctx.setSessionEditBannerDismissed(false);
-    ctx.updateEditingSessionUI();
-    ctx.updateStickyActionBar();
-    ctx.renderSessionParts();
-    document.getElementById('sessionTitleInput')?.focus();
-  });
+  const editSavedSessionBtn = document.getElementById('editSavedSessionBtn');
+  if (editSavedSessionBtn) {
+    editSavedSessionBtn.onclick = () => {
+      ctx.setIsSessionReadOnlyView(false);
+      ctx.setScrimmageEditUnlocked?.(false);
+      ctx.setSessionEditBannerDismissed(false);
+      ctx.updateEditingSessionUI();
+      ctx.updateStickyActionBar();
+      ctx.renderSessionParts();
+      document.getElementById('sessionTitleInput')?.focus();
+    };
+  }
 
   const cancelEditSavedSessionBtn = document.getElementById('cancelEditSavedSessionBtn');
-  if (cancelEditSavedSessionBtn) cancelEditSavedSessionBtn.onclick = () => {
-    ctx.setIsSessionReadOnlyView(true);
-    ctx.setScrimmageEditUnlocked?.(false);
-    ctx.updateEditingSessionUI();
-    ctx.updateStickyActionBar();
-    ctx.renderSessionParts();
-  };
+  if (cancelEditSavedSessionBtn) {
+    cancelEditSavedSessionBtn.onclick = () => {
+      ctx.setIsSessionReadOnlyView(true);
+      ctx.setScrimmageEditUnlocked?.(false);
+      ctx.updateEditingSessionUI();
+      ctx.updateStickyActionBar();
+      ctx.renderSessionParts();
+    };
+  }
 
   const saveAsNewSessionCopyBtn = document.getElementById('saveAsNewSessionCopyBtn');
-  if (saveAsNewSessionCopyBtn) saveAsNewSessionCopyBtn.onclick = () => {
-    saveAsNewCopyRequested = true;
-    ctx.setCurrentEditingSessionId(null);
-    const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
-    if (titleInp && titleInp.value && !/\(Copy\)/i.test(titleInp.value)) titleInp.value = titleInp.value.trim() + ' (Copy)';
-    performSaveSession();
-  };
+  if (saveAsNewSessionCopyBtn) {
+    saveAsNewSessionCopyBtn.onclick = () => {
+      saveAsNewCopyRequested = true;
+      ctx.setCurrentEditingSessionId(null);
+      const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
+      if (titleInp && titleInp.value && !/\(Copy\)/i.test(titleInp.value)) {
+        titleInp.value = titleInp.value.trim() + ' (Copy)';
+      }
+      if (saveSessionBtn) saveSessionBtn.click();
+    };
+  }
 
   const deleteCurrentSessionBtn = document.getElementById('deleteCurrentSessionBtn');
   if (deleteCurrentSessionBtn) {
@@ -538,9 +537,5 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   }
 
   const closeAiSynthModal = bindAiSynthModalHandlers(ctx);
-
-  return {
-    closeTrialModal,
-    closeAiSynthModal
-  };
+  return { closeTrialModal, closeAiSynthModal, closeSessionBuilderModal };
 }

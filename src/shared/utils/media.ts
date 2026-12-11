@@ -13,23 +13,6 @@ export interface VimeoMeta {
   hash: string;
 }
 
-export interface InstagramMeta {
-  id: string;
-  postType: 'reel' | 'p' | 'tv';
-  watchUrl: string;
-  embedUrl: string;
-  creatorHandle?: string;
-  creatorUrl?: string;
-}
-
-export interface FacebookMeta {
-  id: string;
-  watchUrl: string;
-  embedUrl: string;
-  creatorSlug?: string;
-  creatorUrl?: string;
-}
-
 export interface DrillVideoMeta {
   kind: 'youtube' | 'vimeo' | 'instagram' | 'facebook' | 'file';
   id: string;
@@ -38,6 +21,24 @@ export interface DrillVideoMeta {
   embedUrl: string;
   thumbUrl: string;
   badgeText: string;
+}
+
+export interface InstagramMeta {
+  kind: 'post' | 'reel' | 'tv';
+  id: string;
+  watchUrl: string;
+  embedUrl: string;
+  creatorHandle?: string;
+  creatorUrl?: string;
+}
+
+export interface FacebookMeta {
+  kind: 'reel' | 'video' | 'share' | 'watch';
+  id: string;
+  watchUrl: string;
+  embedUrl: string;
+  creatorSlug?: string;
+  creatorUrl?: string;
 }
 
 export interface ReferenceLinkItem {
@@ -106,34 +107,29 @@ export function extractYouTubeMeta(rawUrl: unknown, defaultMuted?: boolean): You
 }
 
 const INSTAGRAM_RESERVED_SEGMENTS = new Set([
+  'p',
   'reel',
   'reels',
-  'p',
   'tv',
-  'explore',
   'stories',
+  'explore',
   'accounts',
-  'direct',
-  'about',
-  'legal',
-  'privacy'
+  'direct'
 ]);
 
 const FACEBOOK_RESERVED_SEGMENTS = new Set([
   'watch',
   'reel',
-  'reels',
+  'videos',
   'share',
-  'video.php',
-  'plugins',
-  'groups',
   'events',
-  'login',
-  'sharer.php',
-  'story.php',
+  'groups',
+  'pages',
   'photo',
   'photos',
-  'permalink.php'
+  'story.php',
+  'permalink.php',
+  'plugins'
 ]);
 
 export function extractInstagramMeta(rawUrl: unknown): InstagramMeta | null {
@@ -142,46 +138,48 @@ export function extractInstagramMeta(rawUrl: unknown): InstagramMeta | null {
   try {
     const parsed = new URL(safe);
     const host = parsed.hostname.toLowerCase();
-    if (!/(?:^|\.)instagram\.com$|^instagr\.am$/i.test(host)) return null;
-    const segments = parsed.pathname.split('/').filter(Boolean);
-    if (segments.length === 0) return null;
-
-    let creatorHandle = '';
-    let rawType = '';
-    let postId = '';
-
-    if (/^(reel|reels|p|tv)$/i.test(segments[0]) && segments[1]) {
-      rawType = segments[0].toLowerCase();
-      postId = segments[1];
-    } else if (segments.length >= 3 && /^(reel|reels|p|tv)$/i.test(segments[1]) && segments[2]) {
-      const candidateHandle = segments[0].replace(/^@+/, '');
-      if (!INSTAGRAM_RESERVED_SEGMENTS.has(candidateHandle.toLowerCase())) {
-        creatorHandle = candidateHandle;
-      }
-      rawType = segments[1].toLowerCase();
-      postId = segments[2];
-    } else if (/^instagr\.am$/i.test(host) && segments[0] === 'p' && segments[1]) {
-      rawType = 'p';
-      postId = segments[1];
+    if (!/(?:^|\.)instagram\.com$/i.test(host) && !/(?:^|\.)instagr\.am$/i.test(host)) {
+      return null;
     }
-
-    if (!postId || !/^[A-Za-z0-9_-]{4,60}$/.test(postId)) return null;
-    const postType: 'reel' | 'p' | 'tv' =
-      rawType === 'reel' || rawType === 'reels' ? 'reel' : rawType === 'tv' ? 'tv' : 'p';
-    const watchUrl = 'https://www.instagram.com/' + postType + '/' + encodeURIComponent(postId) + '/';
-    const embedUrl = watchUrl + 'embed/';
-    return {
-      id: postId,
-      postType,
-      watchUrl,
-      embedUrl,
-      ...(creatorHandle
-        ? {
-            creatorHandle: '@' + creatorHandle,
-            creatorUrl: 'https://www.instagram.com/' + encodeURIComponent(creatorHandle) + '/'
-          }
-        : {})
-    };
+    const segs = parsed.pathname.split('/').filter(Boolean);
+    let creatorHandle = '';
+    let idx = 0;
+    if (segs[0] && !INSTAGRAM_RESERVED_SEGMENTS.has(segs[0].toLowerCase())) {
+      creatorHandle = '@' + segs[0].replace(/^@+/, '');
+      idx = 1;
+    }
+    const typeSeg = (segs[idx] || '').toLowerCase();
+    const idSeg = segs[idx + 1] || '';
+    if ((typeSeg === 'p' || typeSeg === 'reel' || typeSeg === 'reels' || typeSeg === 'tv') && idSeg) {
+      const cleanId = idSeg.replace(/[^A-Za-z0-9_-]/g, '');
+      if (!cleanId) return null;
+      const canonicalKind = typeSeg === 'tv' ? 'tv' : typeSeg === 'p' ? 'p' : 'reel';
+      const watchUrl = 'https://www.instagram.com/' + canonicalKind + '/' + encodeURIComponent(cleanId) + '/';
+      return {
+        kind: typeSeg === 'tv' ? 'tv' : typeSeg === 'p' ? 'post' : 'reel',
+        id: cleanId,
+        watchUrl,
+        embedUrl: watchUrl + 'embed/',
+        ...(creatorHandle
+          ? {
+              creatorHandle,
+              creatorUrl: 'https://www.instagram.com/' + encodeURIComponent(creatorHandle.slice(1)) + '/'
+            }
+          : {})
+      };
+    }
+    if (creatorHandle) {
+      const profileUrl = 'https://www.instagram.com/' + encodeURIComponent(creatorHandle.slice(1)) + '/';
+      return {
+        kind: 'post',
+        id: creatorHandle.slice(1),
+        watchUrl: profileUrl,
+        embedUrl: '',
+        creatorHandle,
+        creatorUrl: profileUrl
+      };
+    }
+    return null;
   } catch {
     return null;
   }
@@ -193,44 +191,35 @@ export function extractFacebookMeta(rawUrl: unknown): FacebookMeta | null {
   try {
     const parsed = new URL(safe);
     const host = parsed.hostname.toLowerCase();
-    if (!/(?:^|\.)facebook\.com$|^fb\.watch$/i.test(host)) return null;
-    const segments = parsed.pathname.split('/').filter(Boolean);
-
-    if (/^fb\.watch$/i.test(host)) {
-      const shortId = segments[0] || '';
-      if (!shortId || !/^[A-Za-z0-9_-]{3,80}$/.test(shortId)) return null;
+    if (!/(?:^|\.)(?:facebook\.com|fb\.watch)$/i.test(host)) {
+      return null;
+    }
+    if (/(?:^|\.)fb\.watch$/i.test(host)) {
+      const shortId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      if (!shortId) return null;
       return {
-        id: 'fbwatch_' + shortId,
+        kind: 'watch',
+        id: shortId,
         watchUrl: safe,
         embedUrl: 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(safe) + '&show_text=false'
       };
     }
-
-    let id = '';
+    const segs = parsed.pathname.split('/').filter(Boolean);
+    const firstLower = (segs[0] || '').toLowerCase();
     let creatorSlug = '';
-
-    if (segments[0] === 'reel' && segments[1] && /^[A-Za-z0-9_-]{4,60}$/.test(segments[1])) {
-      id = segments[1];
-    } else if ((segments[0] === 'watch' || segments[0] === 'video.php') && parsed.searchParams.get('v')) {
-      id = String(parsed.searchParams.get('v') || '').trim();
-    } else if (segments[0] === 'share' && segments[1] && segments[2] && /^[rvp]$/i.test(segments[1])) {
-      id = 'share_' + segments[2];
-    } else if (segments.length >= 3 && (segments[1] === 'videos' || segments[1] === 'reel') && segments[2]) {
-      const slug = segments[0];
-      if (slug && !FACEBOOK_RESERVED_SEGMENTS.has(slug.toLowerCase())) {
-        creatorSlug = slug;
-      }
-      const vidSeg = /^[A-Za-z0-9_-]{4,60}$/.test(segments[2]) ? segments[2] : segments[3] || segments[2];
-      id = vidSeg;
-    } else if (parsed.searchParams.get('v')) {
-      id = String(parsed.searchParams.get('v') || '').trim();
-    } else if (parsed.searchParams.get('story_fbid')) {
-      id = String(parsed.searchParams.get('story_fbid') || '').trim();
+    if (segs[0] && !FACEBOOK_RESERVED_SEGMENTS.has(firstLower)) {
+      creatorSlug = segs[0];
     }
-
-    if (!id) return null;
+    const vParam = parsed.searchParams.get('v') || '';
+    const reelMatch = parsed.pathname.match(/\/reel\/([^/?#]+)/i);
+    const videosMatch = parsed.pathname.match(/\/videos\/(?:[^/]+\/)?(\d+[^/?#]*)/i);
+    const shareMatch = parsed.pathname.match(/\/share\/(?:r|v)\/([^/?#]+)/i);
+    const id = vParam || (reelMatch && reelMatch[1]) || (videosMatch && videosMatch[1]) || (shareMatch && shareMatch[1]) || '';
+    if (!id && firstLower !== 'watch') return null;
+    const kind: FacebookMeta['kind'] = reelMatch ? 'reel' : shareMatch ? 'share' : firstLower === 'watch' ? 'watch' : 'video';
     return {
-      id,
+      kind,
+      id: id || 'watch',
       watchUrl: safe,
       embedUrl: 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(safe) + '&show_text=false',
       ...(creatorSlug
@@ -623,11 +612,20 @@ export type DriveMediaLookupResolver = (
   query: DriveMediaLookupQuery
 ) => { id: string; name: string; folderId?: string } | null;
 
+export type LocalMediaLookupResolver = (
+  query: DriveMediaLookupQuery
+) => { relativeUrl: string; name: string } | null;
+
 let registeredDriveMediaLookup: DriveMediaLookupResolver | null = null;
+let registeredLocalMediaLookup: LocalMediaLookupResolver | null = null;
 let registeredDriveBlobUrlResolver: ((fileId: string) => string) | null = null;
 
 export function registerDriveMediaLookupResolver(fn: DriveMediaLookupResolver): void {
   registeredDriveMediaLookup = fn;
+}
+
+export function registerLocalMediaLookupResolver(fn: LocalMediaLookupResolver): void {
+  registeredLocalMediaLookup = fn;
 }
 
 export function registerDriveBlobUrlResolver(fn: (fileId: string) => string): void {
@@ -672,10 +670,15 @@ export function buildGitHubDrillCandidateUrls(rawStr: unknown): string[] {
   ]));
 
   const urls: string[] = [];
+  const canUseSameOriginStatic =
+    typeof window === 'undefined' ||
+    (/^https?:/i.test(window.location.protocol) && !/github\.io$/i.test(String(window.location.hostname || '')));
   const hostedPreview = isHostedPreviewEnvironment();
   pathsToTry.forEach(p => {
     const enc = encodeRelativeAssetPath(p);
-    if (!hostedPreview) {
+    if (canUseSameOriginStatic) {
+      urls.push('/' + enc);
+    } else if (!hostedPreview) {
       urls.push(enc);
     }
     urls.push('https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/' + enc);
@@ -700,6 +703,19 @@ export function resolveDrillMediaCandidates(input: {
     return { driveFileId: '', candidates: [rawGif] };
   }
 
+  let matchedLocalUrl = '';
+  if (registeredLocalMediaLookup) {
+    const localHit = registeredLocalMediaLookup({
+      rawPath: rawGif,
+      driveFileId: rawDriveId,
+      driveFileName: rawDriveName,
+      title: rawTitle
+    });
+    if (localHit && localHit.relativeUrl) {
+      matchedLocalUrl = localHit.relativeUrl;
+    }
+  }
+
   let matchedDriveId = extractGoogleDriveFileId(rawDriveId) || extractGoogleDriveFileId(rawGif);
   if (!matchedDriveId && registeredDriveMediaLookup) {
     const hit = registeredDriveMediaLookup({
@@ -714,6 +730,9 @@ export function resolveDrillMediaCandidates(input: {
   }
 
   const candidates: string[] = [];
+  if (matchedLocalUrl) {
+    candidates.push(matchedLocalUrl);
+  }
   if (matchedDriveId) {
     if (registeredDriveBlobUrlResolver) {
       const blobHit = registeredDriveBlobUrlResolver(matchedDriveId);
@@ -723,18 +742,24 @@ export function resolveDrillMediaCandidates(input: {
   }
 
   if (rawGif && !matchedDriveId) {
-    const isVideoLink = Boolean(extractYouTubeMeta(rawGif) || extractVimeoMeta(rawGif) || extractInstagramMeta(rawGif) || extractFacebookMeta(rawGif) || isDirectVideoFile(rawGif));
+    const isVideoLink = Boolean(
+      extractYouTubeMeta(rawGif) ||
+      extractVimeoMeta(rawGif) ||
+      extractInstagramMeta(rawGif) ||
+      extractFacebookMeta(rawGif) ||
+      isDirectVideoFile(rawGif)
+    );
     if (!isVideoLink) {
-    const ghCandidates = buildGitHubDrillCandidateUrls(rawGif);
-    if (ghCandidates.length > 0) {
-      candidates.push(...ghCandidates);
-    } else if (/^https?:/i.test(rawGif) && !extractGoogleDriveFileId(rawGif)) {
-      if (/dropbox\.com/i.test(rawGif)) {
-        candidates.push(rawGif.replace(/[?&]dl=0/i, '?raw=1').replace(/www\.dropbox\.com/i, 'dl.dropboxusercontent.com'));
-      } else {
-        candidates.push(rawGif);
+      const ghCandidates = buildGitHubDrillCandidateUrls(rawGif);
+      if (ghCandidates.length > 0) {
+        candidates.push(...ghCandidates);
+      } else if (/^https?:/i.test(rawGif) && !extractGoogleDriveFileId(rawGif)) {
+        if (/dropbox\.com/i.test(rawGif)) {
+          candidates.push(rawGif.replace(/[?&]dl=0/i, '?raw=1').replace(/www\.dropbox\.com/i, 'dl.dropboxusercontent.com'));
+        } else {
+          candidates.push(rawGif);
+        }
       }
-    }
     }
   }
 
@@ -742,20 +767,6 @@ export function resolveDrillMediaCandidates(input: {
     driveFileId: matchedDriveId,
     candidates: Array.from(new Set(candidates.filter(Boolean)))
   };
-}
-
-export function resolveDrillMediaUrl(
-  rawUrl: unknown,
-  extra?: { driveFileId?: unknown; driveFileName?: unknown; title?: unknown }
-): string {
-  const res = resolveDrillMediaCandidates({
-    gifUrl: rawUrl,
-    driveFileId: extra && extra.driveFileId,
-    driveFileName: extra && extra.driveFileName,
-    title: extra && extra.title
-  });
-  if (res.candidates.length > 0) return res.candidates[0];
-  return String(rawUrl || '').trim();
 }
 
 export function parseReferenceLinks(rawStr: unknown): ReferenceLinkItem[] {

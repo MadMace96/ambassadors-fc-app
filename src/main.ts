@@ -21,19 +21,13 @@ import {
 import { initRosterDomHandlers } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
 
-const setBootPhase = (phase: string) => {
-  if (typeof window !== 'undefined') (window as any).__afcBootPhase = phase;
-};
-setBootPhase('module_eval');
-const rt = createAppRuntime();
-const { state } = rt;
-setBootPhase('runtime_ready');
-
 onDomReady(() => {
-  setBootPhase('dom_ready');
-  initThemeController(showToast);
-  const bootParams = parseSmartBootParams();
-  state.activeUrlInviteToken = bootParams.paramToken;
+  try {
+    const rt = createAppRuntime();
+    const { state } = rt;
+    initThemeController(showToast);
+    const bootParams = parseSmartBootParams();
+    state.activeUrlInviteToken = bootParams.paramToken;
 
   initAuthDomHandlers(
     {
@@ -41,7 +35,9 @@ onDomReady(() => {
       getCurrentUser: () => state.currentUser,
       getIsDemoUser: () => state.isDemoUser,
       getIsRegisterMode: () => state.isRegisterMode,
-      setIsRegisterMode: val => { state.isRegisterMode = val; },
+      setIsRegisterMode: val => {
+        state.isRegisterMode = val;
+      },
       getActiveTabKey: () => state.activeTabKey,
       getActiveTeamName: () => state.activeTeamName,
       getUserTeams: () => state.userTeams,
@@ -68,7 +64,6 @@ onDomReady(() => {
     },
     bootParams
   );
-  setBootPhase('auth_ready');
 
   initInviteDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
@@ -119,6 +114,7 @@ onDomReady(() => {
       renderSubLogList: rt.renderSubLogList,
       syncDrillsFromGoogleSheet: rt.syncDrillsFromGoogleSheet,
       syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+      syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
       syncDrillsFromGitHubRepo: rt.syncDrillsFromGitHubRepo,
       syncVideosFromGoogleSheet: rt.syncVideosFromGoogleSheet,
       pruneExpiredToasts,
@@ -146,6 +142,7 @@ onDomReady(() => {
   rt.drillEditorController.bindDrillEditModalEvents();
   const { closeVideoPlayer, closeDiagramLightbox } = initDrillsAndVideosDomHandlers({
     getIsClubAdmin: () => state.isClubAdmin,
+    getCurrentUserRole: () => state.currentUserRole,
     openAdminDrillMetadataModal: rt.openAdminDrillMetadataModal,
     setDrillVisibleLimit: limit => {
       state.drillVisibleLimit = limit;
@@ -158,10 +155,13 @@ onDomReady(() => {
     renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
     renderSessionParts: rt.renderSessionParts,
     syncDrillsFromDriveFolder: rt.syncDrillsFromDriveFolder,
+    syncLocalDrillMediaFiles: rt.syncLocalDrillMediaFiles,
+    uploadDrillMediaFiles: rt.uploadDrillMediaFiles,
     cacheOfflineSidelineAssets: rt.cacheOfflineSidelineAssets,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     teardownActiveVimeoPlayer: rt.teardownActiveVimeoPlayer,
     openCreatorDrillsPage: rt.openCreatorDrillsPage,
+    renderSettingsPanel: rt.renderSettingsPanel,
     showToast
   });
 
@@ -189,6 +189,7 @@ onDomReady(() => {
     saveCalendarEventsBatchToTeam: rt.saveCalendarEventsBatchToTeam,
     saveCalendarEventToTeam: rt.saveCalendarEventToTeam,
     closeCalendarAddEventModal: rt.closeCalendarAddEventModal,
+    openCalendarAddEventModal: rt.openCalendarAddEventModal,
     closeDeleteCalendarEventModal: rt.closeDeleteCalendarEventModal,
     resetSeriesDeleteArmState: rt.resetSeriesDeleteArmState,
     executeDeleteCalendarEvent: rt.executeDeleteCalendarEvent,
@@ -197,12 +198,10 @@ onDomReady(() => {
     loadTeamStateFromStorage: rt.loadTeamStateFromStorage,
     loadGameIntoPlanner: rt.loadGameIntoPlanner,
     loadSessionIntoBuilder: rt.loadSessionIntoBuilder,
-    openCalendarAddEventModal: rt.openCalendarAddEventModal,
     publishActivityNotification: rt.publishActivityNotification,
     showToast
   });
-
-  const { closeTrialModal, closeAiSynthModal } = initBuilderDomHandlers({
+  const { closeTrialModal, closeAiSynthModal, closeSessionBuilderModal } = initBuilderDomHandlers({
     getActiveTeamName: () => state.activeTeamName,
     getCurrentUser: () => state.currentUser,
     getSessionReturnTab: () => state.sessionReturnTab,
@@ -478,9 +477,13 @@ onDomReady(() => {
   });
 
   const openPlsBtn = document.getElementById('openPlayerLearningSuiteBtn');
-  if (openPlsBtn) openPlsBtn.onclick = () => rt.openPlayerLearningSuite(null, 'session');
+  if (openPlsBtn) {
+    openPlsBtn.onclick = () => rt.openPlayerLearningSuite(null, 'session');
+  }
   const openMyProfileBtn = document.getElementById('openMyPlayerProfileBtn');
-  if (openMyProfileBtn) openMyProfileBtn.onclick = () => rt.openMatchedPlayerOwnProfile('idp');
+  if (openMyProfileBtn) {
+    openMyProfileBtn.onclick = () => rt.openMatchedPlayerOwnProfile('idp');
+  }
 
   const modalCloseCallbacks = {
     closeInBuilderDrillDrawer: rt.closeInBuilderDrillDrawer,
@@ -500,18 +503,32 @@ onDomReady(() => {
     closeNotificationsModal,
     closeLargeFieldModal: rt.closeLargeFieldModal,
     closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
-    closeRoleOnboardingModal: rt.closeRoleOnboarding
+    closeRoleOnboardingModal: rt.closeRoleOnboarding,
+    closeSessionBuilderModal
   };
-
   initGlobalEscapeModalCloser(modalCloseCallbacks);
 
   initMobileBackNavigation({
     ...modalCloseCallbacks,
     getActiveTabKey: () => state.activeTabKey,
     getActiveDrillCreatorFilter: () => state.activeDrillCreatorFilter,
-    setActiveDrillCreatorFilter: val => { state.activeDrillCreatorFilter = val; },
-    setDrillVisibleLimit: limit => { state.drillVisibleLimit = limit; },
+    setActiveDrillCreatorFilter: val => {
+      state.activeDrillCreatorFilter = val;
+    },
+    setDrillVisibleLimit: limit => {
+      state.drillVisibleLimit = limit;
+    },
     switchTab: rt.switchTab
   });
-  setBootPhase('workspace_ready');
+  } catch (err) {
+    const btn = document.getElementById('previewBypassLoginBtn');
+    if (btn) btn.textContent = 'Skip Sign-In & Open App Preview (Admin Mode)';
+    const status = document.getElementById('authStatusText');
+    if (status) {
+      status.textContent = 'App initialization error — please reload the page.';
+    }
+    if (typeof console !== 'undefined' && console.error) {
+      console.error('App boot failed:', err);
+    }
+  }
 });

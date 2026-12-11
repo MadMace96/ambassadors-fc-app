@@ -23,18 +23,3 @@ export function getConnectedDriveAccountEmail(): string {
 export function hasConnectedDriveToken(): boolean {
   return hasDriveAccessToken();
 }
-
-export async function connectGoogleDriveWithOAuth(): Promise<{ accessToken: string; email: string }> {
-  const res = await connectGoogleDriveAccount();
-  if (!res.ok) {
-    throw new Error(res.error || 'Google Drive connection failed.');
-  }
-  const accessToken = getDriveAccessToken();
-  if (!accessToken) {
-    throw new Error('Google Drive permission was not granted.');
-  }
-  return {
-    accessToken,
-    email: res.email || getDriveConnectedEmail()
-  };
-}

@@ -1,9 +1,14 @@
-export type RoleOnboardingKey =
-  | 'Head Coach'
-  | 'Assistant Coach'
-  | 'Team Manager'
-  | 'Club Admin'
-  | 'Player';
+import type {
+  OnboardingActionTarget,
+  OnboardingPreviewTab,
+  RoleOnboardingKey
+} from './roleOnboardingTypes.ts';
+
+export type {
+  OnboardingActionTarget,
+  OnboardingPreviewTab,
+  RoleOnboardingKey
+};
 
 export interface RoleOnboardingFeatureItem {
   title: string;
@@ -28,17 +33,6 @@ export interface RoleOnboardingSearchExample {
   filterPath: string;
   detail: string;
 }
-
-export type OnboardingPreviewTab =
-  | 'calendar'
-  | 'builder'
-  | 'gameday'
-  | 'drills'
-  | 'videos'
-  | 'roster'
-  | 'settings';
-
-export type OnboardingActionTarget = OnboardingPreviewTab | 'learning-suite';
 
 export interface RoleOnboardingStage {
   id: string;
@@ -299,12 +293,12 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'AI & Template',
         pageName: 'Session Builder · AI & Templates',
         previewTab: 'builder',
-        targetSelectors: ['#openAiSynthesizeModalBtn', '#stickyBuilderMenuBtn'],
+        targetSelectors: ['#openAiSynthesizeModalBtn', '#loadStandardTemplateBtn', '#duplicateCurrentSessionBtn'],
         jumpTarget: 'builder',
         jumpLabel: 'Edit Session',
-        headline: 'Create with AI & Session Templates',
-        summary: 'Generate a tailored plan from your Drill Library and player 1–9 rubric gaps, or open Templates & More for presets, duplicates, and blank plans.',
-        actionPrompt: 'Click Create with AI in the bottom bar for rubric-guided drill picks, or open Templates & More for Standard Template.',
+        headline: 'AI Synthesize & Standard Session Template',
+        summary: 'Generate a tailored plan from your Drill Library and player 1–9 rubric gaps, or load the 5-part coaching blueprint in one click.',
+        actionPrompt: 'Click AI Synthesize for rubric-guided drill picks, or hit Standard Template to preload Warm-Up, Technical, Scrimmage, and Devotional.',
         bullets: [
           'Duplicate Session clones any favorite plan onto a new date.',
           'Always review AI suggestions and tweak timing to fit your field.'
@@ -364,10 +358,10 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'Check-In & Save',
         pageName: 'Session Builder · Attendance & Save',
         previewTab: 'builder',
-        targetSelectors: ['#sessionAttendanceCard', '#markAllPresentBtn', '#stickyPrimarySaveBtn'],
-        headline: 'Present-Only Scrimmages, TRIAL & Save Session',
+        targetSelectors: ['#sessionAttendanceCard', '#markAllPresentBtn', '#saveSessionBtn'],
+        headline: 'Present-Only Scrimmages, TRIAL & Save to Calendar',
         summary: 'Check players Present (First Name L.), tag temporary TRIAL guests, and save the finished plan cleanly to your team calendar.',
-        actionPrompt: 'Mark arriving athletes Present (or All Present) so scrimmage teams only draw from who is on the pitch, then click Save Session.',
+        actionPrompt: 'Mark arriving athletes Present (or All Present) so scrimmage teams only draw from who is on the pitch, then click Save to Calendar.',
         bullets: [
           'Excused and unexcused absences drop out of scrimmage pools automatically.',
           'TRIAL players stay session-isolated until promoted to Master Roster.'
@@ -1244,12 +1238,12 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'AI & Curriculum',
         pageName: 'Session Builder · Templates & DOC Guidance',
         previewTab: 'builder',
-        targetSelectors: ['#openAiSynthesizeModalBtn', '#stickyBuilderMenuBtn', '#sessionDocThemeBanner'],
+        targetSelectors: ['#openAiSynthesizeModalBtn', '#loadStandardTemplateBtn', '#sessionDocThemeBanner'],
         jumpTarget: 'builder',
         jumpLabel: 'Open Builder',
-        headline: 'Audit Create with AI, Templates & DOC Standards',
-        summary: 'Confirm coaches have instant access to Create with AI rubric synthesis, Standard Templates, and monthly DOC tactical cues.',
-        actionPrompt: 'Test Standard Template or Create with AI in the bottom bar to verify drills pull cleanly from club-approved libraries.',
+        headline: 'Audit AI Synthesize, Templates & DOC Standards',
+        summary: 'Confirm coaches have instant access to AI rubric synthesis, Standard Templates, and monthly DOC tactical cues.',
+        actionPrompt: 'Test Standard Template or AI Synthesize to verify drills pull cleanly from club-approved libraries.',
         bullets: [
           'Remember: Role Preview (Player) hides Session Builder completely.',
           'Expand View Sample below for the AFC-1112 curriculum checklist.'
@@ -1279,10 +1273,10 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'Attendance & Print',
         pageName: 'Session Builder · Scrimmages & Clean Preview',
         previewTab: 'builder',
-        targetSelectors: ['#sessionAttendanceCard', '#toggleCleanPreviewBtn', '#stickyPrimarySaveBtn'],
+        targetSelectors: ['#sessionAttendanceCard', '#toggleCleanPreviewBtn', '#saveSessionBtn'],
         headline: 'Present-Only Scrimmages & Clean Preview',
         summary: 'Verify coaches isolate TRIAL guests cleanly, pull scrimmage pools from present players, and export print-ready sheets.',
-        actionPrompt: 'Check Session Attendance rules and click Preview on the bottom bar to inspect the distraction-free field/print handout.',
+        actionPrompt: 'Check Session Attendance rules and click Clean Preview to inspect the distraction-free field/print handout.',
         bullets: [
           'Enforces First Name L. athlete naming across shared plans.',
           'Offline IndexedDB outbox handles multi-device edits safely.'

@@ -478,6 +478,7 @@ export function openVideoModalViewer(
     };
   }
   updateEmbeddedVideoWatchStatusUi();
+
   if (titleEl) titleEl.textContent = item.title || 'Training Video';
   if (badgesEl) {
     badgesEl.innerHTML =
