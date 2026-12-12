@@ -523,6 +523,18 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
   }
 }
 
+async function readPrimaryOrMirrorDoc(refs: any[]): Promise<any | null> {
+  for (const ref of refs) {
+    try {
+      const snap = await ref.get();
+      if (snap && snap.exists) return snap;
+    } catch (err: any) {
+      if (err && err.code === 'unavailable') throw err;
+    }
+  }
+  return null;
+}
+
 export async function syncAllClubTeamsFromCloudTask(ctx: CloudClubSyncContext): Promise<void> {
   if (!ctx.db || !ctx.userTeams.length || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     return;
@@ -530,14 +542,14 @@ export async function syncAllClubTeamsFromCloudTask(ctx: CloudClubSyncContext): 
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser) return;
   const teamCtx = ctx.buildTeamSyncContext();
-  await Promise.allSettled(
-    ctx.userTeams.flatMap(tName =>
-      getTeamDocRefs(ctx.db, tName).map(async ref => {
-        const snap = await ref.get();
-        if (snap.exists) applyCloudTeamDataTask(tName, snap.data(), teamCtx);
-      })
-    )
-  );
+  for (const tName of ctx.userTeams) {
+    try {
+      const snap = await readPrimaryOrMirrorDoc(getTeamDocRefs(ctx.db, tName));
+      if (snap && snap.exists) applyCloudTeamDataTask(tName, snap.data(), teamCtx);
+    } catch {
+      /* continue remaining teams */
+    }
+  }
 }
 
 export async function attachFirestoreClubSyncTask(ctx: CloudClubSyncContext): Promise<void> {
@@ -545,57 +557,52 @@ export async function attachFirestoreClubSyncTask(ctx: CloudClubSyncContext): Pr
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser) return;
   const refs = getClubDocRefs(ctx.db);
+  if (!refs.length) return;
 
   const prevUnsub = ctx.getUnsubscribeSharedLibsListener();
   if (typeof prevUnsub === 'function') {
     prevUnsub();
     ctx.setUnsubscribeSharedLibsListener(null);
   }
-  const unsubs: Array<() => void> = [];
-  for (const ref of refs) {
-    ref
-      .get()
-      .then((snap: any) => {
-        if (snap.exists) {
-          applyCloudClubDataTask(snap.data(), ctx);
-          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
-        } else if (ctx.getCoachInvitesRegistry().length > 0 || Object.keys(ctx.getUserAccessRegistry()).length > 0) {
-          ctx.persistCurrentTeamState();
-        }
-      })
-      .catch((err: any) => {
-        if (err && err.code === 'unavailable') {
-          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
-          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
-        }
-      });
-
-    const u = ref.onSnapshot(
-      (snap: any) => {
-        if (snap.exists) {
-          applyCloudClubDataTask(snap.data(), ctx);
-          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
-        }
-      },
-      (err: any) => {
-        if (err && err.code === 'unavailable') {
-          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
-          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
-        }
+  let initialResolved = false;
+  const primaryRef = refs[0];
+  const fallbackRef = refs[1];
+  const unsub = primaryRef.onSnapshot(
+    (snap: any) => {
+      const isFirst = !initialResolved;
+      initialResolved = true;
+      if (snap.exists) {
+        applyCloudClubDataTask(snap.data(), ctx);
+        ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+      } else if (fallbackRef) {
+        fallbackRef
+          .get()
+          .then((fbSnap: any) => {
+            if (fbSnap && fbSnap.exists) {
+              applyCloudClubDataTask(fbSnap.data(), ctx);
+              ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+            } else if (ctx.getCoachInvitesRegistry().length > 0 || Object.keys(ctx.getUserAccessRegistry()).length > 0) {
+              ctx.persistCurrentTeamState();
+            }
+          })
+          .catch(() => {});
       }
-    );
-    unsubs.push(u);
-  }
-  ctx.setUnsubscribeSharedLibsListener(() =>
-    unsubs.forEach(fn => {
-      try {
-        fn();
-      } catch {
-        /* ignore */
+      if (isFirst) void syncAllClubTeamsFromCloudTask(ctx);
+    },
+    (err: any) => {
+      if (err && err.code === 'unavailable') {
+        ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+        ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
       }
-    })
+    }
   );
-  syncAllClubTeamsFromCloudTask(ctx);
+  ctx.setUnsubscribeSharedLibsListener(() => {
+    try {
+      unsub();
+    } catch {
+      /* ignore */
+    }
+  });
 }
 
 export async function prefetchClubSecurityAndTeamsOnBootTask(ctx: CloudClubSyncContext): Promise<void> {
@@ -603,13 +610,8 @@ export async function prefetchClubSecurityAndTeamsOnBootTask(ctx: CloudClubSyncC
   try {
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
-    const refs = getClubDocRefs(ctx.db);
-    const results = await Promise.allSettled(refs.map(ref => ref.get()));
-    results.forEach(res => {
-      if (res.status === 'fulfilled' && res.value && res.value.exists) {
-        applyCloudClubDataTask(res.value.data(), ctx);
-      }
-    });
+    const snap = await readPrimaryOrMirrorDoc(getClubDocRefs(ctx.db));
+    if (snap && snap.exists) applyCloudClubDataTask(snap.data(), ctx);
   } catch {
     /* ignore */
   }
@@ -620,13 +622,8 @@ export async function refreshClubDocFromCloudTask(ctx: CloudClubSyncContext): Pr
   try {
     const authUser = await ctx.ensureFirebaseAuthReady();
     if (!authUser) return;
-    const refs = getClubDocRefs(ctx.db);
-    const results = await Promise.allSettled(refs.map(ref => ref.get()));
-    results.forEach(res => {
-      if (res.status === 'fulfilled' && res.value && res.value.exists) {
-        applyCloudClubDataTask(res.value.data(), ctx);
-      }
-    });
+    const snap = await readPrimaryOrMirrorDoc(getClubDocRefs(ctx.db));
+    if (snap && snap.exists) applyCloudClubDataTask(snap.data(), ctx);
   } catch {
     /* ignore */
   }

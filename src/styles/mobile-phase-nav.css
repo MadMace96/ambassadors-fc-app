@@ -144,10 +144,41 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item.active {
   color: #ffffff;
 }
 
-.gd-banner-controls {
+.gd-stats-top-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gd-stats-title-group {
+  flex: 0 1 auto;
+  min-width: 210px;
+}
+.gd-stats-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #0A2647;
+}
+.gd-stats-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+html[data-resolved-theme="dark"] .gd-stats-title {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-stats-subtitle {
+  color: var(--dark-text-muted);
+}
+
+.gd-banner-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  flex: 1 1 540px;
   gap: 10px;
 }
 .gd-match-clock-box {
@@ -155,12 +186,83 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item.active {
   align-items: center;
   flex-wrap: nowrap;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.3);
+  background: #0f172a;
+  color: #ffffff;
   padding: 6px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  min-width: 330px;
+  border: 1px solid #334155;
+  min-width: 315px;
+  min-height: 46px;
   box-sizing: border-box;
+}
+.gd-score-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 225px;
+  gap: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  min-width: 225px;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+html[data-resolved-theme="dark"] .gd-match-clock-box,
+html[data-resolved-theme="dark"] .gd-score-box {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.gd-score-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gd-score-values {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  gap: 8px;
+}
+.gd-score-team {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #f8fafc;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gd-score-team-afc {
+  color: #6ee7b7;
+}
+.gd-score-input {
+  width: 60px;
+  flex: 1 1 52px;
+  max-width: 80px;
+  height: 34px;
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 7px;
+  padding: 2px 6px;
+  text-align: center;
+  outline: none;
+  box-sizing: border-box;
+}
+.gd-score-dash {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #cbd5e1;
+  flex-shrink: 0;
 }
 .gd-match-clock-label {
   font-size: 0.72rem;
@@ -217,14 +319,22 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item.active {
   }
   .gd-banner-controls {
     width: 100%;
+    flex: 1 1 100%;
   }
-  .gd-match-clock-box {
+  .gd-match-clock-box,
+  .gd-score-box {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    flex: 1 1 100%;
     flex-wrap: nowrap;
-    padding: 6px 9px;
+    padding: 6px 10px;
     gap: 6px;
+  }
+  .gd-score-input {
+    max-width: none;
+    font-size: 1.08rem;
+    height: 32px;
   }
   #matchClockInput {
     width: 62px;

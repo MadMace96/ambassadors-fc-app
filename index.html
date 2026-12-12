@@ -323,51 +323,33 @@
     <!-- 2. GAME DAY PLANNER & SUBBING TRACKER TAB -->
     <section id="tab-gameday" class="workspace-section">
       <div class="session-banner">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#6ee7b7;">Ambassadors FC • Match Day Command</span>
-            <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;">Game Lineups &amp; Subbing</h1>
+        <div class="gd-banner-single-row">
+          <div class="gd-banner-title-block">
+            <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
+            <h1 class="gd-banner-heading">Game Lineups &amp; Subbing</h1>
           </div>
 
-          <div class="gd-banner-controls">
-            <div id="matchClockBox" class="gd-match-clock-box">
-              <span class="gd-match-clock-label">TIMER:</span>
-              <input type="text" id="matchClockInput" value="40:00" placeholder="40:00">
-              <button type="button" class="btn btn-emerald btn-sm gd-match-clock-start-btn" id="toggleMatchClockBtn">Start</button>
-              <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
+          <div class="session-meta-grid gd-banner-meta-grid">
+            <div>
+              <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
+              <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
             </div>
-
-            <div style="display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.14);padding:6px 12px;border-radius:10px;font-size:0.82rem;font-weight:800;">
-              <span>Score:</span>
-              <span style="color:#6ee7b7;">AFC</span>
-              <input type="number" id="gameGoalsForInput" value="0" min="0" max="99" style="width:44px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:#fff;border-radius:6px;padding:2px 4px;text-align:center;font-weight:900;">
-              <span>-</span>
-              <input type="number" id="gameGoalsAgainstInput" value="0" min="0" max="99" style="width:44px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:#fff;border-radius:6px;padding:2px 4px;text-align:center;font-weight:900;">
-              <span>OPP</span>
+            <div>
+              <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
+              <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
             </div>
-          </div>
-        </div>
-
-        <div class="session-meta-grid">
-          <div>
-            <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
-            <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-          </div>
-          <div>
-            <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
-            <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
-          </div>
-          <div>
-            <label class="session-meta-label" for="gameDateInput">Match Date</label>
-            <input type="date" id="gameDateInput">
-          </div>
-          <div>
-            <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
-            <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
-          </div>
-          <div>
-            <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
-            <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
+            <div>
+              <label class="session-meta-label" for="gameDateInput">Match Date</label>
+              <input type="date" id="gameDateInput">
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
+              <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
+              <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
+            </div>
           </div>
         </div>
       </div>
@@ -502,7 +484,33 @@
 
       <!-- Page 4: Live Match Stat Tagging -->
       <div class="gameday-subpage-panel" data-gameday-panel="stats">
-        <div id="liveMatchStatTaggerPanel" style="margin-bottom:20px;"></div>
+        <div class="card stat-tagger-card" style="margin-bottom:20px;">
+          <div class="card-header gd-stats-top-header">
+            <div class="gd-stats-title-group">
+              <h3 class="gd-stats-title">Live Match Stats</h3>
+              <p class="gd-stats-subtitle">Tap +1 for team turnovers by zone or shots on target, and log goals &amp; assists by player.</p>
+            </div>
+            <div class="gd-banner-controls gd-stats-controls">
+              <div id="matchClockBox" class="gd-match-clock-box">
+                <span class="gd-match-clock-label">TIMER:</span>
+                <input type="text" id="matchClockInput" value="40:00" placeholder="40:00">
+                <button type="button" class="btn btn-emerald btn-sm gd-match-clock-start-btn" id="toggleMatchClockBtn">Start</button>
+                <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
+              </div>
+              <div class="gd-score-box">
+                <span class="gd-score-label">SCORE:</span>
+                <div class="gd-score-values">
+                  <span class="gd-score-team gd-score-team-afc">AFC</span>
+                  <input type="number" id="gameGoalsForInput" class="gd-score-input" value="0" min="0" max="99" aria-label="AFC Score">
+                  <span class="gd-score-dash">-</span>
+                  <input type="number" id="gameGoalsAgainstInput" class="gd-score-input" value="0" min="0" max="99" aria-label="Opponent Score">
+                  <span class="gd-score-team">OPP</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="liveMatchStatTaggerPanel"></div>
+        </div>
       </div>
 
       <!-- Page 5: Game Day Attendance & Availability -->
@@ -572,12 +580,6 @@
             </select>
             <select id="drillTagFilter" class="select" style="max-width:210px;">
               <option value="ALL">All Tags</option>
-            </select>
-            <select id="drillMediaFilter" class="select" style="max-width:205px;">
-              <option value="ALL">All Media</option>
-              <option value="HAS_GIF">Has GIF Animation</option>
-              <option value="MISSING_GIF">Missing GIF Animation</option>
-              <option value="HAS_VIDEO">Has Video Clip</option>
             </select>
           </div>
           <div id="drillLibraryGrid" class="library-grid"></div>
@@ -1506,23 +1508,10 @@
       <div class="sticky-action-controls">
         <!-- Session Builder Modal Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="builder">
-          <div class="sticky-menu-wrap">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="menu">Templates<span class="sticky-hide-mobile"> &amp; More</span> &#9662;</button>
-            <div class="sticky-up-menu" id="stickyBuilderMoreMenu" role="menu">
-              <div id="sessionCreatorMetaLabel" class="sticky-up-menu-meta"></div>
-              <button type="button" class="sticky-up-menu-item" id="loadStandardTemplateBtn" data-structure-template="standard" role="menuitem" title="Load Standard session template (6 blocks, 100m)">&#128203; Template: Standard</button>
-              <button type="button" class="sticky-up-menu-item" id="loadGroupsTemplateBtn" data-structure-template="groups" role="menuitem" title="Load Groups session template (6 blocks, 100m)">&#128203; Template: Groups</button>
-              <button type="button" class="sticky-up-menu-item" id="loadStationsTemplateBtn" data-structure-template="stations" role="menuitem" title="Load Stations session template (8 blocks, 99m)">&#128203; Template: Stations</button>
-              <button type="button" class="sticky-up-menu-item" id="loadPlayingSessionTemplateBtn" data-structure-template="playing_session" role="menuitem" title="Load Playing Session template (7 blocks, 100m)">&#128203; Template: Playing Session</button>
-              <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
-              <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
-              <button type="button" class="sticky-up-menu-item" id="stickyBuilderAddDrillsBtn" role="menuitem">&#128218; + Add Drills / Search</button>
-            </div>
-          </div>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="stickyBuilderPrintBtn" title="Download PDF" aria-label="Download PDF"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px;"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg>PDF</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
           <span id="builderEditToolbarActions" class="sticky-edit-actions">
-            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library &amp; player rubric gaps">&#10024; Create session with AI</button>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveSessionBtn">Save Changes</button>
+            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; Create with AI</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
           </span>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
@@ -1539,30 +1528,8 @@
 
         <!-- Game Day Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="gameday">
-          <div class="sticky-menu-wrap">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="menu"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
-            <div class="sticky-up-menu" id="stickyGamedayPagesMenu" role="menu">
-              <div class="sticky-up-menu-meta">Game Day Pages</div>
-              <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">&#9917; Lineup &amp; Pitch</button>
-              <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">&#128260; Substitution Tracker</button>
-              <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">&#128221; Halftime &amp; Post-Game Notes</button>
-              <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">&#128202; Live Match Stat Tagging</button>
-              <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">&#128101; Attendance &amp; Availability</button>
-            </div>
-          </div>
-          <div class="sticky-menu-wrap">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="menu">More &#9662;</button>
-            <div class="sticky-up-menu" id="stickyGamedayMoreMenu" role="menu">
-              <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayCopyLastMenuItem" role="menuitem">&#128203; Copy Last Lineup</button>
-              <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayNewGameMenuItem" role="menuitem">+ New Game</button>
-              <div class="sticky-up-menu-divider sticky-mobile-only-item"></div>
-              <button type="button" class="sticky-up-menu-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
-              <button type="button" class="sticky-up-menu-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
-              <button type="button" class="sticky-up-menu-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
-              <div class="sticky-up-menu-divider"></div>
-              <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
-            </div>
-          </div>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
           <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
           <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="newBlankGameBtn">+ New Game</button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
@@ -1585,6 +1552,72 @@
           <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; Print / Export Feedback</button>
           <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Bar Pop-Up Sheets -->
+  <div id="stickyBuilderMoreSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Session Actions">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Session Actions</h3>
+          <div id="sessionCreatorMetaLabel" class="sticky-up-menu-meta"></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="stickyBuilderMoreMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
+        <button type="button" class="sticky-up-menu-item" id="toggleCleanPreviewBtn" role="menuitem" title="Toggle Clean Preview">&#128065; Preview</button>
+        <button type="button" class="sticky-up-menu-item" id="stickyBuilderPrintBtn" role="menuitem" title="Download PDF" aria-label="Print PDF"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg>Print PDF</button>
+        <div class="sticky-up-menu-divider"></div>
+        <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
+        <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
+        <button type="button" class="sticky-up-menu-item" id="stickyBuilderAddDrillsBtn" role="menuitem">&#128218; + Add Drills / Search</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stickyGamedayPagesSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Day Pages">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Game Day Pages</h3>
+          <p class="sticky-sheet-sub">Switch between lineup, subbing, notes, live stats, and attendance.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="stickyGamedayPagesMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">&#9917; Lineup &amp; Pitch</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">&#128260; Substitution Tracker</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">&#128221; Halftime &amp; Post-Game Notes</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">&#128202; Live Match Stat Tagging</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">&#128101; Attendance &amp; Availability</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stickyGamedayMoreSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Day Actions">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Game Day Actions</h3>
+          <p class="sticky-sheet-sub">Quick lineup tools and match options.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="stickyGamedayMoreMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayCopyLastMenuItem" role="menuitem">&#128203; Copy Last Lineup</button>
+        <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayNewGameMenuItem" role="menuitem">+ New Game</button>
+        <div class="sticky-up-menu-divider sticky-mobile-only-item"></div>
+        <button type="button" class="sticky-up-menu-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
+        <button type="button" class="sticky-up-menu-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
+        <button type="button" class="sticky-up-menu-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
+        <div class="sticky-up-menu-divider"></div>
+        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
       </div>
     </div>
   </div>
@@ -1616,47 +1649,55 @@
           </div>
         </div>
 
-        <div class="session-banner sb-banner-full">
-          <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
-          <div class="sb-banner-header-row" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-            <div>
-              <span style="font-size:0.7rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;">Training Plan</span>
-              <h1 style="margin:4px 0 0;font-size:1.35rem;font-weight:900;" id="sessionBannerHeadingTitle">Session Plan</h1>
-            </div>
+        <div class="session-banner sb-banner-full" id="sessionPlanBannerCard">
+          <div class="sb-banner-header-row">
+            <button
+              type="button"
+              class="sb-plan-toggle-btn"
+              id="toggleSessionPlanDetailsBtn"
+              aria-expanded="false"
+              aria-controls="sessionPlanMetaDrawer"
+              title="Tap to show or hide Session Title, Team, Date, Time, and Coach"
+            >
+              <span id="sessionBannerHeadingTitle" class="sb-plan-toggle-label">Session Plan</span>
+              <span class="sb-plan-toggle-caret" aria-hidden="true">&#9662;</span>
+            </button>
             <div class="sb-banner-top-right">
               <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
               <div class="sb-duration-chip">
                 Total Duration: <span id="totalSessionMinutes">15</span> min
               </div>
+              <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
             </div>
           </div>
 
-          <div class="session-meta-grid" id="sessionEditableMetaGrid">
-            <div>
-              <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
-              <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
+          <div id="sessionPlanMetaDrawer" class="sb-meta-collapsible" hidden>
+            <div class="session-meta-grid" id="sessionEditableMetaGrid">
+              <div>
+                <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
+                <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
+              </div>
+              <div>
+                <label class="session-meta-label" for="sessionTeamSelect">Team</label>
+                <select id="sessionTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
+              </div>
+              <div>
+                <label class="session-meta-label" for="sessionDateInput">Date</label>
+                <input type="date" id="sessionDateInput">
+              </div>
+              <div>
+                <label class="session-meta-label" for="sessionTimeInput">Time</label>
+                <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
+              </div>
+              <div>
+                <label class="session-meta-label" for="sessionCoachInput">Coach</label>
+                <input type="text" id="sessionCoachInput" value="" placeholder="Coach Name">
+              </div>
             </div>
-            <div>
-              <label class="session-meta-label" for="sessionTeamSelect">Team</label>
-              <select id="sessionTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-            </div>
-            <div>
-              <label class="session-meta-label" for="sessionDateInput">Date</label>
-              <input type="date" id="sessionDateInput">
-            </div>
-            <div>
-              <label class="session-meta-label" for="sessionTimeInput">Time</label>
-              <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
-            </div>
-            <div>
-              <label class="session-meta-label" for="sessionCoachInput">Coach</label>
-              <input type="text" id="sessionCoachInput" value="" placeholder="Coach Name">
-            </div>
+            <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
           </div>
-          <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
         </div>
 
-        <div id="builderPreMadeTemplatesBar" class="builder-templates-bar no-clean-preview" style="display:none;"></div>
         <div id="builderPhaseTabsBar" class="builder-phase-tabs-bar no-clean-preview" role="tablist" aria-label="Session Builder Phases"></div>
 
         <div id="sessionDocThemeBanner" class="doc-theme-banner no-clean-preview" style="display:none;"></div>
@@ -2121,9 +2162,9 @@
         <button type="button" id="closeCalEvModalBtn" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:4px 10px;font-size:1.2rem;font-weight:900;color:#0f172a;cursor:pointer;line-height:1;">&times;</button>
       </div>
 
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn btn-primary btn-sm" id="calEvKindSessionBtn" style="flex:1;justify-content:center;">+ Add New Session</button>
-        <button type="button" class="btn btn-outline btn-sm" id="calEvKindGameBtn" style="flex:1;justify-content:center;">&#9917; Add New Game</button>
+      <div class="cal-ev-tabs" role="tablist" aria-label="Event Type">
+        <button type="button" class="cal-ev-tab active" id="calEvKindSessionBtn" role="tab" aria-selected="true">Session</button>
+        <button type="button" class="cal-ev-tab" id="calEvKindGameBtn" role="tab" aria-selected="false">&#9917; Game</button>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">

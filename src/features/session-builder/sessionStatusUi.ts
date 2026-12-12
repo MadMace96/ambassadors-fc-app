@@ -38,11 +38,24 @@ export function isSessionBuilderModalOpen(): boolean {
   return Boolean(document.getElementById('sessionBuilderModal')?.classList.contains('open'));
 }
 
+export function setSessionPlanDetailsExpanded(expanded: boolean): void {
+  if (typeof document === 'undefined') return;
+  const toggleBtn = document.getElementById('toggleSessionPlanDetailsBtn');
+  const drawer = document.getElementById('sessionPlanMetaDrawer');
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  }
+  if (drawer) {
+    drawer.hidden = !expanded;
+  }
+}
+
 export function openSessionBuilderModalView(opts?: { returnTab?: string; scrollToTop?: boolean }): void {
   if (typeof document === 'undefined') return;
   const modal = document.getElementById('sessionBuilderModal');
   if (!modal) return;
   closeAllStickyUpMenus();
+  setSessionPlanDetailsExpanded(false);
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body?.classList.add('sb-modal-open');
@@ -75,6 +88,13 @@ export function bindSessionBuilderModalCloseHandlers(opts: {
   };
   const closeBtn = document.getElementById('closeSessionBuilderModalBtn');
   if (closeBtn) closeBtn.onclick = closeSessionBuilderModal;
+  const togglePlanBtn = document.getElementById('toggleSessionPlanDetailsBtn');
+  if (togglePlanBtn) {
+    togglePlanBtn.onclick = () => {
+      const isExpanded = togglePlanBtn.getAttribute('aria-expanded') === 'true';
+      setSessionPlanDetailsExpanded(!isExpanded);
+    };
+  }
   const backdrop = document.getElementById('sessionBuilderModal');
   if (backdrop) {
     backdrop.addEventListener('click', e => {
@@ -151,7 +171,7 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
   const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
-  const templatesBar = document.getElementById('builderPreMadeTemplatesBar');
+  const templatesSheetBtn = document.getElementById('openPreMadeTemplatesSheetBtn');
   const addDrillsMenuBtn = document.getElementById('stickyBuilderAddDrillsBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
@@ -177,10 +197,7 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
   if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
   if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
-  if (templatesBar) templatesBar.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
-  document.querySelectorAll<HTMLElement>('#stickyBuilderMoreMenu [data-structure-template]').forEach(btn => {
-    btn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
-  });
+  if (templatesSheetBtn) templatesSheetBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
   if (addDrillsMenuBtn) {
     addDrillsMenuBtn.style.display = isPlayerView || isReadOnly || !ctx.userLibraryAccess.drills ? 'none' : 'flex';
   }
@@ -237,7 +254,7 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   }
 
   if (saveBtn) {
-    saveBtn.textContent = isExisting ? 'Save Changes' : 'Save to Calendar';
+    saveBtn.textContent = isExisting ? 'Save Changes' : 'Save Session';
   }
 }
 

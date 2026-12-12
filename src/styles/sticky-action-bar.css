@@ -108,10 +108,11 @@ html[data-resolved-theme="dark"] .sticky-action-bar {
   color: #ffffff !important;
   border: 1px solid rgba(147, 197, 253, 0.45) !important;
   min-height: 34px;
-  padding: 6px 13px;
+  padding: 6px 14px;
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
 }
 
@@ -126,79 +127,164 @@ html[data-resolved-theme="dark"] .sticky-action-bar {
   font-weight: 800;
   white-space: nowrap;
 }
-
-/* Upward Popover Menu ("Templates & More ▾", "Game Actions ▾") */
-.sticky-menu-wrap {
-  position: relative;
-  display: inline-flex;
+.sticky-save-primary-lg {
+  min-height: 40px;
+  padding: 8px 22px;
+  font-size: 0.88rem;
+  font-weight: 900;
 }
 
+/* Slide-Up Sheets for Sticky Bar Selectors ("More ▾", "Page: ... ▾", Game Day "More ▾") */
 .sticky-menu-trigger[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.18) !important;
-  border-color: rgba(147, 197, 253, 0.55) !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(147, 197, 253, 0.6) !important;
 }
 
-.sticky-up-menu {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  right: 0;
-  min-width: 224px;
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.28);
+.sticky-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(2, 6, 23, 0.58);
   display: none;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 160;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.sticky-up-menu.open {
+.sticky-sheet-backdrop.open {
   display: flex;
 }
 
-html[data-resolved-theme="dark"] .sticky-up-menu {
+.sticky-popup-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82dvh;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px 18px 0 0;
+  border-top: 1px solid #cbd5e1;
+  box-shadow: 0 -12px 36px rgba(2, 6, 23, 0.35);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  animation: stickySheetSlideUp 0.18s ease-out;
+}
+
+@keyframes stickySheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.sticky-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  margin: 0 auto 10px;
+}
+
+.sticky-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.sticky-sheet-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+
+.sticky-sheet-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.sticky-sheet-close-btn {
+  padding: 2px 10px;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.sticky-sheet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-top: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+html[data-resolved-theme="dark"] .sticky-popup-sheet {
   background: var(--dark-bg-surface, #2b2d31);
   color: var(--dark-text-primary, #f2f3f5);
-  border-color: var(--dark-border-strong, #4e5058);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  border-top-color: var(--dark-border-strong, #4e5058);
+  box-shadow: 0 -16px 38px rgba(0, 0, 0, 0.55);
+}
+
+html[data-resolved-theme="dark"] .sticky-sheet-handle {
+  background: var(--dark-border-strong, #4e5058);
+}
+
+html[data-resolved-theme="dark"] .sticky-sheet-header {
+  border-bottom-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .sticky-sheet-heading {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .sticky-sheet-sub {
+  color: var(--dark-text-muted, #949ba4);
 }
 
 .sticky-up-menu-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 7px 11px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: #0A2647;
   font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.88rem;
+  font-weight: 800;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .sticky-up-menu-item:hover {
-  background: #f1f5f9;
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item {
+  background: var(--dark-bg-elevated, #383a40);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
 }
 
 html[data-resolved-theme="dark"] .sticky-up-menu-item:hover {
-  background: var(--dark-bg-elevated, #383a40);
+  background: #273449;
+  border-color: #60a5fa;
 }
 
 .sticky-up-menu-item-danger {
   color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.35) !important;
 }
 
 html[data-resolved-theme="dark"] .sticky-up-menu-item-danger {
   color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
 }
 
 .sticky-up-menu-item-danger:hover {
@@ -210,19 +296,21 @@ html[data-resolved-theme="dark"] .sticky-up-menu-item-danger:hover {
 }
 
 .sticky-up-menu-item.active {
-  background: #eff6ff;
-  color: #0A2647;
+  background: #0A2647;
+  border-color: #0A2647;
+  color: #ffffff;
 }
 
 html[data-resolved-theme="dark"] .sticky-up-menu-item.active {
-  background: #1e4e8c;
+  background: #2563eb;
+  border-color: #3b82f6;
   color: #ffffff;
 }
 
 .sticky-up-menu-divider {
   height: 1px;
   background: #e2e8f0;
-  margin: 4px 6px;
+  margin: 2px 4px;
 }
 
 .sticky-mobile-only-item {
@@ -234,10 +322,10 @@ html[data-resolved-theme="dark"] .sticky-up-menu-divider {
 }
 
 .sticky-up-menu-meta {
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: #64748b;
-  padding: 4px 11px 6px;
+  padding-top: 2px;
   line-height: 1.35;
 }
 
@@ -361,7 +449,7 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
 
 @media print {
   .sticky-action-bar,
-  .sticky-up-menu {
+  .sticky-sheet-backdrop {
     display: none !important;
   }
 }

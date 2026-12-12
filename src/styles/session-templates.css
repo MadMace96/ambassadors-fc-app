@@ -138,3 +138,174 @@ html[data-resolved-theme="dark"] .drill-subcat-add-all-btn {
   border-color: #3b82f6;
   color: #93c5fd;
 }
+
+/* Pre-Made Templates Pop-Up Sheet */
+.templates-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(2, 6, 23, 0.58);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.templates-sheet-backdrop.open {
+  display: flex;
+}
+.templates-popup-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82dvh;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px 18px 0 0;
+  border-top: 1px solid #cbd5e1;
+  box-shadow: 0 -12px 36px rgba(2, 6, 23, 0.35);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  animation: templatesSheetSlideUp 0.18s ease-out;
+}
+@keyframes templatesSheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.templates-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  margin: 0 auto 10px;
+}
+.templates-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.templates-sheet-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.templates-sheet-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.templates-sheet-close-btn {
+  padding: 2px 10px;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+.templates-sheet-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-top: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.templates-sheet-option-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0A2647;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.templates-sheet-option-btn:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+.templates-sheet-option-btn.active {
+  background: #0A2647;
+  border-color: #0A2647;
+  color: #ffffff;
+}
+.templates-sheet-opt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.templates-sheet-opt-name {
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+.templates-sheet-opt-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.templates-sheet-active-badge {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #10b981;
+  color: #ffffff;
+}
+.templates-sheet-opt-meta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.templates-sheet-option-btn.active .templates-sheet-opt-meta {
+  color: #bae6fd;
+}
+.templates-sheet-opt-preview {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.35;
+}
+.templates-sheet-option-btn.active .templates-sheet-opt-preview {
+  color: #e2e8f0;
+}
+html[data-resolved-theme="dark"] .templates-popup-sheet {
+  background: var(--dark-bg-surface, #2b2d31);
+  color: var(--dark-text-primary, #f2f3f5);
+  border-top-color: var(--dark-border-strong, #4e5058);
+}
+html[data-resolved-theme="dark"] .templates-sheet-handle {
+  background: var(--dark-border-strong, #4e5058);
+}
+html[data-resolved-theme="dark"] .templates-sheet-header {
+  border-bottom-color: var(--dark-border, #3f4147);
+}
+html[data-resolved-theme="dark"] .templates-sheet-heading {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .templates-sheet-sub,
+html[data-resolved-theme="dark"] .templates-sheet-opt-meta,
+html[data-resolved-theme="dark"] .templates-sheet-opt-preview {
+  color: var(--dark-text-muted, #949ba4);
+}
+html[data-resolved-theme="dark"] .templates-sheet-option-btn {
+  background: var(--dark-bg-elevated, #383a40);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .templates-sheet-option-btn:hover {
+  background: #273449;
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .templates-sheet-option-btn.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+

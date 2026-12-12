@@ -663,10 +663,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   const totalEl = document.getElementById('totalSessionMinutes');
   if (!container) return;
   const parts = ctx.getCurrentSessionParts();
-  const activeTplId = detectActiveStructureTemplateId(parts);
-  document.querySelectorAll('#builderPreMadeTemplatesBar .builder-template-pill-btn').forEach(b => {
-    b.classList.toggle('active', b.getAttribute('data-structure-template') === activeTplId);
-  });
   const isPlayerView = ctx.currentUserRole === 'Player';
   const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
   renderPlayerSessionOverviewCard(ctx, goalsList);
@@ -994,8 +990,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     const inlineTplBtn = container.querySelector('.load-standard-template-inline-btn') as HTMLButtonElement | null;
     if (inlineTplBtn && !isPlayerView) {
       inlineTplBtn.onclick = () => {
-        const topTplBtn = document.getElementById('loadStandardTemplateBtn');
-        if (topTplBtn) topTplBtn.click();
+        document.dispatchEvent(new CustomEvent('afc:apply-structure-template', { detail: { templateId: 'standard' } }));
       };
     }
     container.querySelectorAll('.empty-phase-add-btn').forEach(node => {

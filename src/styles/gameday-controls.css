@@ -1,4 +1,60 @@
-/* Game Day Lineup Header & Formation Toolbar Controls */
+/* Game Day Banner Single-Row Title + Selectors & Lineup Toolbar Controls */
+.gd-banner-single-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.gd-banner-title-block {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+.gd-banner-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+.gd-banner-heading {
+  margin: 3px 0 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.gd-banner-meta-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0 !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  align-items: end;
+}
+.gd-banner-meta-grid > div {
+  min-width: 0;
+}
+.gd-banner-meta-grid input,
+.gd-banner-meta-grid select {
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 1080px) {
+  .gd-banner-single-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .gd-banner-meta-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+  }
+}
+
 .gd-half-switcher-row {
   display: flex;
   flex-wrap: nowrap;
@@ -303,5 +359,4 @@ html[data-resolved-theme="dark"] .lf-rail-select {
     overflow: visible;
   }
 }
-
 

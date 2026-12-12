@@ -1,5 +1,3 @@
-import { isHostedPreviewEnvironment } from '../shared/utils/index.ts';
-
 export const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCozRxKShn4C6HNI8m7LGkA5frMM7yEvUY',
   authDomain: 'ambassadors-fc.firebaseapp.com',
@@ -27,13 +25,17 @@ export function initFirebaseClient(initialOffline: boolean): FirebaseClientHandl
       auth = fb.auth();
       db = fb.firestore();
       if (db && typeof db.settings === 'function') {
+        const supportsStreams = typeof ReadableStream !== 'undefined' && typeof fetch === 'function';
         try {
-          db.settings(
-            isHostedPreviewEnvironment()
-              ? { experimentalForceLongPolling: true }
-              : { experimentalAutoDetectLongPolling: true }
-          );
-        } catch (settingsErr) {}
+          db.settings({
+            experimentalAutoDetectLongPolling: true,
+            useFetchStreams: supportsStreams
+          });
+        } catch (settingsErr) {
+          try {
+            db.settings({ experimentalAutoDetectLongPolling: true });
+          } catch {}
+        }
       }
       if (db && initialOffline && typeof db.disableNetwork === 'function') {
         try {

@@ -271,3 +271,52 @@
 .version-log-date {
   color: #64748b;
 }
+
+.cal-ev-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid #cbd5e1;
+  background: #f1f5f9;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.cal-ev-tab {
+  appearance: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  text-align: center;
+}
+.cal-ev-tab:hover:not(.active) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.cal-ev-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-bottom-color: #1d4ed8;
+}
+html[data-resolved-theme="dark"] .cal-ev-tabs {
+  background: #1e293b;
+  border-bottom-color: #334155;
+}
+html[data-resolved-theme="dark"] .cal-ev-tab {
+  color: #94a3b8;
+}
+html[data-resolved-theme="dark"] .cal-ev-tab:hover:not(.active) {
+  background: #273449;
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .cal-ev-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-bottom-color: #60a5fa;
+}

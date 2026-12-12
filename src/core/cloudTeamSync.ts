@@ -170,50 +170,41 @@ export async function attachFirestoreTeamSyncTask(teamName: string, ctx: CloudTe
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser || ctx.activeTeamName !== expectedTeam) return;
 
-  const unsubs: Array<() => void> = [];
-  for (const ref of refs) {
-    ref
-      .get()
-      .then((snap: any) => {
-        if (ctx.activeTeamName !== expectedTeam) return;
-        if (snap.exists) {
-          applyCloudTeamDataTask(expectedTeam, snap.data(), ctx);
-          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
-        }
-      })
-      .catch((err: any) => {
-        if (err && err.code === 'unavailable') {
-          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
-          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
-        }
-      });
-
-    const u = ref.onSnapshot(
-      (snap: any) => {
-        if (ctx.activeTeamName !== expectedTeam) return;
-        if (snap.exists) {
-          applyCloudTeamDataTask(expectedTeam, snap.data(), ctx);
-          ctx.setCloudSyncBadge('synced', 'Cloud Synced');
-        }
-      },
-      (err: any) => {
-        if (err && err.code === 'unavailable') {
-          ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
-          ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
-        }
+  const primaryRef = refs[0];
+  const fallbackRef = refs[1];
+  const unsub = primaryRef.onSnapshot(
+    (snap: any) => {
+      if (ctx.activeTeamName !== expectedTeam) return;
+      if (snap.exists) {
+        applyCloudTeamDataTask(expectedTeam, snap.data(), ctx);
+        ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+      } else if (fallbackRef) {
+        fallbackRef
+          .get()
+          .then((fbSnap: any) => {
+            if (ctx.activeTeamName !== expectedTeam) return;
+            if (fbSnap && fbSnap.exists) {
+              applyCloudTeamDataTask(expectedTeam, fbSnap.data(), ctx);
+              ctx.setCloudSyncBadge('synced', 'Cloud Synced');
+            }
+          })
+          .catch(() => {});
       }
-    );
-    unsubs.push(u);
-  }
-  ctx.setUnsubscribeTeamCloudListener(() =>
-    unsubs.forEach(fn => {
-      try {
-        fn();
-      } catch {
-        /* ignore */
+    },
+    (err: any) => {
+      if (err && err.code === 'unavailable') {
+        ctx.setLastCloudSyncError(err.message || 'Cloud backend unavailable');
+        ctx.setCloudSyncBadge('error', 'Offline (Local Mode)');
       }
-    })
+    }
   );
+  ctx.setUnsubscribeTeamCloudListener(() => {
+    try {
+      unsub();
+    } catch {
+      /* ignore */
+    }
+  });
 }
 
 function resolveCanonicalTeamName(rawTeamName: string, userTeams: string[]): string {

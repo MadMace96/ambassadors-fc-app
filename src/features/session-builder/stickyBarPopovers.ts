@@ -62,12 +62,9 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
 
 export function closeAllStickyUpMenus(): void {
   if (typeof document === 'undefined') return;
-  document.querySelectorAll<HTMLElement>('.sticky-up-menu.open').forEach(menu => {
-    menu.classList.remove('open');
-    menu.style.position = '';
-    menu.style.left = '';
-    menu.style.right = '';
-    menu.style.bottom = '';
+  document.querySelectorAll<HTMLElement>('.sticky-sheet-backdrop.open').forEach(sheet => {
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
   });
   document.querySelectorAll('.sticky-menu-trigger[aria-expanded="true"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
@@ -92,37 +89,34 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   if (typeof document === 'undefined' || stickyBarBound) return;
   stickyBarBound = true;
 
-  const wireMenuToggle = (triggerId: string, menuId: string) => {
+  const wireSheetToggle = (triggerId: string, sheetId: string) => {
     const trigger = document.getElementById(triggerId);
-    const menu = document.getElementById(menuId) as HTMLElement | null;
-    if (!trigger || !menu) return;
+    const sheet = document.getElementById(sheetId) as HTMLElement | null;
+    if (!trigger || !sheet) return;
     trigger.addEventListener('click', e => {
       e.stopPropagation();
-      const willOpen = !menu.classList.contains('open');
+      const willOpen = !sheet.classList.contains('open');
       closeAllStickyUpMenus();
       if (willOpen) {
-        menu.classList.add('open');
+        sheet.classList.add('open');
+        sheet.setAttribute('aria-hidden', 'false');
         trigger.setAttribute('aria-expanded', 'true');
-        const rect = trigger.getBoundingClientRect();
-        const menuWidth = menu.offsetWidth || 224;
-        const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
-        menu.style.position = 'fixed';
-        menu.style.left = Math.round(clampedLeft) + 'px';
-        menu.style.right = 'auto';
-        menu.style.bottom = Math.max(48, Math.round(window.innerHeight - rect.top + 8)) + 'px';
       }
     });
-    menu.addEventListener('click', e => {
+    sheet.addEventListener('click', e => {
       const target = e.target as HTMLElement | null;
-      if (target && target.closest('.sticky-up-menu-item')) {
+      if (
+        e.target === sheet ||
+        (target && (target.closest('.sticky-up-menu-item') || target.closest('.sticky-sheet-close-btn')))
+      ) {
         closeAllStickyUpMenus();
       }
     });
   };
 
-  wireMenuToggle('stickyBuilderMoreBtn', 'stickyBuilderMoreMenu');
-  wireMenuToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesMenu');
-  wireMenuToggle('stickyGamedayMoreBtn', 'stickyGamedayMoreMenu');
+  wireSheetToggle('stickyBuilderMoreBtn', 'stickyBuilderMoreSheet');
+  wireSheetToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesSheet');
+  wireSheetToggle('stickyGamedayMoreBtn', 'stickyGamedayMoreSheet');
 
   const controlsScroller = document.querySelector('.sticky-action-controls');
   if (controlsScroller) {
@@ -164,9 +158,6 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
 
   document.addEventListener('click', e => {
     const target = e.target as HTMLElement | null;
-    if (!target || !target.closest('.sticky-menu-wrap')) {
-      closeAllStickyUpMenus();
-    }
     if (target && target.closest('#playerAttendanceModal .profile-subtab-btn')) {
       setTimeout(() => opts.updateStickyActionBar(), 0);
     }
@@ -174,18 +165,27 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      const openMenu = document.querySelector('.sticky-up-menu.open');
-      if (openMenu) {
+      const openSheet = document.querySelector('.sticky-sheet-backdrop.open');
+      if (openSheet) {
         e.stopPropagation();
         closeAllStickyUpMenus();
       }
     }
   });
 
+  const togglePreviewBtn = document.getElementById('toggleCleanPreviewBtn');
+  if (togglePreviewBtn) {
+    togglePreviewBtn.addEventListener('click', () => {
+      closeAllStickyUpMenus();
+      document.body?.classList.toggle('clean-preview-mode');
+    });
+  }
+
   const builderPrintBtn = document.getElementById('stickyBuilderPrintBtn');
   if (builderPrintBtn) {
     builderPrintBtn.addEventListener('click', () => {
-      window.print();
+      closeAllStickyUpMenus();
+      setTimeout(() => window.print(), 60);
     });
   }
 

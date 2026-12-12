@@ -9,7 +9,13 @@ import {
 import { createDebouncedScheduler } from '../../core/perf.ts';
 import { bindAiSynthModalHandlers } from './aiSynthesis.ts';
 import { createTeamTalkStandardPart, isTeamTalkPart } from './templates.ts';
-import { applySessionStructureTemplateInBuilder, renderBuilderPreMadeTemplatesBar, type SessionStructureTemplateId } from './sessionStructureTemplates.ts';
+import {
+  applySessionStructureTemplateInBuilder,
+  closePreMadeTemplatesSheet,
+  openPreMadeTemplatesSheet,
+  type SessionStructureTemplateId
+} from './sessionStructureTemplates.ts';
+import { closeAllStickyUpMenus } from './stickyBarPopovers.ts';
 
 import {
   DEFAULT_MOVABLE_PHASE_KEYS,
@@ -437,13 +443,18 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   }
 
   const tplCtx = { ...ctx, setIsSessionReadOnlyView: ctx.setIsSessionReadOnlyView, setScrimmageEditUnlocked: ctx.setScrimmageEditUnlocked };
-  renderBuilderPreMadeTemplatesBar(tplCtx);
-  document.querySelectorAll('#stickyBuilderMoreMenu [data-structure-template]').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const tplId = btn.getAttribute('data-structure-template') as SessionStructureTemplateId;
-      if (tplId) applySessionStructureTemplateInBuilder(tplId, tplCtx);
+  const openTemplatesSheetBtn = document.getElementById('openPreMadeTemplatesSheetBtn');
+  if (openTemplatesSheetBtn) {
+    openTemplatesSheetBtn.onclick = () => {
+      closeAllStickyUpMenus();
+      openPreMadeTemplatesSheet(tplCtx);
     };
+  }
+  document.addEventListener('afc:apply-structure-template', (ev: Event) => {
+    const customEv = ev as CustomEvent<{ templateId?: SessionStructureTemplateId }>;
+    const tplId = customEv?.detail?.templateId || 'standard';
+    closePreMadeTemplatesSheet();
+    applySessionStructureTemplateInBuilder(tplId, tplCtx);
   });
 
   const exitCleanBtn = document.getElementById('exitCleanPreviewBtn');

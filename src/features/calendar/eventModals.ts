@@ -122,8 +122,16 @@ export function openCalendarAddEventModalView(
     const structWrap = document.getElementById('calEvSessionStructureWrap');
     const saveOpenBtn = document.getElementById('calEvSaveAndOpenBtn');
 
-    if (sessBtn) sessBtn.className = activeKind === 'session' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-    if (gameBtn) gameBtn.className = activeKind === 'game' ? 'btn btn-emerald btn-sm' : 'btn btn-outline btn-sm';
+    if (sessBtn) {
+      const isSess = activeKind === 'session';
+      sessBtn.className = isSess ? 'cal-ev-tab active' : 'cal-ev-tab';
+      sessBtn.setAttribute('aria-selected', isSess ? 'true' : 'false');
+    }
+    if (gameBtn) {
+      const isGame = activeKind === 'game';
+      gameBtn.className = isGame ? 'cal-ev-tab active' : 'cal-ev-tab';
+      gameBtn.setAttribute('aria-selected', isGame ? 'true' : 'false');
+    }
     if (titleLbl) titleLbl.textContent = activeKind === 'game' ? 'Opponent Name' : 'Session Title / Topic (Optional)';
     if (titleInp) {
       titleInp.placeholder =

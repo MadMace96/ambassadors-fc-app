@@ -1,7 +1,4 @@
 import {
-  doesDrillHaveGifMedia
-} from './drillMediaHelpers.ts';
-import {
   hydrateDriveImagesInContainer
 } from '../../core/driveOAuthClient.ts';
 import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
@@ -176,7 +173,6 @@ export function renderDrillLibraryView(ctx: {
   const catEl = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
   const subCatEl = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const tagEl = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
-  const mediaEl = document.getElementById('drillMediaFilter') as HTMLSelectElement | null;
 
   const currentUserRole =
     typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
@@ -264,21 +260,6 @@ export function renderDrillLibraryView(ctx: {
   const selectedCat = catEl ? catEl.value : 'ALL';
   const selectedSubCat = subCatEl ? subCatEl.value : 'ALL';
   const selectedTag = tagEl ? tagEl.value : 'ALL';
-  const selectedMedia = mediaEl ? mediaEl.value : 'ALL';
-
-  const totalScopedCount = creatorScopedDrills.length;
-  const animatedCount = creatorScopedDrills.filter(d => doesDrillHaveGifMedia(d)).length;
-  const missingGifCount = Math.max(0, totalScopedCount - animatedCount);
-  const videoCount = creatorScopedDrills.filter(d => Boolean(getDrillVideoMeta(d))).length;
-
-  if (mediaEl) {
-    mediaEl.innerHTML =
-      '<option value="ALL">All Media (' + totalScopedCount + ')</option>' +
-      '<option value="HAS_GIF">Has GIF (' + animatedCount + ')</option>' +
-      '<option value="MISSING_GIF">Missing GIF (' + missingGifCount + ')</option>' +
-      '<option value="HAS_VIDEO">Has Video (' + videoCount + ')</option>';
-    mediaEl.value = ['ALL', 'HAS_GIF', 'MISSING_GIF', 'HAS_VIDEO'].includes(selectedMedia) ? selectedMedia : 'ALL';
-  }
 
   if (catEl) {
     const categories = Array.from(new Set(creatorScopedDrills.map(d => d.category).filter(Boolean))).sort();
@@ -324,7 +305,6 @@ export function renderDrillLibraryView(ctx: {
   const cat = catEl ? catEl.value : 'ALL';
   const subCat = subCatEl ? subCatEl.value : 'ALL';
   const tagVal = tagEl ? tagEl.value : 'ALL';
-  const mediaVal = mediaEl ? mediaEl.value : 'ALL';
 
   const filtered = creatorScopedDrills.filter(d => {
     if (cat !== 'ALL' && (d.category || '').toLowerCase() !== cat.toLowerCase()) return false;
@@ -333,9 +313,6 @@ export function renderDrillLibraryView(ctx: {
       const dTags = Array.isArray(d.tags) ? d.tags.map((t: string) => t.toLowerCase()) : [];
       if (!dTags.includes(tagVal.toLowerCase())) return false;
     }
-    if (mediaVal === 'HAS_GIF' && !doesDrillHaveGifMedia(d)) return false;
-    if (mediaVal === 'MISSING_GIF' && doesDrillHaveGifMedia(d)) return false;
-    if (mediaVal === 'HAS_VIDEO' && !getDrillVideoMeta(d)) return false;
     if (!query) return true;
     const varLabels = Array.isArray(d.videoVariations)
       ? d.videoVariations.map((v: any) => String((v && v.label) || '')).filter(Boolean)

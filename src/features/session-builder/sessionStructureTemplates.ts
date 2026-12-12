@@ -358,34 +358,86 @@ export interface ApplyStructureTemplateContext {
   showToast: (msg: string) => void;
 }
 
-export function renderBuilderPreMadeTemplatesBar(ctx: ApplyStructureTemplateContext): void {
-  const barEl = document.getElementById('builderPreMadeTemplatesBar');
-  if (!barEl) return;
-  const activeTplId = detectActiveStructureTemplateId(ctx.getCurrentSessionParts());
+let activeTemplateSheetEscHandler: ((e: KeyboardEvent) => void) | null = null;
 
-  barEl.innerHTML =
-    '<span class="builder-templates-label">Pre-Made Templates</span>' +
-    '<div class="builder-templates-btn-row">' +
-      SESSION_STRUCTURE_TEMPLATES.map(
-        tpl =>
-          '<button type="button" class="builder-template-pill-btn' +
-          (activeTplId === tpl.id ? ' active' : '') +
-          '" data-structure-template="' +
-          tpl.id +
-          '">' +
-            '<span class="builder-template-name">' + tpl.label + '</span>' +
-            '<span class="builder-template-meta">' + tpl.summary + '</span>' +
-          '</button>'
-      ).join('') +
+export function closePreMadeTemplatesSheet(): void {
+  if (activeTemplateSheetEscHandler && typeof window !== 'undefined') {
+    window.removeEventListener('keydown', activeTemplateSheetEscHandler);
+  }
+  activeTemplateSheetEscHandler = null;
+  if (typeof document === 'undefined') return;
+  const backdrop = document.getElementById('preMadeTemplatesSheetBackdrop');
+  if (backdrop) {
+    backdrop.classList.remove('open');
+    backdrop.setAttribute('aria-hidden', 'true');
+  }
+}
+
+export function openPreMadeTemplatesSheet(ctx: ApplyStructureTemplateContext): void {
+  if (typeof document === 'undefined' || !document.body) return;
+  const activeTplId = detectActiveStructureTemplateId(ctx.getCurrentSessionParts());
+  let backdrop = document.getElementById('preMadeTemplatesSheetBackdrop');
+  if (!backdrop) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'preMadeTemplatesSheetBackdrop';
+    backdrop.className = 'templates-sheet-backdrop';
+    document.body.appendChild(backdrop);
+  }
+
+  backdrop.innerHTML =
+    '<div class="templates-popup-sheet" role="dialog" aria-modal="true" aria-label="Pre-Made Templates">' +
+      '<div class="templates-sheet-handle" aria-hidden="true"></div>' +
+      '<div class="templates-sheet-header">' +
+        '<div>' +
+          '<h3 class="templates-sheet-heading">Pre-Made Templates</h3>' +
+          '<p class="templates-sheet-sub">Select a session structure to preload activity blocks.</p>' +
+        '</div>' +
+        '<button type="button" id="closePreMadeTemplatesSheetBtn" class="btn btn-outline btn-sm templates-sheet-close-btn" aria-label="Close">&times;</button>' +
+      '</div>' +
+      '<div class="templates-sheet-options">' +
+        SESSION_STRUCTURE_TEMPLATES.map(tpl => {
+          const isActive = activeTplId === tpl.id;
+          const previewBlocks = tpl.blocks.map(b => b.title).join(' \u2022 ');
+          return (
+            '<button type="button" class="templates-sheet-option-btn' + (isActive ? ' active' : '') + '" data-structure-template="' + tpl.id + '">' +
+              '<div class="templates-sheet-opt-top">' +
+                '<span class="templates-sheet-opt-name">' + tpl.label + '</span>' +
+                '<div class="templates-sheet-opt-badges">' +
+                  (isActive ? '<span class="templates-sheet-active-badge">Active</span>' : '') +
+                  '<span class="templates-sheet-opt-meta">' + tpl.summary + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="templates-sheet-opt-preview">' + previewBlocks + '</div>' +
+            '</button>'
+          );
+        }).join('') +
+      '</div>' +
     '</div>';
 
-  barEl.querySelectorAll('.builder-template-pill-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
+  backdrop.classList.add('open');
+  backdrop.setAttribute('aria-hidden', 'false');
+
+  backdrop.onclick = e => {
+    if (e.target === backdrop) closePreMadeTemplatesSheet();
+  };
+  document.getElementById('closePreMadeTemplatesSheetBtn')?.addEventListener('click', closePreMadeTemplatesSheet);
+  backdrop.querySelectorAll<HTMLButtonElement>('.templates-sheet-option-btn').forEach(btn => {
     btn.onclick = () => {
       const tplId = btn.getAttribute('data-structure-template') as SessionStructureTemplateId;
+      closePreMadeTemplatesSheet();
       if (tplId) applySessionStructureTemplateInBuilder(tplId, ctx);
     };
   });
+
+  if (activeTemplateSheetEscHandler && typeof window !== 'undefined') {
+    window.removeEventListener('keydown', activeTemplateSheetEscHandler);
+  }
+  activeTemplateSheetEscHandler = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') closePreMadeTemplatesSheet();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', activeTemplateSheetEscHandler);
+  }
 }
 
 export function applySessionStructureTemplateInBuilder(
@@ -416,7 +468,6 @@ export function applySessionStructureTemplateInBuilder(
     ctx.markSessionDirty(true);
     ctx.updateEditingSessionUI();
     ctx.renderSessionParts();
-    renderBuilderPreMadeTemplatesBar(ctx);
     ctx.showToast('Loaded "' + tpl.label + '" template (' + tpl.summary + ').');
   };
 
@@ -439,3 +490,4 @@ export function applySessionStructureTemplateInBuilder(
 
   executeApply();
 }
+

@@ -222,7 +222,6 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
   const drillCat = document.getElementById('drillCategoryFilter') as HTMLSelectElement | null;
   const drillSubCat = document.getElementById('drillSubCategoryFilter') as HTMLSelectElement | null;
   const drillTag = document.getElementById('drillTagFilter') as HTMLSelectElement | null;
-  const drillMedia = document.getElementById('drillMediaFilter') as HTMLSelectElement | null;
   if (drillSearch) {
     const scheduleDrillSearch = createDebouncedScheduler(() => {
       ctx.setDrillVisibleLimit(24);
@@ -247,12 +246,6 @@ export function initDrillsAndVideosDomHandlers(ctx: DrillsAndVideosDomContext): 
   }
   if (drillTag) {
     drillTag.onchange = () => {
-      ctx.setDrillVisibleLimit(24);
-      ctx.renderDrillLibrary();
-    };
-  }
-  if (drillMedia) {
-    drillMedia.onchange = () => {
       ctx.setDrillVisibleLimit(24);
       ctx.renderDrillLibrary();
     };

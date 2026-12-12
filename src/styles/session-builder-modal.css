@@ -68,16 +68,91 @@ body.clean-preview-mode .sb-modal-box {
 
 .sb-banner-full {
   position: relative;
+  padding: 10px 14px !important;
+  margin-bottom: 12px;
 }
 
 .sb-banner-header-row {
-  padding-right: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-plan-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sb-plan-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(125, 211, 252, 0.55);
+}
+
+.sb-plan-toggle-label {
+  max-width: min(46vw, 320px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-plan-toggle-caret {
+  font-size: 0.8rem;
+  opacity: 0.85;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.sb-plan-toggle-btn[aria-expanded="true"] .sb-plan-toggle-caret {
+  transform: rotate(180deg);
+}
+
+.sb-meta-collapsible[hidden] {
+  display: none;
+}
+
+.sb-meta-collapsible {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sb-meta-collapsible .session-meta-grid,
+.sb-meta-collapsible .session-readonly-meta-grid {
+  margin-top: 0;
+}
+
+body.clean-preview-mode .sb-meta-collapsible {
+  display: block !important;
+}
+
+body.clean-preview-mode .sb-plan-toggle-btn {
+  background: transparent;
+  border-color: transparent;
+  padding-left: 0;
+  cursor: default;
+}
+
+body.clean-preview-mode .sb-plan-toggle-caret {
+  display: none;
 }
 
 .sb-banner-close-x {
-  position: absolute;
-  top: 12px;
-  right: 12px;
   width: 32px;
   height: 32px;
   padding: 0 !important;
@@ -87,7 +162,7 @@ body.clean-preview-mode .sb-modal-box {
   font-size: 1.25rem !important;
   line-height: 1;
   border-radius: 8px;
-  z-index: 2;
+  flex-shrink: 0;
 }
 
 html[data-resolved-theme="dark"] #sessionBuilderModal,
@@ -200,5 +275,19 @@ html[data-resolved-theme="dark"] #drawerDrillListBody {
   #sessionBuilderModal.open .sb-modal-body {
     overflow: visible !important;
     padding: 0 !important;
+  }
+
+  #sessionBuilderModal.open .sb-meta-collapsible {
+    display: block !important;
+  }
+
+  #sessionBuilderModal.open .sb-plan-toggle-btn {
+    border: none !important;
+    background: transparent !important;
+    padding-left: 0 !important;
+  }
+
+  #sessionBuilderModal.open .sb-plan-toggle-caret {
+    display: none !important;
   }
 }

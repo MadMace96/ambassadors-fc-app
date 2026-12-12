@@ -60,7 +60,6 @@ export function createAppRuntime() {
     if (firstReady && !state.isCloudNetworkOffline) {
       if (state.currentUser) {
         void syncRt.attachFirestoreClubSync();
-        void syncRt.syncAllClubTeamsFromCloud();
         if (state.activeTeamName) {
           void syncRt.attachFirestoreTeamSync(state.activeTeamName);
         }
