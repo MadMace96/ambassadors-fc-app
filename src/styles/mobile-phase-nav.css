@@ -144,6 +144,65 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item.active {
   color: #ffffff;
 }
 
+.gd-banner-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.gd-match-clock-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  min-width: 330px;
+  box-sizing: border-box;
+}
+.gd-match-clock-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #6ee7b7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#matchClockInput {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 4px 6px;
+  width: 68px;
+  text-align: center;
+  outline: none;
+  flex-shrink: 0;
+}
+.gd-match-clock-start-btn {
+  flex: 1 1 auto;
+  min-width: 128px;
+  min-height: 32px;
+  padding: 6px 20px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+.gd-match-clock-reset-btn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .builder-phase-tabs-bar[data-mobile-phase-style="dropdown"] {
     overflow: visible;
@@ -156,15 +215,30 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item.active {
   .builder-phase-tabs-bar[data-mobile-phase-style="dropdown"] .mpn-stepper-bar {
     display: flex;
   }
+  .gd-banner-controls {
+    width: 100%;
+  }
   .gd-match-clock-box {
+    width: 100%;
     max-width: 100%;
-    flex-wrap: wrap !important;
-    padding: 6px 8px !important;
-    gap: 5px !important;
+    min-width: 0;
+    flex-wrap: nowrap;
+    padding: 6px 9px;
+    gap: 6px;
   }
   #matchClockInput {
-    width: 62px !important;
-    font-size: 0.98rem !important;
+    width: 62px;
+    font-size: 0.96rem;
+    padding: 4px;
+  }
+  .gd-match-clock-start-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 12px;
+  }
+  .gd-match-clock-reset-btn {
+    flex-shrink: 0;
+    padding: 6px 10px;
   }
 }
 

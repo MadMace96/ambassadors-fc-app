@@ -18,7 +18,7 @@ import {
   idbPutBatch,
   openAfcDatabase
 } from './idb.ts';
-import { computeDataSignature, fastClone } from './perf.ts';
+import { computeDataSignature, fastClone, sanitizeForFirestore } from './perf.ts';
 import { getTeamDocSlug, mergeTeamSnapshots } from './snapshotMerge.ts';
 
 export interface OfflineSyncContext {
@@ -483,7 +483,7 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
     deletedSessionIds: {},
     deletedGameIds: {},
     deletedPlayerIds: {},
-    updatedAt: Date.now()
+    updatedAt: Math.max(0, ...roster.map(p => Number(p.updatedAt || 0)), ...sessions.map(s => Number(s.updatedAt || 0)), ...games.map(g => Number(g.updatedAt || 0)))
   };
 }
 
@@ -744,7 +744,7 @@ export async function enqueueOfflineSyncOpTask(
     dedupeId,
     opType,
     entityKey: entityKey || '',
-    payload: fastClone(payload),
+    payload: sanitizeForFirestore(fastClone(payload)),
     createdAt: Date.now()
   });
   await idbPutBatch('sync_queue', filtered, true);
@@ -776,11 +776,11 @@ export async function flushOfflineSyncQueueTask(ctx: OfflineSyncContext): Promis
   for (const item of queued.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))) {
     try {
       if (item.opType === 'club_update' && item.payload) {
-        const p = fastClone(item.payload);
+        const p = sanitizeForFirestore(fastClone(item.payload));
         if (fb && fb.firestore && fb.firestore.FieldValue) {
           p.updatedAt = fb.firestore.FieldValue.serverTimestamp();
         }
-        const res = await Promise.allSettled(ctx.getClubDocRefs().map(ref => ref.set(p, { merge: true })));
+        const res = await Promise.allSettled(ctx.getClubDocRefs().map(ref => Promise.resolve().then(() => ref.set(p, { merge: true }))));
         if (res.some(r => r.status === 'fulfilled')) {
           await idbDelete('sync_queue', item.id);
           flushedCount++;

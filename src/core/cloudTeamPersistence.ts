@@ -1,7 +1,7 @@
 import type { ClubActivityNotification, SessionPart } from '../shared/contracts.ts';
 import { normalizePlayerAttendanceModel } from '../shared/utils/evaluation.ts';
 import { saveClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import { computeDataSignature, fastClone } from './perf.ts';
+import { computeDataSignature, fastClone, sanitizeForFirestore } from './perf.ts';
 import { getTeamDocSlug, mergeTeamSnapshots, normalizeTombstoneMap } from './snapshotMerge.ts';
 import { getDrillMediaDriveConfig } from './drillMediaResolver.ts';
 
@@ -127,8 +127,18 @@ export function saveTeamSnapshotLocallyTask(
     deletedPlayerIds: normalizeTombstoneMap(snapshot.deletedPlayerIds),
     updatedAt: Number(snapshot.updatedAt || Date.now())
   };
+  const teamJson = JSON.stringify(cleanSnapshot);
   try {
-    localStorage.setItem('afc_team_state_' + teamName, JSON.stringify(cleanSnapshot));
+    localStorage.setItem('afc_team_state_' + teamName, teamJson);
+  } catch {
+    try {
+      localStorage.removeItem('afc_v2_pre_migration_safety_backup');
+      localStorage.setItem('afc_team_state_' + teamName, teamJson);
+    } catch {
+      /* ignore quota overflow for full team snapshot */
+    }
+  }
+  try {
     localStorage.setItem('afc_roster_backup_' + slug, JSON.stringify(cleanSnapshot.roster));
   } catch {
     /* ignore */
@@ -199,10 +209,10 @@ export async function writeMergedTeamSnapshotToCloudTask(
       }
     }
 
-    const payload = fastClone(baseToWrite);
+    const payload = sanitizeForFirestore(fastClone(baseToWrite));
     ctx.latestCloudTeamSnapshots[teamName] = payload;
     ctx.lastAppliedTeamCloudSig[teamName] = computeDataSignature(payload);
-    const results = await Promise.allSettled(refs.map(ref => ref.set(payload, { merge: false })));
+    const results = await Promise.allSettled(refs.map(ref => Promise.resolve().then(() => ref.set(payload, { merge: false }))));
     const anySuccess = results.some(r => r.status === 'fulfilled');
     if (!anySuccess && !opts.skipQueueFallback) {
       await ctx.enqueueOfflineSyncOp('team_update', teamName, payload);
@@ -223,6 +233,7 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
   if (targetTeamToSave && Array.isArray(rosterPlayers)) {
     rosterPlayers.forEach(p => {
       normalizePlayerAttendanceModel(p);
+      if (!Number(p.updatedAt || 0)) p.updatedAt = nowTs;
       ctx.syncPlayerToPermanentRegistry(p, targetTeamToSave);
     });
   }
@@ -341,9 +352,11 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
 
   const fb = (globalThis as any).firebase;
 
+  const cleanClubPayload = sanitizeForFirestore(clubPayload);
+
   if (!ctx.db || ctx.isCloudNetworkOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
     ctx.setLastCloudSyncError('Offline mode — queued in outbox & saved in IndexedDB');
-    await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', clubPayload);
+    await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', cleanClubPayload);
     if (teamState && targetTeamToSave) {
       await ctx.enqueueOfflineSyncOp('team_update', targetTeamToSave, fastClone(teamState));
     }
@@ -353,19 +366,21 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
   ctx.setCloudSyncBadge('syncing', 'Syncing...');
   const authUser = await ctx.ensureFirebaseAuthReady();
   if (!authUser) {
-    await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', clubPayload);
+    await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', cleanClubPayload);
     if (teamState && targetTeamToSave) {
       await ctx.enqueueOfflineSyncOp('team_update', targetTeamToSave, fastClone(teamState));
     }
     return;
   }
 
-  const firestoreClubPayload = Object.assign({}, clubPayload, {
-    updatedAt: fb?.firestore?.FieldValue ? fb.firestore.FieldValue.serverTimestamp() : Date.now()
-  });
+  const firestoreClubPayload = sanitizeForFirestore(
+    Object.assign({}, cleanClubPayload, {
+      updatedAt: fb?.firestore?.FieldValue ? fb.firestore.FieldValue.serverTimestamp() : Date.now()
+    })
+  );
 
   const [clubResults, teamWriteSuccess] = await Promise.all([
-    Promise.allSettled(ctx.getClubDocRefs().map(ref => ref.set(firestoreClubPayload, { merge: true }))),
+    Promise.allSettled(ctx.getClubDocRefs().map(ref => Promise.resolve().then(() => ref.set(firestoreClubPayload, { merge: true })))),
     teamState && targetTeamToSave
       ? writeMergedTeamSnapshotToCloudTask(targetTeamToSave, teamState, undefined, ctx)
       : Promise.resolve(true)

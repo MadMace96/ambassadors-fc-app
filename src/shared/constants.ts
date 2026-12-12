@@ -1,4 +1,6 @@
 import type { ClubBrandingConfig, DrillRecord, FormationSlot, RubricRole } from './contracts.ts';
+import { getRoleRubricCriteriaMap, POSITIONAL_RUBRIC_SECTIONS, type RubricSectionKey } from './positionalRubric.ts';
+import { DRILL_QUICK_TAG_GROUPS_LIST } from './technicalTaxonomy.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
 export const APP_VERSION = '4.7.1';
@@ -22,54 +24,14 @@ export const DEFAULT_CLUB_BRANDING: ClubBrandingConfig = {
 
 export const RUBRIC_MATRIX: Record<
   RubricRole,
-  {
-    technicalPrerequisite: { firstTouch: string; moves: string; passesAndImprovising: string };
-    defendingPhase: { tackling: string; defensiveStructure: string; pressure: string };
-    attackingPhase: { movement: string; passing: string; finalThirdTechnique: string };
-  }
+  Record<RubricSectionKey, Record<string, string>>
 > = {
-  CB: {
-    technicalPrerequisite: { firstTouch: 'Opening', moves: 'Protect Ball', passesAndImprovising: 'Return Pass, Long Balls' },
-    defendingPhase: { tackling: '1v1', defensiveStructure: 'Pressure & Cover', pressure: 'Marking' },
-    attackingPhase: { movement: 'Available', passing: 'Returns & Splits', finalThirdTechnique: 'SS Ball, Heading from set piece' }
-  },
-  FB: {
-    technicalPrerequisite: { firstTouch: 'On outside', moves: 'Step-Over', passesAndImprovising: 'One-Two, Dribbling' },
-    defendingPhase: { tackling: '1v1', defensiveStructure: 'Pressure & Cover', pressure: 'Marking, Stepping' },
-    attackingPhase: { movement: 'Overlap', passing: 'Types of Crosses', finalThirdTechnique: 'Crossing, SS Balls' }
-  },
-  CM: {
-    technicalPrerequisite: { firstTouch: 'Turns, Open', moves: 'Protect Ball', passesAndImprovising: 'Return Pass, Thru Ball, Post Up' },
-    defendingPhase: { tackling: 'Group', defensiveStructure: 'Block Lanes & Group', pressure: 'Zonal & Marking' },
-    attackingPhase: { movement: 'Available', passing: 'Underlaps & Thru Balls', finalThirdTechnique: 'Shooting & Final Third Support' }
-  },
-  AM: {
-    technicalPrerequisite: { firstTouch: 'Turns, Open', moves: 'Step-Over', passesAndImprovising: 'Underlap, One-Two, Feints & Post Up' },
-    defendingPhase: { tackling: 'Group', defensiveStructure: 'Group & Press', pressure: 'Shifting & Pressing' },
-    attackingPhase: { movement: 'Gaps, Feet', passing: 'Underlaps & Thru Balls', finalThirdTechnique: '1v1s, Finishing, Combo to goal' }
-  },
-  ST: {
-    technicalPrerequisite: { firstTouch: 'Turns', moves: 'Step-Over', passesAndImprovising: 'One-Two, Set, Holding Ball Up' },
-    defendingPhase: { tackling: 'Part of press', defensiveStructure: 'Group & Press', pressure: 'Angle & Pressing' },
-    attackingPhase: { movement: 'Runs behind, Feet', passing: 'Sets & One-Two', finalThirdTechnique: '1v1s, Finishing, Combo to goal' }
-  },
-  GK: {
-    technicalPrerequisite: {
-      firstTouch: 'Contour / W-Grip, Basket Catch, Clean Parries',
-      moves: 'Balanced Set Position, Footwork & Recovery Steps',
-      passesAndImprovising: 'Open Body First Touch, Clipped Distribution, Switches'
-    },
-    defendingPhase: {
-      tackling: 'Timing to Close Space, Smothering, Staying Big',
-      defensiveStructure: 'Back-Line Communication, Set-Piece Organization',
-      pressure: 'Narrowing Shooting Angles, Claiming Crosses, Dive Shape'
-    },
-    attackingPhase: {
-      movement: 'Connected Behind CBs, Sweeper-Keeper Depth',
-      passing: 'Breaking First Line to #6/#8 or Wide Targets',
-      finalThirdTechnique: 'Bowls, Side-Volleys & Counter-Attack Launches'
-    }
-  }
+  CB: getRoleRubricCriteriaMap('CB'),
+  FB: getRoleRubricCriteriaMap('FB'),
+  CM: getRoleRubricCriteriaMap('CM'),
+  AM: getRoleRubricCriteriaMap('AM'),
+  ST: getRoleRubricCriteriaMap('ST'),
+  GK: getRoleRubricCriteriaMap('GK')
 };
 
 export const EVAL_WINDOW_META = [
@@ -78,80 +40,17 @@ export const EVAL_WINDOW_META = [
   { id: 'session_3', label: 'Session 3', shortLabel: 'Session 3' }
 ];
 
-export const EVAL_RUBRIC_SECTIONS = [
-  {
-    sectionKey: 'technicalPrerequisite',
-    title: '1. Technical Prerequisite (Club Standard Baseline)',
-    shortTitle: 'Technical Prerequisite',
-    fields: [
-      { key: 'firstTouch', label: 'First Touch' },
-      { key: 'moves', label: 'Moves' },
-      { key: 'passesAndImprovising', label: 'Passes & Improvising' }
-    ]
-  },
-  {
-    sectionKey: 'defendingPhase',
-    title: '2. Defending Phase',
-    shortTitle: 'Defending Phase',
-    fields: [
-      { key: 'tackling', label: 'Tackling / 1v1' },
-      { key: 'defensiveStructure', label: 'Defensive Structure' },
-      { key: 'pressure', label: 'Pressure' }
-    ]
-  },
-  {
-    sectionKey: 'attackingPhase',
-    title: '3. Attacking Phase',
-    shortTitle: 'Attacking Phase',
-    fields: [
-      { key: 'movement', label: 'Movement' },
-      { key: 'passing', label: 'Passing' },
-      { key: 'finalThirdTechnique', label: 'Final Third Technique' }
-    ]
-  }
-];
-
-export const GK_EVAL_RUBRIC_SECTIONS = [
-  {
-    sectionKey: 'technicalPrerequisite',
-    title: '1. Goalkeeping Technical Prerequisite',
-    shortTitle: 'GK Technical Base',
-    fields: [
-      { key: 'firstTouch', label: 'Handling & Catching' },
-      { key: 'moves', label: 'Footwork & Set Position' },
-      { key: 'passesAndImprovising', label: 'Ball at Feet & Distribution' }
-    ]
-  },
-  {
-    sectionKey: 'defendingPhase',
-    title: '2. Shot Stopping & Box Defending',
-    shortTitle: 'Shot Stopping & Box',
-    fields: [
-      { key: 'tackling', label: '1v1s & Breakaways' },
-      { key: 'defensiveStructure', label: 'Box Command & Communication' },
-      { key: 'pressure', label: 'Shot Stopping, Angles & Crosses' }
-    ]
-  },
-  {
-    sectionKey: 'attackingPhase',
-    title: '3. In-Possession & Attacking Transition',
-    shortTitle: 'Distribution & Transition',
-    fields: [
-      { key: 'movement', label: 'Support Angles & Sweeping' },
-      { key: 'passing', label: 'Playing Out / Breaking Press' },
-      { key: 'finalThirdTechnique', label: 'Counter-Attack Restarts' }
-    ]
-  }
-];
+export const EVAL_RUBRIC_SECTIONS = POSITIONAL_RUBRIC_SECTIONS.CM;
+export const GK_EVAL_RUBRIC_SECTIONS = POSITIONAL_RUBRIC_SECTIONS.GK;
 
 export const DEFAULT_DRILLS: DrillRecord[] = [
   {
     id: 'drill_3player_give_go',
     title: '3-Player Give & Go Combination (4-Pole Line)',
     category: 'Technical',
-    subCategory: 'Passing',
+    subCategory: 'Passing Types',
     duration: 15,
-    tags: ['Give and Go', '1-touch', 'movement'],
+    tags: ['One-Two', 'Return Pass', 'movement'],
     gifUrl: 'drills/3-player-give-and-go-4-pole.gif',
     coachingPoints: '• Check shoulder before receiving\n• Firm 1-touch wall passes\n• Accelerate into pockets between poles',
     notes: '4 central poles spaced 6 yards apart with left and right passing lanes.'
@@ -160,51 +59,28 @@ export const DEFAULT_DRILLS: DrillRecord[] = [
     id: 'drill_5person_get_angle_triangle',
     title: '5-Person Get Angle Triangle',
     category: 'Technical',
-    subCategory: 'Passing',
+    subCategory: 'Passing Types',
     duration: 15,
-    tags: ['Triangle Passing', 'angles', 'support'],
+    tags: ['Split', 'Return Pass', 'angles'],
     gifUrl: 'drills/5-person get angle triangle.gif',
     coachingPoints: '• Create supporting passing angles immediately after the pass\n• Open hips to see both corners of the triangle\n• Crisp 1- and 2-touch ball circulation',
     notes: '5-player triangle passing and angle-support rotation.'
   }
 ];
 
-export const DRILL_QUICK_TAG_GROUPS: Array<{ group: string; tags: string[] }> = [
-  {
-    group: 'Technical',
-    tags: [
-      'First Touch', 'Passing', 'Give and Go', 'Triangle Passing',
-      '3rd Person Passing', 'Return Pass', 'Set Pass', '1-Touch',
-      'Dribbling', 'Finishing', 'Shooting'
-    ]
-  },
-  {
-    group: 'Tactical',
-    tags: [
-      'Possession', 'Rondo', 'Pressing', 'Defending',
-      'Transition', 'Counter-Attack', 'Wide Play', 'Crossing', 'Build Out'
-    ]
-  },
-  {
-    group: 'Fitness & GK',
-    tags: [
-      'Speed & Agility', 'SAQ', 'Conditioning', 'Footwork',
-      'Goalkeeping', 'Shot Stopping', 'Distribution', 'Warm-Up'
-    ]
-  }
-];
+export const DRILL_QUICK_TAG_GROUPS: Array<{ group: string; tags: string[] }> = DRILL_QUICK_TAG_GROUPS_LIST;
 
 export const COMMON_DRILL_QUICK_TAGS = DRILL_QUICK_TAG_GROUPS.flatMap(g => g.tags);
 
 export const GAME_NOTE_TOPIC_RULES = [
-  { id: 'finishing', label: 'Finishing & Shooting', regex: /\b(finish(ing|es|ed)?|shoot(ing)?|shots?|scor(e|ing)|clinical|final\s*third|strike(s|r)?|volley(s)?)\b/i, drillKeywords: ['finishing', 'finish', 'shooting', 'shoot', 'shot', 'goal', 'final third', 'striker', 'volley', 'combo to goal'] },
-  { id: 'first_touch', label: 'First Touch & Ball Control', regex: /\b(first\s*touch|1st\s*touch|touch(es)?|receiv(e|ing)|ball\s*control|trap(ping)?|turn(ing)?|open(ing)?\s*up)\b/i, drillKeywords: ['first touch', '1st touch', 'touch', 'receiving', 'receive', 'control', 'turn', 'turning', 'opening up', 'juggling'] },
-  { id: 'passing', label: 'Passing & Combination Play', regex: /\b(pass(ing|es)?|combin(e|ing|ation)|combo|through\s*ball|thru\s*ball|one[- ]?two|wall\s*pass|give\s*(?:&|and)\s*go|split(s|ting)?|build\s*up|triangle)\b/i, drillKeywords: ['passing', 'pass', 'combination', 'combo', 'one-two', 'give and go', 'triangle', '3rd person', 'third person', 'return pass', 'set pass', 'build up', 'through ball'] },
-  { id: 'possession', label: 'Possession & Rondo', regex: /\b(possess(ion)?|rondo|keep\s*(away|ball)|tight\s*space(s)?|circulat(e|ion)|retain(ing)?)\b/i, drillKeywords: ['possession', 'rondo', 'keep away', 'tight space', 'box', 'overload', 'support'] },
+  { id: 'finishing', label: 'Finishing & Shooting', regex: /\b(finish(ing|es|ed)?|shoot(ing)?|shots?|scor(e|ing)|clinical|final\s*third|strike(s|r)?|volley(s)?|curling|chip|laces|instep)\b/i, drillKeywords: ['finishing', 'finish', 'shooting', 'shoot', 'shot', 'side foot finish', '1v1 w/keeper', 'curling', 'half volley', 'volley', 'header', 'chip', 'laces', 'instep', 'goal', 'final third', 'striker', 'combo to goal'] },
+  { id: 'first_touch', label: 'Control & First Touch', regex: /\b(first\s*touch|1st\s*touch|touch(es)?|receiv(e|ing)|ball\s*control|trap(ping)?|turn(ing)?|open(ing)?(\s*up)?|aerial)\b/i, drillKeywords: ['first touch', '1st touch', 'control & first touch', 'opening', 'turning', 'aerial', 'touch', 'receiving', 'receive', 'control', 'turn', 'juggling'] },
+  { id: 'passing', label: 'Passing Types & Final Third Passes', regex: /\b(pass(ing|es)?|combin(e|ing|ation)|combo|through\s*(ball|pass)|thru\s*ball|one[- ]?two|wall\s*pass|return\s*pass|cut\s*back|long\s*ball|set(\s*pass)?|split(s|ting)?|build\s*up|triangle)\b/i, drillKeywords: ['passing types', 'final third passes', 'passing', 'pass', 'one-two', 'return pass', 'split', 'long ball', 'set', 'through pass', 'cross', 'cut back', 'combination', 'combo', 'triangle', 'build up', 'through ball'] },
+  { id: 'possession', label: 'Possession & Rondo', regex: /\b(possess(ion)?|rondo|keep\s*(away|ball)|tight\s*space(s)?|circulat(e|ion)|retain(ing)?)\b/i, drillKeywords: ['possession', 'rondo', '4v1', 'keep away', 'tight space', 'box', 'overload', 'support'] },
   { id: 'pressing', label: 'Pressing & Defending', regex: /\b(press(ing|ure|ed)?|defend(ing|s)?|defensive|tackl(e|ing)|1v1|cover|compact(ness)?|recover(y|ing)?|mark(ing)?|delay)\b/i, drillKeywords: ['defending', 'defend', 'defensive', 'pressing', 'press', 'pressure', 'tackling', 'tackle', '1v1', 'cover', 'compact', 'block'] },
   { id: 'transition', label: 'Transition & Counter-Attack', regex: /\b(transition(s|ing)?|counter[- ]?attack(ing)?|counter|win\s*ball|react(ion)?|switch(ing)?\s*play)\b/i, drillKeywords: ['transition', 'counter', 'switch', 'wave', 'recover', 'break', 'attacking'] },
-  { id: 'crossing', label: 'Wide Play & Crossing', regex: /\b(cross(ing|es)?|wing(s|er)?|wide\s*(play|area)?|overlap(s|ping)?|underlap(s|ping)?|flank|service)\b/i, drillKeywords: ['crossing', 'cross', 'wide', 'overlap', 'underlap', 'flank', 'service', 'wing'] },
-  { id: 'dribbling', label: 'Dribbling & 1v1 Moves', regex: /\b(dribbl(e|ing)|moves|beat\s*(a|the)?\s*man|feint(s)?|skill(s)?|ball\s*mastery|step[- ]?over)\b/i, drillKeywords: ['dribbling', 'dribble', 'moves', '1v1', 'feint', 'skill', 'ball mastery', 'coerver'] },
+  { id: 'crossing', label: 'Wide Play & Crossing', regex: /\b(cross(ing|es)?|cut\s*back|wing(s|er)?|wide\s*(play|area)?|overlap(s|ping)?|underlap(s|ping)?|flank|service)\b/i, drillKeywords: ['crossing', 'cross', 'cut back', 'wide', 'overlap', 'underlap', 'flank', 'service', 'wing'] },
+  { id: 'dribbling', label: 'Dribbling & 1v1 Moves', regex: /\b(dribbl(e|ing)|moves|protect\s*ball|post\s*up|creating\s*space|running\s*w\/?\s*ball|beat\s*(a|the)?\s*man|feint(s)?|skill(s)?|ball\s*mastery|step[- ]?over)\b/i, drillKeywords: ['dribbling', 'dribble', 'protect ball', 'post up moves', '1v1 attacking moves', '1v1 creating space', 'running w/ball', 'moves', '1v1', 'feint', 'skill', 'ball mastery'] },
   { id: 'goalkeeping', label: 'Goalkeeping', regex: /\b(goalkeep(er|ing)|gk|keeper(s)?|save(s|ing)?|shot\s*stop(ping)?|distribut(e|ion)|box\s*command)\b/i, drillKeywords: ['gk', 'goalkeeper', 'goalkeeping', 'keeper', 'shot stop', 'handling', 'distribution', 'diving'] },
   { id: 'fitness', label: 'Fitness & Speed / Agility', regex: /\b(fitness|condition(ing)?|stamina|tired|fatigue|sprint(s|ing)?|speed|agility|saq|endurance)\b/i, drillKeywords: ['fitness', 'conditioning', 'sprint', 'speed', 'agility', 'saq', 'endurance', 'activation'] },
   { id: 'set_pieces', label: 'Set Pieces & Heading', regex: /\b(set\s*piece(s)?|corner(s)?|free\s*kick(s)?|throw[- ]?in(s)?|head(ing|er|ers))\b/i, drillKeywords: ['set piece', 'corner', 'free kick', 'heading', 'header'] }

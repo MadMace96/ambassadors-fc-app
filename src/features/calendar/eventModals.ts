@@ -1,5 +1,5 @@
 import type { GameRecord, PlayerRecord, SessionPart, SessionRecord } from '../../shared/contracts.ts';
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
 import { ensureStandardTeamTalkPart } from '../session-builder/templates.ts';
 
 export interface PendingDeleteCalEvent {
@@ -39,7 +39,7 @@ export function duplicateSessionIntoBuilder(
   if (titleInp) titleInp.value = baseTitle + ' (Copy)';
   if (dateInp) dateInp.value = getLocalTodayIso();
   if (sessTimeEl) sessTimeEl.value = sourceSession.time || '';
-  if (coachInp) coachInp.value = sourceSession.coach || 'Ambassadors FC Staff';
+  if (coachInp) coachInp.value = resolveLoggedInCoachName(undefined, resolveEffectiveSessionCoachName(sourceSession.coach, sourceSession.createdByName));
 
   const rawCloned = (Array.isArray(sourceSession.parts) ? JSON.parse(JSON.stringify(sourceSession.parts)) : []).map(
     (part: Record<string, any>, idx: number) => {

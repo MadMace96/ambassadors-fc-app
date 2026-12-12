@@ -1,0 +1,307 @@
+/* Game Day Lineup Header & Formation Toolbar Controls */
+.gd-half-switcher-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.gd-lineup-label {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--afc-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-resolved-theme="dark"] .gd-lineup-label {
+  color: var(--dark-text-primary);
+}
+.gd-half-switcher-row .btn {
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 5px 12px;
+}
+.gd-shape-controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gd-shape-picker {
+  width: 274px;
+  height: 36px;
+  box-sizing: border-box;
+  justify-content: space-between;
+  padding: 4px 10px;
+}
+.gd-shape-picker-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gd-shape-picker select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+#toggleOpponentOverlayBtn {
+  padding: 3px 8px;
+  font-size: 0.7rem;
+  min-height: 24px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.gd-whole-screen-btn {
+  width: 274px;
+  height: 36px;
+  box-sizing: border-box;
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .gd-lineup-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .gd-half-switcher-row {
+    width: 100%;
+  }
+  .gd-half-switcher-row .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+  }
+  .gd-shape-controls-group {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .gd-shape-picker,
+  .gd-whole-screen-btn {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+  }
+}
+
+/* Constrain Game Day bench bars & tactical pitch strictly within viewport width */
+#tab-gameday .card,
+#tab-gameday .card-body,
+#gameBenchContainer,
+#gamePitchContainer,
+.tactical-pitch-wrap,
+.bench-dock {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#gameBenchContainer,
+#gamePitchContainer,
+.bench-dock {
+  width: 100%;
+}
+.bench-chip {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.bench-chip .pos-pill,
+.bench-chip .callup-badge,
+.bench-chip .fitness-pill {
+  flex-shrink: 0;
+}
+@media (max-width: 820px) {
+  .game-lineup-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tactical-pitch {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 100 / 138;
+    height: auto;
+  }
+}
+
+/* Whole Screen Game Day Layout: 3/5 Field (Left), Roster (Middle), Buttons (Right) */
+#scrimmageLargeFieldModal .scrimmage-large-modal-box.is-gameday-mode {
+  padding: 8px 10px;
+  gap: 6px;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-header {
+  padding-bottom: 5px;
+  gap: 6px;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-header-controls,
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-footer {
+  display: none !important;
+}
+.scrimmage-large-body.is-gameday-layout {
+  grid-template-columns: 3fr minmax(170px, 1.15fr) minmax(145px, 0.85fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage {
+  padding: 5px;
+  align-items: stretch;
+  justify-content: stretch;
+  height: 100%;
+  min-height: 0;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage .tactical-pitch {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  margin: 0;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage .tactical-pitch .pitch-token {
+  padding: 3px 8px;
+  font-size: 0.68rem;
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-sidebar {
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.lf-game-actions-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 9px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+html[data-resolved-theme="dark"] .lf-game-actions-rail {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+.lf-rail-exit-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 32px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.lf-rail-half-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  width: 100%;
+}
+.lf-rail-half-row .btn {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 4px;
+  min-height: 32px;
+  font-size: 0.72rem;
+  justify-content: center;
+  white-space: nowrap;
+}
+.lf-rail-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+.lf-rail-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+html[data-resolved-theme="dark"] .lf-rail-label {
+  color: var(--dark-text-muted);
+}
+.lf-rail-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 33px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0A2647;
+  outline: none;
+}
+html[data-resolved-theme="dark"] .lf-rail-select {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+  border-color: var(--dark-border-strong);
+}
+.lf-rail-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.lf-rail-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 0.74rem;
+  justify-content: center;
+  white-space: nowrap;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .scrimmage-large-body.is-gameday-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto minmax(180px, 1fr);
+    overflow-y: auto;
+  }
+  .lf-game-actions-rail {
+    order: -1;
+    height: auto;
+    overflow: visible;
+    padding: 8px;
+    gap: 6px;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .lf-rail-half-row {
+    grid-column: 1 / 2;
+  }
+  .lf-rail-exit-btn {
+    grid-column: 2 / 3;
+    font-size: 0.72rem;
+    padding: 5px 6px;
+  }
+  .lf-rail-field-group {
+    grid-column: 1 / -1;
+  }
+  .lf-rail-actions-stack {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 0.85fr;
+    gap: 6px;
+  }
+  .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage {
+    min-height: 58dvh;
+    height: 58dvh;
+  }
+  .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-sidebar {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+

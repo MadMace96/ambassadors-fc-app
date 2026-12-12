@@ -272,12 +272,12 @@ export function computeRecommendedDrillsFromSignals(params: {
             const weight = numScore <= 1 ? 1.5 : numScore <= 2 ? 1.25 : 1;
             let topicId = '';
             if (role === 'GK') topicId = 'goalkeeping';
-            else if (f.key === 'finalThirdTechnique') topicId = 'finishing';
-            else if (f.key === 'firstTouch') topicId = 'first_touch';
-            else if (f.key === 'moves') topicId = 'dribbling';
-            else if (f.key === 'passing' || f.key === 'passesAndImprovising') topicId = 'passing';
-            else if (f.key === 'tackling' || f.key === 'defensiveStructure' || f.key === 'pressure') topicId = 'pressing';
-            else if (f.key === 'movement') topicId = 'possession';
+            else if (f.key.startsWith('finalThirdTechnique')) topicId = 'finishing';
+            else if (f.key.startsWith('firstTouch')) topicId = 'first_touch';
+            else if (f.key.startsWith('moves') || f.key.startsWith('improviz')) topicId = 'dribbling';
+            else if (f.key.startsWith('passing') || f.key.startsWith('passes')) topicId = 'passing';
+            else if (f.key.startsWith('tackling') || f.key.startsWith('defensiveStructure') || f.key.startsWith('pressure')) topicId = 'pressing';
+            else if (f.key.startsWith('movement')) topicId = 'possession';
             if (topicId) evalTrendCounts[topicId] = (evalTrendCounts[topicId] || 0) + weight;
           }
         });

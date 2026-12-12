@@ -10,6 +10,32 @@ export function fastClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+export function sanitizeForFirestore<T>(value: T, seen = new WeakSet<object>()): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  const obj = value as unknown as object;
+  if (seen.has(obj)) return value;
+  if (Array.isArray(value)) {
+    seen.add(obj);
+    return value
+      .filter(item => item !== undefined)
+      .map(item => sanitizeForFirestore(item, seen)) as unknown as T;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+  seen.add(obj);
+  const out: Record<string, any> = {};
+  for (const key of Object.keys(value as Record<string, any>)) {
+    const v = (value as Record<string, any>)[key];
+    if (v === undefined) continue;
+    out[key] = sanitizeForFirestore(v, seen);
+  }
+  return out as T;
+}
+
 export function computeFastHash(input: string): string {
   let hash = 2166136261;
   for (let i = 0; i < input.length; i++) {

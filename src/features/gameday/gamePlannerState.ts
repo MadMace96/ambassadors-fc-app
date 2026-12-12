@@ -101,13 +101,13 @@ export interface ResetGamePlannerContext {
 export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void {
   ctx.setCurrentEditingGameId(null);
   ctx.setActiveHalf(1);
-  ctx.setOpponentFormation('4-2-2');
+  ctx.setOpponentFormation('4-3-3');
   ctx.setShowOpponentOverlay(false);
   ctx.setActiveSetPieceScenario('att_corner');
   ctx.setGameSetPieces(createDefaultSetPieces());
 
   const oppFormSel = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
-  if (oppFormSel) oppFormSel.value = '4-2-2';
+  if (oppFormSel) oppFormSel.value = '4-3-3';
 
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');
@@ -135,8 +135,9 @@ export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void 
   if (postInput) postInput.value = '';
 
   const formEl = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
-  const formVal = (formEl && formEl.value) || '4-2-2';
-  const slots = (FORMATIONS as Record<string, any[]>)[formVal] || FORMATIONS['4-2-2'] || [];
+  if (formEl) formEl.value = '4-4-2 Flat';
+  const formVal = (formEl && formEl.value) || '4-4-2 Flat';
+  const slots = (FORMATIONS as Record<string, any[]>)[formVal] || FORMATIONS['4-4-2 Flat'] || [];
   ctx.setGameLineups({
     1: slots.map((s: any, i: number) => ({ id: 'h1_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' })),
     2: slots.map((s: any, i: number) => ({ id: 'h2_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }))

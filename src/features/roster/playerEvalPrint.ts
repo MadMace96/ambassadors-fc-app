@@ -265,7 +265,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         };
         rowsHtml.push(
           '<tr>' +
-            '<td><div style="font-weight:800;color:#0A2647;">' + escapeHtml(f.label) + '</div><div style="font-size:0.68rem;color:#64748b;">' + escapeHtml(critText) + '</div></td>' +
+            '<td><div style="font-weight:800;color:#0A2647;">' + escapeHtml(f.label) + '</div>' + (critText && !f.label.includes(critText) ? '<div style="font-size:0.68rem;color:#64748b;">' + escapeHtml(critText) + '</div>' : '') + '</td>' +
             '<td>' + pill(r1) + '</td>' +
             '<td>' + pill(r2) + '</td>' +
             '<td>' + pill(r3) + '</td>' +
@@ -345,7 +345,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         .map(f => {
           const cell = workingEval[sec.sectionKey][f.key];
           const isGk = workingEval.rubricRole === 'GK';
-          const headline = isGk ? f.label : f.label + ' — ' + (cell.criterion || '—');
+          const headline = isGk || !cell.criterion || f.label.includes(cell.criterion) ? f.label : f.label + ' — ' + cell.criterion;
           const subline = isGk
             ? 'GK Focus: ' + (cell.criterion || '—')
             : workingEval.rubricRole + ' Rubric Specification: ' + (cell.criterion || '—');
@@ -519,14 +519,9 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
   if (roleSel) {
     roleSel.onchange = () => {
       const nextRole = roleSel.value as keyof typeof RUBRIC_MATRIX;
-      const matrix = (RUBRIC_MATRIX[nextRole] || RUBRIC_MATRIX.CM) as Record<string, Record<string, string>>;
-      workingEval.rubricRole = nextRole;
+      const refreshed = createBlankEvaluationWindow(activeEvalWindowTab, nextRole, workingEval);
+      Object.assign(workingEval, refreshed);
       player.rubricRole = nextRole;
-      getRubricSectionsForRole(nextRole).forEach(sec => {
-        sec.fields.forEach(f => {
-          workingEval[sec.sectionKey][f.key].criterion = (matrix[sec.sectionKey] && matrix[sec.sectionKey][f.key]) || '';
-        });
-      });
       if (!player.evaluations) player.evaluations = {};
       player.evaluations[activeEvalWindowTab] = workingEval;
       refreshModalHeader();
@@ -622,8 +617,8 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       workingEval.updatedAt = Date.now();
       if (!player.evaluations || typeof player.evaluations !== 'object') player.evaluations = {};
       player.evaluations[activeEvalWindowTab] = JSON.parse(JSON.stringify(workingEval));
-      player.rubricRole = workingEval.rubricRole;
-      persistCurrentTeamState();
+      player.rubricRole = workingEval.rubricRole; player.updatedAt = workingEval.updatedAt;
+      persistCurrentTeamState({ immediate: true });
       refreshModalHeader();
       renderEvalWorkspace();
       const winMeta = EVAL_WINDOW_META.find(w => w.id === activeEvalWindowTab);

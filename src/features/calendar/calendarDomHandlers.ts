@@ -1,6 +1,6 @@
 import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import { FORMATIONS } from '../../shared/constants.ts';
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/index.ts';
+import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName, resolveLoggedInCoachName } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 import { createCalendarFeedSyncController } from './calendarFeedSyncModal.ts';
 import { createRecurringTrainingController } from './calendarRecurringModal.ts';
@@ -225,16 +225,14 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
       const u = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
       const authorEmail = String((u && u.email) || '').trim().toLowerCase();
       const authorName = String(
-        (u && u.displayName) ||
-          (authorEmail ? authorEmail.split('@')[0] : '') ||
-          (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value ||
-          'Ambassadors FC Staff'
+        resolveLoggedInCoachName(u) ||
+          resolveEffectiveSessionCoachName((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value, undefined, u)
       ).trim();
 
       let newRecord: any = null;
       if (kind === 'game') {
-        const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-2-2';
-        const slots = FORMATIONS[formVal] || FORMATIONS['4-2-2'];
+        const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-4-2 Flat';
+        const slots = FORMATIONS[formVal] || FORMATIONS['4-4-2 Flat'];
         newRecord = {
           id: 'game_' + Date.now(),
           team: chosenTeam,
@@ -268,7 +266,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           title: rawTitle || 'Training Session',
           date: chosenDate,
           time: chosenTime,
-          coach: (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || authorName || 'Ambassadors FC Staff',
+          coach: resolveEffectiveSessionCoachName((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value, authorName, u),
           createdByName: authorName,
           createdByEmail: authorEmail,
           sessionCoachingPoints: '',

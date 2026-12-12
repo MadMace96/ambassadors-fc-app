@@ -10,7 +10,7 @@ import type {
   TeamSnapshot
 } from '../../shared/contracts.ts';
 import { normalizeGameSetPieces } from '../../shared/utils/evaluation.ts';
-import { getLocalTodayIso } from '../../shared/utils/text.ts';
+import { getLocalTodayIso, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
 import { ensureStandardTeamTalkPart } from '../session-builder/templates.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen } from '../session-builder/sessionStatusUi.ts';
 import type { DeleteCalendarModalState } from './eventModals.ts';
@@ -315,9 +315,10 @@ export function loadGameIntoPlannerView(
   setVal('gameGoalsAgainstInput', g.goalsAgainst || 0);
   setVal('halftimeTalkInput', g.halftimeTalk || '');
   setVal('postGameNotesInput', g.postGameNotes || '');
-  if (g.formation) setVal('gameFormationSelect', g.formation);
+  const usForm = g.formation || '4-4-2 Flat';
+  setVal('gameFormationSelect', usForm);
 
-  const oppForm = g.opponentFormation || '4-2-2';
+  const oppForm = g.opponentFormation || '4-3-3';
   ctx.setOpponentFormation(oppForm);
   ctx.setShowOpponentOverlay(Boolean(g.showOpponentOverlay));
   setVal('opponentFormationSelect', oppForm);
@@ -326,7 +327,7 @@ export function loadGameIntoPlannerView(
   ctx.setActiveSetPieceScenario('att_corner');
   if (g.lineups) {
     const cloned: Record<number, FormationSlot[]> = JSON.parse(JSON.stringify(g.lineups));
-    const formSlots = FORMATIONS[g.formation || '4-2-2'] || FORMATIONS['4-2-2'];
+    const formSlots = FORMATIONS[usForm] || FORMATIONS['4-4-2 Flat'];
     if (!Array.isArray(cloned[1])) {
       cloned[1] = formSlots.map((s, i) => ({ id: 'h1_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
     }
@@ -390,7 +391,7 @@ export function loadSessionIntoBuilderView(
   setVal('sessionTitleInput', s.title || '');
   setVal('sessionDateInput', s.date || getLocalTodayIso());
   setVal('sessionTimeInput', s.time || '');
-  setVal('sessionCoachInput', s.coach || 'Ambassadors FC Staff');
+  setVal('sessionCoachInput', resolveEffectiveSessionCoachName(s.coach, s.createdByName));
 
   const rawParts = Array.isArray(s.parts)
     ? JSON.parse(JSON.stringify(s.parts.filter(p => p && typeof p === 'object')))

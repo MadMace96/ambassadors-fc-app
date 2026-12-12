@@ -161,7 +161,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       location: input.location ? String(input.location).trim() : '',
       actorName,
       actorEmail,
-      targetRoles: Array.isArray(input.targetRoles) && input.targetRoles.length > 0 ? input.targetRoles : undefined,
+      ...(Array.isArray(input.targetRoles) && input.targetRoles.length > 0 ? { targetRoles: input.targetRoles } : {}),
       createdAt: nowTs
     };
     state.clubNotifications = [notif, ...(Array.isArray(state.clubNotifications) ? state.clubNotifications : [])].slice(0, 60);
@@ -374,7 +374,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         const nowTs = Date.now();
         const playerLabel = (player && player.name) || displayName;
         if (player) {
-          if (!Array.isArray((player as any).feedbackLog)) (player as any).feedbackLog = [];
+          if (!Array.isArray((player as any).feedbackLog)) (player as any).feedbackLog = []; (player as any).updatedAt = nowTs;
           (player as any).feedbackLog.unshift({
             id: 'fb_' + nowTs,
             date: todayIso,

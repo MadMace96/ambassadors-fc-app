@@ -98,7 +98,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       newPlayerInput.value = '';
       ctx.syncLiveSessionAttendanceSnapshot();
       if (!ctx.getIsSessionReadOnlyView()) ctx.markSessionDirty(true);
-      ctx.persistCurrentTeamState();
+      ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderRoster();
       ctx.renderSessionParts();
       ctx.renderGameRoster();
@@ -114,11 +114,11 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.getRosterPlayers().forEach(p => {
         p.present = true;
         p.attendanceStatus = 'present';
-        p.absenceReason = '';
+        p.absenceReason = ''; p.updatedAt = Date.now();
       });
       ctx.syncLiveSessionAttendanceSnapshot();
       if (!ctx.getIsSessionReadOnlyView()) ctx.markSessionDirty(true);
-      ctx.persistCurrentTeamState();
+      ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderRoster();
       ctx.renderSessionParts();
     };
@@ -133,7 +133,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.getRosterPlayers().push(parsed);
       ctx.syncMasterRosterToGameDay();
       masterInput.value = '';
-      ctx.persistCurrentTeamState();
+      ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderRoster();
       ctx.renderSessionParts();
       ctx.renderGameRoster();
@@ -286,12 +286,12 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
         }
       });
     }
-    normalizePlayerAttendanceModel(existing);
+    normalizePlayerAttendanceModel(existing); existing.updatedAt = Date.now();
   };
 
   const commitRosterBulkSync = (toastMsg: string) => {
     ctx.syncMasterRosterToGameDay();
-    ctx.persistCurrentTeamState();
+    ctx.persistCurrentTeamState({ immediate: true });
     ctx.renderRoster();
     ctx.renderSessionParts();
     ctx.renderGameRoster();
@@ -555,7 +555,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.syncMasterRosterToGameDay({ removedNames });
       bulkTextarea.value = '';
       renderBulkPastePreview();
-      ctx.persistCurrentTeamState();
+      ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderRoster();
       ctx.renderSessionParts();
       ctx.renderGameRoster();

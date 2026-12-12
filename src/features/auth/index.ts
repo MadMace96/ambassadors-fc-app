@@ -4,3 +4,4 @@ export * from './authDomHandlers.ts';
 export * from './inviteDomHandlers.ts';
 export * from './roleOnboardingTypes.ts';
 export * from './roleOnboardingModal.ts';
+export * from './mobileNavDrawer.ts';

@@ -1,5 +1,5 @@
 import { normalizePlayerAttendanceModel } from '../../shared/utils/evaluation.ts';
-import { escapeHtml } from '../../shared/utils/text.ts';
+import { escapeHtml, resolveEffectiveSessionCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
 import {
   bindStickyBarPopoverAndProxyHandlers,
   closeAllStickyUpMenus,
@@ -146,13 +146,12 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const editSavedBtn = document.getElementById('editSavedSessionBtn');
   const savedBadge = document.getElementById('builderSavedStatusBadge');
   const editToolbarActions = document.getElementById('builderEditToolbarActions');
-  const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn');
   const addPartCard = document.getElementById('builderAddPartCard');
   const editableMetaGrid = document.getElementById('sessionEditableMetaGrid');
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
   const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
-  const loadTplBtn = document.getElementById('loadStandardTemplateBtn');
+  const templatesBar = document.getElementById('builderPreMadeTemplatesBar');
   const addDrillsMenuBtn = document.getElementById('stickyBuilderAddDrillsBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
@@ -178,13 +177,15 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
   if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
   if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
-  if (loadTplBtn) loadTplBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
+  if (templatesBar) templatesBar.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
+  document.querySelectorAll<HTMLElement>('#stickyBuilderMoreMenu [data-structure-template]').forEach(btn => {
+    btn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
+  });
   if (addDrillsMenuBtn) {
     addDrillsMenuBtn.style.display = isPlayerView || isReadOnly || !ctx.userLibraryAccess.drills ? 'none' : 'flex';
   }
   if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'flex';
   if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'flex';
-  if (toggleCleanBtn) toggleCleanBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (addPartCard) addPartCard.style.display = 'none';
   if (attCard) attCard.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';
@@ -193,10 +194,19 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const sessTeamVal = (document.getElementById('sessionTeamSelect') as HTMLSelectElement | null)?.value || ctx.activeTeamName || '';
   const sessDateVal = (document.getElementById('sessionDateInput') as HTMLInputElement | null)?.value || '';
   const sessTimeVal = ((document.getElementById('sessionTimeInput') as HTMLInputElement | null)?.value || '').trim();
-  const sessCoachVal = ((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff').trim();
+  const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+  const loggedInCoach = resolveLoggedInCoachName(ctx.currentUser);
+  if (coachInputEl && !isReadOnly && !coachInputEl.value.trim() && loggedInCoach) {
+    coachInputEl.value = loggedInCoach;
+  }
+  const sessCoachVal = resolveEffectiveSessionCoachName(
+    coachInputEl?.value,
+    existingSess ? existingSess.createdByName : undefined,
+    ctx.currentUser
+  );
   const creatorName =
     (existingSess && existingSess.createdByName) ||
-    (ctx.currentUser && (ctx.currentUser.displayName || (ctx.currentUser.email ? String(ctx.currentUser.email).split('@')[0] : ''))) ||
+    loggedInCoach ||
     sessCoachVal;
 
   if (creatorMetaEl) {

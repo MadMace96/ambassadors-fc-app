@@ -85,7 +85,8 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
         if (isReadOnlyForPlayer) return;
         const fIdx = parseInt(btn.getAttribute('data-fidx') || '0', 10);
         player.feedbackLog.splice(fIdx, 1);
-        persistCurrentTeamState();
+        player.updatedAt = Date.now();
+        persistCurrentTeamState({ immediate: true });
         renderFeedbackLog();
       };
     });
@@ -114,7 +115,8 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
         note: noteText
       });
       fbNoteInp.value = '';
-      persistCurrentTeamState();
+      player.updatedAt = Date.now();
+      persistCurrentTeamState({ immediate: true });
       renderFeedbackLog();
       showToast('Logged ' + (fbCatSel ? fbCatSel.value : 'Coaching Feedback') + '!');
     };
@@ -180,7 +182,8 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
             newReason => {
               entry.reason = (newReason || '').trim();
               if (entry.status === 'present' && entry.reason) entry.status = 'unexcused';
-              persistCurrentTeamState();
+              player.updatedAt = Date.now();
+              persistCurrentTeamState({ immediate: true });
               reopenAttendanceTab();
               renderRoster();
               showToast('Updated attendance note for ' + player.name);

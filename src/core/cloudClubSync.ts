@@ -16,7 +16,7 @@ import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
 import type { ClubActivityNotification } from '../shared/contracts.ts';
 import { sortDrillsByOrder } from '../features/drills/drillOrdering.ts';
 import { getLocalTodayIso } from '../shared/utils/text.ts';
-import { computeDataSignature } from './perf.ts';
+import { computeDataSignature, sanitizeForFirestore } from './perf.ts';
 import { getDrillMediaDriveConfig, setDrillMediaDriveFolderUrl } from './drillMediaResolver.ts';
 import { applyCloudTeamDataTask, getTeamDocRefs, type CloudTeamSyncContext } from './cloudTeamSync.ts';
 
@@ -673,10 +673,7 @@ export async function syncUserRegistrationToCloudTask(
 
   const enqueueScopedProfile = async () => {
     if (typeof ctx.enqueueOfflineSyncOp === 'function') {
-      await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', {
-        userAccessRegistry: { [cleanEmail]: draftProfile },
-        invitesUpdatedAt: nowTs
-      });
+      await ctx.enqueueOfflineSyncOp('club_update', 'shared_libraries', sanitizeForFirestore({ userAccessRegistry: { [cleanEmail]: draftProfile }, invitesUpdatedAt: nowTs }));
     }
   };
 
@@ -825,16 +822,16 @@ export async function syncUserRegistrationToCloudTask(
   ctx.applyAccessControlUI();
 
   const fb = (globalThis as any).firebase;
-  const scopedPayload: Record<string, any> = {
+  const scopedPayload: Record<string, any> = sanitizeForFirestore({
     userAccessRegistry: { [cleanEmail]: finalProf },
     invitesUpdatedAt: Date.now(),
     updatedAt: fb?.firestore?.FieldValue ? fb.firestore.FieldValue.serverTimestamp() : Date.now()
-  };
+  });
   if (mergedInvites.length > 0) {
-    scopedPayload.coachInvites = mergedInvites;
+    scopedPayload.coachInvites = sanitizeForFirestore(mergedInvites);
   }
 
-  const results = await Promise.allSettled(refs.map(ref => ref.set(scopedPayload, { merge: true })));
+  const results = await Promise.allSettled(refs.map(ref => Promise.resolve().then(() => ref.set(scopedPayload, { merge: true }))));
   const anySuccess = results.some(r => r.status === 'fulfilled');
   if (!anySuccess) {
     await enqueueScopedProfile();

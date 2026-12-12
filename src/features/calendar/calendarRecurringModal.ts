@@ -3,7 +3,8 @@ import {
   computeCommonHolidaysInRange,
   escapeHtml,
   expandSkipDatesSet,
-  getLocalTodayIso
+  getLocalTodayIso,
+  resolveEffectiveSessionCoachName
 } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 
@@ -131,7 +132,7 @@ export function createRecurringTrainingController(deps: RecurringModalDeps) {
       const title = ((document.getElementById('recTrainTitleInput') as HTMLInputElement | null)?.value || 'Team Training').trim();
       const timeVal = ((document.getElementById('recTrainTimeInput') as HTMLInputElement | null)?.value || '').trim();
       const setupChoice = (document.getElementById('recTrainSetupSelect') as HTMLSelectElement | null)?.value || 'placeholder';
-      const coachName = (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff';
+      const coachName = resolveEffectiveSessionCoachName((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value);
       const tsBase = Date.now();
       const sessionsToAdd = dates.map((d, i) => ({
         id: 'sess_' + tsBase + '_' + i,

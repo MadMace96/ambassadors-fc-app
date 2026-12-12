@@ -117,8 +117,8 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         location: (document.getElementById('gameLocationInput') as HTMLInputElement | null)?.value || 'Field 1',
         goalsFor: parseInt((document.getElementById('gameGoalsForInput') as HTMLInputElement | null)?.value || '0', 10) || 0,
         goalsAgainst: parseInt((document.getElementById('gameGoalsAgainstInput') as HTMLInputElement | null)?.value || '0', 10) || 0,
-        formation: (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-2-2',
-        opponentFormation: ctx.getOpponentFormation() || '4-2-2',
+        formation: (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-4-2 Flat',
+        opponentFormation: ctx.getOpponentFormation() || '4-3-3',
         showOpponentOverlay: Boolean(ctx.getShowOpponentOverlay()),
         setPieces: JSON.parse(JSON.stringify(ctx.getGameSetPieces() || createDefaultSetPieces())),
         lineups: JSON.parse(JSON.stringify(ctx.getGameLineups())),
@@ -267,15 +267,6 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       ctx.updateMatchClockDisplay();
     };
   }
-  document.querySelectorAll('.set-preset-clock-btn').forEach(btn => {
-    (btn as HTMLElement).onclick = function() {
-      ctx.stopMatchClock();
-      const mins = parseInt((this as HTMLElement).getAttribute('data-preset') || '40', 10) || 40;
-      ctx.setMatchClockSeconds(mins * 60);
-      ctx.setMatchClockInitialSeconds(mins * 60);
-      ctx.updateMatchClockDisplay();
-    };
-  });
 
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');
@@ -297,7 +288,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const formSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
   if (formSel) {
     formSel.onchange = function() {
-      const slots = FORMATIONS[(this as HTMLSelectElement).value] || FORMATIONS['4-2-2'];
+      const slots = FORMATIONS[(this as HTMLSelectElement).value] || FORMATIONS['4-4-2 Flat'];
       const curHalf = ctx.getActiveHalf();
       const curLineups = ctx.getGameLineups();
       const prevNames = (curLineups[curHalf] || []).map(t => t.playerName).filter(Boolean);
@@ -361,8 +352,8 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   if (clearPlaceholdersBtn) {
     clearPlaceholdersBtn.onclick = () => {
       const curHalf = ctx.getActiveHalf();
-      const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-2-2';
-      const slots = FORMATIONS[formVal] || FORMATIONS['4-2-2'];
+      const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-4-2 Flat';
+      const slots = FORMATIONS[formVal] || FORMATIONS['4-4-2 Flat'];
       ctx.getGameLineups()[curHalf] = slots.map((s, i) => ({ id: 'h' + curHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
       ctx.markGameDirty(true);
       ctx.renderGamePitch();
@@ -501,7 +492,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const oppFormSelEl = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
   if (oppFormSelEl) {
     oppFormSelEl.onchange = function() {
-      ctx.setOpponentFormation((this as HTMLSelectElement).value || '4-2-2');
+      ctx.setOpponentFormation((this as HTMLSelectElement).value || '4-3-3');
       ctx.markGameDirty(true);
       ctx.renderGamePitch();
     };

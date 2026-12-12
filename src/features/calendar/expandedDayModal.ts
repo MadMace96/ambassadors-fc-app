@@ -1,4 +1,4 @@
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
 
 export interface ExpandedDayEventItem {
@@ -83,7 +83,7 @@ export function openExpandedCalendarDayModalView(
         const displayTeam = ev.team || ev.sourceTeam || ctx.activeTeamName;
         const targetTeam = ev.sourceTeam || ev.team || ctx.activeTeamName;
         const accent = ctx.getCalendarTeamAccent(displayTeam);
-        const creator = ev.createdByName || ev.coach || 'Ambassadors FC Staff';
+        const creator = resolveEffectiveSessionCoachName(ev.createdByName, ev.coach);
         const kindBadge = isGame
           ? '<span class="badge badge-emerald">Match Day</span>'
           : '<span class="badge badge-navy">Training Session</span>';

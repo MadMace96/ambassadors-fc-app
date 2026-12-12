@@ -283,7 +283,7 @@ export function createInitialAppState(): AppState {
     persistNow: true
   });
 
-  const defaultSlots = FORMATIONS['4-2-2'] || [];
+  const defaultSlots = FORMATIONS['4-4-2 Flat'] || [];
   const gameLineups = {
     1: defaultSlots.map((s: any, i: number) => ({ id: 'h1_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' })),
     2: defaultSlots.map((s: any, i: number) => ({ id: 'h2_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }))
@@ -376,7 +376,7 @@ export function createInitialAppState(): AppState {
     masterRosterSortDir: 'asc',
     playerProfileReturnTab: 'roster',
     activeHalf: 1,
-    opponentFormation: '4-2-2',
+    opponentFormation: '4-3-3',
     showOpponentOverlay: false,
     activeSetPieceScenario: 'att_corner',
     gameSetPieces: createDefaultSetPieces(),

@@ -217,6 +217,10 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
     const footerStatus = document.getElementById('largeFieldFooterStatus');
 
+    const boxEl = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
+    if (boxEl) boxEl.classList.remove('is-gameday-mode');
+    const railEl = document.getElementById('largeFieldGameActionsRail');
+    if (railEl) { railEl.style.display = 'none'; railEl.innerHTML = ''; }
     if (modalBodyEl) {
       modalBodyEl.className = 'scrimmage-large-body is-dual-scrimmage';
     }
@@ -938,8 +942,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const includeTrainOnly = typeof ctx.getIncludeTrainOnlyInGame === 'function' ? ctx.getIncludeTrainOnlyInGame() : false;
     const gameRoster = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
     const gameFormSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
-    const formationName = (gameFormSel && gameFormSel.value) || '4-2-2';
-    const oppFormation = ctx.getOpponentFormation() || '4-2-2';
+    const formationName = (gameFormSel && gameFormSel.value) || '4-4-2 Flat';
+    const oppFormation = ctx.getOpponentFormation() || '4-3-3';
     const showOverlay = ctx.getShowOpponentOverlay();
 
     const modalBodyEl = document.getElementById('largeFieldModalBody');
@@ -952,53 +956,31 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
     const footerStatus = document.getElementById('largeFieldFooterStatus');
 
+    const modalBoxEl = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
+    if (modalBoxEl) modalBoxEl.classList.add('is-gameday-mode');
     if (modalBodyEl) {
-      modalBodyEl.className = 'scrimmage-large-body';
+      modalBodyEl.className = 'scrimmage-large-body is-gameday-layout';
     }
-    if (pitchStage) {
-      pitchStage.style.display = '';
-      pitchStage.className = 'scrimmage-large-pitch-stage';
-    }
-    if (pitchStageRight) {
-      pitchStageRight.style.display = 'none';
-      pitchStageRight.innerHTML = '';
-    }
-
-    if (modeBadge) {
-      modeBadge.textContent = 'GAME DAY LINEUP';
-      modeBadge.className = 'badge badge-emerald';
-    }
+    if (pitchStage) { pitchStage.style.display = ''; pitchStage.className = 'scrimmage-large-pitch-stage'; }
+    if (pitchStageRight) { pitchStageRight.style.display = 'none'; pitchStageRight.innerHTML = ''; }
+    if (modeBadge) { modeBadge.textContent = 'GAME DAY LINEUP'; modeBadge.className = 'badge badge-emerald'; }
     const oppInput = (document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || 'Match Day';
-    if (titleEl) {
-      titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' vs ' + oppInput + ' — ' + (activeHalf === 1 ? '1st Half' : '2nd Half');
-    }
+    if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' vs ' + oppInput + ' — ' + (activeHalf === 1 ? '1st Half' : '2nd Half');
+    if (sideTabsEl) sideTabsEl.innerHTML = '';
+    if (toolbarEl) toolbarEl.innerHTML = '';
 
-    if (sideTabsEl) {
-      sideTabsEl.innerHTML =
-        '<button type="button" class="btn btn-sm ' + (activeHalf === 1 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf1Btn">1st Half</button>' +
-        '<button type="button" class="btn btn-sm ' + (activeHalf === 2 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf2Btn">2nd Half</button>';
-      document.getElementById('lfHalf1Btn')!.onclick = () => {
-        ctx.setActiveHalf(1);
-        const h1 = document.getElementById('selectHalf1Btn');
-        const h2 = document.getElementById('selectHalf2Btn');
-        if (h1 && h2) { h1.className = 'btn btn-primary btn-sm'; h2.className = 'btn btn-outline btn-sm'; }
-        syncUnderlyingBoard();
-        render();
-      };
-      document.getElementById('lfHalf2Btn')!.onclick = () => {
-        ctx.setActiveHalf(2);
-        const h1 = document.getElementById('selectHalf1Btn');
-        const h2 = document.getElementById('selectHalf2Btn');
-        if (h1 && h2) { h2.className = 'btn btn-primary btn-sm'; h1.className = 'btn btn-outline btn-sm'; }
-        syncUnderlyingBoard();
-        render();
-      };
-    }
-
-    if (toolbarEl) {
-      toolbarEl.innerHTML =
-        '<div class="team-shape-picker" style="padding:3px 8px;font-size:0.74rem;">' +
-          'Formation: <select id="lfGameFormationSelect" style="font-size:0.76rem;">' +
+    const actionsRail = document.getElementById('largeFieldGameActionsRail');
+    if (actionsRail) {
+      actionsRail.style.display = 'flex';
+      actionsRail.innerHTML =
+        '<button type="button" class="btn btn-primary btn-sm lf-rail-exit-btn" id="lfCloseGameModalBtn">&#10005; Exit Whole Screen</button>' +
+        '<div class="lf-rail-half-row">' +
+          '<button type="button" class="btn btn-sm ' + (activeHalf === 1 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf1Btn">1st Half</button>' +
+          '<button type="button" class="btn btn-sm ' + (activeHalf === 2 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf2Btn">2nd Half</button>' +
+        '</div>' +
+        '<div class="lf-rail-field-group">' +
+          '<label class="lf-rail-label" for="lfGameFormationSelect">Formation</label>' +
+          '<select id="lfGameFormationSelect" class="lf-rail-select">' +
             GAME_FORMATION_GROUPS.map(grp =>
               '<optgroup label="' + escapeHtml(grp.label) + '">' +
                 grp.items.map(it => '<option value="' + escapeHtml(it.value) + '"' + (formationName === it.value ? ' selected' : '') + '>' + escapeHtml(it.label) + '</option>').join('') +
@@ -1006,15 +988,28 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
             ).join('') +
           '</select>' +
         '</div>' +
-        '<button type="button" class="btn btn-sm ' + (showOverlay ? 'btn-danger' : 'btn-outline') + '" id="lfToggleOppOverlayBtn">' + (showOverlay ? 'Opp Overlay: ON' : 'Opp Overlay: OFF') + '</button>' +
-        '<button type="button" class="btn btn-primary btn-sm" id="lfAutoFillGameBtn">Auto-Fill</button>' +
-        '<button type="button" class="btn btn-outline btn-sm" id="lfClearGameBtn">Reset</button>';
+        '<div class="lf-rail-actions-stack">' +
+          '<button type="button" class="btn btn-sm lf-rail-btn ' + (showOverlay ? 'btn-danger' : 'btn-outline') + '" id="lfToggleOppOverlayBtn">' + (showOverlay ? 'Opp Overlay: ON' : 'Opp Overlay: OFF') + '</button>' +
+          '<button type="button" class="btn btn-primary btn-sm lf-rail-btn" id="lfAutoFillGameBtn">Auto-Fill</button>' +
+          '<button type="button" class="btn btn-outline btn-sm lf-rail-btn" id="lfClearGameBtn">Reset</button>' +
+        '</div>';
 
+      document.getElementById('lfCloseGameModalBtn')!.onclick = closeLargeFieldModal;
+      const selectHalf = (half: 1 | 2) => {
+        ctx.setActiveHalf(half);
+        const h1 = document.getElementById('selectHalf1Btn');
+        const h2 = document.getElementById('selectHalf2Btn');
+        if (h1 && h2) { h1.className = 'btn btn-sm ' + (half === 1 ? 'btn-primary' : 'btn-outline'); h2.className = 'btn btn-sm ' + (half === 2 ? 'btn-primary' : 'btn-outline'); }
+        syncUnderlyingBoard();
+        render();
+      };
+      document.getElementById('lfHalf1Btn')!.onclick = () => selectHalf(1);
+      document.getElementById('lfHalf2Btn')!.onclick = () => selectHalf(2);
       const fSel = document.getElementById('lfGameFormationSelect') as HTMLSelectElement | null;
       if (fSel) {
         fSel.onchange = () => {
           if (gameFormSel) gameFormSel.value = fSel.value;
-          const template = FORMATIONS[fSel.value] || FORMATIONS['4-2-2'];
+          const template = FORMATIONS[fSel.value] || FORMATIONS['4-4-2 Flat'];
           const prevNames = (tokens || []).map(t => t.playerName).filter(Boolean);
           const nextSlots = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
           if (prevNames.length > 0) {
@@ -1050,7 +1045,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         ctx.showToast('Auto-filled ' + (activeHalf === 1 ? '1st' : '2nd') + ' Half lineup!');
       };
       document.getElementById('lfClearGameBtn')!.onclick = () => {
-        const template = FORMATIONS[formationName] || FORMATIONS['4-2-2'];
+        const template = FORMATIONS[formationName] || FORMATIONS['4-4-2 Flat'];
         ctx.getGameLineups()[activeHalf] = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
@@ -1064,7 +1059,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     });
 
     const oppTokensHtml = showOverlay
-      ? (FORMATIONS[oppFormation] || FORMATIONS['4-2-2'])
+      ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
           .map(slot => {
             const mirX = Math.round((100 - Number(slot.x || 50)) * 10) / 10;
             const mirY = Math.round((100 - Number(slot.y || 50)) * 10) / 10;
@@ -1134,10 +1129,10 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
                   const callUpTag = p.isCallUp ? '<span class="callup-badge">CALL-UP</span>' : '';
                   return (
                     '<span class="bench-chip lf-game-bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '" style="width:100%;justify-content:space-between;">' +
-                      '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                      '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
                         (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(formatPlayerShortName(p.name)) +
                       '</span>' +
-                      '<span style="display:inline-flex;align-items:center;gap:4px;">' +
+                      '<span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
                         callUpTag + fitBadge +
                         (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
                       '</span>' +

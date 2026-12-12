@@ -11,7 +11,7 @@ import {
   getRubricTierKey,
   getRubricTierLabel,
   isNotObservedRating,
-  normalizeRubricScore,
+  normalizeRubricScore, readRubricCellFromGroup,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
@@ -432,9 +432,9 @@ function renderMyProgressViewHtml(
                     '<div style="display:flex;flex-direction:column;gap:6px;">' +
                       sec.fields
                         .map(f => {
-                          const cell = secData[f.key] || {};
-                          const r1 = !isWindowGatedForViewer(s1, ctx.currentUserRole) ? normalizeRubricScore(s1?.[sec.sectionKey]?.[f.key]?.rating) : null;
-                          const r2 = !isWindowGatedForViewer(s2, ctx.currentUserRole) ? normalizeRubricScore(s2?.[sec.sectionKey]?.[f.key]?.rating) : null;
+                          const cell = readRubricCellFromGroup(secData, f) || {};
+                          const r1 = !isWindowGatedForViewer(s1, ctx.currentUserRole) ? normalizeRubricScore(readRubricCellFromGroup(s1?.[sec.sectionKey], f)?.rating) : null;
+                          const r2 = !isWindowGatedForViewer(s2, ctx.currentUserRole) ? normalizeRubricScore(readRubricCellFromGroup(s2?.[sec.sectionKey], f)?.rating) : null;
                           const prev = activeSuiteEvalWindow === 'session_3' ? (r2 ?? r1) : activeSuiteEvalWindow === 'session_2' ? r1 : null;
                           const curr = normalizeRubricScore(cell.rating);
                           const delta = curr !== null && prev !== null ? curr - prev : null;

@@ -329,7 +329,7 @@ export function mergeSyncedSheetDrills(
       null;
 
     if (match && match.customEdited) {
-      return Object.assign({}, sd, {
+      const mergedDrill: Record<string, any> = Object.assign({}, sd, {
         id: match.id || sd.id,
         title: match.title || sd.title,
         category: match.category || sd.category,
@@ -342,7 +342,6 @@ export function mergeSyncedSheetDrills(
         driveFileName: match.driveFileName !== undefined ? match.driveFileName : sd.driveFileName,
         youtubeUrl: match.youtubeUrl || '',
         videoUrl: match.videoUrl || match.youtubeUrl || '',
-        defaultMuted: typeof match.defaultMuted === 'boolean' ? match.defaultMuted : undefined,
         videoVariations: Array.isArray(match.videoVariations) ? match.videoVariations : [],
         channelName: match.channelName || '',
         channelUrl: match.channelUrl || '',
@@ -350,12 +349,17 @@ export function mergeSyncedSheetDrills(
         coachingPoints: match.coachingPoints !== undefined ? match.coachingPoints : sd.coachingPoints,
         notes: match.notes !== undefined ? match.notes : sd.notes,
         isMigratedTechnicalVideo: Boolean(match.isMigratedTechnicalVideo),
-        comments: Array.isArray(match.comments) ? match.comments : undefined,
         customEdited: true,
         deleted: Boolean(match.deleted),
-        sortOrder: typeof match.sortOrder === 'number' ? match.sortOrder : undefined,
         updatedAt: match.updatedAt || Date.now()
       });
+      if (typeof match.defaultMuted === 'boolean') mergedDrill.defaultMuted = match.defaultMuted;
+      else delete mergedDrill.defaultMuted;
+      if (Array.isArray(match.comments)) mergedDrill.comments = match.comments;
+      else delete mergedDrill.comments;
+      if (typeof match.sortOrder === 'number') mergedDrill.sortOrder = match.sortOrder;
+      else delete mergedDrill.sortOrder;
+      return mergedDrill;
     }
 
     if (match) {

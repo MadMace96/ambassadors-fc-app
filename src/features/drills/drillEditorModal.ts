@@ -6,6 +6,7 @@ import {
 } from '../../core/drillMediaResolver.ts';
 import { hydrateDriveImagesInContainer } from '../../core/driveOAuthClient.ts';
 import { DRILL_QUICK_TAG_GROUPS } from '../../shared/constants.ts';
+import { getSortedQuickTagGroups } from '../../shared/technicalTaxonomy.ts';
 import {
   canonicalDrillMediaId,
   deriveChannelLabelFromUrl,
@@ -807,42 +808,41 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
             .filter((t: string) => Boolean(t) && !knownLower.has(t.toLowerCase()))
         )
       );
-      const groupsToRender = extraTags.length
-        ? [...DRILL_QUICK_TAG_GROUPS, { group: 'Custom', tags: extraTags }]
-        : DRILL_QUICK_TAG_GROUPS;
+      const subCatVal = subCatInput ? subCatInput.value.trim() : '';
+      const groupsToRender = getSortedQuickTagGroups(subCatVal, extraTags);
 
       quickWrap.innerHTML = groupsToRender
         .map(g => {
+          const isMatch = Boolean(g.isMatchedSubCategory);
           const chipsHtml = g.tags
             .map(tagLabel => {
               const isActive = currentTagsLower.has(tagLabel.toLowerCase());
-              return (
-                '<button type="button" class="quick-tag-btn' +
-                (isActive ? ' active' : '') +
-                '" data-tag="' +
-                escapeHtml(tagLabel) +
-                '">' +
-                (isActive ? '&#10003; #' : '+ #') +
-                escapeHtml(tagLabel) +
-                '</button>'
-              );
+              return '<button type="button" class="quick-tag-btn' + (isActive ? ' active' : '') + '" data-tag="' + escapeHtml(tagLabel) + '">' + (isActive ? '&#10003; #' : '+ #') + escapeHtml(tagLabel) + '</button>';
             })
             .join('');
-          return (
-            '<div class="drill-quick-tag-group">' +
-              '<div class="drill-quick-tag-group-title">' + escapeHtml(g.group) + '</div>' +
-              '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + chipsHtml + '</div>' +
-            '</div>'
-          );
+          const addAllBtn = isMatch ? '<button type="button" class="drill-subcat-add-all-btn" data-subcat-group="' + escapeHtml(g.group) + '">+ Add All ' + escapeHtml(g.group) + '</button>' : '';
+          return '<div class="drill-quick-tag-group' + (isMatch ? ' is-subcat-match' : '') + '"><div class="drill-quick-tag-group-head"><div class="drill-quick-tag-group-title">' + escapeHtml(g.group) + (isMatch ? ' (Sub-Category Match)' : '') + '</div>' + addAllBtn + '</div><div style="display:flex;flex-wrap:wrap;gap:5px;">' + chipsHtml + '</div></div>';
         })
         .join('');
 
       quickWrap.querySelectorAll('.quick-tag-btn').forEach(chipBtn => {
         (chipBtn as HTMLElement).onclick = () => toggleTagInInput(chipBtn.getAttribute('data-tag') || '');
       });
+      quickWrap.querySelectorAll('.drill-subcat-add-all-btn').forEach(allBtn => {
+        (allBtn as HTMLElement).onclick = () => {
+          const grpName = allBtn.getAttribute('data-subcat-group') || '';
+          const grp = groupsToRender.find(x => x.group === grpName);
+          if (!grp) return;
+          const parts = tagsInput.value.split(',').map(t => t.trim().replace(/^#/, '')).filter(Boolean);
+          grp.tags.forEach(t => { if (!parts.some(p => p.toLowerCase() === t.toLowerCase())) parts.push(t); });
+          tagsInput.value = parts.join(', ');
+          renderQuickTagChips();
+        };
+      });
     };
 
     tagsInput.oninput = renderQuickTagChips;
+    if (subCatInput) subCatInput.oninput = renderQuickTagChips;
     renderQuickTagChips();
     modal.classList.add('open');
     setTimeout(() => titleInput.focus(), 40);

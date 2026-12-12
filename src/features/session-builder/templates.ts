@@ -1,5 +1,5 @@
 import type { PlayerRecord } from '../../shared/contracts.ts';
-import { buildDefaultScrimmageSlots } from './scrimmageHelpers.ts';
+import { buildSessionPartsFromStructureTemplate } from './sessionStructureTemplates.ts';
 
 export function getSessionPartTypeDisplayLabel(rawType: unknown): string {
   const key = String(rawType || '').trim().toLowerCase();
@@ -96,80 +96,7 @@ export function ensureStandardTeamTalkPart(
 }
 
 export function buildStandard5PartTemplate(rosterPlayers: PlayerRecord[] = []): Array<Record<string, any>> {
-  const ts = Date.now();
-  const createBasePart = (
-    idxOffset: number,
-    type: string,
-    title: string,
-    duration: number,
-    coachingPoints: string,
-    notes: string
-  ) => {
-    const partObj: Record<string, any> = {
-      id: 'part_' + ts + '_' + idxOffset,
-      type,
-      title,
-      duration,
-      gifUrl: '',
-      referenceLinks: '',
-      teamTalkVideos: [],
-      coachingPoints: coachingPoints || '',
-      notes: notes || '',
-      scrimmageGuests: [],
-      scrimmageNavy: [],
-      scrimmageWhite: [],
-      scrimmageNavyFormation: '4-2-2',
-      scrimmageWhiteFormation: '4-2-2',
-      scrimmageNavySlots: [],
-      scrimmageWhiteSlots: []
-    };
-    partObj.scrimmageNavySlots = buildDefaultScrimmageSlots('4-2-2', 'navy', [], partObj, rosterPlayers);
-    partObj.scrimmageWhiteSlots = buildDefaultScrimmageSlots('4-2-2', 'white', [], partObj, rosterPlayers);
-    return partObj;
-  };
-  return [
-    createTeamTalkStandardPart(),
-    createBasePart(
-      1,
-      'warmup',
-      'Warm-Up Activity',
-      15,
-      '• Dynamic movement & progressive ball mastery\n• High-tempo touches and quick awareness',
-      'Dynamic mobility, activation patterns, and progressive ball touches before technical work.'
-    ),
-    createBasePart(
-      2,
-      'technical',
-      'Technical Practice 1',
-      20,
-      '• Quality first touch away from pressure\n• Firm, accurate passing & open body shape',
-      'Use Pick Drill to attach a Technical drill from the library.'
-    ),
-    createBasePart(
-      3,
-      'technical',
-      'Technical Practice 2',
-      20,
-      '• Add directional pressure or decision-making progression\n• Check shoulders before receiving & accelerate into space',
-      'Second technical block or progression from Technical Practice 1.'
-    ),
-    createBasePart(
-      4,
-      'scrimmage',
-      'Small-Sided Scrimmage',
-      25,
-      '• Apply session technical focus inside live match play\n• Quick transition reactions on gain or loss of possession',
-      'Organize Navy vs White squads on the tactical fields below.'
-    ),
-    createBasePart(
-      5,
-      'devotional',
-      'Team Devotional',
-      10,
-      '• Gather squad in a focused end-of-session huddle\n• Connect character & faith theme to effort and teamwork',
-      'Share scripture or character reflection, prayer, and session takeaways.'
-    )
-  ];
+  return buildSessionPartsFromStructureTemplate('standard', rosterPlayers);
 }
 
 export interface WarmupPresetTemplate {

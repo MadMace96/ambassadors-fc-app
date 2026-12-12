@@ -174,89 +174,18 @@ export function appendCoachingLineToPartTask(
   ctx.renderSessionParts();
 }
 
-export function autoDraftTeamTalkCoachingPointsTask(partIdx: number, ctx: TeamTalkContext): void {
-  const part = ctx.getCurrentSessionParts()[partIdx];
-  if (!part) return;
-  const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
-  const filmPool = getSessionWatchedFilmPool(ctx);
-  const lines: string[] = [];
-  goalsList.slice(0, 3).forEach(g => {
-    const who = g.players.slice(0, 3).join(', ');
-    lines.push('[Goal Focus — ' + who + '] ' + g.text);
-  });
-  filmPool.slice(0, 2).forEach(f => {
-    const detail = f.cue || f.category || 'Connect film concepts to live training reps';
-    lines.push('[Film Watched: ' + f.title + '] ' + detail);
-  });
-  if (lines.length === 0) {
-    ctx.showToast('Add player goals in the Roster or attach/watch a Team Talk video first.');
-    return;
-  }
-  const res = appendRichBulletLines(part.coachingPoints || '', lines);
-  if (res.addedCount === 0) {
-    ctx.showToast('Goals & film references are already in Coaching Points.');
-    return;
-  }
-  part.coachingPoints = res.html;
-  ctx.markSessionDirty(true);
-  ctx.renderSessionParts();
-  ctx.showToast('Added ' + res.addedCount + ' goal & film coaching point' + (res.addedCount === 1 ? '' : 's') + '!');
-}
-
 export function renderTeamTalkBodyHtml(
   part: SessionPart & Record<string, any>,
   idx: number,
   isReadOnly: boolean,
-  goalsList: RosterGoalSummaryItem[],
-  filmPool: SessionFilmPoolItem[]
+  _goalsList: RosterGoalSummaryItem[] = [],
+  _filmPool: SessionFilmPoolItem[] = []
 ): string {
   const parsedLinks = parseReferenceLinks(part.referenceLinks || '');
   const attachedVideos = [
     ...(Array.isArray(part.teamTalkVideos) ? part.teamTalkVideos : []),
     ...(Array.isArray(part.warmupVideos) ? part.warmupVideos : [])
   ];
-  const goalsHtml =
-    goalsList.length === 0
-      ? '<div style="font-size:0.74rem;color:#64748b;">No active player development goals saved yet. Add goals in Roster &rarr; Player Profile &rarr; Goals &amp; Summary.</div>'
-      : '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-        goalsList
-          .slice(0, 10)
-          .map((g, gIdx) => {
-            const namesShort = g.players.slice(0, 2).join(', ') + (g.players.length > 2 ? ' +' + (g.players.length - 2) : '');
-            return (
-              '<button type="button" class="session-ref-chip add-goal-to-part-cp-btn" data-part-idx="' + idx + '" data-gidx="' + gIdx + '" title="Click to add this goal into Session Focus &amp; Team Talk">' +
-                '<span style="color:#1e4e8c;font-weight:900;">+</span> ' +
-                '<span>' + escapeHtml(g.text) + '</span>' +
-                '<span style="font-size:0.65rem;color:#64748b;font-weight:800;">(' + escapeHtml(namesShort) + ')</span>' +
-              '</button>'
-            );
-          })
-          .join('') +
-        '</div>';
-
-  const recentFilmsHtml =
-    filmPool.length === 0
-      ? '<div style="font-size:0.74rem;color:#64748b;">No film watched or attached yet. Click <strong>+ Team Talk Video</strong> above to attach film for this session.</div>'
-      : '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-        filmPool
-          .map(
-            (f, fIdx) =>
-              '<div style="display:inline-flex;align-items:center;gap:3px;max-width:100%;">' +
-                '<button type="button" class="session-ref-chip film-chip add-film-to-part-cp-btn" data-part-idx="' + idx + '" data-fidx="' + fIdx + '" title="Click to add film cue into Coaching Points">' +
-                  '<span style="font-weight:900;">+</span> ' +
-                  '<span>' + escapeHtml(f.title) + '</span>' +
-                  '<span style="font-size:0.62rem;opacity:0.8;">[' + escapeHtml(f.sourceLabel) + ']</span>' +
-                '</button>' +
-                (f.url
-                  ? '<button type="button" class="btn btn-outline btn-sm preview-teamtalk-ref-film-btn" data-fidx="' + fIdx + '" style="padding:3px 6px;font-size:0.68rem;" title="Watch this film clip">&#9654;</button>'
-                  : '') +
-                (!isReadOnly
-                  ? '<button type="button" class="btn btn-outline btn-sm remove-session-pool-film-btn no-clean-preview" data-part-idx="' + idx + '" data-fidx="' + fIdx + '" style="padding:3px 7px;font-size:0.76rem;font-weight:900;color:#dc2626;border-color:#fecaca;" title="Remove film link">&times;</button>'
-                  : '') +
-              '</div>'
-          )
-          .join('') +
-        '</div>';
 
   const attachedHtml =
     attachedVideos.length > 0
@@ -294,7 +223,6 @@ export function renderTeamTalkBodyHtml(
           (!isReadOnly
             ? '<div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">' +
                 '<button type="button" class="btn btn-outline btn-sm open-teamtalk-video-picker-btn" data-part-idx="' + idx + '" style="border-color:#0A2647;color:#0A2647;">&#127916; + Team Talk Video</button>' +
-                '<button type="button" class="btn btn-emerald btn-sm auto-draft-teamtalk-cp-btn" data-part-idx="' + idx + '">&#10024; Auto-Draft from Goals &amp; Film</button>' +
               '</div>'
             : '') +
         '</div>' +
@@ -323,18 +251,8 @@ export function renderTeamTalkBodyHtml(
           '</div>'
         : '') +
       (!isReadOnly
-        ? '<div class="session-ref-grid no-clean-preview" style="margin-top:2px;">' +
-            '<div class="session-ref-box">' +
-              '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;margin-bottom:6px;">&#127919; Player &amp; Team Goals (' + goalsList.length + ')</div>' +
-              goalsHtml +
-            '</div>' +
-            '<div class="session-ref-box">' +
-              '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#065f46;margin-bottom:6px;">&#127916; Film We Watched &amp; Attached (' + filmPool.length + ')</div>' +
-              recentFilmsHtml +
-              '<div style="margin-top:8px;">' +
-                '<input type="text" class="input part-teamtalk-links-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.referenceLinks || '') + '" placeholder="Optional external video URL(s), e.g. https://vimeo.com/..." style="font-size:0.75rem;padding:5px 8px;">' +
-              '</div>' +
-            '</div>' +
+        ? '<div class="no-clean-preview">' +
+            '<input type="text" class="input part-teamtalk-links-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.referenceLinks || '') + '" placeholder="Optional external video URL(s), e.g. https://vimeo.com/..." style="font-size:0.75rem;padding:6px 9px;">' +
           '</div>'
         : '') +
     '</div>'
@@ -344,8 +262,8 @@ export function renderTeamTalkBodyHtml(
 export function bindTeamTalkPanelEvents(
   container: HTMLElement,
   ctx: TeamTalkContext,
-  goalsList: RosterGoalSummaryItem[],
-  filmPool: SessionFilmPoolItem[]
+  _goalsList: RosterGoalSummaryItem[] = [],
+  _filmPool: SessionFilmPoolItem[] = []
 ): void {
   const parts = ctx.getCurrentSessionParts() as Array<Record<string, any>>;
 
@@ -364,51 +282,6 @@ export function bindTeamTalkPanelEvents(
   container.querySelectorAll('.open-teamtalk-video-picker-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = () => ctx.openInBuilderVideoPickerModal(parseInt(btn.getAttribute('data-part-idx') || '-1', 10));
-  });
-
-  container.querySelectorAll('.auto-draft-teamtalk-cp-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => autoDraftTeamTalkCoachingPointsTask(parseInt(btn.getAttribute('data-part-idx') || '-1', 10), ctx);
-  });
-
-  container.querySelectorAll('.add-goal-to-part-cp-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
-      const gIdx = parseInt(btn.getAttribute('data-gidx') || '-1', 10);
-      const item = goalsList[gIdx];
-      if (!item) return;
-      const prefix = item.kind === 'focus' ? 'Next-Level Focus' : 'Goal Focus';
-      appendCoachingLineToPartTask(
-        pIdx,
-        '• [' + prefix + ' — ' + item.players.slice(0, 3).join(', ') + '] ' + item.text,
-        ctx
-      );
-    };
-  });
-
-  container.querySelectorAll('.add-film-to-part-cp-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
-      const fIdx = parseInt(btn.getAttribute('data-fidx') || '-1', 10);
-      const f = filmPool[fIdx];
-      if (!f) return;
-      const detail = [f.category, f.cue].filter(Boolean).join(' — ');
-      appendCoachingLineToPartTask(
-        pIdx,
-        '• [Film Watched: ' + f.title + ']' + (detail ? ' ' + detail : ' Apply key takeaways on the field'),
-        ctx
-      );
-    };
-  });
-
-  container.querySelectorAll('.preview-teamtalk-ref-film-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const f = filmPool[parseInt(btn.getAttribute('data-fidx') || '-1', 10)];
-      if (f && f.url) ctx.openVideoItemInModal(f);
-    };
   });
 
   container.querySelectorAll('.play-teamtalk-attached-video-btn').forEach(node => {
@@ -445,57 +318,6 @@ export function bindTeamTalkPanelEvents(
           url: lk.url
         });
       }
-    };
-  });
-
-  container.querySelectorAll('.remove-session-pool-film-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
-      const f = filmPool[parseInt(btn.getAttribute('data-fidx') || '-1', 10)];
-      const partObj = parts[pIdx];
-      if (!f) return;
-      const targetUrl = String(f.url || '').trim();
-      const targetTitleLower = String(f.title || '').trim().toLowerCase();
-      let sessionChanged = false;
-
-      ctx.removeWatchedFilmFromHistory(f);
-
-      (Array.isArray(parts) ? parts : []).forEach(p => {
-        if (!p) return;
-        ['teamTalkVideos', 'warmupVideos'].forEach(arrKey => {
-          if (Array.isArray(p[arrKey])) {
-            const beforeLen = p[arrKey].length;
-            p[arrKey] = p[arrKey].filter((v: Record<string, any>) => {
-              const vUrl = String((v && v.url) || '').trim();
-              const vTitle = String((v && v.title) || '').trim().toLowerCase();
-              if (targetUrl && vUrl) return vUrl !== targetUrl;
-              return vTitle !== targetTitleLower;
-            });
-            if (p[arrKey].length !== beforeLen) sessionChanged = true;
-          }
-        });
-        if (targetUrl && p.referenceLinks) {
-          const nextLinks = removeUrlFromReferenceLinks(p.referenceLinks, targetUrl);
-          if (nextLinks !== p.referenceLinks) {
-            p.referenceLinks = nextLinks;
-            sessionChanged = true;
-          }
-        }
-      });
-
-      if (f.sourceKind === 'playerVeo' && partObj) {
-        if (!Array.isArray(partObj.hiddenSessionFilms)) partObj.hiddenSessionFilms = [];
-        const dedupeKey = ctx.getFilmDedupeKey(f);
-        if (dedupeKey && !partObj.hiddenSessionFilms.includes(dedupeKey)) {
-          partObj.hiddenSessionFilms.push(dedupeKey);
-          sessionChanged = true;
-        }
-      }
-
-      if (sessionChanged) ctx.markSessionDirty(true);
-      ctx.renderSessionParts();
-      ctx.showToast('Removed "' + (f.title || 'film') + '"');
     };
   });
 

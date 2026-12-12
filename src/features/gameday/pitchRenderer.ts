@@ -229,7 +229,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
   if (!container) return;
 
   const tokens = ctx.gameLineups[ctx.activeHalf] || [];
-  const formationName = ((document.getElementById('gameFormationSelect') as HTMLSelectElement | null) || {}).value || '4-2-2';
+  const formationName = ((document.getElementById('gameFormationSelect') as HTMLSelectElement | null) || {}).value || '4-4-2 Flat';
   const oppFormSel = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
   let oppFormation = ctx.opponentFormation;
   if (oppFormSel && oppFormSel.value) {
@@ -248,7 +248,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
   });
 
   const oppTokensHtml = ctx.showOpponentOverlay
-    ? (FORMATIONS[oppFormation] || FORMATIONS['4-2-2'])
+    ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
         .map(slot => {
           const mirX = Math.round((100 - Number(slot.x || 50)) * 10) / 10;
           const mirY = Math.round((100 - Number(slot.y || 50)) * 10) / 10;
@@ -458,7 +458,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
                   : '';
                 return (
                   '<span class="bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
-                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                    '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
                       (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
                       escapeHtml(formatPlayerShortName(p.name)) +
                     '</span>' +

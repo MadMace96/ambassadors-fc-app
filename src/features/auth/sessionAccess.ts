@@ -1,7 +1,7 @@
 import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
 import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
 import {
   ADMIN_PREVIEW_ROLES,
   computeUserPermissions,
@@ -15,6 +15,7 @@ import {
 } from './permissions.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
+import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
   auth: any;
@@ -200,6 +201,11 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
       (currentUser.displayName || 'Staff') +
       (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
   }
+  const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+  const loggedInCoachName = resolveLoggedInCoachName(currentUser);
+  if (coachInputEl && loggedInCoachName && isPlaceholderCoachName(coachInputEl.value)) {
+    coachInputEl.value = loggedInCoachName;
+  }
 
   const cleanEmailKey = String(currentUser.email || '').trim().toLowerCase();
   const userProf = cleanEmailKey ? ctx.userAccessRegistry[cleanEmailKey] : null;
@@ -347,12 +353,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   ) {
     activeTabKey = 'calendar';
     ctx.setActiveTabKey('calendar');
-    document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === 'calendar');
-    });
-    document.querySelectorAll('.workspace-section').forEach(sec => {
-      sec.classList.toggle('active', sec.id === 'tab-calendar');
-    });
+    document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === 'calendar'));
+    document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.toggle('active', sec.id === 'tab-calendar'));
   }
 
   const drillLocked = document.getElementById('drillLibraryLockedPanel');
@@ -437,6 +439,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     notifBtn.style.display = isPendingApproval || isDeniedApproval ? 'none' : 'inline-flex';
   }
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
+  syncMobileNavDrawerState();
   ctx.updateStickyActionBar();
 }
 
@@ -477,10 +480,8 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
-  document.querySelectorAll('.workspace-section').forEach(sec => {
-    sec.classList.toggle('active', sec.id === 'tab-' + tabKey);
-    if (sec.id === 'playerAttendanceModal') sec.classList.remove('open');
-  });
+  document.querySelectorAll('.workspace-section').forEach(sec => { sec.classList.toggle('active', sec.id === 'tab-' + tabKey); if (sec.id === 'playerAttendanceModal') sec.classList.remove('open'); });
+  syncMobileNavDrawerState();
 
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
@@ -701,6 +702,8 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   } catch {
     /* ignore */
   }
+  const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+  if (coachInputEl) coachInputEl.value = '';
   if (ctx.auth) {
     try {
       ctx.auth.signOut();
@@ -715,7 +718,7 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   if (indicator) indicator.style.display = 'none';
   const notifBtn = document.getElementById('navNotificationsBtn');
   if (notifBtn) notifBtn.style.display = 'none';
-  ctx.updateStickyActionBar();
+  ctx.updateStickyActionBar(); syncMobileNavDrawerState();
   ctx.showToast('Signed out.');
 }
 

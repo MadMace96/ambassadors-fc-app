@@ -101,7 +101,8 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
       btn.onclick = () => {
         const clipId = btn.getAttribute('data-clip-id');
         player.veoClips = (player.veoClips || []).filter((c: Record<string, any>) => c.id !== clipId);
-        persistCurrentTeamState();
+        player.updatedAt = Date.now();
+        persistCurrentTeamState({ immediate: true });
         refreshModalHeader();
         renderPlayerVeoClips();
         showToast('Removed Veo clip.');
@@ -151,7 +152,8 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
       if (subInp) subInp.value = '';
       if (cueInp) cueInp.value = '';
 
-      persistCurrentTeamState();
+      player.updatedAt = Date.now();
+      persistCurrentTeamState({ immediate: true });
       refreshModalHeader();
       renderPlayerVeoClips();
       showToast("Saved Veo clip to " + player.name + "'s film repository!");

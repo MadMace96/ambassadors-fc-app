@@ -66,7 +66,7 @@ export function initPwaInstallControls(
     try {
       await Promise.race([
         Promise.resolve(opts.flushPendingPersistence()),
-        new Promise<void>(resolve => setTimeout(resolve, 600))
+        new Promise<void>(resolve => setTimeout(resolve, 1200))
       ]);
     } catch {
       /* ensure reload never stalls if flush fails */
@@ -473,9 +473,10 @@ export function bootstrapInitialWorkspaceState(
   });
 
   window.addEventListener('pagehide', () => {
-    if (ctx.persistTeamScheduler.hasPending()) {
-      void ctx.persistTeamScheduler.flush();
-    }
+    if (ctx.persistTeamScheduler.hasPending()) void ctx.persistTeamScheduler.flush();
+  });
+  window.addEventListener('beforeunload', () => {
+    if (ctx.persistTeamScheduler.hasPending()) void ctx.persistTeamScheduler.flush();
   });
 
   window.addEventListener('focus', () => {

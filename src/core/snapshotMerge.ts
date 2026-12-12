@@ -196,16 +196,22 @@ export function mergeRosterArrays<T extends Record<string, any>>(
     if (!merged.grade && older.grade) merged.grade = older.grade;
     if (!merged.email && older.email) merged.email = older.email;
     if (!merged.avatarUrl && older.avatarUrl) merged.avatarUrl = older.avatarUrl;
+    if (!merged.preferredFoot && older.preferredFoot) merged.preferredFoot = older.preferredFoot;
+    if (!merged.fitnessNote && older.fitnessNote) merged.fitnessNote = older.fitnessNote;
+    if (!merged.rubricRole && older.rubricRole) merged.rubricRole = older.rubricRole;
+    if (!merged.playerIdentityId && older.playerIdentityId) merged.playerIdentityId = older.playerIdentityId;
     if (!merged.superpowers && older.superpowers) merged.superpowers = older.superpowers;
     if (!merged.nextLevelFocus && older.nextLevelFocus) merged.nextLevelFocus = older.nextLevelFocus;
     if ((!Array.isArray(merged.positions) || merged.positions.length === 0) && Array.isArray(older.positions)) {
       merged.positions = [...older.positions];
     }
+    merged.updatedAt = Math.max(Number(older.updatedAt || 0), Number(newer.updatedAt || 0));
     return normalizePlayerAttendanceModel(merged);
   };
 
   const byKey = new Map<string, any>();
   const cloudKeyMap = new Map<string, any>();
+  const cloudByNormName = new Map<string, any>();
   const upsert = (rawP: any, pTsDefault: number, source: 'cloud' | 'local') => {
     if (!rawP || typeof rawP !== 'object' || !String(rawP.name || '').trim()) return;
     const p = fastClone(rawP);
@@ -214,7 +220,10 @@ export function mergeRosterArrays<T extends Record<string, any>>(
     if (isDeletedPlayer(p, pTs)) return;
     const normName = String(p.name || '').trim().toLowerCase();
     const key = p.id ? String(p.id) : ('name:' + normName);
-    if (source === 'cloud') cloudKeyMap.set(key, p);
+    if (source === 'cloud') {
+      cloudKeyMap.set(key, p);
+      if (normName && !cloudByNormName.has(normName)) cloudByNormName.set(normName, p);
+    }
 
     const existingKey = byKey.has(key)
       ? key
@@ -224,7 +233,7 @@ export function mergeRosterArrays<T extends Record<string, any>>(
     } else {
       const prev = byKey.get(existingKey);
       const prevTs = Number(prev.updatedAt || 0);
-      byKey.set(existingKey, pTs > prevTs ? mergeTwoPlayers(prev, p) : mergeTwoPlayers(p, prev));
+      byKey.set(existingKey, pTs >= prevTs ? mergeTwoPlayers(prev, p) : mergeTwoPlayers(p, prev));
     }
   };
 
@@ -234,8 +243,9 @@ export function mergeRosterArrays<T extends Record<string, any>>(
   const merged = Array.from(byKey.values());
   let localHasNewer = false;
   merged.forEach(p => {
-    const key = p.id ? String(p.id) : ('name:' + String(p.name || '').trim().toLowerCase());
-    const cMatch = cloudKeyMap.get(key);
+    const normName = String(p.name || '').trim().toLowerCase();
+    const key = p.id ? String(p.id) : ('name:' + normName);
+    const cMatch = cloudKeyMap.get(key) || (normName ? cloudByNormName.get(normName) : undefined);
     if (localList.length > 0 && (!cMatch || Number(p.updatedAt || 0) > Number(cMatch.updatedAt || 0))) {
       localHasNewer = true;
     }
@@ -297,7 +307,8 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
     parentCloudTs
   );
 
-  const mergedUpdatedAt = Math.max(parentLocalTs, parentCloudTs, Date.now() > 0 && (sessMerge.localHasNewer || gameMerge.localHasNewer) ? parentLocalTs : 0);
+  const hasLocalOverrides = sessMerge.localHasNewer || gameMerge.localHasNewer || rosterMerge.localHasNewer;
+  const mergedUpdatedAt = Math.max(parentLocalTs, parentCloudTs, hasLocalOverrides ? Math.max(parentLocalTs, Date.now()) : 0);
   const merged = {
     teamName,
     teamSlug: getTeamDocSlug(teamName),

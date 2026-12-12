@@ -33,7 +33,6 @@ import {
   DEFAULT_MOVABLE_PHASE_KEYS,
   isCustomPartTabKey,
   loadMovablePhaseOrder,
-  resolvePartPhaseKey,
   resolvePartTabKey,
   type BuilderPhaseTabKey,
   type MovableBuilderPhaseKey
@@ -46,7 +45,7 @@ function sanitizeHiddenPhaseTabs(rawHidden: unknown, parts: any[] = []): Movable
   if (!Array.isArray(rawHidden)) return [];
   const validSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
   const safeParts = Array.isArray(parts) ? parts.filter(p => p && typeof p === 'object') : [];
-  const populatedPhases = new Set<string>(safeParts.map(p => resolvePartPhaseKey(p)));
+  const populatedPhases = new Set<string>(safeParts.map(p => resolvePartTabKey(p)));
   const out: MovableBuilderPhaseKey[] = [];
   rawHidden.forEach(item => {
     const k = String(item || '').trim() as MovableBuilderPhaseKey;

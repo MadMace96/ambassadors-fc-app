@@ -10,9 +10,10 @@ import { mountBulletEditor, renderBulletListHtml } from './bulletEditor.ts';
 import type { ScrimmageBoardContext } from './scrimmageBoard.ts';
 import { bindScrimmageBoardEvents, renderScrimmagePanelHtml } from './scrimmageBoard.ts';
 import type { TeamTalkContext } from './teamTalkPanel.ts';
-import { bindTeamTalkPanelEvents, getActiveRosterGoalsSummary, getSessionWatchedFilmPool, renderTeamTalkBodyHtml } from './teamTalkPanel.ts';
+import { bindTeamTalkPanelEvents, getActiveRosterGoalsSummary, renderTeamTalkBodyHtml } from './teamTalkPanel.ts';
 import { openCustomPromptModal } from '../../core/uiFeedback.ts';
 import { deleteWarmupPresetTemplate, getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, loadHiddenBuiltinWarmupIds, restoreHiddenBuiltinWarmups, saveCustomWarmupTemplate } from './templates.ts';
+import { detectActiveStructureTemplateId } from './sessionStructureTemplates.ts';
 
 export type BuilderPhaseTabKey =
   | 'attendance' | 'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'scrimmage' | 'fitness';
@@ -111,18 +112,12 @@ export const BUILDER_PHASE_LABELS: Record<BuilderPhaseTabKey, string> = {
 };
 
 export function getBuilderTabDisplayLabel(tabKey: string, parts: Array<Record<string, any>> = []): string {
-  if (tabKey in BUILDER_PHASE_LABELS) {
-    return BUILDER_PHASE_LABELS[tabKey as BuilderPhaseTabKey];
+  const matchedPart = Array.isArray(parts) ? parts.find(p => p && resolvePartTabKey(p) === tabKey) : null;
+  if (matchedPart?.builderTabLabel && String(matchedPart.builderTabLabel).trim()) {
+    return String(matchedPart.builderTabLabel).trim();
   }
-  const matchedPart = Array.isArray(parts)
-    ? parts.find(p => p && String(p.builderTabId || '').trim() === tabKey)
-    : null;
-  if (matchedPart) {
-    if (matchedPart.builderTabLabel && String(matchedPart.builderTabLabel).trim()) {
-      return String(matchedPart.builderTabLabel).trim();
-    }
-    return getSessionPartTypeDisplayLabel(matchedPart.type);
-  }
+  if (tabKey in BUILDER_PHASE_LABELS) return BUILDER_PHASE_LABELS[tabKey as BuilderPhaseTabKey];
+  if (matchedPart) return getSessionPartTypeDisplayLabel(matchedPart.type);
   return 'Session Part';
 }
 
@@ -131,10 +126,13 @@ let builderAddDropdownOutsideBound = false;
 let latestPlusMenuPartHandler: ((partType: string) => void) | null = null;
 
 const BUILDER_PLUS_MENU_ITEMS: Array<
-  | { action: 'template'; label: string; hint: string }
+  | { action: 'template'; templateId: string; label: string; hint: string }
   | { action: 'part'; partType: string; label: string }
 > = [
-  { action: 'template', label: 'Template', hint: 'Standard' },
+  { action: 'template', templateId: 'standard', label: 'Template', hint: 'Standard' },
+  { action: 'template', templateId: 'groups', label: 'Template', hint: 'Groups' },
+  { action: 'template', templateId: 'stations', label: 'Template', hint: 'Stations' },
+  { action: 'template', templateId: 'playing_session', label: 'Template', hint: 'Playing' },
   { action: 'part', partType: 'devotional', label: 'Devotional' },
   { action: 'part', partType: 'teamtalk', label: 'Team Talk' },
   { action: 'part', partType: 'warmup', label: 'Warm-Up' },
@@ -183,7 +181,7 @@ function ensureBuilderPhaseAddDropdown(onSelectPartType?: (partType: string) => 
     menu.innerHTML = BUILDER_PLUS_MENU_ITEMS.map(item => {
       if (item.action === 'template') {
         return (
-          '<button type="button" class="builder-phase-add-option" role="menuitem" data-add-action="template">' +
+          '<button type="button" class="builder-phase-add-option" role="menuitem" data-add-action="template" data-template-id="' + escapeHtml(item.templateId) + '">' +
             '<span>' + escapeHtml(item.label) + '</span>' +
             '<span class="builder-phase-add-hint">' + escapeHtml(item.hint) + '</span>' +
           '</button>'
@@ -207,7 +205,8 @@ function ensureBuilderPhaseAddDropdown(onSelectPartType?: (partType: string) => 
         const partType = optBtn.getAttribute('data-part-type') || '';
         closeBuilderPhaseAddDropdown();
         if (action === 'template') {
-          const tplBtn = document.getElementById('loadStandardTemplateBtn') as HTMLButtonElement | null;
+          const tplId = optBtn.getAttribute('data-template-id') || 'standard';
+          const tplBtn = document.querySelector('[data-structure-template="' + tplId + '"]') as HTMLButtonElement | null;
           if (tplBtn) tplBtn.click();
           return;
         }
@@ -664,6 +663,10 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   const totalEl = document.getElementById('totalSessionMinutes');
   if (!container) return;
   const parts = ctx.getCurrentSessionParts();
+  const activeTplId = detectActiveStructureTemplateId(parts);
+  document.querySelectorAll('#builderPreMadeTemplatesBar .builder-template-pill-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-structure-template') === activeTplId);
+  });
   const isPlayerView = ctx.currentUserRole === 'Player';
   const goalsList = getActiveRosterGoalsSummary(ctx.rosterPlayers);
   renderPlayerSessionOverviewCard(ctx, goalsList);
@@ -1015,7 +1018,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
   const canSaveScrimmageOnly = !isPlayerView && isSavedReadOnly;
   const scrimmageReadOnly = isPlayerView ? true : isReadOnly && !ctx.scrimmageEditUnlocked;
-  const filmPool = getSessionWatchedFilmPool(ctx);
 
   const cardsHtml = parts
     .map((part: SessionPart & Record<string, any>, idx: number) => {
@@ -1042,7 +1044,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
       let bodyHtml = '';
       if (isTeamTalk) {
-        bodyHtml = renderTeamTalkBodyHtml(part, idx, isReadOnly, goalsList, filmPool);
+        bodyHtml = renderTeamTalkBodyHtml(part, idx, isReadOnly, goalsList);
       } else {
         const notesLabel = isWarmup ? 'Dynamics' : 'Setup &amp; Rules';
         const partExtraLinksHtml = renderDrillExtraLinksHtml(part.extraLinks || '');
@@ -1611,7 +1613,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     };
   });
 
-  bindTeamTalkPanelEvents(container, ctx, goalsList, filmPool);
+  bindTeamTalkPanelEvents(container, ctx, goalsList);
   bindScrimmageBoardEvents(container, scrimmageReadOnly, ctx);
   const bRole = String(ctx.currentUserRole || '');
   bindDrillCommentsHandlers(container, {

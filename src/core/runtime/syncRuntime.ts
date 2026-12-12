@@ -237,10 +237,36 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
 
   const persistTeamScheduler = createDebouncedScheduler(() => executePersistCurrentTeamState(), 550);
 
+  function saveActiveTeamLocalQuick() {
+    const tName = state.activeTeamName;
+    if (!tName) return;
+    const nowTs = Date.now();
+    (state.rosterPlayers || []).forEach((p: any) => {
+      if (p && !Number(p.updatedAt || 0)) p.updatedAt = nowTs;
+    });
+    saveTeamSnapshotLocallyTask(
+      tName,
+      {
+        teamName: tName,
+        teamSlug: '',
+        sessions: state.savedSessions || [],
+        games: state.savedGames || [],
+        roster: state.rosterPlayers || [],
+        gameRoster: state.gameRosterPlayers || [],
+        deletedSessionIds: state.deletedSessionIds || {},
+        deletedGameIds: state.deletedGameIds || {},
+        deletedPlayerIds: state.deletedPlayerIds || {},
+        updatedAt: nowTs
+      },
+      syncTeamSnapshotToIndexedDB
+    );
+  }
+
   function persistCurrentTeamState(options?: { immediate?: boolean }): Promise<void> {
     if (options && options.immediate === true) {
       return persistTeamScheduler.flush() as Promise<void>;
     }
+    saveActiveTeamLocalQuick();
     persistTeamScheduler.schedule();
     return Promise.resolve();
   }

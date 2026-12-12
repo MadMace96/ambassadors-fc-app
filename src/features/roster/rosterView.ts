@@ -454,7 +454,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
       if (rNameKey) deletedPlayerIds['name:' + rNameKey] = delTs;
       rosterPlayers.splice(idx, 1);
       syncMasterRosterToGameDay({ removedNames: [removed.name] });
-      persistCurrentTeamState();
+      persistCurrentTeamState({ immediate: true });
       renderRoster();
       renderSessionParts();
       renderGameRoster();
@@ -473,7 +473,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
         rosterPlayers[i].positions = [newPos, ...rest];
         rosterPlayers[i].updatedAt = Date.now();
         syncMasterRosterToGameDay();
-        persistCurrentTeamState();
+        persistCurrentTeamState({ immediate: true });
         renderRoster();
         renderGameRoster();
         renderGamePitch();

@@ -1,5 +1,5 @@
 import { sortCalendarEventsChronologically } from '../../shared/utils/calendarParsers.ts';
-import { escapeHtml, getLocalTodayIso, toIsoDate } from '../../shared/utils/text.ts';
+import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName, toIsoDate } from '../../shared/utils/text.ts';
 import { openExpandedCalendarDayModalView, type ExpandedDayEventItem } from './expandedDayModal.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
 
@@ -164,7 +164,7 @@ export function renderCalendarNextUpBannerView(params: {
   const metaSub = isGame
     ? 'Kickoff: ' + (targetEv.time || 'TBD') + ' • ' + (targetEv.location || 'Field TBD')
     : (targetEv.time ? 'Time: ' + targetEv.time + ' • ' : '') +
-      'Coach: ' + (targetEv.createdByName || targetEv.coach || 'Ambassadors FC Staff') +
+      'Coach: ' + resolveEffectiveSessionCoachName(targetEv.coach, targetEv.createdByName) +
       ' • ' + (targetEv.partsCount || 0) + ' Activities';
 
   bannerEl.style.display = 'block';
@@ -268,7 +268,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
   const grid = document.getElementById('calendarGrid');
   const label = document.getElementById('calendarMonthLabel');
   const calTeamLbl = document.getElementById('calendarActiveTeamLabel');
-  const teamVisBar = document.getElementById('calendarTeamVisibilityBar');
   const mobileNavEl = document.getElementById('calendarMobileMonthNav');
   const mobileFooterEl = document.getElementById('calendarMobileFooterPanel');
   if (!grid) return;
@@ -282,38 +281,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
   else if (ctx.calendarViewMode === 'day') grid.classList.add('day-view');
   else grid.classList.add('month-view');
 
-  const accessibleTeams = ctx.userTeams.length ? ctx.userTeams : ctx.activeTeamName ? [ctx.activeTeamName] : [];
   const visibleTeams = ctx.getCalendarVisibleTeams();
   const showMultiTeamTags = visibleTeams.length > 1;
 
   if (calTeamLbl) {
     calTeamLbl.textContent = visibleTeams.length > 1 ? visibleTeams.join(' • ') : visibleTeams[0] || 'No Teams Switched On';
-  }
-
-  if (teamVisBar) {
-    if (accessibleTeams.length === 0) {
-      teamVisBar.style.display = 'none';
-      teamVisBar.innerHTML = '';
-    } else {
-      teamVisBar.style.display = 'flex';
-      teamVisBar.innerHTML =
-        '<span style="font-size:0.72rem;font-weight:800;color:#475569;margin-right:4px;">Teams on Calendar:</span>' +
-        visibleTeams
-          .map(tName => {
-            const accent = ctx.getCalendarTeamAccent(tName);
-            return (
-              '<span class="team-checkbox-pill" style="padding:4px 9px;font-size:0.74rem;cursor:default;">' +
-              '<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background:' +
-              accent.border +
-              ';flex-shrink:0;"></span>' +
-              '<span>' +
-              escapeHtml(tName) +
-              '</span>' +
-              '</span>'
-            );
-          })
-          .join('');
-    }
   }
 
   const year = ctx.calendarCursorDate.getFullYear();
@@ -395,8 +367,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         team: s.team || tName,
         sourceTeam: tName,
         record: s,
-        coach: s.coach || 'Ambassadors FC Staff',
-        createdByName: s.createdByName || s.coach || 'Ambassadors FC Staff',
+        coach: resolveEffectiveSessionCoachName(s.coach, s.createdByName),
+        createdByName: resolveEffectiveSessionCoachName(s.createdByName, s.coach),
         createdByEmail: s.createdByEmail || '',
         partsCount: partsLen,
         isDraft: Boolean(s.isPlaceholder || partsLen === 0)

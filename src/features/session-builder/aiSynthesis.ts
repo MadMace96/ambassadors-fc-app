@@ -1,4 +1,4 @@
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/index.ts';
+import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/index.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent } from '../drills/curriculumAnalytics.ts';
 import { getFilmDedupeKey, loadRecentWatchedFilms } from '../videos/videoWatchTracker.ts';
 import { getActiveRosterGoalsSummary, getSessionWatchedFilmPool } from './teamTalkPanel.ts';
@@ -372,6 +372,11 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       ctx.setBuilderTabOrder?.([]);
       const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
       if (titleInp && latestPlan.sessionTitle) titleInp.value = latestPlan.sessionTitle;
+      const coachInp = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+      const loggedCoach = resolveLoggedInCoachName();
+      if (coachInp && loggedCoach && isPlaceholderCoachName(coachInp.value)) {
+        coachInp.value = loggedCoach;
+      }
       ctx.setCurrentSessionParts(
         buildSessionPartsFromAiPlan(latestPlan, ctx.getDrillLibrary(), hasVisibleDrillContent, ctx.getCurrentSessionParts())
       );

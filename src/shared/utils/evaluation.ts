@@ -1,19 +1,7 @@
-import {
-  EVAL_RUBRIC_SECTIONS,
-  EVAL_WINDOW_META,
-  GK_EVAL_RUBRIC_SECTIONS,
-  RUBRIC_MATRIX
-} from '../constants.ts';
-import type {
-  EvalNumericRating,
-  EvalRating,
-  EvalStreamKey,
-  EvalTierKey,
-  FormationSlot,
-  RubricRole,
-  ScoreGateState,
-  SetPieceMap
-} from '../contracts.ts';
+import { EVAL_WINDOW_META } from '../constants.ts';
+import { getRoleRubricCriteriaMap, getRoleRubricSections, isValidRubricRole, readRubricCellFromGroup } from '../positionalRubric.ts';
+export { readRubricCellFromGroup };
+import type { EvalNumericRating, EvalRating, EvalStreamKey, EvalTierKey, FormationSlot, RubricRole, ScoreGateState, SetPieceMap } from '../contracts.ts';
 import { parseFlexibleDobInput } from './text.ts';
 
 export function isNotObservedRating(val: unknown): boolean {
@@ -70,7 +58,8 @@ export function countEvaluationNotObservedFields(evalDoc: unknown): number {
   getRubricSectionsForRole(role).forEach(sec => {
     const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
     sec.fields.forEach(f => {
-      if (isNotObservedRating(grp[f.key] && grp[f.key].rating)) count++;
+      const cell = readRubricCellFromGroup(grp, f);
+      if (isNotObservedRating(cell && cell.rating)) count++;
     });
   });
   return count;
@@ -91,7 +80,8 @@ export function computeEvaluationAverage(evalDoc: unknown): {
   getRubricSectionsForRole(role).forEach(sec => {
     const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
     sec.fields.forEach(f => {
-      const rawRating = grp[f.key] && grp[f.key].rating;
+      const cell = readRubricCellFromGroup(grp, f);
+      const rawRating = cell && cell.rating;
       if (isNotObservedRating(rawRating)) {
         notObservedCount++;
         return;
@@ -110,7 +100,7 @@ export function computeEvaluationAverage(evalDoc: unknown): {
 }
 
 export function getRubricSectionsForRole(rubricRole: unknown) {
-  return rubricRole === 'GK' ? GK_EVAL_RUBRIC_SECTIONS : EVAL_RUBRIC_SECTIONS;
+  return getRoleRubricSections(rubricRole);
 }
 
 export function getRubricRoleLabel(rubricRole: unknown): string {
@@ -142,8 +132,8 @@ export function createBlankEvaluationWindow(
   rubricRole: string,
   existingWin?: Record<string, unknown> | null
 ) {
-  const role: RubricRole = (rubricRole && rubricRole in RUBRIC_MATRIX) ? (rubricRole as RubricRole) : 'CM';
-  const matrix = RUBRIC_MATRIX[role];
+  const role: RubricRole = isValidRubricRole(rubricRole) ? rubricRole : 'CM';
+  const matrix = getRoleRubricCriteriaMap(role);
   const src = existingWin && typeof existingWin === 'object' ? existingWin : {};
   const validRating = (val: unknown): EvalRating =>
     val === 'not_observed' ? 'not_observed' : normalizeRubricScore(val);
@@ -164,9 +154,10 @@ export function createBlankEvaluationWindow(
     const srcGroup = (rawGroup && typeof rawGroup === 'object' ? rawGroup : {}) as Record<string, Record<string, unknown>>;
     const matrixGroup = matrix[sectionKey] as Record<string, string>;
     (secDef ? secDef.fields : []).forEach(f => {
-      const item = srcGroup[f.key] && typeof srcGroup[f.key] === 'object' ? srcGroup[f.key] : {};
+      const hasDirectKey = Boolean(srcGroup[f.key] && typeof srcGroup[f.key] === 'object');
+      const item = readRubricCellFromGroup(srcGroup, f) || {};
       out[f.key] = {
-        criterion: (sameRoleInSrc && typeof item.criterion === 'string' && item.criterion.trim())
+        criterion: (hasDirectKey && sameRoleInSrc && typeof item.criterion === 'string' && item.criterion.trim())
           ? item.criterion
           : (matrixGroup[f.key] || ''),
         rating: validRating(item.rating),
@@ -200,7 +191,8 @@ export function countEvaluationRatedFields(evalDoc: unknown): number {
   getRubricSectionsForRole(role).forEach(sec => {
     const grp = (doc[sec.sectionKey] || {}) as Record<string, { rating?: unknown }>;
     sec.fields.forEach(f => {
-      const r = grp[f.key] && grp[f.key].rating;
+      const cell = readRubricCellFromGroup(grp, f);
+      const r = cell && cell.rating;
       if (normalizeRubricScore(r) !== null) count++;
     });
   });
@@ -256,7 +248,7 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
         .filter((pos: string) => Boolean(pos) && !isTrainOnlyPositionToken(pos))
     ));
   }
-  if (!player.rubricRole || !(player.rubricRole in RUBRIC_MATRIX)) {
+  if (!isValidRubricRole(player.rubricRole)) {
     player.rubricRole = resolveRubricRoleFromPositions(player.positions);
   }
   if (!player.playerIdentityId || !String(player.playerIdentityId).trim()) {
@@ -317,7 +309,8 @@ export function getPlayerReviewReadiness(player: Record<string, any> | null | un
     getRubricSectionsForRole(role).forEach(sec => {
       const grp = latestRatedWin[sec.sectionKey] || {};
       sec.fields.forEach(f => {
-        if (grp[f.key] && getRubricTierKey(grp[f.key].rating) === 'below_standard') belowStandardCount++;
+        const cell = readRubricCellFromGroup(grp, f);
+        if (cell && getRubricTierKey(cell.rating) === 'below_standard') belowStandardCount++;
       });
     });
     const avgInfo = computeEvaluationAverage(latestRatedWin);

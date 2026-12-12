@@ -325,3 +325,42 @@ export function generateUniqueInviteToken(): string {
   }
   return out;
 }
+
+export function isPlaceholderCoachName(rawName: unknown): boolean {
+  const clean = String(rawName || '').trim().toLowerCase();
+  return !clean || clean === 'ambassadors fc staff' || clean === 'staff';
+}
+
+export function resolveLoggedInCoachName(
+  user?: Record<string, any> | null,
+  fallbackName = ''
+): string {
+  let targetUser = user;
+  if (!targetUser && typeof localStorage !== 'undefined') {
+    try {
+      targetUser = JSON.parse(localStorage.getItem('afc_last_signed_in_coach') || 'null');
+    } catch {
+      targetUser = null;
+    }
+  }
+  const displayName = String((targetUser && targetUser.displayName) || '').trim();
+  if (displayName && !isPlaceholderCoachName(displayName)) return displayName;
+  const email = String((targetUser && targetUser.email) || '').trim();
+  if (email) {
+    const localPart = email.split('@')[0].trim();
+    if (localPart) return localPart;
+  }
+  return displayName || fallbackName;
+}
+
+export function resolveEffectiveSessionCoachName(
+  sessionCoach: unknown,
+  createdByName?: unknown,
+  user?: Record<string, any> | null
+): string {
+  const coachStr = String(sessionCoach || '').trim();
+  if (coachStr && !isPlaceholderCoachName(coachStr)) return coachStr;
+  const creatorStr = String(createdByName || '').trim();
+  if (creatorStr && !isPlaceholderCoachName(creatorStr)) return creatorStr;
+  return resolveLoggedInCoachName(user, 'Ambassadors FC Staff');
+}

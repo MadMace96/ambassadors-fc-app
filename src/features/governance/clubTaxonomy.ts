@@ -1,5 +1,6 @@
 import { DRILL_QUICK_TAG_GROUPS } from '../../shared/constants.ts';
 import type { ClubTaxonomyConfig, TaxonomySectionKey } from '../../shared/contracts.ts';
+import { TECHNICAL_SUBCATEGORIES } from '../../shared/technicalTaxonomy.ts';
 
 export const DEFAULT_TAXONOMY_CATEGORIES: string[] = [
   'Technical',
@@ -13,10 +14,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: string[] = [
 ];
 
 export const DEFAULT_TAXONOMY_SUBCATEGORIES: string[] = [
-  'Passing',
-  'First Touch',
-  'Dribbling',
-  'Finishing',
+  ...TECHNICAL_SUBCATEGORIES,
   'Possession',
   'Rondo',
   'Pressing',
@@ -237,7 +235,10 @@ export function populateTaxonomyDatalists(
   if (typeof document === 'undefined') return;
   const fallbackTax = clubTaxonomy || createDefaultClubTaxonomy(drillLibrary, videoLibrary);
   const cats = buildTaxonomyAuditList('categories', fallbackTax, drillLibrary, videoLibrary).map(e => e.name);
-  const subs = buildTaxonomyAuditList('subCategories', fallbackTax, drillLibrary, videoLibrary).map(e => e.name);
+  const subs = dedupeCaseInsensitive([
+    ...TECHNICAL_SUBCATEGORIES,
+    ...buildTaxonomyAuditList('subCategories', fallbackTax, drillLibrary, videoLibrary).map(e => e.name)
+  ]);
 
   const catListEl = document.getElementById('modalDrillCategoryDatalist');
   if (catListEl) {

@@ -1,0 +1,140 @@
+.builder-templates-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+
+.builder-templates-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.builder-templates-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.builder-template-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.builder-template-pill-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.builder-template-pill-btn.active {
+  background: #0A2647;
+  border-color: #0A2647;
+  color: #ffffff;
+}
+
+.builder-template-meta {
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.builder-template-pill-btn.active .builder-template-meta {
+  color: #bae6fd;
+}
+
+.drill-quick-tag-group.is-subcat-match {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 9px;
+  padding: 8px 9px;
+  margin-bottom: 8px;
+}
+
+.drill-quick-tag-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.drill-subcat-add-all-btn {
+  border: 1px solid #93c5fd;
+  background: #ffffff;
+  color: #1e40af;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.drill-subcat-add-all-btn:hover {
+  background: #dbeafe;
+}
+
+html[data-resolved-theme="dark"] .builder-templates-bar {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: #334155;
+}
+
+html[data-resolved-theme="dark"] .builder-templates-label {
+  color: #94a3b8;
+}
+
+html[data-resolved-theme="dark"] .builder-template-pill-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+html[data-resolved-theme="dark"] .builder-template-pill-btn:hover {
+  background: #273449;
+  border-color: #60a5fa;
+}
+
+html[data-resolved-theme="dark"] .builder-template-pill-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .builder-template-meta {
+  color: #94a3b8;
+}
+
+html[data-resolved-theme="dark"] .drill-quick-tag-group.is-subcat-match {
+  background: rgba(30, 58, 138, 0.25);
+  border-color: #3b82f6;
+}
+
+html[data-resolved-theme="dark"] .drill-subcat-add-all-btn {
+  background: #1e293b;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}

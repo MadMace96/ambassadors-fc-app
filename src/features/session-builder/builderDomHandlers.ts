@@ -2,11 +2,14 @@ import type { ClubNotificationKind } from '../../shared/contracts.ts';
 import {
   getLocalTodayIso,
   normalizePlayerAttendanceModel,
-  parseSingleRosterEntry
+  parseSingleRosterEntry,
+  resolveEffectiveSessionCoachName,
+  resolveLoggedInCoachName
 } from '../../shared/utils/index.ts';
 import { createDebouncedScheduler } from '../../core/perf.ts';
 import { bindAiSynthModalHandlers } from './aiSynthesis.ts';
 import { createTeamTalkStandardPart, isTeamTalkPart } from './templates.ts';
+import { applySessionStructureTemplateInBuilder, renderBuilderPreMadeTemplatesBar, type SessionStructureTemplateId } from './sessionStructureTemplates.ts';
 
 import {
   DEFAULT_MOVABLE_PHASE_KEYS,
@@ -231,10 +234,11 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     duplicateCurrentSessionBtn.onclick = () => {
       const parts = ctx.getCurrentSessionParts();
       const ttPart = parts.find(isTeamTalkPart);
+      const u = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
       ctx.duplicateSessionObject({
         title: (document.getElementById('sessionTitleInput') as HTMLInputElement | null)?.value || 'Training Session',
         time: ((document.getElementById('sessionTimeInput') as HTMLInputElement | null)?.value || '').trim(),
-        coach: (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff',
+        coach: resolveEffectiveSessionCoachName((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value, undefined, u),
         sessionCoachingPoints: String((ttPart && ttPart.coachingPoints) || '').trim(),
         parts
       });
@@ -288,11 +292,11 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
       const shouldNotifyPlan = !isPlaceholder && (!prev || Boolean(prev.isPlaceholder) || !prev.notifiedPostedAt);
       const u = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
       const authorEmail = String((prev && prev.createdByEmail) || (u && u.email) || '').trim().toLowerCase();
+      const coachInputVal = ((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || '').trim();
+      const resolvedCoach = resolveEffectiveSessionCoachName(coachInputVal, prev?.createdByName, u);
       const authorName = String(
         (prev && prev.createdByName) ||
-          (u && u.displayName) ||
-          (authorEmail ? authorEmail.split('@')[0] : '') ||
-          ((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff')
+          resolveLoggedInCoachName(u, resolvedCoach)
       ).trim();
       const validHiddenSet = new Set<string>(DEFAULT_MOVABLE_PHASE_KEYS);
       const hiddenPhaseTabs =
@@ -307,7 +311,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
         title: sessTitle,
         date: sessDate,
         time: sessTime,
-        coach: (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff',
+        coach: resolvedCoach,
         createdByName: authorName,
         createdByEmail: authorEmail,
         sessionCoachingPoints: String((ttPart && ttPart.coachingPoints) || '').trim(),
@@ -413,6 +417,9 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     if (titleEl) titleEl.value = 'New Training Session';
     const sessTimeEl = document.getElementById('sessionTimeInput') as HTMLInputElement | null;
     if (sessTimeEl) sessTimeEl.value = '';
+    const coachEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
+    const u = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
+    if (coachEl) coachEl.value = resolveLoggedInCoachName(u, 'Ambassadors FC Staff');
     ctx.setCurrentSessionParts([createTeamTalkStandardPart()]);
     ctx.markSessionDirty(false);
     ctx.renderSessionParts();
@@ -429,30 +436,17 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     newBlankSessBtn.onclick = () => resetToFreshBlankSession('Started blank session with Session Focus & Team Talk!');
   }
 
-  const loadStandardTemplateBtn = document.getElementById('loadStandardTemplateBtn');
-  if (loadStandardTemplateBtn) {
-    loadStandardTemplateBtn.onclick = () => {
-      ctx.setCurrentEditingSessionId(null);
-      ctx.setIsSessionReadOnlyView(false);
-      ctx.setScrimmageEditUnlocked?.(false);
-      ctx.setHiddenBuilderPhases?.([]);
-      ctx.setBuilderTabOrder?.([]);
-      if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('teamtalk');
-      ctx.updateEditingSessionUI();
-      const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
-      if (titleInp && (!titleInp.value || titleInp.value === 'New Training Session')) {
-        titleInp.value = 'Training Session';
-      }
-      ctx.setCurrentSessionParts(ctx.buildStandard5PartTemplate());
-      ctx.markSessionDirty(true);
-      ctx.renderSessionParts();
-      ctx.showToast('Loaded Standard Template: Team Talk → Warm-Up → Technical → Technical → Scrimmage → Devotional');
+  const tplCtx = { ...ctx, setIsSessionReadOnlyView: ctx.setIsSessionReadOnlyView, setScrimmageEditUnlocked: ctx.setScrimmageEditUnlocked };
+  renderBuilderPreMadeTemplatesBar(tplCtx);
+  document.querySelectorAll('#stickyBuilderMoreMenu [data-structure-template]').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const tplId = btn.getAttribute('data-structure-template') as SessionStructureTemplateId;
+      if (tplId) applySessionStructureTemplateInBuilder(tplId, tplCtx);
     };
-  }
+  });
 
-  const toggleCleanBtn = document.getElementById('toggleCleanPreviewBtn');
   const exitCleanBtn = document.getElementById('exitCleanPreviewBtn');
-  if (toggleCleanBtn) toggleCleanBtn.onclick = () => document.body.classList.add('clean-preview-mode');
   if (exitCleanBtn) exitCleanBtn.onclick = () => document.body.classList.remove('clean-preview-mode');
 
   const trialModal = document.getElementById('trialPlayerModal');

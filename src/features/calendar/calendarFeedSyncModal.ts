@@ -1,6 +1,6 @@
 import { FORMATIONS } from '../../shared/constants.ts';
 import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
-import { escapeHtml, parseIcsCalendarText } from '../../shared/utils/index.ts';
+import { escapeHtml, parseIcsCalendarText, resolveEffectiveSessionCoachName } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 
 export interface CalendarFeedSyncDeps {
@@ -285,7 +285,7 @@ export function createCalendarFeedSyncController(deps: CalendarFeedSyncDeps) {
       const picked = parsedSyncEventsPreview.filter(ev => ev.selected);
       if (picked.length === 0) return deps.showToast('Check at least one event to import.');
       const tsBase = Date.now();
-      const coachName = (document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value || 'Ambassadors FC Staff';
+      const coachName = resolveEffectiveSessionCoachName((document.getElementById('sessionCoachInput') as HTMLInputElement | null)?.value);
       const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-4-2 Flat';
       const slots = FORMATIONS[formVal] || FORMATIONS['4-2-2'];
       const sessionsToAdd: any[] = [];
