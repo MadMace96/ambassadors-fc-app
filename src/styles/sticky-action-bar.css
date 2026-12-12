@@ -342,16 +342,13 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
   display: block;
 }
 
-.gameday-subpage-tab-item {
-  cursor: pointer;
-}
-
 /* Compact corner back/close controls inside Session Builder banner */
 .sb-banner-top-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .sb-duration-chip {
@@ -360,6 +357,7 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
   border-radius: 8px;
   font-size: 0.79rem;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .sb-banner-corner-btn {

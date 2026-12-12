@@ -335,7 +335,7 @@ export function loadTeamStateFromStorageTask(
   const calTeamLbl = document.getElementById('calendarActiveTeamLabel');
   const gameRosterTitleEl = document.getElementById('gameRosterTitle');
   if (subEl) subEl.textContent = teamName;
-  if (masterTitleEl) masterTitleEl.textContent = teamName + ' Roster';
+  if (masterTitleEl) masterTitleEl.textContent = 'Roster';
   if (calTeamLbl) calTeamLbl.textContent = teamName;
   if (gameRosterTitleEl) gameRosterTitleEl.textContent = teamName + ' Game Day Attendance & Availability';
 

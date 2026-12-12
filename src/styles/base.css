@@ -483,6 +483,8 @@ select option {
 /* Read-Only Player Discipline */
 body.player-readonly-mode #openBulkScheduleModalBtn,
 body.player-readonly-mode #openRosterLoadSummaryBtn,
+body.player-readonly-mode #stickyRosterActionsBtn,
+body.player-readonly-mode #stickyOpenAddPlayerBtn,
 body.player-readonly-mode #openCalendarSyncModalBtn,
 body.player-readonly-mode .cal-day-add-btn,
 body.player-readonly-mode #nextUpTakeAttendanceBtn,

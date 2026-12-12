@@ -133,11 +133,11 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.getRosterPlayers().push(parsed);
       ctx.syncMasterRosterToGameDay();
       masterInput.value = '';
+      const addSheet = document.getElementById('stickyAddPlayerSheet');
+      if (addSheet) { addSheet.classList.remove('open'); addSheet.setAttribute('aria-hidden', 'true'); }
+      document.getElementById('stickyOpenAddPlayerBtn')?.setAttribute('aria-expanded', 'false');
       ctx.persistCurrentTeamState({ immediate: true });
-      ctx.renderRoster();
-      ctx.renderSessionParts();
-      ctx.renderGameRoster();
-      ctx.renderGamePitch();
+      ctx.renderRoster(); ctx.renderSessionParts(); ctx.renderGameRoster(); ctx.renderGamePitch();
       ctx.showToast('Added ' + parsed.name + ' to ' + ctx.getActiveTeamName() + ' roster & Game Day squad!');
     };
     masterAddBtn.onclick = handleMasterAdd;

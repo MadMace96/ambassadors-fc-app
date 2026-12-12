@@ -142,6 +142,16 @@ const BUILDER_PLUS_MENU_ITEMS: Array<
   { action: 'part', partType: 'fitness', label: 'Fitness' }
 ];
 
+const MOBILE_SECTION_ADD_ITEMS: Array<{ action: 'part'; partType: string; label: string }> = [
+  { action: 'part', partType: 'teamtalk', label: 'Team Talk' },
+  { action: 'part', partType: 'warmup', label: 'Warm-Up' },
+  { action: 'part', partType: 'technical', label: 'Technical' },
+  { action: 'part', partType: 'tactical', label: 'Tactical' },
+  { action: 'part', partType: 'scrimmage', label: 'Scrimmage' },
+  { action: 'part', partType: 'devotional', label: 'Devotional' },
+  { action: 'part', partType: 'fitness', label: 'Fitness' }
+];
+
 function closeBuilderPhaseAddDropdown(): void {
   const menu = document.getElementById('builderPhaseAddDropdown');
   if (menu) menu.classList.remove('open');
@@ -165,6 +175,19 @@ function positionBuilderPhaseAddDropdown(anchorBtn: HTMLElement, menuEl: HTMLEle
       : Math.max(8, rect.top - menuHeight - 6);
   menuEl.style.left = Math.round(clampedLeft) + 'px';
   menuEl.style.top = Math.round(topPos) + 'px';
+}
+
+function executePlusMenuSelection(action: string, templateId: string, partType: string, onSelectPartType?: (partType: string) => void): void {
+  if (action === 'template') {
+    const tplBtn = document.querySelector('[data-structure-template="' + (templateId || 'standard') + '"]') as HTMLButtonElement | null;
+    if (tplBtn) tplBtn.click();
+    return;
+  }
+  if (action === 'part' && partType) {
+    const handler = onSelectPartType || latestPlusMenuPartHandler;
+    if (typeof handler === 'function') { handler(partType); return; }
+    (document.querySelector('.quick-add-part-btn[data-part-type="' + partType + '"]') as HTMLButtonElement | null)?.click();
+  }
 }
 
 function ensureBuilderPhaseAddDropdown(onSelectPartType?: (partType: string) => void): HTMLElement {
@@ -201,25 +224,8 @@ function ensureBuilderPhaseAddDropdown(onSelectPartType?: (partType: string) => 
       const optBtn = node as HTMLButtonElement;
       optBtn.onclick = e => {
         e.stopPropagation();
-        const action = optBtn.getAttribute('data-add-action');
-        const partType = optBtn.getAttribute('data-part-type') || '';
         closeBuilderPhaseAddDropdown();
-        if (action === 'template') {
-          const tplId = optBtn.getAttribute('data-template-id') || 'standard';
-          const tplBtn = document.querySelector('[data-structure-template="' + tplId + '"]') as HTMLButtonElement | null;
-          if (tplBtn) tplBtn.click();
-          return;
-        }
-        if (action === 'part' && partType) {
-          if (typeof latestPlusMenuPartHandler === 'function') {
-            latestPlusMenuPartHandler(partType);
-            return;
-          }
-          const quickBtn = document.querySelector(
-            '.quick-add-part-btn[data-part-type="' + partType + '"]'
-          ) as HTMLButtonElement | null;
-          if (quickBtn) quickBtn.click();
-        }
+        executePlusMenuSelection(optBtn.getAttribute('data-add-action') || '', optBtn.getAttribute('data-template-id') || 'standard', optBtn.getAttribute('data-part-type') || '');
       };
     });
   }
@@ -806,18 +812,16 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       };
     });
 
+    const resetTabsOrder = () => {
+      saveMovablePhaseOrder([...DEFAULT_MOVABLE_PHASE_KEYS]);
+      if (typeof ctx.setBuilderTabOrder === 'function') {
+        ctx.setBuilderTabOrder([...DEFAULT_MOVABLE_PHASE_KEYS, ...orderedMovableKeys.filter(k => isCustomPartTabKey(k))]);
+      }
+      renderSessionPartsView(ctx);
+      ctx.showToast('Restored default Session Builder tab order.');
+    };
     const resetTabsBtn = document.getElementById('resetBuilderPhaseOrderBtn');
-    if (resetTabsBtn) {
-      resetTabsBtn.onclick = () => {
-        saveMovablePhaseOrder([...DEFAULT_MOVABLE_PHASE_KEYS]);
-        if (typeof ctx.setBuilderTabOrder === 'function') {
-          const customKeys = orderedMovableKeys.filter(k => isCustomPartTabKey(k));
-          ctx.setBuilderTabOrder([...DEFAULT_MOVABLE_PHASE_KEYS, ...customKeys]);
-        }
-        renderSessionPartsView(ctx);
-        ctx.showToast('Restored default Session Builder tab order.');
-      };
-    }
+    if (resetTabsBtn) resetTabsBtn.onclick = resetTabsOrder;
 
     const addMenuBtn = document.getElementById('builderPhaseAddMenuBtn') as HTMLButtonElement | null;
     if (addMenuBtn) {
@@ -885,12 +889,13 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
     const presentCnt = Array.isArray(ctx.rosterPlayers) ? ctx.rosterPlayers.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'absent')) === 'present').length : 0;
     enhanceBuilderPhaseTabsForMobile(phaseTabsEl, {
-      phaseDefs, activePhase, presentCount: presentCnt, countByPhase, canShowPlusMenu,
-      onSelectPhase: nextTab => {
-        ctx.setActiveBuilderPhaseTab?.(nextTab);
-        ctx.updateEditingSessionUI?.();
-        renderSessionPartsView(ctx);
-      }
+      phaseDefs, activePhase, presentCount: presentCnt, countByPhase, canShowPlusMenu: !isPlayerView,
+      fullScreen: true, canReorder: !isPlayerView, hasCustomOrder: hasCustomTabsOrder, plusMenuItems: MOBILE_SECTION_ADD_ITEMS,
+      onSelectPhase: nextTab => { ctx.setActiveBuilderPhaseTab?.(nextTab); ctx.updateEditingSessionUI?.(); renderSessionPartsView(ctx); },
+      onMovePhase: (key, delta) => shiftMovablePhaseKey(key, delta, ctx),
+      onReorderPhase: (fromKey, toKey, after) => reorderMovablePhaseKey(fromKey, toKey, after, ctx),
+      onResetOrder: resetTabsOrder,
+      onSelectPlusItem: item => executePlusMenuSelection(item.action, item.templateId || 'standard', item.partType || '', ctx.onAddPartFromPlusMenu)
     });
   }
 
@@ -1165,43 +1170,51 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         '" data-part-idx="' +
         idx +
         '">' +
-          '<div class="part-header"' + (isReadOnly ? ' style="cursor:default;"' : ' draggable="true" data-part-idx="' + idx + '" title="Drag header or type badge to reorder this part"') + '>' +
-            '<div class="part-header-left">' +
-              '<span class="' + (isReadOnly ? '' : 'part-drag-handle') + '" data-part-idx="' + idx + '" style="display:inline-flex;align-items:center;gap:6px;">' +
-                (!isReadOnly ? '<span class="part-drag-grip" aria-hidden="true">&#8942;&#8942;</span>' : '') +
-                '<span class="badge badge-navy">' + escapeHtml(getSessionPartTypeDisplayLabel(part.type)) + '</span>' +
-              '</span>' +
-              (partVidMeta ? '<span class="badge badge-red">' + partVidMeta.badgeText + '</span>' : '') +
-              partCreatorTagHtml +
+          '<div class="part-header part-header-stacked"' + (isReadOnly ? ' style="cursor:default;"' : ' draggable="true" data-part-idx="' + idx + '" title="Drag header or type badge to reorder this part"') + '>' +
+            '<div class="part-header-top-row">' +
+              '<div class="part-header-badges">' +
+                '<span class="' + (isReadOnly ? '' : 'part-drag-handle') + '" data-part-idx="' + idx + '" style="display:inline-flex;align-items:center;gap:6px;">' +
+                  (!isReadOnly ? '<span class="part-drag-grip" aria-hidden="true">&#8942;&#8942;</span>' : '') +
+                  '<span class="badge badge-navy">' + escapeHtml(getSessionPartTypeDisplayLabel(part.type)) + '</span>' +
+                '</span>' +
+                (partVidMeta ? '<span class="badge badge-red">' + partVidMeta.badgeText + '</span>' : '') +
+                partCreatorTagHtml +
+              '</div>' +
+              (!isReadOnly
+                ? '<button type="button" class="btn btn-danger btn-sm remove-part-btn no-clean-preview" data-part-idx="' + idx + '" aria-label="Delete block">&times;</button>'
+                : '') +
+            '</div>' +
+            '<div class="part-header-title-row">' +
               (isReadOnly
                 ? '<div class="part-title-readonly">' + escapeHtml(part.title || getSessionPartTypeDisplayLabel(part.type)) + '</div>'
-                : '<input type="text" class="part-title-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.title || '') + '">') +
+                : '<input type="text" class="part-title-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.title || '') + '" placeholder="Block title">') +
             '</div>' +
-            '<div class="part-header-right">' +
-              (!isReadOnly && parts.length > 1
-                ? '<span class="part-order-arrows no-clean-preview">' +
-                    '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
-                    idx +
-                    '" data-part-dir="-1" title="Move piece earlier (left)"' +
-                    (idx === 0 ? ' disabled' : '') +
-                    ' style="padding:3px 7px;font-weight:900;">&lsaquo;</button>' +
-                    '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
-                    idx +
-                    '" data-part-dir="1" title="Move piece later (right)"' +
-                    (idx === parts.length - 1 ? ' disabled' : '') +
-                    ' style="padding:3px 7px;font-weight:900;">&rsaquo;</button>' +
-                  '</span>'
-                : '') +
-              (!isReadOnly && !isScrimmage && !isTeamTalk
-                ? '<button type="button" class="btn btn-outline btn-sm pick-drill-for-part-btn no-clean-preview" data-part-idx="' + idx + '" style="font-size:0.74rem;padding:4px 9px;">&#128218; Pick Drill</button>'
-                : '') +
+            '<div class="part-header-duration-row">' +
               (isReadOnly
-                ? '<span class="part-dur-readonly">' + (part.duration || 15) + ' min</span>'
-                : '<span class="duration-pill"><input type="number" class="part-dur-input" data-part-idx="' + idx + '" value="' + (part.duration || 15) + '" min="1" max="120"> min</span>') +
-              (!isReadOnly
-                ? '<button type="button" class="btn btn-danger btn-sm remove-part-btn no-clean-preview" data-part-idx="' + idx + '">&times;</button>'
-                : '') +
+                ? '<span class="part-dur-readonly">Duration: ' + (part.duration || 15) + ' min</span>'
+                : '<label class="duration-pill part-duration-full"><span class="part-dur-label">Duration</span><span class="part-dur-input-group"><input type="number" class="part-dur-input" data-part-idx="' + idx + '" value="' + (part.duration || 15) + '" min="1" max="120"> <span>min</span></span></label>') +
             '</div>' +
+            ((!isReadOnly && (!isScrimmage && !isTeamTalk || parts.length > 1))
+              ? '<div class="part-header-actions-row no-clean-preview">' +
+                  (!isScrimmage && !isTeamTalk
+                    ? '<button type="button" class="btn btn-outline btn-sm pick-drill-for-part-btn" data-part-idx="' + idx + '">&#128218; Pick Drill</button>'
+                    : '') +
+                  (parts.length > 1
+                    ? '<span class="part-order-arrows">' +
+                        '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
+                        idx +
+                        '" data-part-dir="-1" title="Move piece earlier (left)"' +
+                        (idx === 0 ? ' disabled' : '') +
+                        '>&lsaquo;</button>' +
+                        '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
+                        idx +
+                        '" data-part-dir="1" title="Move piece later (right)"' +
+                        (idx === parts.length - 1 ? ' disabled' : '') +
+                        '>&rsaquo;</button>' +
+                      '</span>'
+                    : '') +
+                '</div>'
+              : '') +
           '</div>' +
           bodyHtml +
           partCommentsHtml +

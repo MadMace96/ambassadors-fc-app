@@ -704,7 +704,7 @@ export function renderInBuilderVideoPickerListView(ctx: BuilderPickerContext): v
           '</div>' +
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="btn btn-outline btn-sm inbuilder-preview-vid-btn" data-vidx="' + idx + '" style="flex:1;justify-content:center;">&#9654; Preview</button>' +
-            '<button type="button" class="btn btn-emerald btn-sm inbuilder-insert-vid-btn" data-vidx="' + idx + '" style="flex:1;justify-content:center;">+ Team Talk Video</button>' +
+            '<button type="button" class="btn btn-emerald btn-sm inbuilder-insert-vid-btn" data-vidx="' + idx + '" style="flex:1;justify-content:center;">+ Add Video</button>' +
           '</div>' +
         '</div>';
       }).join('');

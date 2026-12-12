@@ -160,7 +160,6 @@ export function showSessionCloudConflictBannerView(
 }
 
 export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
-  const banner = document.getElementById('editingSessionStatusBanner');
   const bannerText = document.getElementById('editingSessionBannerText');
   const saveBtn = document.getElementById('saveSessionBtn');
   const editSavedBtn = document.getElementById('editSavedSessionBtn');
@@ -172,10 +171,14 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
   const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
   const templatesSheetBtn = document.getElementById('openPreMadeTemplatesSheetBtn');
-  const addDrillsMenuBtn = document.getElementById('stickyBuilderAddDrillsBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
   const newBlankBtn = document.getElementById('newBlankSessionBtn');
+  const cancelEditBtn = document.getElementById('cancelEditSavedSessionBtn');
+  const saveCopyBtn = document.getElementById('saveAsNewSessionCopyBtn');
+  const startFreshBtn = document.getElementById('exitEditingSessionModeBtn');
+  const deleteSessBtn = document.getElementById('deleteCurrentSessionBtn');
+  const dangerDivider = document.getElementById('stickyEditSessionDangerDivider');
   const attCard = document.getElementById('sessionAttendanceCard');
   const notesRecBanner = document.getElementById('sessionGameNotesRecBanner');
   const existingSess =
@@ -185,24 +188,28 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   if (!isExisting && !isPlayerView) ctx.setIsSessionReadOnlyView(false);
   const isReadOnly = isPlayerView || (isExisting && ctx.isSessionReadOnlyView);
   const activePhase = ctx.activeBuilderPhaseTab || 'teamtalk';
+  const showSavedEditActions = !isPlayerView && isExisting && !isReadOnly;
 
-  if (banner) {
-    banner.style.display = !isPlayerView && isExisting && !isReadOnly && !ctx.sessionEditBannerDismissed ? 'flex' : 'none';
-  }
-  if (isExisting && !isReadOnly && !isPlayerView && bannerText) {
-    const origDate = existingSess && existingSess.date ? ' (' + existingSess.date + ')' : '';
-    bannerText.textContent =
-      'Editing "' + (existingSess && existingSess.title ? existingSess.title : 'Saved Session') + '"' + origDate + ' — saving updates this session in place.';
+  if (bannerText) {
+    if (showSavedEditActions) {
+      const origDate = existingSess && existingSess.date ? ' (' + existingSess.date + ')' : '';
+      bannerText.textContent =
+        'Editing "' + (existingSess && existingSess.title ? existingSess.title : 'Saved Session') + '"' + origDate + ' — saving updates this session in place.';
+    } else {
+      bannerText.textContent = 'Manage, duplicate, or reset this session plan.';
+    }
   }
   if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
   if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
   if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
   if (templatesSheetBtn) templatesSheetBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
-  if (addDrillsMenuBtn) {
-    addDrillsMenuBtn.style.display = isPlayerView || isReadOnly || !ctx.userLibraryAccess.drills ? 'none' : 'flex';
-  }
   if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'flex';
   if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'flex';
+  if (cancelEditBtn) cancelEditBtn.style.display = showSavedEditActions ? 'flex' : 'none';
+  if (saveCopyBtn) saveCopyBtn.style.display = showSavedEditActions ? 'flex' : 'none';
+  if (startFreshBtn) startFreshBtn.style.display = showSavedEditActions ? 'flex' : 'none';
+  if (deleteSessBtn) deleteSessBtn.style.display = showSavedEditActions ? 'flex' : 'none';
+  if (dangerDivider) dangerDivider.style.display = showSavedEditActions ? 'block' : 'none';
   if (addPartCard) addPartCard.style.display = 'none';
   if (attCard) attCard.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   if (notesRecBanner && isPlayerView) notesRecBanner.style.display = 'none';

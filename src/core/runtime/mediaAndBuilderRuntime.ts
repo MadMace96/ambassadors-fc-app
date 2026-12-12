@@ -670,19 +670,14 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
         state.builderTabOrder = Array.isArray(order) ? order : [];
       },
       onAddPartFromPlusMenu: (partType: string) => {
+        if (state.isSessionReadOnlyView) state.isSessionReadOnlyView = false;
         addSessionPartToBuilderTask(partType, { fromPlusMenu: true }, {
           getCurrentSessionParts: () => state.currentSessionParts,
           getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
-          setHiddenBuilderPhases: phases => {
-            state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
-          },
+          setHiddenBuilderPhases: phases => { state.hiddenBuilderPhases = Array.isArray(phases) ? phases : []; },
           getBuilderTabOrder: () => state.builderTabOrder,
-          setBuilderTabOrder: order => {
-            state.builderTabOrder = Array.isArray(order) ? order : [];
-          },
-          setActiveBuilderPhaseTab: tab => {
-            state.activeBuilderPhaseTab = tab;
-          },
+          setBuilderTabOrder: order => { state.builderTabOrder = Array.isArray(order) ? order : []; },
+          setActiveBuilderPhaseTab: tab => { state.activeBuilderPhaseTab = tab; },
           buildDefaultScrimmageSlots,
           markSessionDirty,
           updateEditingSessionUI,

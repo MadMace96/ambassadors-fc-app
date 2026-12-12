@@ -57,7 +57,6 @@ function parseGradeSortRank(rawGrade: unknown): { num: number | null; text: stri
 export function renderRosterView(ctx: RosterViewContext): void {
   const {
     rosterPlayers,
-    activeTeamName,
     masterRosterStatusFilter,
     masterRosterPosFilter = 'ALL',
     masterRosterSortBy = 'name',
@@ -87,10 +86,10 @@ export function renderRosterView(ctx: RosterViewContext): void {
   const isPlayerRole = currentUserRole === 'Player';
   const canDeleteMasterPlayers = canManageMasterRosterDeletes();
 
-  const addControlsEl = document.getElementById('masterRosterAddControls');
-  if (addControlsEl) {
-    addControlsEl.style.display = isPlayerRole ? 'none' : 'flex';
-  }
+  ['stickyRosterActionsBtn', 'stickyOpenAddPlayerBtn'].forEach(btnId => {
+    const el = document.getElementById(btnId);
+    if (el) el.style.display = isPlayerRole ? 'none' : '';
+  });
 
   const posFilterEl = document.getElementById('masterRosterPosFilterSelect') as HTMLSelectElement | null;
   if (posFilterEl) posFilterEl.value = masterRosterPosFilter || 'ALL';
@@ -130,10 +129,9 @@ export function renderRosterView(ctx: RosterViewContext): void {
   if (masterSummaryEl) {
     masterSummaryEl.textContent =
       rosterPlayers.length +
-      ' Players on ' +
-      activeTeamName +
-      ' Roster • Click any player name to open their 360° Profile & IDP' +
-      (!canDeleteMasterPlayers ? ' • Roster removal protected (Head Coach / Admin only)' : '');
+      ' Player' +
+      (rosterPlayers.length === 1 ? '' : 's') +
+      (!canDeleteMasterPlayers ? ' • Protected' : '');
   }
 
   if (grid) {

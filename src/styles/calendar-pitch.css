@@ -611,14 +611,14 @@ body.clean-preview-mode .open-slot-token,
 body.clean-preview-mode .sticky-action-bar { display: none !important; }
 #exitCleanPreviewBar {
   display: none;
-  position: sticky;
-  top: 0;
-  z-index: 60;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  min-height: 54px;
+  z-index: 280;
   background: #0A2647;
   color: #ffffff;
-  padding: 10px 16px;
-  justify-content: space-between;
-  align-items: center;
+  padding: 8px 14px;
+  justify-content: space-between; align-items: center; gap: 10px;
+  box-sizing: border-box;
 }
 body.clean-preview-mode #exitCleanPreviewBar { display: flex; }
-

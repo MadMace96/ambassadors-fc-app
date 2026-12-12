@@ -354,25 +354,6 @@
         </div>
       </div>
 
-      <!-- Game Day Separate Pages Switcher -->
-      <div id="gamedaySubpageTabsBar" class="builder-phase-tabs-bar no-clean-preview" role="tablist" aria-label="Game Day Pages">
-        <div class="builder-phase-tab-item gameday-subpage-tab-item active" data-gameday-page="lineup">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="true">Lineup &amp; Pitch</button>
-        </div>
-        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="subs">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Substitution Tracker</button>
-        </div>
-        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="notes">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Coaching Notes</button>
-        </div>
-        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="stats">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Live Stat Tagging</button>
-        </div>
-        <div class="builder-phase-tab-item gameday-subpage-tab-item" data-gameday-page="attendance">
-          <button type="button" class="builder-phase-tab-btn" role="tab" aria-selected="false">Attendance &amp; Call-Ups</button>
-        </div>
-      </div>
-
       <!-- Page 1: Lineup & Pitch -->
       <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
         <div class="card" style="margin-bottom:18px;">
@@ -634,37 +615,30 @@
     <!-- 5B. MASTER TEAM ROSTER TAB (6-Column Position Board + Quick Search & Status Filter Bar) -->
     <section id="tab-roster" class="workspace-section">
       <div class="card" style="margin-bottom:18px;">
-        <div class="card-header">
-          <div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-              <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;" id="masterRosterTitle">Team Roster</h2>
-              <select id="rosterTeamSelect" class="select" style="width:auto;min-width:185px;padding:5px 10px;font-weight:800;font-size:0.82rem;color:#0A2647;background:#eff6ff;border-color:#93c5fd;" aria-label="Select Team for Roster"></select>
+        <div class="card-header roster-card-header">
+          <div class="roster-header-main">
+            <div class="roster-header-title-row">
+              <h2 id="masterRosterTitle" class="roster-header-heading">Roster</h2>
+              <select id="rosterTeamSelect" class="select roster-team-select" aria-label="Select Team for Roster"></select>
             </div>
-            <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;" id="masterRosterSummaryText">0 Players on Active Roster • Click any player card or review badge to open their 360&#176; Profile &amp; Evaluations</p>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            <span id="masterRosterReviewProgressChip" class="badge badge-navy" style="font-size:0.74rem;padding:5px 10px;">0/0 Reviewed</span>
+            <div class="roster-header-meta-row">
+              <span id="masterRosterSummaryText" class="roster-header-count">0 Players</span>
+              <span id="masterRosterReviewProgressChip" class="badge badge-navy roster-progress-badge">0/0 Reviewed</span>
+            </div>
           </div>
         </div>
 
         <div class="card-body">
-          <div id="masterRosterAddControls" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-            <input type="text" id="masterNewPlayerNameInput" class="input" style="flex:1;min-width:210px;" placeholder="Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))">
-            <button type="button" class="btn btn-primary" id="masterAddPlayerBtn">+ Add Player to Roster</button>
-            <button type="button" class="btn btn-outline" id="openSeasonManagerModalBtn" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
-            <button type="button" class="btn btn-outline" id="toggleBulkRosterPasteBtn">&#128203; Bulk Copy / Paste</button>
-          </div>
-
           <!-- Quick Search, Review Status, Position Filter & Multi-Column Sort Bar -->
           <div class="roster-filter-bar">
-            <input type="text" id="masterRosterSearchInput" class="input" style="max-width:240px;padding:6px 10px;font-size:0.8rem;" placeholder="&#128269; Search name, #, school, pos...">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="masterRosterFilterPills">
+            <input type="text" id="masterRosterSearchInput" class="input roster-search-input" placeholder="&#128269; Search name, #, school, pos...">
+            <div class="roster-filter-pills-row" id="masterRosterFilterPills">
               <button type="button" class="roster-filter-pill active" data-roster-filter="ALL">All (<span id="rosterFilterCountAll">0</span>)</button>
               <button type="button" class="roster-filter-pill" data-roster-filter="NEEDS_REVIEW">Needs Review (<span id="rosterFilterCountNeedsReview">0</span>)</button>
               <button type="button" class="roster-filter-pill" data-roster-filter="REVIEWED">&#10003; Reviewed (<span id="rosterFilterCountReviewed">0</span>)</button>
             </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto;">
-              <select id="masterRosterPosFilterSelect" class="select" style="width:auto;padding:5px 9px;font-size:0.78rem;font-weight:700;" aria-label="Filter by Position Group">
+            <div class="roster-filter-selects-row">
+              <select id="masterRosterPosFilterSelect" class="select roster-filter-select" aria-label="Filter by Position Group">
                 <option value="ALL">All Positions</option>
                 <option value="GK">GK</option>
                 <option value="CB">CB</option>
@@ -674,7 +648,7 @@
                 <option value="ST">ST / Fwd</option>
                 <option value="UNASSIGNED">Unassigned</option>
               </select>
-              <select id="masterRosterSortSelect" class="select" style="width:auto;padding:5px 9px;font-size:0.78rem;font-weight:700;" aria-label="Sort Roster By">
+              <select id="masterRosterSortSelect" class="select roster-filter-select roster-sort-select" aria-label="Sort Roster By">
                 <option value="name">Sort: Name (A–Z)</option>
                 <option value="jersey">Sort: Jersey #</option>
                 <option value="position">Sort: Position</option>
@@ -682,7 +656,7 @@
                 <option value="dob">Sort: Date of Birth</option>
                 <option value="grade">Sort: Grade</option>
               </select>
-              <button type="button" id="masterRosterSortDirBtn" class="btn btn-outline btn-sm" title="Toggle sort ascending/descending" style="padding:5px 9px;font-size:0.75rem;font-weight:800;">&uarr; Asc</button>
+              <button type="button" id="masterRosterSortDirBtn" class="btn btn-outline btn-sm roster-sort-dir-btn" title="Toggle sort ascending/descending">&uarr; Asc</button>
             </div>
           </div>
 
@@ -694,6 +668,7 @@
                   Copy rows straight from Excel or Google Sheets (with or without headers), or paste quick lines like <code>First Last - CB/CM</code>.
                 </div>
               </div>
+              <button type="button" id="closeBulkRosterDrawerBtn" class="btn btn-outline btn-sm" aria-label="Close Bulk Import">&times;</button>
             </div>
             <div class="bulk-paste-col-guide" aria-label="Auto-detected spreadsheet columns">
               <span class="bulk-col-chip"># Jersey</span>
@@ -1508,8 +1483,8 @@
       <div class="sticky-action-controls">
         <!-- Session Builder Modal Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="builder">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
           <span id="builderEditToolbarActions" class="sticky-edit-actions">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit Session &#9662;</button>
             <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; Create with AI</button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
           </span>
@@ -1537,7 +1512,9 @@
 
         <!-- Roster Tab Controls -->
         <div class="sticky-ctx-group" data-sticky-ctx="roster">
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; Attendance Summary</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Actions &#9662;</button>
+          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; <span class="sticky-hide-mobile">Attendance </span>Summary</button>
+          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-menu-trigger" id="stickyOpenAddPlayerBtn" aria-expanded="false" aria-haspopup="dialog">+ Add Player</button>
         </div>
 
         <!-- Drills Tab Controls -->
@@ -1557,24 +1534,24 @@
   </div>
 
   <!-- Sticky Bar Pop-Up Sheets -->
-  <div id="stickyBuilderMoreSheet" class="sticky-sheet-backdrop" aria-hidden="true">
-    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Session Actions">
+  <div id="stickyEditSessionSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Edit Session">
       <div class="sticky-sheet-handle" aria-hidden="true"></div>
       <div class="sticky-sheet-header">
         <div>
-          <h3 class="sticky-sheet-heading">Session Actions</h3>
-          <div id="sessionCreatorMetaLabel" class="sticky-up-menu-meta"></div>
+          <h3 class="sticky-sheet-heading">Edit Session</h3>
+          <p id="editingSessionBannerText" class="sticky-sheet-sub">Manage, duplicate, or reset this session plan.</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
-      <div class="sticky-sheet-options" id="stickyBuilderMoreMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
-        <button type="button" class="sticky-up-menu-item" id="toggleCleanPreviewBtn" role="menuitem" title="Toggle Clean Preview">&#128065; Preview</button>
-        <button type="button" class="sticky-up-menu-item" id="stickyBuilderPrintBtn" role="menuitem" title="Download PDF" aria-label="Print PDF"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg>Print PDF</button>
-        <div class="sticky-up-menu-divider"></div>
+      <div class="sticky-sheet-options" id="stickyEditSessionMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item" id="cancelEditSavedSessionBtn" role="menuitem" title="Return to clean read-only session view">&#10003; Done / View Clean</button>
         <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
+        <button type="button" class="sticky-up-menu-item" id="saveAsNewSessionCopyBtn" role="menuitem" title="Save current plan as a separate new session instead of overwriting">&#128196; Save as New Copy</button>
         <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
-        <button type="button" class="sticky-up-menu-item" id="stickyBuilderAddDrillsBtn" role="menuitem">&#128218; + Add Drills / Search</button>
+        <button type="button" class="sticky-up-menu-item" id="exitEditingSessionModeBtn" role="menuitem">&#8634; Start Fresh Plan</button>
+        <div class="sticky-up-menu-divider" id="stickyEditSessionDangerDivider"></div>
+        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentSessionBtn" role="menuitem" title="Delete this saved session from the Calendar">&#128465; Delete Session</button>
       </div>
     </div>
   </div>
@@ -1622,23 +1599,44 @@
     </div>
   </div>
 
+  <div id="stickyRosterActionsSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Roster Actions">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Roster Actions</h3>
+          <p class="sticky-sheet-sub">Manage seasons and bulk spreadsheet imports.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="stickyRosterActionsMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item" id="openSeasonManagerModalBtn" role="menuitem" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
+        <button type="button" class="sticky-up-menu-item" id="toggleBulkRosterPasteBtn" role="menuitem">&#128203; Bulk Copy / Paste</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stickyAddPlayerSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Add Player">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Add Player</h3>
+          <p class="sticky-sheet-sub">Enter Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options">
+        <input type="text" id="masterNewPlayerNameInput" class="input" placeholder="#4 Clay Blaser (LCB), Lucas Miller (GK)" autocomplete="off">
+        <button type="button" class="btn btn-emerald" id="masterAddPlayerBtn" style="width:100%;">+ Add Player to Roster</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Session Builder Pop-Up Modal (Opened from Calendar & Session Actions) -->
   <div id="sessionBuilderModal" class="modal-backdrop sb-modal-backdrop" aria-hidden="true">
     <div class="modal-box sb-modal-box" role="dialog" aria-modal="true" aria-label="Session Builder">
       <div id="sessionBuilderModalBody" class="sb-modal-body">
-        <div id="editingSessionStatusBanner" class="no-clean-preview" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:200px;">
-            <span class="badge badge-navy" style="background:#1e4e8c;color:#ffffff;">&#9998; Editing Saved Session</span>
-            <span id="editingSessionBannerText" style="font-size:0.82rem;font-weight:700;color:#0A2647;">Changes will update this existing Calendar session while preserving attendance &amp; lineups.</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="cancelEditSavedSessionBtn" title="Return to clean read-only session view">Done / View Clean</button>
-            <button type="button" class="btn btn-outline btn-sm" id="saveAsNewSessionCopyBtn" title="Save current plan as a separate new session instead of overwriting">Save as New Copy</button>
-            <button type="button" class="btn btn-outline btn-sm" id="exitEditingSessionModeBtn">Start Fresh Plan</button>
-            <button type="button" class="btn btn-danger btn-sm" id="deleteCurrentSessionBtn" title="Delete this saved session from the Calendar">Delete Session</button>
-            <button type="button" class="btn btn-outline btn-sm" id="dismissEditBannerBtn" title="Hide this helper strip while editing" style="padding:4px 8px;">&times;</button>
-          </div>
-        </div>
         <div id="sessionCloudConflictBanner" class="no-clean-preview" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div style="font-size:0.82rem;font-weight:700;color:#92400e;">
             &#9888; <span id="sessionCloudConflictText">This session was updated on another device while this editor was open.</span>
@@ -1695,6 +1693,28 @@
               </div>
             </div>
             <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="sb-session-actions-bar no-clean-preview" id="sbSessionActionsBar">
+          <button
+            type="button"
+            class="sb-session-actions-trigger"
+            id="stickyBuilderMoreBtn"
+            aria-expanded="false"
+            aria-haspopup="menu"
+            aria-controls="stickyBuilderMoreSheet"
+          >
+            <span>Session Actions</span>
+            <span class="sb-session-actions-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div id="stickyBuilderMoreSheet" class="sb-session-actions-dropdown" aria-hidden="true">
+            <div id="sessionCreatorMetaLabel" class="sb-actions-meta"></div>
+            <div class="sb-actions-menu-list" id="stickyBuilderMoreMenu" role="menu">
+              <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
+              <button type="button" class="sticky-up-menu-item" id="toggleCleanPreviewBtn" role="menuitem" title="Toggle Clean Preview">&#128065; Preview</button>
+              <button type="button" class="sticky-up-menu-item" id="stickyBuilderPrintBtn" role="menuitem" title="Download PDF" aria-label="Print PDF"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg>Print PDF</button>
+            </div>
           </div>
         </div>
 

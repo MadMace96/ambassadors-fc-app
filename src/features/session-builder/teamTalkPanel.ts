@@ -218,18 +218,16 @@ export function renderTeamTalkBodyHtml(
   return (
     '<div style="padding:16px;display:flex;flex-direction:column;gap:12px;">' +
       '<div>' +
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
-          '<label class="label" style="margin:0;">Session Focus &amp; Team Talk Coaching Points</label>' +
-          (!isReadOnly
-            ? '<div class="no-clean-preview" style="display:flex;flex-wrap:wrap;gap:6px;">' +
-                '<button type="button" class="btn btn-outline btn-sm open-teamtalk-video-picker-btn" data-part-idx="' + idx + '" style="border-color:#0A2647;color:#0A2647;">&#127916; + Team Talk Video</button>' +
-              '</div>'
-            : '') +
-        '</div>' +
+        '<label class="label" style="display:block;margin:0 0 8px;">Session Focus &amp; Team Talk Coaching Points</label>' +
         (isReadOnly
           ? ttBulletDisplay
           : '<div class="part-bullet-mount" data-part-idx="' + idx + '" data-field="coachingPoints"></div>') +
       '</div>' +
+      (!isReadOnly
+        ? '<div class="no-clean-preview">' +
+            '<button type="button" class="btn btn-outline btn-sm open-teamtalk-video-picker-btn" data-part-idx="' + idx + '">&#127916; Add Video</button>' +
+          '</div>'
+        : '') +
       attachedHtml +
       (parsedLinks.length > 0
         ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +

@@ -320,3 +320,106 @@ html[data-resolved-theme="dark"] .cal-ev-tab.active {
   color: #ffffff;
   border-bottom-color: #60a5fa;
 }
+
+/* Roster Header & Single-Line Responsive Filter Bar */
+.roster-card-header {
+  display: block;
+}
+.roster-header-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+}
+.roster-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.roster-header-heading {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #0A2647;
+  white-space: nowrap;
+}
+.roster-team-select {
+  width: auto;
+  min-width: 170px;
+  max-width: 100%;
+  padding: 5px 10px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #0A2647;
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+.roster-header-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.roster-header-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+.roster-progress-badge {
+  font-size: 0.74rem;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.roster-search-input {
+  max-width: 240px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+.roster-filter-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roster-filter-selects-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.roster-filter-select {
+  width: auto;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.roster-sort-dir-btn {
+  padding: 5px 9px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-resolved-theme="dark"] .roster-header-heading { color: var(--dark-text-primary); }
+html[data-resolved-theme="dark"] .roster-header-count { color: var(--dark-text-muted); }
+
+@media (max-width: 768px) {
+  .roster-card-header { padding: 12px 14px; }
+  .roster-header-main { flex-direction: column; align-items: stretch; gap: 8px; }
+  .roster-header-title-row { justify-content: space-between; }
+  .roster-team-select { flex: 1 1 auto; min-width: 0; }
+  .roster-header-meta-row { margin-left: 0; justify-content: space-between; width: 100%; }
+  #tab-roster > .card > .card-body { padding: 10px 12px; }
+  .roster-filter-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; margin-bottom: 10px; }
+  .roster-search-input { max-width: none; width: 100%; }
+  .roster-filter-pills-row { flex-wrap: nowrap; gap: 5px; width: 100%; }
+  .roster-filter-pills-row .roster-filter-pill { flex: 1 1 auto; text-align: center; white-space: nowrap; font-size: 0.7rem; padding: 6px 6px; }
+  .roster-filter-selects-row { width: 100%; margin-left: 0; gap: 6px; }
+  #masterRosterPosFilterSelect { flex: 1 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }
+  #masterRosterSortSelect { flex: 1.25 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }
+  .roster-sort-dir-btn { padding: 6px 9px; font-size: 0.74rem; }
+}
