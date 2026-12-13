@@ -1,14 +1,11 @@
 import { FORMATIONS, SCRIMMAGE_FORMATIONS, SCRIMMAGE_PINNY_PALETTES } from '../../shared/constants.ts';
 import type { FormationSlot, PlayerRecord, SessionPart } from '../../shared/contracts.ts';
 import {
-  assignPlayersToSlotsByPosition,
-  doesPosMatchExactChannel,
-  getSlotCanonicalRoleGroup,
   normalizePlayerPosToken,
   parseSingleRosterEntry
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
-import { getEligibleGameDayPlayers } from '../gameday/pitchRenderer.ts';
+import { renderLargeFieldGamedayView, type GamedayLargeFieldRightTab } from './largeFieldGamedayView.ts';
 import { assignPlayerToMatchingScrimmageSlot, buildDefaultScrimmageSlots, ensureScrimmagePartState, getScrimmagePinnyPalette, getScrimmagePoolPlayers, renderScrimmageSidePitchHtml } from './scrimmageHelpers.ts';
 
 export type LargeFieldOpenOptions =
@@ -47,30 +44,6 @@ export interface LargeFieldModalContext {
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
   showToast: (msg: string) => void;
 }
-
-const GAME_FORMATION_GROUPS = [
-  {
-    label: 'Indoor & Small-Sided Formations',
-    items: [
-      { value: '4-2-2', label: '4-2-2 (9v9 Indoor)' },
-      { value: '3-4-1', label: '3-4-1 (9v9 Indoor)' },
-      { value: '3-2-1', label: '3-2-1 (7v7)' },
-      { value: '2-3-1', label: '2-3-1 (7v7)' },
-      { value: '2-2-1', label: '2-2-1 (6v6)' }
-    ]
-  },
-  {
-    label: 'Outdoor 11v11 Formations',
-    items: [
-      { value: '4-4-2 Flat', label: '4-4-2 Flat (11v11)' },
-      { value: '4-4-2 Diamond', label: '4-4-2 Diamond (11v11)' },
-      { value: '4-3-3', label: '4-3-3 (11v11)' },
-      { value: '4-1-2-3', label: '4-1-2-3 (11v11)' },
-      { value: '3-5-2', label: '3-5-2 (11v11)' },
-      { value: '3-4-3', label: '3-4-3 (11v11)' }
-    ]
-  }
-];
 
 function movePlayerToBenchLocal(part: SessionPart & Record<string, any>, playerName: string): void {
   if (!part || !playerName) return;
@@ -123,6 +96,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   let activeState: LargeFieldOpenOptions | null = null;
   let controlsBound = false;
   let isInternalRender = false;
+  let activeGamedayRightTab: GamedayLargeFieldRightTab = 'roster';
 
   const getModalEl = () => document.getElementById('scrimmageLargeFieldModal');
 
@@ -937,368 +911,17 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   }
 
   function renderGameDayModal(): void {
-    const activeHalf = ctx.getActiveHalf();
-    const tokens = ctx.getGameLineups()[activeHalf] || [];
-    const includeTrainOnly = typeof ctx.getIncludeTrainOnlyInGame === 'function' ? ctx.getIncludeTrainOnlyInGame() : false;
-    const gameRoster = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
-    const gameFormSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
-    const formationName = (gameFormSel && gameFormSel.value) || '4-4-2 Flat';
-    const oppFormation = ctx.getOpponentFormation() || '4-3-3';
-    const showOverlay = ctx.getShowOpponentOverlay();
-
-    const modalBodyEl = document.getElementById('largeFieldModalBody');
-    const modeBadge = document.getElementById('largeFieldModalModeBadge');
-    const titleEl = document.getElementById('largeFieldModalTitle');
-    const sideTabsEl = document.getElementById('largeFieldSideTabs');
-    const toolbarEl = document.getElementById('largeFieldToolbarControls');
-    const pitchStage = document.getElementById('largeFieldPitchStage');
-    const sidebarEl = document.getElementById('largeFieldSidebar');
-    const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
-    const footerStatus = document.getElementById('largeFieldFooterStatus');
-
-    const modalBoxEl = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
-    if (modalBoxEl) modalBoxEl.classList.add('is-gameday-mode');
-    if (modalBodyEl) {
-      modalBodyEl.className = 'scrimmage-large-body is-gameday-layout';
-    }
-    if (pitchStage) { pitchStage.style.display = ''; pitchStage.className = 'scrimmage-large-pitch-stage'; }
-    if (pitchStageRight) { pitchStageRight.style.display = 'none'; pitchStageRight.innerHTML = ''; }
-    if (modeBadge) { modeBadge.textContent = 'GAME DAY LINEUP'; modeBadge.className = 'badge badge-emerald'; }
-    const oppInput = (document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || 'Match Day';
-    if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' vs ' + oppInput + ' — ' + (activeHalf === 1 ? '1st Half' : '2nd Half');
-    if (sideTabsEl) sideTabsEl.innerHTML = '';
-    if (toolbarEl) toolbarEl.innerHTML = '';
-
-    const actionsRail = document.getElementById('largeFieldGameActionsRail');
-    if (actionsRail) {
-      actionsRail.style.display = 'flex';
-      actionsRail.innerHTML =
-        '<button type="button" class="btn btn-primary btn-sm lf-rail-exit-btn" id="lfCloseGameModalBtn">&#10005; Exit Whole Screen</button>' +
-        '<div class="lf-rail-half-row">' +
-          '<button type="button" class="btn btn-sm ' + (activeHalf === 1 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf1Btn">1st Half</button>' +
-          '<button type="button" class="btn btn-sm ' + (activeHalf === 2 ? 'btn-primary' : 'btn-outline') + '" id="lfHalf2Btn">2nd Half</button>' +
-        '</div>' +
-        '<div class="lf-rail-field-group">' +
-          '<label class="lf-rail-label" for="lfGameFormationSelect">Formation</label>' +
-          '<select id="lfGameFormationSelect" class="lf-rail-select">' +
-            GAME_FORMATION_GROUPS.map(grp =>
-              '<optgroup label="' + escapeHtml(grp.label) + '">' +
-                grp.items.map(it => '<option value="' + escapeHtml(it.value) + '"' + (formationName === it.value ? ' selected' : '') + '>' + escapeHtml(it.label) + '</option>').join('') +
-              '</optgroup>'
-            ).join('') +
-          '</select>' +
-        '</div>' +
-        '<div class="lf-rail-actions-stack">' +
-          '<button type="button" class="btn btn-sm lf-rail-btn ' + (showOverlay ? 'btn-danger' : 'btn-outline') + '" id="lfToggleOppOverlayBtn">' + (showOverlay ? 'Opp Overlay: ON' : 'Opp Overlay: OFF') + '</button>' +
-          '<button type="button" class="btn btn-primary btn-sm lf-rail-btn" id="lfAutoFillGameBtn">Auto-Fill</button>' +
-          '<button type="button" class="btn btn-outline btn-sm lf-rail-btn" id="lfClearGameBtn">Reset</button>' +
-        '</div>';
-
-      document.getElementById('lfCloseGameModalBtn')!.onclick = closeLargeFieldModal;
-      const selectHalf = (half: 1 | 2) => {
-        ctx.setActiveHalf(half);
-        const h1 = document.getElementById('selectHalf1Btn');
-        const h2 = document.getElementById('selectHalf2Btn');
-        if (h1 && h2) { h1.className = 'btn btn-sm ' + (half === 1 ? 'btn-primary' : 'btn-outline'); h2.className = 'btn btn-sm ' + (half === 2 ? 'btn-primary' : 'btn-outline'); }
-        syncUnderlyingBoard();
+    renderLargeFieldGamedayView({
+      ctx,
+      activeRightTab: activeGamedayRightTab,
+      setActiveRightTab: tab => {
+        activeGamedayRightTab = tab;
         render();
-      };
-      document.getElementById('lfHalf1Btn')!.onclick = () => selectHalf(1);
-      document.getElementById('lfHalf2Btn')!.onclick = () => selectHalf(2);
-      const fSel = document.getElementById('lfGameFormationSelect') as HTMLSelectElement | null;
-      if (fSel) {
-        fSel.onchange = () => {
-          if (gameFormSel) gameFormSel.value = fSel.value;
-          const template = FORMATIONS[fSel.value] || FORMATIONS['4-4-2 Flat'];
-          const prevNames = (tokens || []).map(t => t.playerName).filter(Boolean);
-          const nextSlots = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
-          if (prevNames.length > 0) {
-            const objs = prevNames.map(n => {
-              const found = gameRoster.find(p => p.name === n);
-              return found ? { name: String(found.name || n), positions: Array.isArray(found.positions) ? found.positions : [] } : { name: n, positions: [] };
-            });
-            assignPlayersToSlotsByPosition(nextSlots, objs);
-          }
-          ctx.getGameLineups()[activeHalf] = nextSlots;
-          ctx.markGameDirty(true);
-          syncUnderlyingBoard();
-          render();
-        };
-      }
-      document.getElementById('lfToggleOppOverlayBtn')!.onclick = () => {
-        ctx.setShowOpponentOverlay(!showOverlay);
-        ctx.markGameDirty(true);
-        syncUnderlyingBoard();
-        render();
-      };
-      document.getElementById('lfAutoFillGameBtn')!.onclick = () => {
-        const present = gameRoster.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present');
-        const eligible = present
-          .filter(p => p.fitnessStatus !== 'injured' && p.fitnessStatus !== 'out_of_town')
-          .sort((a, b) => ((a.fitnessStatus === 'limited' ? 1 : 0) - (b.fitnessStatus === 'limited' ? 1 : 0)))
-          .map(p => ({ name: String(p.name || ''), positions: Array.isArray(p.positions) ? p.positions : [] }))
-          .filter(p => Boolean(p.name));
-        assignPlayersToSlotsByPosition(tokens as FormationSlot[], eligible);
-        ctx.markGameDirty(true);
-        syncUnderlyingBoard();
-        render();
-        ctx.showToast('Auto-filled ' + (activeHalf === 1 ? '1st' : '2nd') + ' Half lineup!');
-      };
-      document.getElementById('lfClearGameBtn')!.onclick = () => {
-        const template = FORMATIONS[formationName] || FORMATIONS['4-4-2 Flat'];
-        ctx.getGameLineups()[activeHalf] = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
-        ctx.markGameDirty(true);
-        syncUnderlyingBoard();
-        render();
-      };
-    }
-
-    const playerMetaByName = new Map<string, Record<string, any>>();
-    gameRoster.forEach(p => {
-      if (p && p.name) playerMetaByName.set(String(p.name).trim().toLowerCase(), p);
+      },
+      closeLargeFieldModal,
+      syncUnderlyingBoard,
+      render
     });
-
-    const oppTokensHtml = showOverlay
-      ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
-          .map(slot => {
-            const mirX = Math.round((100 - Number(slot.x || 50)) * 10) / 10;
-            const mirY = Math.round((100 - Number(slot.y || 50)) * 10) / 10;
-            return '<div class="opp-pitch-token" style="left:' + mirX + '%;top:' + mirY + '%;">OPP ' + escapeHtml(slot.pos) + '</div>';
-          })
-          .join('')
-      : '';
-
-    if (pitchStage) {
-      pitchStage.innerHTML =
-        '<div class="tactical-pitch" id="largeGamePitchCanvas">' +
-          '<div class="pitch-border"></div>' +
-          '<div class="pitch-halfway"></div>' +
-          '<div class="pitch-center-circle"></div>' +
-          '<div class="pitch-center-spot"></div>' +
-          '<div class="pitch-box-top"></div>' +
-          '<div class="pitch-six-top"></div>' +
-          '<div class="pitch-goal-top"></div>' +
-          '<div class="pitch-box-bottom"></div>' +
-          '<div class="pitch-six-bottom"></div>' +
-          '<div class="pitch-goal-bottom"></div>' +
-          '<div class="pitch-shape-badge">' + escapeHtml(formationName) + (showOverlay ? ' vs ' + escapeHtml(oppFormation) : '') + '</div>' +
-          oppTokensHtml +
-          tokens
-            .map((tok, idx) => {
-              const hasPlayer = Boolean(tok.playerName && tok.playerName.trim());
-              const meta = hasPlayer ? playerMetaByName.get(tok.playerName.trim().toLowerCase()) : null;
-              const jNum = meta && meta.jerseyNumber ? meta.jerseyNumber : '';
-              const isCallUpTok = Boolean(meta && meta.isCallUp);
-              const isLimitedTok = Boolean(meta && meta.fitnessStatus === 'limited');
-              return (
-                '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + '" data-tok-idx="' + idx + '"' + (hasPlayer ? ' title="' + escapeHtml(tok.playerName || '') + '"' : '') + ' style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
-                  '<span style="opacity:0.78;font-size:0.66rem;margin-right:4px;">' + escapeHtml(tok.pos) + '</span>' +
-                  (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
-                  (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
-                  (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
-                '</div>'
-              );
-            })
-            .join('') +
-        '</div>';
-    }
-
-    const onPitchNames = new Set(tokens.map(t => t.playerName).filter(Boolean));
-    const benchPlayers = gameRoster.filter(
-      p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present' && !onPitchNames.has(p.name)
-    );
-
-    if (sidebarEl) {
-      const assignedTokens = tokens.filter(t => t.playerName);
-      sidebarEl.innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:2px solid #cbd5e1;padding-bottom:6px;">' +
-          '<span style="font-size:0.8rem;font-weight:900;text-transform:uppercase;color:#0A2647;">Bench / Available</span>' +
-          '<span class="badge badge-emerald">' + benchPlayers.length + '</span>' +
-        '</div>' +
-        '<div style="font-size:0.7rem;color:#64748b;">Drag onto any position spot or tap a player to auto-place on the open matching role.</div>' +
-        '<div style="display:flex;flex-direction:column;gap:5px;flex:1;overflow-y:auto;min-height:110px;">' +
-          (benchPlayers.length
-            ? benchPlayers
-                .map(p => {
-                  const fitBadge =
-                    p.fitnessStatus && p.fitnessStatus !== 'fit'
-                      ? '<span class="fitness-pill fitness-' + escapeHtml(p.fitnessStatus) + '" style="font-size:0.56rem;padding:1px 5px;">' +
-                        (p.fitnessStatus === 'limited' ? 'LIMITED' : p.fitnessStatus === 'injured' ? 'INJURED' : 'OUT') +
-                        '</span>'
-                      : '';
-                  const callUpTag = p.isCallUp ? '<span class="callup-badge">CALL-UP</span>' : '';
-                  return (
-                    '<span class="bench-chip lf-game-bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '" style="width:100%;justify-content:space-between;">' +
-                      '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-                        (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(formatPlayerShortName(p.name)) +
-                      '</span>' +
-                      '<span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
-                        callUpTag + fitBadge +
-                        (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
-                      '</span>' +
-                    '</span>'
-                  );
-                })
-                .join('')
-            : '<div style="font-size:0.74rem;color:#64748b;text-align:center;padding:14px 6px;border:1px dashed #cbd5e1;border-radius:8px;">All available players assigned.</div>') +
-        '</div>' +
-        '<div style="border-top:1px solid #e2e8f0;padding-top:8px;">' +
-          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:5px;">On Pitch (' + assignedTokens.length + ')</div>' +
-          '<div style="display:flex;flex-direction:column;gap:4px;max-height:155px;overflow-y:auto;">' +
-            (assignedTokens.length
-              ? assignedTokens
-                  .map(t =>
-                    '<div class="lf-assigned-row">' +
-                      '<span style="font-weight:700;font-size:0.75rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(t.playerName) + '">' +
-                        '<span style="opacity:0.65;margin-right:4px;">' + escapeHtml(t.pos) + '</span>' + escapeHtml(formatPlayerShortName(t.playerName)) +
-                      '</span>' +
-                      '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:1px 6px;font-size:0.64rem;">Bench</button>' +
-                    '</div>'
-                  )
-                  .join('')
-              : '<div style="font-size:0.72rem;color:#94a3b8;">No starters assigned yet.</div>') +
-          '</div>' +
-        '</div>';
-
-      sidebarEl.querySelectorAll('.lf-game-unassign-btn').forEach(node => {
-        (node as HTMLButtonElement).onclick = () => {
-          const tokId = node.getAttribute('data-tok-id') || '';
-          const tok = tokens.find(t => t.id === tokId);
-          if (tok) {
-            tok.playerName = '';
-            ctx.markGameDirty(true);
-            syncUnderlyingBoard();
-            render();
-          }
-        };
-      });
-
-      sidebarEl.querySelectorAll('.lf-game-bench-chip').forEach(node => {
-        const chip = node as HTMLElement;
-        chip.addEventListener('dragstart', e => {
-          if (e.dataTransfer) e.dataTransfer.setData('text/plain', chip.getAttribute('data-player-name') || '');
-        });
-        chip.addEventListener('click', () => {
-          const pName = chip.getAttribute('data-player-name') || '';
-          const pObj = benchPlayers.find(x => x.name === pName);
-          const pTags = pObj && Array.isArray(pObj.positions) ? pObj.positions : [];
-          const pGroups = pTags.map(normalizePlayerPosToken).filter(Boolean);
-          const exactSlot = tokens.find(t => !t.playerName && pTags.some((tag: string) => doesPosMatchExactChannel(tag, t.pos)));
-          const roleSlot = exactSlot || tokens.find(t => !t.playerName && pGroups.includes(getSlotCanonicalRoleGroup(t.pos)));
-          const openSlot = roleSlot || tokens.find(t => !t.playerName);
-            if (openSlot && pName) {
-            openSlot.playerName = pName;
-            ctx.markGameDirty(true);
-            syncUnderlyingBoard();
-            render();
-            ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + openSlot.pos);
-          } else if (pName) {
-            ctx.showToast('All pitch spots filled — drag onto a position spot to swap.');
-          }
-        });
-      });
-    }
-
-    const pitch = document.getElementById('largeGamePitchCanvas');
-    if (pitch) {
-      pitch.querySelectorAll('.pitch-token').forEach(node => {
-        const el = node as HTMLElement;
-        const idx = parseInt(el.getAttribute('data-tok-idx') || '0', 10);
-        let dragging = false;
-        let moved = false;
-        let startX = 0;
-        let startY = 0;
-
-        el.addEventListener('dragover', e => {
-          e.preventDefault();
-          el.style.transform = 'translate(-50%, -50%) scale(1.12)';
-          el.style.boxShadow = '0 0 0 4px #38bdf8, 0 6px 14px rgba(0,0,0,0.4)';
-        });
-        el.addEventListener('dragleave', () => {
-          el.style.transform = 'translate(-50%, -50%)';
-          el.style.boxShadow = '';
-        });
-        el.addEventListener('drop', e => {
-          e.preventDefault();
-          el.style.transform = 'translate(-50%, -50%)';
-          el.style.boxShadow = '';
-          const droppedPlayer = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
-          if (droppedPlayer) {
-            tokens.forEach(t => { if (t.playerName === droppedPlayer) t.playerName = ''; });
-            tokens[idx].playerName = droppedPlayer;
-            ctx.markGameDirty(true);
-            syncUnderlyingBoard();
-            render();
-            ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + tokens[idx].pos);
-          }
-        });
-
-        const onPointerMove = (e: MouseEvent | TouchEvent) => {
-          if (!dragging) return;
-          const pt = 'touches' in e && e.touches.length ? e.touches[0] : (e as MouseEvent);
-          if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) moved = true;
-          const rect = pitch.getBoundingClientRect();
-          const pctX = Math.max(6, Math.min(94, ((pt.clientX - rect.left) / rect.width) * 100));
-          const pctY = Math.max(5, Math.min(95, ((pt.clientY - rect.top) / rect.height) * 100));
-          tokens[idx].x = Math.round(pctX * 10) / 10;
-          tokens[idx].y = Math.round(pctY * 10) / 10;
-          el.style.left = tokens[idx].x + '%';
-          el.style.top = tokens[idx].y + '%';
-        };
-
-        const finishDrag = () => {
-          if (!dragging) return;
-          dragging = false;
-          el.style.zIndex = '10';
-          if (moved) {
-            ctx.markGameDirty(true);
-            syncUnderlyingBoard();
-          } else {
-            ctx.openCustomPromptModal(
-              'Assign Player to ' + tokens[idx].pos,
-              'Enter player name (leave blank to clear back to position placeholder):',
-              tokens[idx].playerName || '',
-              newName => {
-                tokens[idx].playerName = (newName || '').trim();
-                ctx.markGameDirty(true);
-                syncUnderlyingBoard();
-                render();
-              }
-            );
-          }
-        };
-
-        const onMouseUp = () => {
-          window.removeEventListener('mousemove', onPointerMove);
-          window.removeEventListener('mouseup', onMouseUp);
-          finishDrag();
-        };
-        const onTouchEnd = () => {
-          window.removeEventListener('touchmove', onPointerMove);
-          window.removeEventListener('touchend', onTouchEnd);
-          finishDrag();
-        };
-
-        el.addEventListener('mousedown', e => {
-          dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
-          el.style.zIndex = '40';
-          window.addEventListener('mousemove', onPointerMove);
-          window.addEventListener('mouseup', onMouseUp);
-        });
-        el.addEventListener('touchstart', e => {
-          dragging = true; moved = false;
-          const pt = e.touches[0];
-          startX = pt.clientX; startY = pt.clientY;
-          el.style.zIndex = '40';
-          window.addEventListener('touchmove', onPointerMove, { passive: true });
-          window.addEventListener('touchend', onTouchEnd);
-        }, { passive: true });
-      });
-    }
-
-    if (footerStatus) {
-      footerStatus.textContent = 'Drag or tap available bench players to assign, drag markers to adjust shape, or tap a marker to rename.';
-    }
   }
 
   function render(): void {
@@ -1313,6 +936,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   function openLargeFieldModal(opts: LargeFieldOpenOptions): void {
     bindStaticControlsOnce();
     activeState = opts;
+    if (opts.mode === 'gameday') activeGamedayRightTab = 'roster';
     const modal = getModalEl();
     if (modal) modal.classList.add('open');
     syncFullbleedClasses(true);
