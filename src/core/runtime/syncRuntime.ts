@@ -3,7 +3,7 @@ import { syncMasterRosterToGameDayTask } from '../../features/roster/index.ts';
 import { buildPreviewDemoRosterAndSessions } from '../../features/session-builder/sessionPartActions.ts';
 import { isSessionBuilderModalOpen } from '../../features/session-builder/sessionStatusUi.ts';
 import { migrateTechnicalVideosToDrillsTask } from '../../features/videos/index.ts';
-import { getLocalTodayIso } from '../../shared/utils/index.ts';
+import { getLocalTodayIso, resolveLoggedInCoachName } from '../../shared/utils/index.ts';
 import type { AppState } from '../appState.ts';
 import {
   applyCloudClubDataTask,
@@ -47,6 +47,7 @@ export interface SyncRuntimeDeps {
   showSessionCloudConflictBanner: (cloudSess: Record<string, any>) => void;
   updateEditingSessionUI: () => void;
   renderCalendar: () => void;
+  renderHomeWorkspace?: () => void;
   renderRoster: () => void;
   renderSessionParts: () => void;
   renderGameRoster: () => void;
@@ -77,7 +78,8 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
   );
 
   function renderActiveTeamTabOnly(tabKey: string) {
-    if (tabKey === 'calendar') deps.renderCalendar();
+    if (tabKey === 'home' && deps.renderHomeWorkspace) deps.renderHomeWorkspace();
+    else if (tabKey === 'calendar') deps.renderCalendar();
     else if (tabKey === 'roster') deps.renderRoster();
     else if (tabKey === 'gameday') {
       deps.renderGameRoster();
@@ -318,7 +320,7 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
         state.activeTeamName = name;
       },
       buildPreviewDemoRosterAndSessions: tName =>
-        buildPreviewDemoRosterAndSessions(tName, getLocalTodayIso(), state.currentSessionParts)
+        buildPreviewDemoRosterAndSessions(tName, getLocalTodayIso(), state.currentSessionParts, resolveLoggedInCoachName(state.currentUser))
     });
   }
 

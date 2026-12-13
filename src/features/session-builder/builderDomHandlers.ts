@@ -425,7 +425,7 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     if (sessTimeEl) sessTimeEl.value = '';
     const coachEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
     const u = typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : null;
-    if (coachEl) coachEl.value = resolveLoggedInCoachName(u, 'Ambassadors FC Staff');
+    if (coachEl) coachEl.value = resolveLoggedInCoachName(u, 'Coach');
     ctx.setCurrentSessionParts([createTeamTalkStandardPart()]);
     ctx.markSessionDirty(false);
     ctx.renderSessionParts();

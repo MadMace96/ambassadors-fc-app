@@ -1,0 +1,108 @@
+import { closeAllStickyUpMenus } from './stickyBarPopovers.ts';
+
+let topBarObserverBound = false;
+let registeredSwitchTab: (tabKey: string) => void = () => {};
+
+export function syncTopBarBottomCssVar(): void {
+  if (typeof document === 'undefined') return;
+  const topBar = document.querySelector<HTMLElement>('.top-bar');
+  if (!topBar) return;
+  const h = Math.max(52, Math.round(topBar.getBoundingClientRect().height));
+  document.documentElement.style.setProperty('--top-bar-bottom', h + 'px');
+}
+
+export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void): void {
+  registeredSwitchTab = onSwitchTab;
+  if (typeof document === 'undefined' || topBarObserverBound) return;
+  topBarObserverBound = true;
+
+  const topBar = document.querySelector<HTMLElement>('.top-bar');
+  if (topBar && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => syncTopBarBottomCssVar());
+    ro.observe(topBar);
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', syncTopBarBottomCssVar);
+  }
+  syncTopBarBottomCssVar();
+
+  // Settings & library shortcuts inside top-right 3-line pop-out sheet
+  document.getElementById('topBarSettingsBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    registeredSwitchTab('settings');
+  });
+  document.querySelectorAll<HTMLButtonElement>('#topBarMenuSheet [data-topmenu-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      closeAllStickyUpMenus();
+      registeredSwitchTab(btn.getAttribute('data-topmenu-tab') || 'home');
+    });
+  });
+  document.getElementById('topBarMenuSignOutBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    document.getElementById('settingsSignOutBtn')?.click();
+  });
+
+  // Dedicated Bottom Navigation Bar (Home, Calendar, Roster, Game Day)
+  document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      closeAllStickyUpMenus();
+      registeredSwitchTab(btn.getAttribute('data-tab') || 'home');
+    });
+  });
+
+  // Top-header Attendance tally calendar sheet toggle
+  const attTrigger = document.getElementById('topBarAttTallyBtn');
+  const attSheet = document.getElementById('playerAttendanceCalendarSheet');
+  if (attTrigger && attSheet) {
+    attTrigger.addEventListener('click', e => {
+      e.stopPropagation();
+      const willOpen = !attSheet.classList.contains('open');
+      closeAllStickyUpMenus();
+      if (willOpen) {
+        attSheet.classList.add('open');
+        attSheet.setAttribute('aria-hidden', 'false');
+        attTrigger.setAttribute('aria-expanded', 'true');
+      }
+    });
+    attSheet.addEventListener('click', e => {
+      const t = e.target as HTMLElement | null;
+      if (e.target === attSheet || t?.closest('.sticky-sheet-close-btn')) {
+        closeAllStickyUpMenus();
+      }
+    });
+  }
+}
+
+export function syncPrimaryNavAndDeveloperUi(params: {
+  activeTabKey: string;
+  isPlayerRole: boolean;
+  isDeveloperAccount: boolean;
+}): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.setAttribute('data-afc-developer', params.isDeveloperAccount ? 'true' : 'false');
+
+  // Bottom bar 4-tab state + Player lockouts for Roster / Game Day
+  document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
+    const tKey = btn.getAttribute('data-tab') || '';
+    const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
+    btn.style.display = hiddenForPlayer ? 'none' : 'flex';
+    btn.classList.toggle('active', tKey === params.activeTabKey);
+  });
+
+  const settingsBtn = document.getElementById('topBarSettingsBtn');
+  if (settingsBtn) {
+    settingsBtn.classList.toggle('active', params.activeTabKey === 'settings');
+  }
+  const menuBtn = document.getElementById('topBarMenuBtn');
+  if (menuBtn) {
+    menuBtn.classList.toggle('active', params.activeTabKey === 'settings');
+  }
+  document.querySelectorAll<HTMLButtonElement>('#topBarMenuSheet [data-topmenu-tab]').forEach(btn => {
+    const tKey = btn.getAttribute('data-topmenu-tab') || '';
+    const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
+    const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
+    btn.style.display = isHidden ? 'none' : 'flex';
+    btn.classList.toggle('active', tKey === params.activeTabKey);
+  });
+  syncTopBarBottomCssVar();
+}

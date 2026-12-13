@@ -15,6 +15,7 @@ import {
 } from './permissions.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
+import { initTopBarAndSheetControls, syncPrimaryNavAndDeveloperUi } from '../session-builder/topBarContextUi.ts';
 import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
@@ -47,19 +48,10 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   getSavedSessions?: () => Array<Record<string, any>>;
   getCurrentEditingSessionId?: () => string | null;
   getCalendarHiddenTeams?: () => string[];
-  getBadgeCounts: () => {
-    gamesCount: number;
-    drillsCount: number;
-    videosCount: number;
-    rosterCount: number;
-  };
+  getBadgeCounts: () => { gamesCount: number; drillsCount: number; videosCount: number; rosterCount: number };
   loadTeamStateFromStorage: (teamName: string) => void;
   persistCurrentTeamState: (opts?: Record<string, any>) => Promise<void> | void;
-  syncUserRegistrationToCloud?: (
-    email: string,
-    profileUpdates?: Record<string, any> | null,
-    inviteToken?: string
-  ) => Promise<boolean> | void;
+  syncUserRegistrationToCloud?: (email: string, profileUpdates?: Record<string, any> | null, inviteToken?: string) => Promise<boolean> | void;
   refreshClubDocFromCloud?: () => Promise<void> | void;
   attachFirestoreClubSync: () => Promise<void> | void;
   syncDrillsFromGoogleSheet: () => Promise<void> | void;
@@ -77,6 +69,7 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   updateStickyActionBar: () => void;
   refreshNotificationsBadge?: () => void;
   maybePromptRoleOnboarding?: () => void;
+  renderHomeWorkspace?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -242,8 +235,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     previewBanner.style.display = showPreviewBanner ? 'flex' : 'none';
     if (showPreviewBanner) {
       previewBanner.innerHTML =
+        '<div class="admin-role-preview-inner">' +
         '<span class="dev-preview-select-label">Select Role</span>' +
-        '<div id="adminPreviewDropdownHost" class="dev-preview-dropdown-host"></div>';
+        '<div id="adminPreviewDropdownHost" class="dev-preview-dropdown-host"></div></div>';
 
       const ddHost = document.getElementById('adminPreviewDropdownHost');
       if (ddHost) {
@@ -374,8 +368,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const approvalDetailsEl = document.getElementById('pendingApprovalDetailsText');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['calendar', 'gameday', 'roster'];
-  const gatedTabs = ['calendar', 'gameday', 'roster', 'drills', 'videos'];
+  const teamTabs = ['home', 'calendar', 'gameday', 'roster'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'drills', 'videos'];
   const hasAnyTeam = userTeams.length > 0;
   if (!hasAnyTeam || isPendingApproval || isDeniedApproval) closeSessionBuilderModalView();
 
@@ -439,6 +433,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     notifBtn.style.display = isPendingApproval || isDeniedApproval ? 'none' : 'inline-flex';
   }
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
+  initTopBarAndSheetControls(t => switchTabView(t, ctx));
+  syncPrimaryNavAndDeveloperUi({ activeTabKey: ctx.getActiveTabKey(), isPlayerRole: isPlayerView, isDeveloperAccount: isPrimaryAdminEmail });
+  if (ctx.getActiveTabKey() === 'home' && hasAnyTeam && !isPendingApproval && !isDeniedApproval) ctx.renderHomeWorkspace?.();
   syncMobileNavDrawerState();
   ctx.updateStickyActionBar();
 }
@@ -481,12 +478,13 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
   document.querySelectorAll('.workspace-section').forEach(sec => { sec.classList.toggle('active', sec.id === 'tab-' + tabKey); if (sec.id === 'playerAttendanceModal') sec.classList.remove('open'); });
+  syncPrimaryNavAndDeveloperUi({ activeTabKey: tabKey, isPlayerRole: isPlayerView, isDeveloperAccount: Boolean(currentUser && String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()) });
   syncMobileNavDrawerState();
 
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['calendar', 'gameday', 'roster'];
-  const gatedTabs = ['calendar', 'gameday', 'roster', 'drills', 'videos'];
+  const teamTabs = ['home', 'calendar', 'gameday', 'roster'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'drills', 'videos'];
 
   if (approvalGate) approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
   if (isPendingOrDenied && gatedTabs.includes(tabKey)) {
@@ -505,6 +503,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     return;
   }
 
+  if (tabKey === 'home') ctx.renderHomeWorkspace?.();
   if (tabKey === 'calendar') ctx.renderCalendar();
   if (tabKey === 'gameday') {
     ctx.renderGameRoster();

@@ -9,7 +9,10 @@ import {
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { formatPlayerShortName, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
+import { sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
+import { canManageDepthChart, normalizePositionTagList, readDepthRankingsFromDom, renderPlayerDepthChartEditor } from './depthChart.ts';
 import { getPlayerAttendanceStats, SIDE_SPECIFIC_POSITIONS } from './playerAttendance.ts';
+import { applyProfileInitialSectionState, bindPlayerAttendanceSheetForProfile } from './playerAttendanceSheet.ts';
 import { printPlayerFeedbackHandout, renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
 import { bindAndRenderPlayerFeedbackAndAttendanceTabs } from './playerProfileLogsTab.ts';
@@ -229,39 +232,18 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       : '';
   }
 
-  const normalizePositionTagList = (rawStr: unknown): string[] =>
-    Array.from(
-      new Set(
-        String(rawStr || '')
-          .split(/[,/|&]+/)
-          .map(s => {
-            const up = s.trim().toUpperCase();
-            if (up === 'LWB') return 'LB';
-            if (up === 'RWB') return 'RB';
-            return up;
-          })
-          .filter(s => Boolean(s) && !isTrainOnlyPositionToken(s))
-      )
-    );
-
+  const getParsedPositions = () => normalizePositionTagList(posInp ? posInp.value : '', isTrainOnlyPositionToken);
   const renderProfilePosButtons = () => {
     if (!posGrid || !posInp) return;
-    const selected = new Set(normalizePositionTagList(posInp.value));
+    const selected = new Set(getParsedPositions());
     posGrid.innerHTML = SIDE_SPECIFIC_POSITIONS.map(
-      pos =>
-        '<button type="button" class="profile-pos-toggle-btn' +
-        (selected.has(pos) ? ' active' : '') +
-        '" data-pos="' +
-        pos +
-        '">' +
-        pos +
-        '</button>'
+      pos => '<button type="button" class="profile-pos-toggle-btn' + (selected.has(pos) ? ' active' : '') + '" data-pos="' + pos + '">' + pos + '</button>'
     ).join('');
     posGrid.querySelectorAll('.profile-pos-toggle-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
         const tag = btn.getAttribute('data-pos') || '';
-        const arr = normalizePositionTagList(posInp.value);
+        const arr = getParsedPositions();
         const idx = arr.indexOf(tag);
         if (idx >= 0) arr.splice(idx, 1);
         else arr.push(tag);
@@ -269,6 +251,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         renderProfilePosButtons();
       };
     });
+    renderPlayerDepthChartEditor({ player, positions: Array.from(selected), currentUserRole });
   };
   renderProfilePosButtons();
   if (posInp) posInp.oninput = renderProfilePosButtons;
@@ -329,7 +312,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         .map(s => s.trim())
         .filter(Boolean);
       const typedTrainOnly = rawPosTokens.some(isTrainOnlyPositionToken);
-      const nextPos = normalizePositionTagList(posInp ? posInp.value : '');
+      const nextPos = getParsedPositions();
       player.name = nextName;
       player.dob = dobCheck.iso;
       player.school = schoolCheck.value;
@@ -359,6 +342,13 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         player.trainOnly = Boolean(trainOnlyChk ? trainOnlyChk.checked : player.trainOnly) || typedTrainOnly;
         if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
       }
+      if (canManageDepthChart(currentUserRole)) {
+        player.depthRankings = readDepthRankingsFromDom();
+      }
+      const superpowersInp = document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null;
+      const focusInp = document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null;
+      if (superpowersInp) player.superpowers = sanitizeRichTextHtml(superpowersInp.value);
+      if (focusInp) player.nextLevelFocus = sanitizeRichTextHtml(focusInp.value);
 
       if (isPlayerRole) {
         const cleanUserEmail = String((currentUser && currentUser.email) || '').trim().toLowerCase();
@@ -445,10 +435,16 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     };
   }
 
-  document.querySelectorAll('.profile-subtab-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => onTabChange(btn.getAttribute('data-profile-tab') || 'profile');
+  bindPlayerAttendanceSheetForProfile({
+    player,
+    isReadOnlyForPlayer: isPlayerRole,
+    computeStats: getPlayerAttendanceStats,
+    openCustomPromptModal,
+    persistCurrentTeamState,
+    renderRoster,
+    showToast
   });
+  applyProfileInitialSectionState(initialTab);
   onTabChange(initialTab || (isPlayerRole ? 'idp' : 'profile'));
 
   document.querySelectorAll('.workspace-section').forEach(sec => {

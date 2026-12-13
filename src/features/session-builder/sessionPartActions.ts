@@ -205,7 +205,7 @@ export function addSessionPartToBuilderTask(
   ctx.showToast('Added ' + (labelMap[typeVal] || 'Session Activity'));
 }
 
-export function buildPreviewDemoRosterAndSessions(tName: string, todayStr: string, templateParts: any[]) {
+export function buildPreviewDemoRosterAndSessions(tName: string, todayStr: string, templateParts: any[], coachName = '') {
   const slug =
     String(tName || 'team')
       .trim()
@@ -230,7 +230,7 @@ export function buildPreviewDemoRosterAndSessions(tName: string, todayStr: strin
         team: tName,
         title: 'First-Touch Control & Combination Play',
         date: todayStr,
-        coach: 'Ambassadors FC Staff',
+        coach: String(coachName || '').trim() || 'Coach',
         parts: JSON.parse(JSON.stringify(templateParts)),
         attendanceSnapshot: []
       }

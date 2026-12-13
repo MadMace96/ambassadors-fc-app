@@ -1,0 +1,340 @@
+/* Roster Minimal Mobile Cards, Game Day Landscape Canvas & Player Profile Accordions */
+
+/* Roster Minimal Mobile Cards + Collapsible Bottom Management Bar */
+.roster-mobile-short-name {
+  display: none;
+  font-weight: 900;
+  color: #0A2647;
+  font-size: 0.94rem;
+}
+
+.roster-mgmt-drawer {
+  margin-top: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.roster-mgmt-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #0A2647;
+  cursor: pointer;
+}
+
+.roster-mgmt-summary::-webkit-details-marker {
+  display: none;
+}
+
+.roster-mgmt-chevron {
+  transition: transform 180ms ease;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.roster-mgmt-drawer[open] .roster-mgmt-chevron {
+  transform: rotate(180deg);
+}
+
+.roster-mgmt-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #ffffff;
+}
+
+.roster-mgmt-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html[data-resolved-theme="dark"] .roster-mgmt-drawer,
+html[data-resolved-theme="dark"] .roster-mgmt-body {
+  background: var(--dark-bg-surface, #2b2d31);
+  border-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .roster-mgmt-summary {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+@media (max-width: 780px) {
+  .roster-bar-header,
+  .roster-bar-cell-school,
+  .roster-bar-cell-grade,
+  .roster-bar-cell-dob,
+  .roster-bar-cell-actions,
+  .roster-col-select,
+  .roster-foot-chip,
+  .roster-bar-row .fitness-pill {
+    display: none !important;
+  }
+
+  .roster-horizontal-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .roster-bar-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    min-height: 52px;
+    padding: 10px 12px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    cursor: pointer;
+  }
+
+  .roster-desktop-full-name {
+    display: none !important;
+  }
+
+  .roster-mobile-short-name {
+    display: inline-block;
+  }
+}
+
+html.mobile-preview-frame .roster-bar-header,
+html.mobile-preview-frame .roster-bar-cell-school,
+html.mobile-preview-frame .roster-bar-cell-grade,
+html.mobile-preview-frame .roster-bar-cell-dob,
+html.mobile-preview-frame .roster-bar-cell-actions,
+html.mobile-preview-frame .roster-col-select,
+html.mobile-preview-frame .roster-foot-chip,
+html.mobile-preview-frame .roster-bar-row .fitness-pill {
+  display: none !important;
+}
+
+html.mobile-preview-frame .roster-horizontal-table {
+  min-width: 0 !important;
+  width: 100% !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html.mobile-preview-frame .roster-bar-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-height: 52px;
+  padding: 10px 12px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+}
+
+html.mobile-preview-frame .roster-desktop-full-name {
+  display: none !important;
+}
+
+html.mobile-preview-frame .roster-mobile-short-name {
+  display: inline-block;
+}
+
+/* Game Day Landscape Lineup Workspace Toggle */
+.gd-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  background: #e2e8f0;
+  border-radius: 10px 10px 0 0;
+  padding: 3px 3px 0;
+  gap: 2px;
+}
+
+.gd-view-tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 7px 12px;
+  min-height: 34px;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gd-view-tab-btn.active {
+  background: #ffffff;
+  color: #0A2647;
+  box-shadow: 0 -1px 4px rgba(15, 23, 42, 0.08);
+}
+
+#restoreGamedayPoolBtn {
+  display: none;
+}
+
+#tab-gameday.gd-landscape-expanded #restoreGamedayPoolBtn {
+  display: inline-flex;
+}
+
+#tab-gameday.gd-landscape-expanded .game-lineup-layout {
+  grid-template-columns: 1fr !important;
+}
+
+#tab-gameday.gd-landscape-expanded #gameBenchContainer {
+  display: none !important;
+}
+
+#tab-gameday.gd-landscape-expanded #gamePitchContainer {
+  width: 100%;
+  max-width: 100%;
+}
+
+#tab-gameday.gd-landscape-expanded .tactical-pitch-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: min(72vh, 580px);
+}
+
+#tab-gameday.gd-landscape-expanded .pitch-token {
+  min-width: 98px;
+  min-height: 46px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+}
+
+/* Player Profile Unified Bio & Vertical Stacked Accordions + Event Calendar Grid */
+.profile-horizontal-tabs {
+  display: none !important;
+}
+
+.profile-unified-idp-divider {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.profile-accordions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.profile-accordion {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.profile-accordion-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #0A2647;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.profile-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-accordion-summary-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-accordion[open] .profile-accordion-summary {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.profile-accordion[open] .roster-mgmt-chevron {
+  transform: rotate(180deg);
+}
+
+.profile-accordion-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.depth-chart-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.depth-chart-pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.depth-rank-cell {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.att-cal-event-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.att-cal-event-box {
+  border-radius: 10px;
+  padding: 10px;
+  border: 1.5px solid;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.att-cal-event-box.is-present {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #065f46;
+}
+
+.att-cal-event-box.is-absent {
+  background: #fef2f2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-popup-sheet {
+    animation: none;
+  }
+}

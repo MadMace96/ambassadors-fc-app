@@ -37,7 +37,7 @@ export function closeAllStickyUpMenus(): void {
     sheet.classList.remove('open');
     sheet.setAttribute('aria-hidden', 'true');
   });
-  document.querySelectorAll('.sticky-menu-trigger[aria-expanded="true"], #stickyBuilderMoreBtn[aria-expanded="true"]').forEach(btn => {
+  document.querySelectorAll('.sticky-menu-trigger[aria-expanded="true"], #stickyBuilderMoreBtn[aria-expanded="true"], #topBarAttTallyBtn[aria-expanded="true"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
   });
 }
@@ -85,6 +85,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   };
 
+  wireSheetToggle('topBarMenuBtn', 'topBarMenuSheet');
   wireSheetToggle('stickyBuilderMoreBtn', 'stickyBuilderMoreSheet');
   wireSheetToggle('stickyBuilderEditSessionBtn', 'stickyEditSessionSheet');
   wireSheetToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesSheet');
@@ -174,14 +175,28 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   const profileSaveBtn = document.getElementById('stickyProfileSaveBtn');
   if (profileSaveBtn) {
     profileSaveBtn.addEventListener('click', () => {
-      const subtab = getActivePlayerProfileSubtab();
-      if (subtab === 'idp') {
-        document.getElementById('savePlayerIdpSummaryBtn')?.click();
-      } else {
-        document.getElementById('savePlayerProfileDetailsBtn')?.click();
-      }
+      document.getElementById('savePlayerProfileDetailsBtn')?.click();
     });
   }
+
+  document.getElementById('drawerAddPlayerProxyBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    const sheet = document.getElementById('stickyAddPlayerSheet');
+    if (sheet) {
+      sheet.classList.add('open');
+      sheet.setAttribute('aria-hidden', 'false');
+      setTimeout(() => document.getElementById('masterNewPlayerNameInput')?.focus(), 40);
+    }
+  });
+  document.getElementById('drawerBulkImportProxyBtn')?.addEventListener('click', () => {
+    document.getElementById('toggleBulkRosterPasteBtn')?.click();
+  });
+  document.getElementById('drawerSeasonsProxyBtn')?.addEventListener('click', () => {
+    document.getElementById('openSeasonsArchiveModalBtn')?.click();
+  });
+  document.getElementById('drawerLoadSummaryProxyBtn')?.addEventListener('click', () => {
+    document.getElementById('openRosterLoadSummaryBtn')?.click();
+  });
 
   const bulkRosterBtn = document.getElementById('toggleBulkRosterPasteBtn');
   if (bulkRosterBtn) {

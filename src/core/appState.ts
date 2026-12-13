@@ -172,9 +172,9 @@ function ensureDefaultDrillsPresent(drillLibrary: any[]): void {
 export function createInitialAppState(): AppState {
   const initialOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const { app, auth, db } = initFirebaseClient(initialOffline);
-  const allowedBootTabs = new Set(['calendar', 'gameday', 'drills', 'videos', 'roster', 'settings']);
+  const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'settings']);
   const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
-  const initialBootTab = allowedBootTabs.has(rawTabParam) ? rawTabParam : 'calendar';
+  const initialBootTab = allowedBootTabs.has(rawTabParam) ? rawTabParam : 'home';
 
   try {
     localStorage.setItem('afc_drills_google_sheet_id', DRILLS_GOOGLE_SHEET_ID);

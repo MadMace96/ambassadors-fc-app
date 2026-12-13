@@ -1,0 +1,65 @@
+AFC App Roadmap — Comprehensive Master Prompt (v1.0–v4.0 & AI Studio Build Spec) — V33
+This specification serves as a complete, build-ready prompt and technical roadmap for Google AI Studio to evolve the Ambassadors FC (AFC) application across its historical baseline (v1.0–v3.1.7) and into Version 4.0 and beyond. Version 33 locks in the top-header/bottom-navigation interaction architecture: removing the legacy three-tab navigation/settings drawer from the bottom edge, dedicating the persistent bottom navigation bar exclusively to the four primary views (Home, Calendar, Roster, and Game Day), relocating Settings and all view-specific sheet triggers and contextual back actions to an anchored top header, and defining top-anchored drop-down sheet transitions (200ms slide-down + alpha fade using cubic-bezier(0.16, 1, 0.3, 1)), alongside Roster filter/management bars, Game Day landscape workspace expansion, staff-only positional depth-chart rankings for AI autofill, and the December 12, 2026 Player Profile and Session Builder specifications.
+1. Active Updates (Saturday, December 12, 2026) — Priority Build List
+The following items take priority at the top of the active build list:
+* Global Navigation & Top-Drop Sheet Architecture: Establish a strict separation between page-level sheet controls, secondary utility access, and primary view navigation across mobile and tablet viewports:
+   * Anchored Top Header (Settings, Sheet Controls & Contextual Navigation): Move Settings access, all view-specific sheet triggers (such as Player Profile Attendance tally/calendar sheet triggers, Roster management controls, and Session Builder export/developer preview actions), and contextual "Back" buttons (when drilled into nested sub-views like player profiles or notes) into a persistent, anchored top header bar.
+   * Top-Anchored Drop-Down Sheets & Motion Specification: Configure all contextual sheets (including the Player Profile Attendance calendar sheet) to anchor to the bottom edge of the top header and drop downward rather than pulling up from the bottom screen edge, keeping the bottom navigation bar unobstructed at all times. Animate sheet entry/exit with a 200ms slide-down combined with a subtle alpha fade using an ease-out spring curve of cubic-bezier(0.16, 1, 0.3, 1).
+   * Dedicated Bottom Navigation Bar (Replacing Legacy 3-Tab Bar): Remove the legacy three-tab navigation/settings control from the bottom bar and reserve the persistent bottom navigation bar exclusively for top-level destination switching across the four primary views: Home, Calendar, Roster, and Game Day.
+* Roster View Filter Header, Collapsible Bottom Management Bar & Staff-Only Depth Chart Rankings:
+   * Minimal Mobile Roster Cards: Display only Jersey Number, Name (First Name L.), and Position on mobile roster cards; tapping a card opens the full Player Profile view.
+   * Top Filter Header & Collapsible Bottom Management Bar: Provide a roster filter header for rapid position/status filtering and a collapsible management dropdown bar positioned at the very bottom of the roster list for adding or editing the full roster.
+   * Staff-Only Positional Depth Chart & Autofill Priority Logic: Allow Head Coaches and Assistant Coaches to assign per-position numerical rankings (1 through N) on each player's profile inside the Roster tab to establish positional depth charts. Enforce role permissions so internal depth rankings are strictly hidden from players. Feed these rankings directly into the Game Day lineup autofill algorithm so #1 and #2 ranked players are placed into starting slots first, resolving multi-position ties by assigning dual-#1 players to their primary role before advancing to the next-ranked player for remaining spots.
+* Game Day Landscape Lineup Workspace & Collapsible Player Pool Drawer:
+   * Full-Width Landscape Canvas Toggle: Add a browser-tab-style view toggle in the top header of the Game Day tab so coaches in horizontal/landscape orientation can collapse the side player-pool drawer and expand the pitch grid and draggable player cards to fill the full screen width with large, touch-friendly drag-and-drop targets.
+* Player Profile Vertical Accordion, Unified Bio & Top-Header Attendance Drop-Down Sheet: Restructure the full-page Player Profile view to eliminate multi-row tabs and horizontal tab scrolling:
+   * Unified Top Bio Area: Group full player bio details (jersey number, name in First Name L. format, side-specific positions, DOB, school, grade, preferred foot, fitness/availability status, and Train Only status) together with Goals & Summary (season goals, player self-authored goals, Strengths/Focus areas, and summary overview) in a single unified bio area at the top.
+   * Vertically Stacked Collapsible Accordions: Render Reviews & Rubrics, Coaching Feedback, and Film as vertically stacked, full-width collapsible accordion sections below the bio area so sections expand inline on a single screen.
+   * Top-Header Attendance Tally & Drop-Down Filtered Calendar Sheet: Place the fast-access Attendance tally (attended / total events) in the anchored top header alongside contextual back navigation. Tapping the attendance tally drops down a top-anchored sheet (200ms slide-down + alpha fade, cubic-bezier(0.16, 1, 0.3, 1)) displaying a calendar-format grid filtered strictly to dates with scheduled team/club events, with each event date rendered as a green box (present/attended) or red box (absent/not in attendance).
+* Session Builder Updates (Dec 12, 2026):
+   * Automatic Logged-In User Attribution: Automatically populate the logged-in user's name/attribution when creating or editing a session plan rather than hardcoding "Coach Ambassadors FC Staff".
+   * Unified "Create session with AI" Flow: Consolidate separate "Auto draft from films" and "Auto draft from goals and films" controls into the single unified "Create session with AI" workflow.
+   * Anchored Top Header Actions: Move the compact download arrow icon action (replacing "Print PDF") and the developer-only preview button into the anchored top header bar so they do not conflict with the bottom navigation bar.
+2. Completed Updates & Prior Roadmap Items (Baseline Complete)
+All previously listed build priorities, page-by-page UI refinements, and v2.6–v3.1.7 / v4.0 scope specifications from V24–V27 are marked Completed in this master roadmap:
+* Page-by-Page UI Refinement Architecture (Completed): Isolated per-page UI/UX refinement rules across Calendar, Session Builder, Drills (including sticky search/filter bar, suppressing broken GIF frames until mapped, and consolidating duplicate card actions), Video Library, and Settings (segmented admin sections, team-grouped access control, and streamlined profile/backup guardrails).
+* Calendar Club Events, Multi-Team 3v3 Squads & Guest Players (Completed): Calendar and expanded day view support for club events (such as 3v3 tournaments) with custom 3v3 squads drawn across existing club teams and event-scoped guest players (First Name L. with a GUEST badge) separated from base team rosters and persisted via IndexedDB and the Outbox Sync Queue.
+* Team Video Library (Completed): Dedicated team video library supporting links to edited film and uploaded video files across Team Play, Game Analysis, Review, and Highlights, organized by match, session, or topic with clean inline playback.
+* "Open in Email App" Invite Action Fix (Completed): Reliable mailto: launch with safe URL/body length handling and encodeURIComponent formatting while preserving "Copy Direct Registration Link" as a fallback.
+* Standalone Scrimmage Tab Separated from Tactical (Completed): Dedicated Scrimmage tab housing the two distinct scrimmage fields and player lineup separately from the Tactical tab.
+* Edit Individual Drills, Tags & Drill Info (Completed): Direct single-drill editing for details/info, tags, categories, coaching notes, and media mappings persisted in IndexedDB and synced via the Outbox Sync Queue.
+* "Create session with AI" Button Label & Google Drive Drill GIF Infrastructure (Completed): Standardized AI session synthesis button labeling ("Create session with AI") and centralized Google Drive drill GIF resolution with legacy GitHub fallback and offline/airplane-mode caching.
+* Core Architecture, Historical Baseline (v1.0–v3.1.7), Version 4.0 Rollout, Director Rubric, Matchday Lineups/Stats & Backlog Specifications (Completed): Modular vertical-slice architecture, normalized IndexedDB with automatic background Outbox Sync Queue (no manual sync buttons), role guardrails, 1–9 evaluation rubric with Not Observed / N/A and dual training/matchday tracking, live match timer and four-metric one-tap logging, desktop horizontal bar roster layout, direct main-domain player onboarding, full-page player profile and session builder views, drill comments, role-targeted notifications, player self-authored goals, per-video default YouTube audio state, field-test feedback guards, "Train Only" participation status, full-screen/landscape scrimmage fixes, consistent First Name L. formatting, and multi-season/multi-tenant scalability.
+3. Page-by-Page UI Reference Summary (16 UI / Nudge Principles)
+Page / View
+	Status
+	Key Layout & Visual Guardrails
+ 
+	0. Global Navigation
+	Active Update (Dec 12, 2026)
+	Anchored top header houses Settings, contextual back navigation, and view-specific drop-down sheet triggers (200ms slide-down + alpha fade, cubic-bezier(0.16, 1, 0.3, 1)); persistent bottom navigation bar replaces the legacy 3-tab bar and is reserved exclusively for Home, Calendar, Roster, and Game Day.
+	1. Calendar
+	Completed
+	Spacious day cell hit targets, direct tap to Expanded Day View, clear distinction between training sessions and Club Events (such as 3v3 tournaments), and focused Add Session / Add Club Event / View session / Delete actions.
+	2. Session Builder
+	Completed (with Dec 12, 2026 updates active)
+	Full-page tabbed canvas starting with Attendance, followed by Template, Devotional, Team Talk, Warm-Up, Technical, Tactical, Fitness, and standalone Scrimmage; updated on Dec 12, 2026 for logged-in user attribution, unified Create session with AI flow, and anchored top-header controls with download arrow icon and developer-only preview button.
+	3. Drills
+	Completed
+	Sticky search and category filter bar, suppressed broken GIF error frames until Drive assets are mapped, single consolidated enlarge/preview interaction, streamlined drill/tag/info editor, and per-drill comment threads.
+	4. Video Library
+	Completed
+	Structured Team Play, Game Analysis, Review, and Highlights organization, unified link/upload intake, and inline playback without blocking floating overlays.
+	5. Roster & Player Profile
+	Active Update (Dec 12, 2026)
+	Mobile Roster cards display only Jersey Number, Name (First Name L.), and Position, paired with a top filter header, collapsible bottom roster-management dropdown bar, and staff-only per-position depth chart rankings (1–N). Tapping a card opens the full-page Player Profile featuring a single unified bio area (full bio + Goals & Summary) at the top, vertically stacked collapsible accordions for Reviews & Rubrics, Coaching Feedback, and Film, and an anchored top-header Attendance tally that drops down a top-anchored sheet (200ms slide-down + alpha fade) showing a calendar grid of event-only dates (green box = attended, red box = absent).
+	6. Game Day
+	Active Update (Dec 12, 2026)
+	Landscape mode includes a top-header tab toggle to collapse the side player-pool drawer and expand draggable lineup cards to full screen width, plus depth-chart-driven AI lineup autofill with multi-position tie-breaking.
+	7. Settings
+	Completed
+	Accessed via the anchored top header; segmented admin sub-sections, team-grouped active/pending access control (AFC-1112, AFC-0910, AFC-7222), inline profile/team-code editing, and tucked backup/diagnostic panels with zero manual sync buttons.
+	 
+4. Technical & Architecture Guardrails
+* Architecture & Offline Sync: Maintain modular vertical-slice structure (core, features, shared, styles), normalized IndexedDB store, automatic background Outbox Sync Queue, and service worker static-shell caching without caching API mutations or outbox queue state.
+* Role & Media Rules: Enforce role permissions and Role Preview lockouts (including keeping positional depth-chart rankings strictly visible to Head Coach and Assistant Coach roles), keep club branding separated from user/player avatars, and restrict embedded video playback to inline controls.

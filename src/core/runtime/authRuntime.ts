@@ -23,6 +23,7 @@ import {
   validateUrlInviteTokenBannerView
 } from '../../features/auth/index.ts';
 import { hasVisibleDrillContent } from '../../features/drills/index.ts';
+import { renderHomeWorkspaceView } from '../../features/home/index.ts';
 import { getTacticalTechnicalYouTubeVideos } from '../../features/videos/index.ts';
 import type { AppState } from '../appState.ts';
 import { showToast } from '../uiFeedback.ts';
@@ -52,6 +53,7 @@ export interface AuthRuntimeDeps {
   updateStickyActionBar: () => void;
   refreshNotificationsBadge: () => void;
   loadSessionIntoBuilder?: (s: any) => void;
+  loadGameIntoPlanner?: (g: any) => void;
   syncAllClubTeamsFromCloud?: () => Promise<any>;
   maybePromptRoleOnboarding?: () => void;
 }
@@ -125,6 +127,31 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
 
   function canManageMasterRosterDeletes() {
     return Boolean(state.isClubAdmin || state.currentUserRole === 'Club Admin' || state.currentUserRole === 'Head Coach');
+  }
+
+  function renderHomeWorkspace() {
+    renderHomeWorkspaceView({
+      activeTeamName: state.activeTeamName,
+      currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole,
+      userTeams: state.userTeams,
+      userLibraryAccess: state.userLibraryAccess,
+      savedSessions: state.savedSessions,
+      savedGames: state.savedGames,
+      rosterPlayers: state.rosterPlayers,
+      drillCount: (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length,
+      videoCount:
+        state.currentUserRole === 'Player'
+          ? getTacticalTechnicalYouTubeVideos(state.videoLibrary, state.drillLibrary).length
+          : state.videoLibrary.length,
+      onSwitchTab: tabKey => switchTab(tabKey),
+      onOpenSession: sess => {
+        if (deps.loadSessionIntoBuilder) deps.loadSessionIntoBuilder(sess);
+      },
+      onOpenGame: game => {
+        if (deps.loadGameIntoPlanner) deps.loadGameIntoPlanner(game);
+      }
+    });
   }
 
   function getSessionAccessContext() {
@@ -227,6 +254,7 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       maybePromptRoleOnboarding: () => {
         if (typeof deps.maybePromptRoleOnboarding === 'function') deps.maybePromptRoleOnboarding();
       },
+      renderHomeWorkspace,
       showToast
     };
   }
@@ -290,6 +318,7 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
     redeemTeamCodeForCurrentUser,
     enterWorkspaceAsCoach,
     signOutCoach,
-    validateUrlInviteTokenBanner
+    validateUrlInviteTokenBanner,
+    renderHomeWorkspace
   };
 }

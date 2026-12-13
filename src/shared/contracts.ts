@@ -99,6 +99,7 @@ export interface PlayerRecord {
   jerseyNumber?: string;
   preferredFoot?: string;
   positions: string[];
+  depthRankings?: Record<string, number>;
   fitnessStatus?: FitnessStatus;
   rubricRole?: RubricRole;
   present?: boolean;

@@ -107,7 +107,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
       if (!plainText) return ctx.showToast('Enter an attendance summary note first.');
       const cleanHtml = sanitizeRichTextHtml(rawNote);
       const curUser = ctx.getCurrentUser();
-      const author = (curUser && (curUser.displayName || curUser.email)) || 'AFC Staff';
+      const author = (curUser && (curUser.displayName || curUser.email)) || 'Coach';
       const today = getLocalTodayIso();
       let updated = 0;
       ctx.getRosterPlayers().forEach(p => {

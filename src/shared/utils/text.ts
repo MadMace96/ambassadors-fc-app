@@ -362,5 +362,5 @@ export function resolveEffectiveSessionCoachName(
   if (coachStr && !isPlaceholderCoachName(coachStr)) return coachStr;
   const creatorStr = String(createdByName || '').trim();
   if (creatorStr && !isPlaceholderCoachName(creatorStr)) return creatorStr;
-  return resolveLoggedInCoachName(user, 'Ambassadors FC Staff');
+  return resolveLoggedInCoachName(user, 'Coach');
 }

@@ -194,7 +194,7 @@
     </div>
   </div>
 
-  <!-- Top Navigation Bar with Global Team Switcher -->
+  <!-- Top Anchored Header with Settings, Team Switcher & Contextual Sheet Triggers -->
   <header class="top-bar">
     <div class="top-bar-inner">
       <button type="button" id="mobileNavMenuBtn" class="mobile-nav-menu-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNavDrawer" title="Open navigation menu">
@@ -215,8 +215,14 @@
       </div>
 
       <nav class="nav-tabs" aria-label="Workspace Tabs">
+        <button type="button" class="nav-tab" data-tab="home">
+          Home
+        </button>
         <button type="button" class="nav-tab active" data-tab="calendar">
           Calendar
+        </button>
+        <button type="button" class="nav-tab" data-tab="roster">
+          Roster
         </button>
         <button type="button" class="nav-tab" data-tab="gameday">
           Game Day
@@ -227,30 +233,94 @@
         <button type="button" class="nav-tab" data-tab="videos">
           Videos
         </button>
-        <button type="button" class="nav-tab" data-tab="roster">
-          Roster
-        </button>
-        <button type="button" class="nav-tab" data-tab="settings" title="Account, Sync & Permissions">
-          &#9881; Settings
-          <span id="navSignedInIndicator" style="display:none;align-items:center;gap:4px;background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.5);padding:2px 6px;border-radius:999px;font-size:0.66rem;font-weight:800;">
-            <span id="navSignedInDot" style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
-            <img id="navUserAvatarImg" alt="" style="display:none;width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.45);" />
-            <span id="navUserBadgeText"></span>
-          </span>
-        </button>
+      </nav>
+
+      <div class="top-bar-utils">
         <button type="button" id="topBarMobilePreviewBtn" class="nav-tab top-bar-mobile-btn" title="Preview how this app formats on a mobile screen">
           &#128241; Mobile View
         </button>
-      </nav>
+        <button type="button" id="topBarMenuBtn" class="top-bar-menu-icon-btn sticky-menu-trigger" aria-label="Open menu and settings" aria-expanded="false" aria-haspopup="dialog" aria-controls="topBarMenuSheet" title="Account, Settings &amp; Libraries">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+        </button>
+      </div>
     </div>
     <!-- Developer-Only Sticky Admin Role Preview Bar -->
     <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
+
+    <!-- Context-Aware Contextual Action Bar (Anchored Inside Top Header) -->
+    <div id="stickyBottomActionBar" class="sticky-action-bar">
+      <div class="sticky-action-inner">
+        <div id="unsavedStatusPill" class="unsaved-status-pill">
+          <span class="unsaved-dot"></span>
+          <span id="unsavedStatusText">Session saved</span>
+        </div>
+        <div class="sticky-action-controls">
+          <!-- Session Builder Modal Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="builder">
+            <span id="builderEditToolbarActions" class="sticky-edit-actions">
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit Session &#9662;</button>
+              <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; Create session with AI</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn dev-only-preview-btn" id="toggleCleanPreviewBtn" title="Toggle Developer Preview">&#128065; Preview</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-icon-download-btn" id="stickyBuilderPrintBtn" title="Download PDF" aria-label="Download PDF"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg></button>
+              <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
+            </span>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
+          </div>
+
+          <!-- Calendar Tab Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="calendar">
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openQuickNewSessionBtn" title="Schedule or build a new training session">+ New Session</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile<span class="sticky-hide-mobile"> &amp; Goals</span></button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; <span class="sticky-hide-mobile">Open </span>Learning Suite</button>
+          </div>
+
+          <!-- Game Day Tab Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="gameday">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="newBlankGameBtn">+ New Game</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
+          </div>
+
+          <!-- Roster Tab Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="roster">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Actions &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; <span class="sticky-hide-mobile">Attendance </span>Summary</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-menu-trigger" id="stickyOpenAddPlayerBtn" aria-expanded="false" aria-haspopup="dialog">+ Add Player</button>
+          </div>
+
+          <!-- Drills Tab Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="drills">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import<span class="sticky-hide-mobile"> Links</span></button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add <span class="sticky-hide-mobile">New </span>Drill / Video</button>
+          </div>
+
+          <!-- 360° Player Profile Controls -->
+          <div class="sticky-ctx-group" data-sticky-ctx="profile">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="donePlayerAttModalBtn">&larr; Back</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn top-att-tally-btn sticky-menu-trigger" id="topBarAttTallyBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="playerAttendanceCalendarSheet" title="View event attendance calendar">Att: 0/0 &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; <span class="sticky-hide-mobile">Print </span>Handout</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </header>
 
   <div id="mobileNavDrawerBackdrop" class="mobile-nav-drawer-backdrop" hidden></div>
   <aside id="mobileNavDrawer" class="mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="Workspace Navigation" hidden></aside>
 
   <main class="workspace-wrap">
+    <!-- 0. HOME DASHBOARD -->
+    <section id="tab-home" class="workspace-section">
+      <div id="homeWorkspaceMount"></div>
+    </section>
 
     <!-- PENDING CLUB ADMIN APPROVAL GATE (v2.8.4) -->
     <div id="pendingAdminApprovalGate" style="display:none;">
@@ -292,12 +362,16 @@
       <div id="calendarNextUpBanner" style="display:none;"></div>
 
       <div class="card">
-        <div class="card-header">
+        <div class="card-header cal-card-header">
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
             <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Team Calendar</h2>
             <span id="calendarActiveTeamLabel" style="font-size:0.82rem;font-weight:700;color:#64748b;">11/12 AFC Boys</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="cal-header-actions">
+            <div class="cal-tools-group">
+              <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring</button>
+              <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync</button>
+            </div>
             <div class="cal-view-switcher" role="group" aria-label="Calendar View Mode">
               <button type="button" class="cal-view-btn active" data-cal-view="month">Month</button>
               <button type="button" class="cal-view-btn" data-cal-view="week">Week</button>
@@ -362,6 +436,11 @@
               <span class="gd-lineup-label">Lineup:</span>
               <button type="button" class="btn btn-primary btn-sm" id="selectHalf1Btn">1st Half</button>
               <button type="button" class="btn btn-outline btn-sm" id="selectHalf2Btn">2nd Half</button>
+              <div class="gd-view-tabs" id="gdWorkspaceViewTabs" role="tablist" aria-label="Game Day Pitch View">
+                <button type="button" class="gd-view-tab-btn active" id="toggleGamedaySplitBtn" role="tab">Split View</button>
+                <button type="button" class="gd-view-tab-btn" id="toggleGamedayLandscapeBtn" role="tab">Full Pitch (Landscape)</button>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="restoreGamedayPoolBtn">Show Player Pool</button>
             </div>
             <div class="gd-shape-controls-group">
               <div class="team-shape-picker gd-shape-picker">
@@ -690,6 +769,21 @@
           </div>
 
           <div id="masterRosterGrid"></div>
+
+          <details id="masterRosterManagementDrawer" class="roster-mgmt-drawer">
+            <summary class="roster-mgmt-summary">
+              <span>Manage Roster (Add Players, Seasons &amp; Import)</span>
+              <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
+            </summary>
+            <div class="roster-mgmt-body">
+              <div class="roster-mgmt-actions-row">
+                <button type="button" class="btn btn-emerald btn-sm" id="drawerAddPlayerProxyBtn">+ Add Player</button>
+                <button type="button" class="btn btn-outline btn-sm" id="drawerBulkImportProxyBtn">&#128203; Bulk Copy / Paste</button>
+                <button type="button" class="btn btn-outline btn-sm" id="drawerSeasonsProxyBtn">&#128467; Seasons &amp; Archive</button>
+                <button type="button" class="btn btn-outline btn-sm" id="drawerLoadSummaryProxyBtn">&#128202; Attendance Summary</button>
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </section>
@@ -723,7 +817,7 @@
         </div>
 
         <div class="card-body profile-fullpage-body">
-          <!-- PANEL 1: EDIT PROFILE, JERSEY #, SCHOOL, GRADE, DOB, SIDE-SPECIFIC POSITIONS, FOOT & FITNESS -->
+          <!-- UNIFIED TOP BIO AREA (Profile Details, Depth Chart, Season Goals, Superpowers & Next Level Focus) -->
           <div id="playerProfileTab-profile" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:14px;">
             <div style="display:grid;grid-template-columns:110px 1fr;gap:12px;">
               <div>
@@ -803,205 +897,219 @@
               <div id="profilePositionPickerGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
             </div>
 
+            <!-- Staff-Only Positional Depth Chart Rankings (Strict Role Guardrail) -->
+            <div id="playerDepthChartCard" class="depth-chart-card" style="display:none;"></div>
+
+            <!-- Unified Goals & Summary Block -->
+            <div id="playerProfileTab-idp" class="player-profile-tabpanel profile-unified-idp-divider" style="display:flex;flex-direction:column;gap:14px;">
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <span style="font-size:0.82rem;font-weight:900;color:#0A2647;">Season Development Goals (1–3 Active Goals)</span>
+                </div>
+                <div id="playerIdpGoalComposer" style="display:flex;gap:6px;margin-bottom:10px;">
+                  <input type="text" id="newIdpGoalInput" class="input" placeholder="Add goal (e.g. Scan before receiving under pressure)">
+                  <button type="button" class="btn btn-primary btn-sm" id="addIdpGoalBtn" style="white-space:nowrap;">+ Add Goal</button>
+                </div>
+                <div id="playerIdpGoalsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+                <div>
+                  <label class="label" for="profileSuperpowersInput">&#11088; Superpowers / Strengths</label>
+                  <textarea id="profileSuperpowersInput" class="textarea" rows="4" placeholder="What this player excels at (e.g. 1v1 recovery pace, composed weak-foot passing)..."></textarea>
+                </div>
+                <div>
+                  <label class="label" for="profileNextLevelFocusInput">&#127919; Next Level Focus / Areas to Improve</label>
+                  <textarea id="profileNextLevelFocusInput" class="textarea" rows="4" placeholder="1–2 priority growth areas to take their game up a level..."></textarea>
+                </div>
+              </div>
+
+              <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                  <div>
+                    <span style="font-size:0.82rem;font-weight:900;color:#0A2647;">&#127919; Recommended Drills for Evaluation Gaps &amp; IDP</span>
+                    <div style="font-size:0.71rem;color:#475569;">Matched from Below Standard rubric areas, Next Level Focus &amp; active goals</div>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" id="aiSynthesizePlayerIdpBtn">&#10024; AI IDP Drill Plan</button>
+                </div>
+                <div id="playerIdpRecommendedDrillsBox" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <div id="aiPlayerIdpResultBox" style="display:none;margin-top:8px;background:#ffffff;border:1px solid #93c5fd;border-radius:10px;padding:10px;"></div>
+              </div>
+              <button type="button" id="savePlayerIdpSummaryBtn" style="display:none;" aria-hidden="true">Save Goals</button>
+            </div>
+
             <div style="display:flex;justify-content:flex-end;">
               <button type="button" class="btn btn-emerald btn-sm" id="savePlayerProfileDetailsBtn">&#10003; Save Profile &amp; Sync</button>
             </div>
           </div>
 
-          <!-- PANEL 1B: 3-WINDOW LONGITUDINAL PLAYER REVIEWS & RUBRIC -->
-          <div id="playerProfileTab-reviews" class="player-profile-tabpanel" style="display:none;flex-direction:column;gap:12px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">
-              <div class="eval-window-tabs" id="playerEvalWindowTabs">
-                <button type="button" class="eval-window-btn active" data-eval-window="session_1">Session 1</button>
-                <button type="button" class="eval-window-btn" data-eval-window="session_2">Session 2</button>
-                <button type="button" class="eval-window-btn" data-eval-window="session_3">Session 3</button>
-                <button type="button" class="eval-window-btn" data-eval-window="compare">&#128202; Side-by-Side Compare</button>
-                <button type="button" class="eval-window-btn" data-eval-window="multiyear">&#128197; Multi-Year History</button>
+          <!-- VERTICALLY STACKED FULL-WIDTH COLLAPSIBLE ACCORDIONS -->
+          <div class="profile-accordions-stack">
+            <!-- ACCORDION 1: REVIEWS & RUBRIC -->
+            <details id="profileAccordionReviews" class="profile-accordion">
+              <summary class="profile-accordion-summary">
+                <span>Reviews &amp; Rubrics</span>
+                <span class="profile-accordion-summary-right">
+                  <span class="badge badge-navy" id="playerProfileReviewsCount">0/3</span>
+                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
+                </span>
+              </summary>
+              <div class="profile-accordion-body">
+                <div id="playerProfileTab-reviews" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">
+                    <div class="eval-window-tabs" id="playerEvalWindowTabs">
+                      <button type="button" class="eval-window-btn active" data-eval-window="session_1">Session 1</button>
+                      <button type="button" class="eval-window-btn" data-eval-window="session_2">Session 2</button>
+                      <button type="button" class="eval-window-btn" data-eval-window="session_3">Session 3</button>
+                      <button type="button" class="eval-window-btn" data-eval-window="compare">&#128202; Side-by-Side Compare</button>
+                      <button type="button" class="eval-window-btn" data-eval-window="multiyear">&#128197; Multi-Year History</button>
+                    </div>
+                  </div>
+                  <div id="playerEvalWorkspaceBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+                </div>
               </div>
-            </div>
-            <div id="playerEvalWorkspaceBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+            </details>
+
+            <!-- ACCORDION 2: COACHING FEEDBACK -->
+            <details id="profileAccordionFeedback" class="profile-accordion">
+              <summary class="profile-accordion-summary">
+                <span>Coaching Feedback</span>
+                <span class="profile-accordion-summary-right">
+                  <span class="badge badge-navy" id="playerProfileFeedbackCount">0</span>
+                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
+                </span>
+              </summary>
+              <div class="profile-accordion-body">
+                <div id="playerProfileTab-feedback" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+                  <div id="playerFeedbackComposerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                      <select id="newFeedbackCategorySelect" class="select" style="max-width:190px;font-weight:700;">
+                        <option value="Training Note">Training Note</option>
+                        <option value="Game Evaluation">Game Evaluation</option>
+                        <option value="1-on-1 Check-In">1-on-1 Check-In</option>
+                      </select>
+                      <span style="font-size:0.72rem;color:#64748b;">Automatically stamped with today's date &amp; your name</span>
+                    </div>
+                    <textarea id="newFeedbackNoteInput" class="textarea" rows="2" placeholder="Write specific observation or coaching feedback..."></textarea>
+                    <div style="display:flex;justify-content:flex-end;">
+                      <button type="button" class="btn btn-primary btn-sm" id="addPlayerFeedbackBtn">+ Log Coaching Feedback</button>
+                    </div>
+                  </div>
+                  <div id="playerFeedbackLogList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+              </div>
+            </details>
+
+            <!-- ACCORDION 3: FILM (VEO) -->
+            <details id="profileAccordionVeo" class="profile-accordion">
+              <summary class="profile-accordion-summary">
+                <span>Film</span>
+                <span class="profile-accordion-summary-right">
+                  <span class="badge badge-navy" id="playerProfileVeoCount">0</span>
+                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
+                </span>
+              </summary>
+              <div class="profile-accordion-body">
+                <div id="playerProfileTab-veo" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+                  <div id="playerVeoAddClipBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                      <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">&#127909; Add Player Veo Film Clip</span>
+                      <span style="font-size:0.7rem;color:#64748b;">Requires valid <strong>https://app.veo.co/...</strong> match or highlight URL</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
+                      <div>
+                        <label class="label" for="veoClipTitleInput">Clip Title</label>
+                        <input type="text" id="veoClipTitleInput" class="input" placeholder="e.g. Return Pass Under Pressure">
+                      </div>
+                      <div>
+                        <label class="label" for="veoClipUrlInput">Veo Clip URL</label>
+                        <input type="url" id="veoClipUrlInput" class="input" placeholder="https://app.veo.co/matches/...">
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+                      <div>
+                        <label class="label" for="veoClipCategorySelect">Performance</label>
+                        <select id="veoClipCategorySelect" class="select">
+                          <option value="technical">Technical</option>
+                          <option value="tactical">Tactical</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="label" for="veoClipPhaseSelect">Phase</label>
+                        <select id="veoClipPhaseSelect" class="select">
+                          <option value="defending">Defending</option>
+                          <option value="attacking">Attacking</option>
+                          <option value="transition">Transition</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="label" for="veoClipTypeSelect">Benchmark Type</label>
+                        <select id="veoClipTypeSelect" class="select">
+                          <option value="current_baseline">Current Baseline</option>
+                          <option value="target_benchmark">Target Benchmark</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="label" for="veoClipWindowSelect">Review Window</label>
+                        <select id="veoClipWindowSelect" class="select">
+                          <option value="">General / Unlinked</option>
+                          <option value="session_1">Session 1</option>
+                          <option value="session_2">Session 2</option>
+                          <option value="session_3">Session 3</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                      <div>
+                        <label class="label" for="veoClipSubSkillInput">Sub-Skill Tag</label>
+                        <input type="text" id="veoClipSubSkillInput" list="veoSubSkillSuggestions" class="input" placeholder="e.g. Pressure &amp; Cover">
+                        <datalist id="veoSubSkillSuggestions"></datalist>
+                      </div>
+                      <div>
+                        <label class="label" for="veoClipMatchDateInput">Match Date</label>
+                        <input type="date" id="veoClipMatchDateInput" class="input">
+                      </div>
+                    </div>
+                    <div>
+                      <label class="label" for="veoClipCueInput">Coaching Cue (Visual Takeaway)</label>
+                      <input type="text" id="veoClipCueInput" class="input" placeholder="e.g. Scan weak-side pocket before opening body on first touch">
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;">
+                      <button type="button" class="btn btn-primary btn-sm" id="addPlayerVeoClipBtn">+ Save Veo Clip</button>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+                    <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:#475569;">Saved Player Clips</span>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                      <select id="veoFilterCategorySelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
+                        <option value="ALL">All Categories</option>
+                        <option value="technical">Technical Only</option>
+                        <option value="tactical">Tactical Only</option>
+                      </select>
+                      <select id="veoFilterTypeSelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
+                        <option value="ALL">All Clip Types</option>
+                        <option value="current_baseline">Current Baseline</option>
+                        <option value="target_benchmark">Target Benchmark</option>
+                      </select>
+                      <select id="veoFilterWindowSelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
+                        <option value="ALL">All Windows</option>
+                        <option value="session_1">Session 1</option>
+                        <option value="session_2">Session 2</option>
+                        <option value="session_3">Session 3</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div id="playerVeoClipsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
+              </div>
+            </details>
           </div>
 
-          <!-- PANEL 1C: PLAYER-SCOPED VEO FILM REPOSITORY -->
-          <div id="playerProfileTab-veo" class="player-profile-tabpanel" style="display:none;flex-direction:column;gap:12px;">
-            <div id="playerVeoAddClipBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-                <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">&#127909; Add Player Veo Film Clip</span>
-                <span style="font-size:0.7rem;color:#64748b;">Requires valid <strong>https://app.veo.co/...</strong> match or highlight URL</span>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
-                <div>
-                  <label class="label" for="veoClipTitleInput">Clip Title</label>
-                  <input type="text" id="veoClipTitleInput" class="input" placeholder="e.g. Return Pass Under Pressure">
-                </div>
-                <div>
-                  <label class="label" for="veoClipUrlInput">Veo Clip URL</label>
-                  <input type="url" id="veoClipUrlInput" class="input" placeholder="https://app.veo.co/matches/...">
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
-                <div>
-                  <label class="label" for="veoClipCategorySelect">Performance</label>
-                  <select id="veoClipCategorySelect" class="select">
-                    <option value="technical">Technical</option>
-                    <option value="tactical">Tactical</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="veoClipPhaseSelect">Phase</label>
-                  <select id="veoClipPhaseSelect" class="select">
-                    <option value="defending">Defending</option>
-                    <option value="attacking">Attacking</option>
-                    <option value="transition">Transition</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="veoClipTypeSelect">Benchmark Type</label>
-                  <select id="veoClipTypeSelect" class="select">
-                    <option value="current_baseline">Current Baseline</option>
-                    <option value="target_benchmark">Target Benchmark</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="veoClipWindowSelect">Review Window</label>
-                  <select id="veoClipWindowSelect" class="select">
-                    <option value="">General / Unlinked</option>
-                    <option value="session_1">Session 1</option>
-                    <option value="session_2">Session 2</option>
-                    <option value="session_3">Session 3</option>
-                  </select>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
-                <div>
-                  <label class="label" for="veoClipSubSkillInput">Sub-Skill Tag</label>
-                  <input type="text" id="veoClipSubSkillInput" list="veoSubSkillSuggestions" class="input" placeholder="e.g. Pressure &amp; Cover">
-                  <datalist id="veoSubSkillSuggestions"></datalist>
-                </div>
-                <div>
-                  <label class="label" for="veoClipMatchDateInput">Match Date</label>
-                  <input type="date" id="veoClipMatchDateInput" class="input">
-                </div>
-              </div>
-              <div>
-                <label class="label" for="veoClipCueInput">Coaching Cue (Visual Takeaway)</label>
-                <input type="text" id="veoClipCueInput" class="input" placeholder="e.g. Scan weak-side pocket before opening body on first touch">
-              </div>
-              <div style="display:flex;justify-content:flex-end;">
-                <button type="button" class="btn btn-primary btn-sm" id="addPlayerVeoClipBtn">+ Save Veo Clip</button>
-              </div>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
-              <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:#475569;">Saved Player Clips</span>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                <select id="veoFilterCategorySelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
-                  <option value="ALL">All Categories</option>
-                  <option value="technical">Technical Only</option>
-                  <option value="tactical">Tactical Only</option>
-                </select>
-                <select id="veoFilterTypeSelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
-                  <option value="ALL">All Clip Types</option>
-                  <option value="current_baseline">Current Baseline</option>
-                  <option value="target_benchmark">Target Benchmark</option>
-                </select>
-                <select id="veoFilterWindowSelect" class="select" style="width:auto;padding:4px 8px;font-size:0.74rem;">
-                  <option value="ALL">All Windows</option>
-                  <option value="session_1">Session 1</option>
-                  <option value="session_2">Session 2</option>
-                  <option value="session_3">Session 3</option>
-                </select>
-              </div>
-            </div>
-            <div id="playerVeoClipsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <!-- PANEL 2: IDP GOALS, SUPERPOWERS & NEXT LEVEL FOCUS -->
-          <div id="playerProfileTab-idp" class="player-profile-tabpanel" style="display:none;flex-direction:column;gap:14px;">
-            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <span style="font-size:0.82rem;font-weight:900;color:#0A2647;">Season Development Goals (1–3 Active Goals)</span>
-              </div>
-              <div id="playerIdpGoalComposer" style="display:flex;gap:6px;margin-bottom:10px;">
-                <input type="text" id="newIdpGoalInput" class="input" placeholder="Add goal (e.g. Scan before receiving under pressure)">
-                <button type="button" class="btn btn-primary btn-sm" id="addIdpGoalBtn" style="white-space:nowrap;">+ Add Goal</button>
-              </div>
-              <div id="playerIdpGoalsList" style="display:flex;flex-direction:column;gap:6px;"></div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
-              <div>
-                <label class="label" for="profileSuperpowersInput">&#11088; Superpowers / Strengths</label>
-                <textarea id="profileSuperpowersInput" class="textarea" rows="4" placeholder="What this player excels at (e.g. 1v1 recovery pace, composed weak-foot passing)..."></textarea>
-              </div>
-              <div>
-                <label class="label" for="profileNextLevelFocusInput">&#127919; Next Level Focus / Areas to Improve</label>
-                <textarea id="profileNextLevelFocusInput" class="textarea" rows="4" placeholder="1–2 priority growth areas to take their game up a level..."></textarea>
-              </div>
-            </div>
-
-            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-                <div>
-                  <span style="font-size:0.82rem;font-weight:900;color:#0A2647;">&#127919; Recommended Drills for Evaluation Gaps &amp; IDP</span>
-                  <div style="font-size:0.71rem;color:#475569;">Matched from Below Standard rubric areas, Next Level Focus &amp; active goals</div>
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" id="aiSynthesizePlayerIdpBtn">&#10024; AI IDP Drill Plan</button>
-              </div>
-              <div id="playerIdpRecommendedDrillsBox" style="display:flex;flex-direction:column;gap:6px;"></div>
-              <div id="aiPlayerIdpResultBox" style="display:none;margin-top:8px;background:#ffffff;border:1px solid #93c5fd;border-radius:10px;padding:10px;"></div>
-            </div>
-
-            <div style="display:flex;justify-content:flex-end;">
-              <button type="button" class="btn btn-emerald btn-sm" id="savePlayerIdpSummaryBtn">&#10003; Save Goals &amp; Summary</button>
-            </div>
-          </div>
-
-          <!-- PANEL 3: TIMESTAMPED COACHING FEEDBACK LOG -->
-          <div id="playerProfileTab-feedback" class="player-profile-tabpanel" style="display:none;flex-direction:column;gap:12px;">
-            <div id="playerFeedbackComposerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <select id="newFeedbackCategorySelect" class="select" style="max-width:190px;font-weight:700;">
-                  <option value="Training Note">Training Note</option>
-                  <option value="Game Evaluation">Game Evaluation</option>
-                  <option value="1-on-1 Check-In">1-on-1 Check-In</option>
-                </select>
-                <span style="font-size:0.72rem;color:#64748b;">Automatically stamped with today's date &amp; your coach name</span>
-              </div>
-              <textarea id="newFeedbackNoteInput" class="textarea" rows="2" placeholder="Write specific observation or coaching feedback..."></textarea>
-              <div style="display:flex;justify-content:flex-end;">
-                <button type="button" class="btn btn-primary btn-sm" id="addPlayerFeedbackBtn">+ Log Coaching Feedback</button>
-              </div>
-            </div>
-
-            <div id="playerFeedbackLogList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-
-          <!-- PANEL 4: CHRONOLOGICAL ATTENDANCE STATS & LOG -->
-          <div id="playerProfileTab-attendance" class="player-profile-tabpanel" style="display:none;flex-direction:column;gap:10px;">
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
-              <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:8px;text-align:center;">
-                <div style="font-size:1.1rem;font-weight:900;color:#065f46;" id="playerAttStatRate">100%</div>
-                <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;color:#047857;">Attendance</div>
-              </div>
-              <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px;text-align:center;">
-                <div style="font-size:1.1rem;font-weight:900;color:#0A2647;" id="playerAttStatPresent">0</div>
-                <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;color:#1e4e8c;">Present</div>
-              </div>
-              <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:8px;text-align:center;">
-                <div style="font-size:1.1rem;font-weight:900;color:#92400e;" id="playerAttStatExcused">0</div>
-                <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;color:#b45309;">Excused</div>
-              </div>
-              <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px;text-align:center;">
-                <div style="font-size:1.1rem;font-weight:900;color:#991b1b;" id="playerAttStatUnexcused">0</div>
-                <div style="font-size:0.65rem;font-weight:800;text-transform:uppercase;color:#dc2646;">Not Present</div>
-              </div>
-            </div>
-
-            <div style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;">
-              Chronological Session &amp; Game Attendance Log
-            </div>
-            <div id="playerAttHistoryList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="playerProfileTab-attendance" style="display:none;">
+            <span id="playerProfileAttRateChip"></span>
+            <span id="playerAttStatRate"></span><span id="playerAttStatPresent"></span><span id="playerAttStatExcused"></span><span id="playerAttStatUnexcused"></span>
+            <div id="playerAttHistoryList"></div>
           </div>
         </div>
       </div>
@@ -1473,67 +1581,72 @@
 
   </main>
 
-  <!-- Sticky Bottom Action Bar (Context-Aware Across Builder & Workspace Tabs) -->
-  <div id="stickyBottomActionBar" class="sticky-action-bar">
-    <div class="sticky-action-inner">
-      <div id="unsavedStatusPill" class="unsaved-status-pill">
-        <span class="unsaved-dot"></span>
-        <span id="unsavedStatusText">Session saved</span>
-      </div>
-      <div class="sticky-action-controls">
-        <!-- Session Builder Modal Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="builder">
-          <span id="builderEditToolbarActions" class="sticky-edit-actions">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit Session &#9662;</button>
-            <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; Create with AI</button>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
+  <!-- Dedicated Persistent Bottom Navigation Bar (4 Primary Destinations Only) -->
+  <nav id="bottomPrimaryNavBar" class="bottom-primary-nav" aria-label="Primary Workspace Navigation">
+    <div class="bottom-primary-nav-inner">
+      <button type="button" class="bottom-nav-btn" data-tab="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+        </svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="bottom-nav-btn active" data-tab="calendar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        <span>Calendar</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="roster">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <span>Roster</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-tab="gameday">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <path d="M12 4v16" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Game Day</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Top-Anchored Drop-Down Sheets -->
+  <div id="topBarMenuSheet" class="sticky-sheet-backdrop topbar-popout-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet topbar-popout-sheet" role="dialog" aria-modal="true" aria-label="Account &amp; Settings Menu">
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Account &amp; Settings</h3>
+          <span id="navSignedInIndicator" class="topbar-menu-user-pill" style="display:none;align-items:center;gap:6px;margin-top:5px;">
+            <span id="navSignedInDot" style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;flex-shrink:0;"></span>
+            <img id="navUserAvatarImg" alt="" style="display:none;width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(10,38,71,0.22);flex-shrink:0;" />
+            <span id="navUserBadgeText"></span>
           </span>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
         </div>
-
-        <!-- Calendar Tab Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="calendar">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring<span class="sticky-hide-mobile"> Trainings</span></button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openCalendarSyncModalBtn" title="Sync or import an existing calendar (.ics, iCal feed, or CSV)">&#8635; Sync<span class="sticky-hide-mobile"> Calendar</span></button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openQuickNewSessionBtn" title="Schedule or build a new training session">+ New Session</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile<span class="sticky-hide-mobile"> &amp; Goals</span></button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; <span class="sticky-hide-mobile">Open </span>Learning Suite</button>
-        </div>
-
-        <!-- Game Day Tab Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="gameday">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="newBlankGameBtn">+ New Game</button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
-        </div>
-
-        <!-- Roster Tab Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="roster">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Actions &#9662;</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; <span class="sticky-hide-mobile">Attendance </span>Summary</button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-menu-trigger" id="stickyOpenAddPlayerBtn" aria-expanded="false" aria-haspopup="dialog">+ Add Player</button>
-        </div>
-
-        <!-- Drills Tab Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="drills">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="adminBulkImportDrillsBtn" style="display:none;">&#128279; Bulk Import<span class="sticky-hide-mobile"> Links</span></button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add <span class="sticky-hide-mobile">New </span>Drill / Video</button>
-        </div>
-
-        <!-- 360° Player Profile Controls -->
-        <div class="sticky-ctx-group" data-sticky-ctx="profile">
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="donePlayerAttModalBtn">&larr; Back to Roster</button>
-          <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; Print / Export Feedback</button>
-          <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
-        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="topBarMenuOptions" role="menu">
+        <button type="button" id="topBarSettingsBtn" class="sticky-up-menu-item topbar-settings-menu-row" data-tab="settings" role="menuitem">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings &amp; Account</span>
+        </button>
+        <button type="button" id="topBarMenuDrillsBtn" class="sticky-up-menu-item" data-topmenu-tab="drills" role="menuitem">&#128218; Drill Library</button>
+        <button type="button" id="topBarMenuVideosBtn" class="sticky-up-menu-item" data-topmenu-tab="videos" role="menuitem">&#127909; Video Library</button>
+        <div class="sticky-up-menu-divider"></div>
+        <button type="button" id="topBarMenuSignOutBtn" class="sticky-up-menu-item sticky-up-menu-item-danger" role="menuitem">&#128682; Sign Out</button>
       </div>
     </div>
   </div>
 
-  <!-- Sticky Bar Pop-Up Sheets -->
   <div id="stickyEditSessionSheet" class="sticky-sheet-backdrop" aria-hidden="true">
     <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Edit Session">
       <div class="sticky-sheet-handle" aria-hidden="true"></div>
@@ -1546,6 +1659,7 @@
       </div>
       <div class="sticky-sheet-options" id="stickyEditSessionMenu" role="menu">
         <button type="button" class="sticky-up-menu-item" id="cancelEditSavedSessionBtn" role="menuitem" title="Return to clean read-only session view">&#10003; Done / View Clean</button>
+        <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
         <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
         <button type="button" class="sticky-up-menu-item" id="saveAsNewSessionCopyBtn" role="menuitem" title="Save current plan as a separate new session instead of overwriting">&#128196; Save as New Copy</button>
         <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
@@ -1633,6 +1747,19 @@
     </div>
   </div>
 
+  <div id="playerAttendanceCalendarSheet" class="sticky-sheet-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Player Event Attendance Calendar">
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Scheduled Event Attendance</h3>
+          <p id="playerAttSheetSummary" class="sticky-sheet-sub">Green = Attended &bull; Red = Absent</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="playerAttCalendarEventsGrid"></div>
+    </div>
+  </div>
+
   <!-- Session Builder Pop-Up Modal (Opened from Calendar & Session Actions) -->
   <div id="sessionBuilderModal" class="modal-backdrop sb-modal-backdrop" aria-hidden="true">
     <div class="modal-box sb-modal-box" role="dialog" aria-modal="true" aria-label="Session Builder">
@@ -1693,28 +1820,7 @@
               </div>
             </div>
             <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
-          </div>
-        </div>
-
-        <div class="sb-session-actions-bar no-clean-preview" id="sbSessionActionsBar">
-          <button
-            type="button"
-            class="sb-session-actions-trigger"
-            id="stickyBuilderMoreBtn"
-            aria-expanded="false"
-            aria-haspopup="menu"
-            aria-controls="stickyBuilderMoreSheet"
-          >
-            <span>Session Actions</span>
-            <span class="sb-session-actions-caret" aria-hidden="true">&#9662;</span>
-          </button>
-          <div id="stickyBuilderMoreSheet" class="sb-session-actions-dropdown" aria-hidden="true">
-            <div id="sessionCreatorMetaLabel" class="sb-actions-meta"></div>
-            <div class="sb-actions-menu-list" id="stickyBuilderMoreMenu" role="menu">
-              <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
-              <button type="button" class="sticky-up-menu-item" id="toggleCleanPreviewBtn" role="menuitem" title="Toggle Clean Preview">&#128065; Preview</button>
-              <button type="button" class="sticky-up-menu-item" id="stickyBuilderPrintBtn" role="menuitem" title="Download PDF" aria-label="Print PDF"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg>Print PDF</button>
-            </div>
+            <div id="sessionCreatorMetaLabel" class="sb-actions-meta" style="margin-top:8px;"></div>
           </div>
         </div>
 

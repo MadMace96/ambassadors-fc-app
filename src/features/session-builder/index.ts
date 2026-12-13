@@ -13,3 +13,5 @@ export * from './stickyBarPopovers.ts';
 export * from './builderDomHandlers.ts';
 export * from './sessionPartActions.ts';
 export * from './largeFieldModal.ts';
+export * from './topBarContextUi.ts';
+

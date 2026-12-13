@@ -481,7 +481,7 @@ function renderMyProgressViewHtml(
                       '<span class="badge ' +
                       (fb.category === 'Player Reflection' ? 'badge-amber' : fb.category === 'Game Evaluation' ? 'badge-emerald' : 'badge-navy') +
                       '">' + escapeHtml(fb.category || 'Note') + '</span>' +
-                      '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'AFC Staff') + '</span>' +
+                      '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
                     '</div>' +
                     '<div style="font-size:0.79rem;color:#1e293b;line-height:1.4;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
                   '</div>'

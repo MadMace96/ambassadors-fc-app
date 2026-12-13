@@ -612,7 +612,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       workingEval.status = statusSel ? statusSel.value : 'draft';
       workingEval.stream = streamEl && streamEl.value === 'matchday' ? 'matchday' : 'training';
       workingEval.scoreGateState = gateEl && gateEl.value === 'draft_gated' ? 'draft_gated' : 'released_to_player';
-      workingEval.evaluatedByName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Ambassadors FC Staff';
+      workingEval.evaluatedByName = (currentUser && (currentUser.displayName || (currentUser.email ? String(currentUser.email).split('@')[0] : ''))) || 'Coach';
       workingEval.evaluatedAt = getLocalTodayIso();
       workingEval.updatedAt = Date.now();
       if (!player.evaluations || typeof player.evaluations !== 'object') player.evaluations = {};
@@ -660,7 +660,7 @@ export function printPlayerFeedbackHandout(params: {
           (fb: Record<string, any>) =>
             '<div style="border-left:3px solid #0A2647;padding:3px 8px;margin-bottom:5px;background:#f8fafc;">' +
               '<div style="font-size:0.7rem;font-weight:800;color:#1e4e8c;">' +
-                escapeHtml(fb.category) + ' • ' + escapeHtml(fb.date) + ' (' + escapeHtml(fb.author || 'AFC Staff') + ')' +
+                escapeHtml(fb.category) + ' • ' + escapeHtml(fb.date) + ' (' + escapeHtml(fb.author || 'Coach') + ')' +
               '</div>' +
               '<div style="font-size:0.78rem;color:#0f172a;margin-top:1px;">' + renderRichTextDisplayHtml(fb.note) + '</div>' +
             '</div>'

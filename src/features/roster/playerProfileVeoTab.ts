@@ -80,7 +80,7 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
                 '<div style="font-size:0.88rem;font-weight:900;color:#0A2647;">' + escapeHtml(c.title) + '</div>' +
                 '<div style="font-size:0.72rem;color:#64748b;margin-top:2px;">' +
                   (c.matchDate ? escapeHtml(c.matchDate) + ' • ' : '') +
-                  'Added by ' + escapeHtml(c.addedByName || 'AFC Staff') +
+                  'Added by ' + escapeHtml(c.addedByName || 'Coach') +
                 '</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:6px;">' +
@@ -129,7 +129,7 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
         return;
       }
       const titleVal = (titleInp ? titleInp.value : '').trim() || 'Veo Match Clip';
-      const authorName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Ambassadors FC Staff';
+      const authorName = (currentUser && (currentUser.displayName || (currentUser.email ? String(currentUser.email).split('@')[0] : ''))) || 'Coach';
 
       if (!Array.isArray(player.veoClips)) player.veoClips = [];
       player.veoClips.unshift({

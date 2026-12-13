@@ -3,7 +3,6 @@ import { escapeHtml, resolveEffectiveSessionCoachName, resolveLoggedInCoachName 
 import {
   bindStickyBarPopoverAndProxyHandlers,
   closeAllStickyUpMenus,
-  getActivePlayerProfileSubtab,
   isPlayerProfileViewOpen
 } from './stickyBarPopovers.ts';
 
@@ -352,18 +351,10 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     pill.style.display = 'inline-flex';
     const playerName = (document.getElementById('playerAttModalName')?.textContent || '').trim();
     statusText.textContent = playerName || '360° Player Profile';
-    const subtab = getActivePlayerProfileSubtab();
     const saveProfileProxy = document.getElementById('stickyProfileSaveBtn');
     if (saveProfileProxy) {
-      if (subtab === 'profile') {
-        saveProfileProxy.style.display = 'inline-flex';
-        saveProfileProxy.innerHTML = '&#10003; Save Profile &amp; Sync';
-      } else if (subtab === 'idp') {
-        saveProfileProxy.style.display = 'inline-flex';
-        saveProfileProxy.innerHTML = '&#10003; Save Goals &amp; Summary';
-      } else {
-        saveProfileProxy.style.display = 'none';
-      }
+      saveProfileProxy.style.display = 'inline-flex';
+      saveProfileProxy.innerHTML = '&#10003; Save Profile &amp; Sync';
     }
   } else {
     pill.style.display = 'none';

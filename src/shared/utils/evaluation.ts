@@ -248,6 +248,18 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
         .filter((pos: string) => Boolean(pos) && !isTrainOnlyPositionToken(pos))
     ));
   }
+  const depthRec = p as Record<string, any>;
+  if (!depthRec.depthRankings || typeof depthRec.depthRankings !== 'object') {
+    depthRec.depthRankings = {};
+  } else {
+    const cleanDepth: Record<string, number> = {};
+    Object.entries(depthRec.depthRankings).forEach(([k, v]) => {
+      const n = Number(v);
+      const posK = String(k || '').trim().toUpperCase();
+      if (posK && Number.isFinite(n) && n >= 1) cleanDepth[posK] = Math.floor(n);
+    });
+    depthRec.depthRankings = cleanDepth;
+  }
   if (!isValidRubricRole(player.rubricRole)) {
     player.rubricRole = resolveRubricRoleFromPositions(player.positions);
   }
@@ -277,7 +289,7 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
         matchDate: String(c.matchDate || '').trim(),
         coachingCue: String(c.coachingCue || '').trim(),
         linkedWindowId: ['session_1', 'session_2', 'session_3'].includes(c.linkedWindowId) ? c.linkedWindowId : null,
-        addedByName: String(c.addedByName || 'AFC Staff'),
+        addedByName: String(c.addedByName || 'Coach'),
         createdAt: Number(c.createdAt || Date.now())
       }));
   }
@@ -833,7 +845,7 @@ export function doesPosMatchExactChannel(playerTag: unknown, slotPos: unknown): 
 
 export function assignPlayersToSlotsByPosition(
   slots: FormationSlot[],
-  candidatePlayers: Array<{ name: string; positions?: string[] }>
+  candidatePlayers: Array<{ name: string; positions?: string[]; depthRankings?: Record<string, number> }>
 ): void {
   if (!Array.isArray(slots) || slots.length === 0) return;
   slots.forEach(s => { s.playerName = ''; });
@@ -841,103 +853,68 @@ export function assignPlayersToSlotsByPosition(
   if (pool.length === 0) return;
 
   const usedNames = new Set<string>();
-
-  // Pass 1: Exact Side/Channel Match on Primary Position
-  slots.forEach(slot => {
-    if (slot.playerName) return;
-    const match = pool.find(p => {
-      if (usedNames.has(p.name)) return false;
-      const primaryTag = Array.isArray(p.positions) && p.positions.length > 0 ? p.positions[0] : '';
-      return doesPosMatchExactChannel(primaryTag, slot.pos);
-    });
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
+  const getDepthRank = (p: { positions?: string[]; depthRankings?: Record<string, number> }, slotPos: string): number => {
+    const map = p.depthRankings && typeof p.depthRankings === 'object' ? p.depthRankings : null;
+    if (!map) return 999;
+    const sUp = String(slotPos || '').trim().toUpperCase();
+    if (Number.isFinite(Number(map[sUp])) && Number(map[sUp]) >= 1) return Math.floor(Number(map[sUp]));
+    for (const [k, v] of Object.entries(map)) {
+      if (doesPosMatchExactChannel(k, sUp) && Number.isFinite(Number(v)) && Number(v) >= 1) return Math.floor(Number(v));
     }
+    return 999;
+  };
+  const pickBest = (slotPos: string, pred: (p: typeof pool[number]) => boolean) => {
+    const matches = pool.filter(p => !usedNames.has(p.name) && pred(p));
+    if (matches.length === 0) return undefined;
+    matches.sort((a, b) => getDepthRank(a, slotPos) - getDepthRank(b, slotPos));
+    return matches[0];
+  };
+
+  // Pass 0: Staff-ranked #1 then #2 players (resolving multi-position ties via primary role positions[0] first)
+  [1, 2].forEach(targetRank => {
+    slots.forEach(slot => {
+      if (slot.playerName) return;
+      const primaryMatch = pool.find(p => {
+        if (usedNames.has(p.name)) return false;
+        const primary = Array.isArray(p.positions) && p.positions[0] ? p.positions[0] : '';
+        return getDepthRank(p, slot.pos) === targetRank && (doesPosMatchExactChannel(primary, slot.pos) || normalizePlayerPosToken(primary) === getSlotCanonicalRoleGroup(slot.pos));
+      });
+      const rankedMatch = primaryMatch || pool.find(p => !usedNames.has(p.name) && getDepthRank(p, slot.pos) === targetRank && (p.positions || []).some(t => doesPosMatchExactChannel(t, slot.pos) || normalizePlayerPosToken(t) === getSlotCanonicalRoleGroup(slot.pos)));
+      if (rankedMatch) {
+        slot.playerName = rankedMatch.name;
+        usedNames.add(rankedMatch.name);
+      }
+    });
   });
 
-  // Pass 2: Exact Side/Channel Match on Secondary Position(s)
-  slots.forEach(slot => {
-    if (slot.playerName) return;
-    const match = pool.find(p => {
-      if (usedNames.has(p.name)) return false;
-      return (Array.isArray(p.positions) ? p.positions : []).some(tag => doesPosMatchExactChannel(tag, slot.pos));
+  // Pass 1..4: Exact/Channel/Role-Group sorted by depth chart rank
+  const passes: Array<(slotPos: string, p: typeof pool[number]) => boolean> = [
+    (sPos, p) => doesPosMatchExactChannel(Array.isArray(p.positions) ? p.positions[0] : '', sPos),
+    (sPos, p) => (Array.isArray(p.positions) ? p.positions : []).some(tag => doesPosMatchExactChannel(tag, sPos)),
+    (sPos, p) => (Array.isArray(p.positions) && p.positions[0] ? normalizePlayerPosToken(p.positions[0]) : '') === getSlotCanonicalRoleGroup(sPos),
+    (sPos, p) => (Array.isArray(p.positions) ? p.positions : []).map(normalizePlayerPosToken).includes(getSlotCanonicalRoleGroup(sPos))
+  ];
+  passes.forEach(pred => {
+    slots.forEach(slot => {
+      if (slot.playerName) return;
+      const match = pickBest(slot.pos, p => pred(slot.pos, p));
+      if (match) { slot.playerName = match.name; usedNames.add(match.name); }
     });
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
-    }
   });
 
-  // Pass 3: Canonical Role-Group Match on Primary Position
-  slots.forEach(slot => {
-    if (slot.playerName) return;
-    const slotGroup = getSlotCanonicalRoleGroup(slot.pos);
-    const match = pool.find(p => {
-      if (usedNames.has(p.name)) return false;
-      const primary = Array.isArray(p.positions) && p.positions.length > 0
-        ? normalizePlayerPosToken(p.positions[0])
-        : '';
-      return primary === slotGroup;
-    });
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
-    }
-  });
-
-  // Pass 4: Canonical Role-Group Match on Secondary Position(s)
-  slots.forEach(slot => {
-    if (slot.playerName) return;
-    const slotGroup = getSlotCanonicalRoleGroup(slot.pos);
-    const match = pool.find(p => {
-      if (usedNames.has(p.name)) return false;
-      const allGroups = (Array.isArray(p.positions) ? p.positions : [])
-        .map(normalizePlayerPosToken)
-        .filter(Boolean);
-      return allGroups.includes(slotGroup);
-    });
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
-    }
-  });
-
-  // Pass 5: Adjacent Role Compatibility
   const ADJACENT_ROLES: Record<string, string[]> = {
-    GK: [],
-    CB: ['WB', 'CM'],
-    WB: ['CB', 'AM', 'CM'],
-    CM: ['AM', 'CB', 'WB'],
-    AM: ['ST', 'CM', 'WB'],
-    ST: ['AM', 'CM']
+    GK: [], CB: ['WB', 'CM'], WB: ['CB', 'AM', 'CM'], CM: ['AM', 'CB', 'WB'], AM: ['ST', 'CM', 'WB'], ST: ['AM', 'CM']
   };
   slots.forEach(slot => {
     if (slot.playerName) return;
-    const slotGroup = getSlotCanonicalRoleGroup(slot.pos);
-    const compat = ADJACENT_ROLES[slotGroup] || [];
-    if (compat.length === 0) return;
-    const match = pool.find(p => {
-      if (usedNames.has(p.name)) return false;
-      const allGroups = (Array.isArray(p.positions) ? p.positions : [])
-        .map(normalizePlayerPosToken)
-        .filter(Boolean);
-      return allGroups.some(g => compat.includes(g));
-    });
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
-    }
+    const compat = ADJACENT_ROLES[getSlotCanonicalRoleGroup(slot.pos)] || [];
+    const match = compat.length ? pickBest(slot.pos, p => (p.positions || []).map(normalizePlayerPosToken).some(g => compat.includes(g))) : undefined;
+    if (match) { slot.playerName = match.name; usedNames.add(match.name); }
   });
-
-  // Pass 6: Any Open Slot Fallback
   slots.forEach(slot => {
     if (slot.playerName) return;
-    const match = pool.find(p => !usedNames.has(p.name));
-    if (match) {
-      slot.playerName = match.name;
-      usedNames.add(match.name);
-    }
+    const match = pickBest(slot.pos, () => true);
+    if (match) { slot.playerName = match.name; usedNames.add(match.name); }
   });
 }
 

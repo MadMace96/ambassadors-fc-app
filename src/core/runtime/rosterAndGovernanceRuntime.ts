@@ -175,12 +175,12 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
 
   function switchPlayerProfileTab(tabKey?: string) {
     state.activePlayerProfileTabKey = tabKey || 'profile';
-    document.querySelectorAll('.profile-subtab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-profile-tab') === state.activePlayerProfileTabKey);
-    });
-    document.querySelectorAll<HTMLElement>('.player-profile-tabpanel').forEach(panel => {
-      panel.style.display = panel.id === 'playerProfileTab-' + state.activePlayerProfileTabKey ? 'flex' : 'none';
-    });
+    const rev = document.getElementById('profileAccordionReviews') as HTMLDetailsElement | null;
+    const fb = document.getElementById('profileAccordionFeedback') as HTMLDetailsElement | null;
+    const veo = document.getElementById('profileAccordionVeo') as HTMLDetailsElement | null;
+    if (rev) rev.open = state.activePlayerProfileTabKey === 'reviews';
+    if (fb) fb.open = state.activePlayerProfileTabKey === 'feedback';
+    if (veo) veo.open = state.activePlayerProfileTabKey === 'veo';
   }
 
   function openPlayerAttendanceModal(playerIdx: number, initialTab = 'profile', focusFieldId?: string, returnTab?: string) {

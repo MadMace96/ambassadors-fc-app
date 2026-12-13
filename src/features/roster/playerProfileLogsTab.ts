@@ -67,7 +67,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">' +
               '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
                 '<span class="badge ' + catBadge + '">' + escapeHtml(fb.category || 'Training Note') + '</span>' +
-                '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'AFC Staff') + '</span>' +
+                '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
               '</div>' +
               (!isReadOnlyForPlayer
                 ? '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>'
@@ -103,9 +103,9 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
       }
       const noteText = sanitizeRichTextHtml(rawNote);
       const authorName =
-        (currentUser && (currentUser.displayName || currentUser.email)) ||
+        (currentUser && (currentUser.displayName || (currentUser.email ? String(currentUser.email).split('@')[0] : ''))) ||
         ((document.getElementById('sessionCoachInput') as HTMLInputElement | null) || {}).value ||
-        'Ambassadors FC Staff';
+        'Coach';
       if (!Array.isArray(player.feedbackLog)) player.feedbackLog = [];
       player.feedbackLog.unshift({
         id: 'fb_' + Date.now(),
