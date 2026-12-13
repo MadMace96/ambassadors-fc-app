@@ -701,8 +701,6 @@ export function initAuthDomHandlers(
     };
   }
 
-  const settingsSignOutBtn = document.getElementById('settingsSignOutBtn');
-  if (settingsSignOutBtn) settingsSignOutBtn.onclick = () => ctx.signOutCoach();
   document.querySelectorAll('.nav-tab[data-tab]').forEach(btn => { (btn as HTMLElement).onclick = () => ctx.switchTab(btn.getAttribute('data-tab') || 'calendar'); });
   initMobileNavDrawer(tabKey => ctx.switchTab(tabKey));
 

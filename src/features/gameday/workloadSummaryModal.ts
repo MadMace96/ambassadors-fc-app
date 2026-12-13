@@ -1,6 +1,8 @@
 import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
 import { getLocalTodayIso } from '../../shared/utils/index.ts';
 import { mountRichTextTextarea, richTextToPlainText, sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
+import { closeAllStickyUpMenus } from '../session-builder/stickyBarPopovers.ts';
+import { closeTransientOverlayModals } from '../session-builder/topBarContextUi.ts';
 import { ensureStandardTeamTalkPart, isTeamTalkPart } from '../session-builder/templates.ts';
 import {
   buildWorkloadReportCsv,
@@ -33,7 +35,17 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   mountRichTextTextarea('loadSummaryCarryoverNotesInput', { minHeight: 68, compact: true });
   let latestWorkloadReport: any = null;
 
-  const closeLoadModal = () => { if (loadModal) loadModal.classList.remove('open'); };
+  const rosterSummaryBtn = document.getElementById('openRosterLoadSummaryBtn');
+  const syncSummaryTriggerState = (isOpen: boolean) => {
+    if (!rosterSummaryBtn) return;
+    rosterSummaryBtn.classList.toggle('active', isOpen);
+    rosterSummaryBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  };
+
+  const closeLoadModal = () => {
+    if (loadModal) loadModal.classList.remove('open');
+    syncSummaryTriggerState(false);
+  };
   const renderLoadSummaryModal = () => {
     const rangeVal = (loadRangeSel && loadRangeSel.value) || '30';
     const report = computeTeamWorkloadSummary({
@@ -50,14 +62,22 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
 
   const openLoadSummaryModal = () => {
     if (!loadModal) return;
+    closeAllStickyUpMenus();
+    closeTransientOverlayModals();
     const titleEl = document.getElementById('loadSummaryModalTitle');
     if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Attendance Summary';
     renderLoadSummaryModal();
     loadModal.classList.add('open');
+    syncSummaryTriggerState(true);
   };
 
-  const rosterSummaryBtn = document.getElementById('openRosterLoadSummaryBtn');
-  if (rosterSummaryBtn) rosterSummaryBtn.onclick = openLoadSummaryModal;
+  if (rosterSummaryBtn) {
+    rosterSummaryBtn.setAttribute('aria-expanded', 'false');
+    rosterSummaryBtn.onclick = () => {
+      if (loadModal?.classList.contains('open')) closeLoadModal();
+      else openLoadSummaryModal();
+    };
+  }
   if (loadRangeSel) loadRangeSel.onchange = renderLoadSummaryModal;
   if (closeLoadBtn) closeLoadBtn.onclick = closeLoadModal;
   if (doneLoadBtn) doneLoadBtn.onclick = closeLoadModal;

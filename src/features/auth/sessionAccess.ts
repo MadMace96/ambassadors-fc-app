@@ -15,7 +15,7 @@ import {
 } from './permissions.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
-import { initTopBarAndSheetControls, syncPrimaryNavAndDeveloperUi } from '../session-builder/topBarContextUi.ts';
+import { closeTransientOverlayModals, initTopBarAndSheetControls, syncInboxTriggerControls, syncPrimaryNavAndDeveloperUi } from '../session-builder/topBarContextUi.ts';
 import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
@@ -69,6 +69,7 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   updateStickyActionBar: () => void;
   refreshNotificationsBadge?: () => void;
   maybePromptRoleOnboarding?: () => void;
+  openRoleOnboardingGuide?: (initialRole?: string) => void;
   renderHomeWorkspace?: () => void;
   showToast: (msg: string) => void;
 }
@@ -277,13 +278,11 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   }
 
   const adminPanel = document.getElementById('adminAccessPanel');
-  const primaryAdminModeCard = document.getElementById('primaryAdminModeCard');
   const backupCard = document.getElementById('clubBackupRestoreCard');
   const createTeamBtn = document.getElementById('createNewTeamFromSettingsBtn');
   const roleBadge = document.getElementById('settingsRoleBadge');
   const libBadge = document.getElementById('settingsLibraryBadge');
 
-  if (primaryAdminModeCard) primaryAdminModeCard.style.display = isPrimaryAdminEmail ? 'block' : 'none';
   if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
   if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
   if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
@@ -369,8 +368,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const approvalDetailsEl = document.getElementById('pendingApprovalDetailsText');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['home', 'calendar', 'gameday', 'roster'];
-  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'drills', 'videos'];
+  const teamTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'drills', 'videos'];
   const hasAnyTeam = userTeams.length > 0;
   if (!hasAnyTeam || isPendingApproval || isDeniedApproval) closeSessionBuilderModalView();
 
@@ -425,13 +424,17 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   } else {
     populateTeamDropdownsView(ctx.clubTeamsRegistry, userTeams, activeTeamName, hiddenTeams);
   }
-  const notifBtn = document.getElementById('navNotificationsBtn');
-  if (notifBtn) {
-    notifBtn.style.display = isPendingApproval || isDeniedApproval ? 'none' : 'inline-flex';
-  }
+  syncInboxTriggerControls(!isPendingApproval && !isDeniedApproval);
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
-  initTopBarAndSheetControls(t => switchTabView(t, ctx));
-  syncPrimaryNavAndDeveloperUi({ activeTabKey: ctx.getActiveTabKey(), isPlayerRole: isPlayerView, isDeveloperAccount: isPrimaryAdminEmail });
+  initTopBarAndSheetControls(t => switchTabView(t, ctx), {
+    onSignOut: () => signOutCoachTask(ctx),
+    onOpenRoleTutorial: () => {
+      if (typeof ctx.openRoleOnboardingGuide === 'function') {
+        ctx.openRoleOnboardingGuide(ctx.getCurrentUserRole() || undefined);
+      }
+    }
+  });
+  syncPrimaryNavAndDeveloperUi({ activeTabKey: ctx.getActiveTabKey(), isPlayerRole: isPlayerView, isDeveloperAccount: isPrimaryAdminEmail, isInboxAllowed: !isPendingApproval && !isDeniedApproval });
   if (ctx.getActiveTabKey() === 'home' && hasAnyTeam && !isPendingApproval && !isDeniedApproval) ctx.renderHomeWorkspace?.();
   syncMobileNavDrawerState();
   ctx.updateStickyActionBar();
@@ -461,6 +464,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   }
 
   closeSessionBuilderModalView();
+  closeTransientOverlayModals();
   let tabKey = rawTabKey === 'builder' || rawTabKey === 'home' ? 'calendar' : rawTabKey;
   if (
     (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
@@ -475,13 +479,13 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
   document.querySelectorAll('.workspace-section').forEach(sec => { sec.classList.toggle('active', sec.id === 'tab-' + tabKey); if (sec.id === 'playerAttendanceModal') sec.classList.remove('open'); });
-  syncPrimaryNavAndDeveloperUi({ activeTabKey: tabKey, isPlayerRole: isPlayerView, isDeveloperAccount: Boolean(currentUser && String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()) });
+  syncPrimaryNavAndDeveloperUi({ activeTabKey: tabKey, isPlayerRole: isPlayerView, isDeveloperAccount: Boolean(currentUser && String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()), isInboxAllowed: !isPendingOrDenied });
   syncMobileNavDrawerState();
 
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
-  const teamTabs = ['home', 'calendar', 'gameday', 'roster'];
-  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'drills', 'videos'];
+  const teamTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'drills', 'videos'];
 
   if (approvalGate) approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
   if (isPendingOrDenied && gatedTabs.includes(tabKey)) {
@@ -514,6 +518,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   }
   if (tabKey === 'videos') ctx.renderVideoLibrary();
   if (tabKey === 'roster') ctx.renderRoster();
+  if (tabKey === 'inbox' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afc:render-inbox'));
   if (tabKey === 'settings') {
     ctx.renderSettingsPanel();
     if (ctx.getCurrentUser() && typeof ctx.refreshClubDocFromCloud === 'function') {
@@ -712,8 +717,8 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');
   if (indicator) indicator.style.display = 'none';
-  const notifBtn = document.getElementById('navNotificationsBtn');
-  if (notifBtn) notifBtn.style.display = 'none';
+  syncInboxTriggerControls(false, true);
+  closeTransientOverlayModals();
   ctx.updateStickyActionBar(); syncMobileNavDrawerState();
   ctx.showToast('Signed out.');
 }

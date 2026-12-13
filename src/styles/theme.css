@@ -2,6 +2,7 @@
 /* Palette: #1e1f22 (canvas/rails) -> #2b2d31 (surfaces) -> #313338 (primary cards) -> #383a40 / #404249 (elevated/hover), off-white #f2f3f5 & #dbdee1 ink. */
 
 :root[data-resolved-theme="dark"] {
+  color-scheme: dark;
   --dark-bg-canvas: #1e1f22;
   --dark-bg-surface: #2b2d31;
   --dark-bg-muted: #313338;
@@ -689,12 +690,10 @@ html[data-resolved-theme="dark"] .compliance-bar-track {
 }
 
 /* Settings Governance Cards & Team Modal */
-html[data-resolved-theme="dark"] #primaryAdminModeCard,
 html[data-resolved-theme="dark"] #seasonArchivingSettingsCard,
 html[data-resolved-theme="dark"] #clubBackupRestoreCard,
 html[data-resolved-theme="dark"] #docGovernanceSettingsCard,
-html[data-resolved-theme="dark"] #themeAppearanceCard,
-html[data-resolved-theme="dark"] #settingsAlertsCard {
+html[data-resolved-theme="dark"] #themeAppearanceCard {
   background: var(--dark-bg-muted) !important;
   border-color: var(--dark-border) !important;
   color: var(--dark-text-primary) !important;

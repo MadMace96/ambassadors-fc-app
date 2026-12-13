@@ -1,0 +1,334 @@
+/* Revamped Settings Workspace */
+.settings-revamp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.settings-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.settings-card-accent {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+.settings-card-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.settings-card-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.settings-card-sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+.settings-account-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.settings-account-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.settings-account-text {
+  min-width: 0;
+}
+.settings-account-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.settings-account-name {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+.settings-account-subname {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.settings-account-email {
+  font-size: 0.76rem;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.settings-sub-accordion {
+  margin-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+}
+.settings-sub-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #1e4e8c;
+  cursor: pointer;
+  min-height: 30px;
+}
+.settings-sub-summary::-webkit-details-marker { display: none; }
+.settings-sub-accordion[open] .settings-accordion-chevron,
+.settings-accordion[open] .settings-accordion-chevron { transform: rotate(180deg); }
+.settings-avatar-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.settings-theme-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settings-admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+.settings-section-divider-label {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.settings-accordion {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.settings-accordion-accent {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+.settings-accordion-summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.settings-accordion-summary::-webkit-details-marker { display: none; }
+.settings-accordion-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-accordion-title {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.settings-accordion-subtitle {
+  font-size: 0.73rem;
+  color: #64748b;
+}
+.settings-accordion-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.settings-accordion-chevron {
+  font-size: 0.85rem;
+  color: #475569;
+  transition: transform 0.18s ease;
+}
+.settings-accordion-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.settings-inner-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+.settings-subsection-divider {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+html[data-resolved-theme="dark"] .settings-card,
+html[data-resolved-theme="dark"] .settings-accordion {
+  background: var(--dark-bg-muted, #232428);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .settings-accordion-body,
+html[data-resolved-theme="dark"] .settings-inner-panel {
+  background: var(--dark-bg-surface, #2b2d31);
+  border-color: var(--dark-border, #3f4147);
+}
+html[data-resolved-theme="dark"] .settings-card-title,
+html[data-resolved-theme="dark"] .settings-account-name,
+html[data-resolved-theme="dark"] .settings-accordion-title {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .settings-card-sub,
+html[data-resolved-theme="dark"] .settings-account-email,
+html[data-resolved-theme="dark"] .settings-account-subname,
+html[data-resolved-theme="dark"] .settings-accordion-subtitle,
+html[data-resolved-theme="dark"] .settings-section-divider-label {
+  color: var(--dark-text-muted, #949ba4);
+}
+html[data-resolved-theme="dark"] .settings-sub-summary {
+  color: #93c5fd;
+}
+html[data-resolved-theme="dark"] .settings-sub-accordion,
+html[data-resolved-theme="dark"] .settings-admin-stack,
+html[data-resolved-theme="dark"] .settings-subsection-divider {
+  border-color: var(--dark-border, #3f4147);
+}
+@media (max-width: 768px) {
+  .settings-two-col-grid { grid-template-columns: 1fr; }
+  .settings-card { padding: 12px; }
+  .settings-accordion-summary { padding: 11px 12px; }
+}
+
+/* Bottom Nav & Desktop Nav Inbox Badge */
+.bottom-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bottom-nav-notif-badge {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  pointer-events: none;
+}
+html[data-resolved-theme="dark"] .bottom-nav-notif-badge {
+  border-color: #1e1f22;
+}
+.desktop-nav-inbox-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.desktop-inbox-count-pill {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+/* Summary Modal: clear sticky header & bottom nav bar so toggle controls stay clickable */
+#loadSummaryModal {
+  top: var(--top-bar-bottom, 64px);
+  inset: var(--top-bar-bottom, 64px) 0 0 0;
+  align-items: flex-start;
+  padding: 12px 16px 24px;
+  overflow-y: auto;
+}
+#loadSummaryModal .modal-box {
+  width: 100%;
+  max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 36px);
+  overflow-y: auto;
+}
+@media (max-width: 780px) {
+  #loadSummaryModal {
+    padding: 10px 10px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  #loadSummaryModal .modal-box {
+    max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 86px);
+  }
+}
+html.mobile-preview-frame #loadSummaryModal {
+  padding: 10px 10px 76px;
+}
+html.mobile-preview-frame #loadSummaryModal .modal-box {
+  max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 86px);
+}
+
+/* Dark Mode Grey Surfaces & Scrollbars (eliminate white backgrounds/tracks) */
+#openRosterLoadSummaryBtn.active {
+  background: rgba(59, 130, 246, 0.28) !important;
+  border-color: rgba(147, 197, 253, 0.65) !important;
+  color: #ffffff !important;
+}
+html[data-resolved-theme="dark"] .top-bar-menu-icon-btn.active,
+html[data-resolved-theme="dark"] .top-bar-menu-icon-btn[aria-expanded="true"] {
+  background: var(--dark-bg-elevated, #383a40);
+  color: var(--dark-text-primary, #f2f3f5);
+  border-color: var(--dark-border-strong, #4e5058);
+}
+html[data-resolved-theme="dark"],
+html[data-resolved-theme="dark"] * {
+  scrollbar-color: #4e5058 #232428;
+  scrollbar-width: thin;
+}
+html[data-resolved-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html[data-resolved-theme="dark"] ::-webkit-scrollbar-track {
+  background: #232428;
+}
+html[data-resolved-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #4e5058;
+  border-radius: 999px;
+}
+html[data-resolved-theme="dark"] ::-webkit-scrollbar-corner {
+  background: #232428;
+}
+html[data-resolved-theme="dark"] ::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}

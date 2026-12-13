@@ -449,7 +449,7 @@ onDomReady(() => {
     showToast
   });
 
-  const { closeNotificationsModal } = initNotificationsModalController({
+  initNotificationsModalController({
     getCurrentUser: () => state.currentUser,
     getCurrentUserRole: () => state.currentUserRole,
     getIsClubAdmin: () => state.isClubAdmin,
@@ -500,7 +500,6 @@ onDomReady(() => {
     closeLoadModal,
     closeDiagramLightbox,
     closeVideoPlayer,
-    closeNotificationsModal,
     closeLargeFieldModal: rt.closeLargeFieldModal,
     closePlayerLearningSuiteModal: rt.closePlayerLearningSuiteModal,
     closeRoleOnboardingModal: rt.closeRoleOnboarding,

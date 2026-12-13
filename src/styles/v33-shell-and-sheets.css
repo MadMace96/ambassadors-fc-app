@@ -402,7 +402,7 @@ html[data-resolved-theme="dark"] .home-dest-meta {
   color: var(--dark-text-muted, #949ba4);
 }
 
-/* Team Calendar Header Controls (Recurring & Sync buttons + View Switcher) */
+/* Team Calendar Header Controls (Recurring button + View Switcher) */
 .cal-header-actions {
   display: flex;
   flex-wrap: wrap;
@@ -422,14 +422,22 @@ html[data-resolved-theme="dark"] .home-dest-meta {
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .cal-card-header {
-    gap: 10px;
-  }
+@media (max-width: 768px) {
+  .cal-card-header { gap: 10px; }
   .cal-header-actions {
     width: 100%;
+    flex-wrap: nowrap;
     justify-content: space-between;
+    gap: 8px;
   }
+  .cal-header-tool-btn { padding: 5px 10px; font-size: 0.78rem; flex-shrink: 0; }
+  .cal-view-switcher { flex-shrink: 0; }
+  body:not(.player-readonly-mode) .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="calendar"].active) {
+    display: none;
+  }
+}
+html.mobile-preview-frame body:not(.player-readonly-mode) .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="calendar"].active) {
+  display: none;
 }
 
 /* Full-Width Developer / Club Admin Role Preview Bar */

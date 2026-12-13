@@ -508,7 +508,6 @@ export interface EscapeCloseCallbacks {
   closeLoadModal: () => void;
   closeDiagramLightbox: () => void;
   closeVideoPlayer: () => void;
-  closeNotificationsModal: () => void;
   closeLargeFieldModal: () => void;
   closePlayerLearningSuiteModal?: () => void;
   closeRoleOnboardingModal?: () => void;
@@ -539,7 +538,6 @@ export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
       ['clubCallUpModal', cbs.closeCallUpModal],
       ['aiSynthesizeModal', cbs.closeAiSynthModal],
       ['loadSummaryModal', cbs.closeLoadModal],
-      ['notificationsModal', cbs.closeNotificationsModal],
       ['editTeamDetailsModal', () => document.getElementById('editTeamDetailsModal')?.classList.remove('open')],
       ['sessionBuilderModal', () => cbs.closeSessionBuilderModal?.()]
     ];

@@ -56,6 +56,7 @@ export interface AuthRuntimeDeps {
   loadGameIntoPlanner?: (g: any) => void;
   syncAllClubTeamsFromCloud?: () => Promise<any>;
   maybePromptRoleOnboarding?: () => void;
+  openRoleOnboardingGuide?: (initialRole?: string) => void;
 }
 
 export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
@@ -253,6 +254,9 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       refreshNotificationsBadge: () => deps.refreshNotificationsBadge(),
       maybePromptRoleOnboarding: () => {
         if (typeof deps.maybePromptRoleOnboarding === 'function') deps.maybePromptRoleOnboarding();
+      },
+      openRoleOnboardingGuide: (initialRole?: string) => {
+        if (typeof deps.openRoleOnboardingGuide === 'function') deps.openRoleOnboardingGuide(initialRole);
       },
       renderHomeWorkspace,
       showToast

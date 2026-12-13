@@ -1,3 +1,5 @@
+import { closeTransientOverlayModals } from './topBarContextUi.ts';
+
 export interface StickyBarPopoverHandlersOptions {
   closeSessionBuilderModal: () => void;
   openInBuilderDrillDrawer?: (opts?: any) => void;
@@ -69,6 +71,9 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       const willOpen = !sheet.classList.contains('open');
       closeAllStickyUpMenus();
       if (willOpen) {
+        if (sheetId !== 'stickyBuilderMoreSheet' && sheetId !== 'stickyEditSessionSheet') {
+          closeTransientOverlayModals();
+        }
         sheet.classList.add('open');
         sheet.setAttribute('aria-hidden', 'false');
         trigger.setAttribute('aria-expanded', 'true');
@@ -179,28 +184,29 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
-  document.getElementById('drawerAddPlayerProxyBtn')?.addEventListener('click', () => {
+  document.getElementById('rosterActionsAddPlayerBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    closeTransientOverlayModals();
     closeAllStickyUpMenus();
     const sheet = document.getElementById('stickyAddPlayerSheet');
     if (sheet) {
       sheet.classList.add('open');
       sheet.setAttribute('aria-hidden', 'false');
+      document.getElementById('stickyOpenAddPlayerBtn')?.setAttribute('aria-expanded', 'true');
       setTimeout(() => document.getElementById('masterNewPlayerNameInput')?.focus(), 40);
     }
   });
-  document.getElementById('drawerBulkImportProxyBtn')?.addEventListener('click', () => {
-    document.getElementById('toggleBulkRosterPasteBtn')?.click();
-  });
-  document.getElementById('drawerSeasonsProxyBtn')?.addEventListener('click', () => {
-    document.getElementById('openSeasonsArchiveModalBtn')?.click();
-  });
-  document.getElementById('drawerLoadSummaryProxyBtn')?.addEventListener('click', () => {
+  document.getElementById('rosterActionsLoadSummaryBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    closeAllStickyUpMenus();
     document.getElementById('openRosterLoadSummaryBtn')?.click();
   });
+  document.getElementById('openSeasonManagerModalBtn')?.addEventListener('click', closeTransientOverlayModals);
 
   const bulkRosterBtn = document.getElementById('toggleBulkRosterPasteBtn');
   if (bulkRosterBtn) {
     bulkRosterBtn.addEventListener('click', () => {
+      closeTransientOverlayModals();
       setTimeout(() => {
         const drawer = document.getElementById('bulkRosterPasteDrawer');
         if (drawer && drawer.style.display === 'block' && typeof drawer.scrollIntoView === 'function') {

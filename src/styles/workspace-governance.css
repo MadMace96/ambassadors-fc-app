@@ -379,11 +379,6 @@ html[data-resolved-theme="dark"] .cal-ev-tab.active {
   padding: 6px 10px;
   font-size: 0.8rem;
 }
-.roster-filter-pills-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .roster-filter-selects-row {
   display: flex;
   flex-wrap: nowrap;
@@ -416,8 +411,6 @@ html[data-resolved-theme="dark"] .roster-header-count { color: var(--dark-text-m
   #tab-roster > .card > .card-body { padding: 10px 12px; }
   .roster-filter-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; margin-bottom: 10px; }
   .roster-search-input { max-width: none; width: 100%; }
-  .roster-filter-pills-row { flex-wrap: nowrap; gap: 5px; width: 100%; }
-  .roster-filter-pills-row .roster-filter-pill { flex: 1 1 auto; text-align: center; white-space: nowrap; font-size: 0.7rem; padding: 6px 6px; }
   .roster-filter-selects-row { width: 100%; margin-left: 0; gap: 6px; }
   #masterRosterPosFilterSelect { flex: 1 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }
   #masterRosterSortSelect { flex: 1.25 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }

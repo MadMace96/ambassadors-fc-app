@@ -42,7 +42,6 @@ const NAV_MODAL_IDS = [
   'clubCallUpModal',
   'aiSynthesizeModal',
   'loadSummaryModal',
-  'notificationsModal',
   'scrimmageLargeFieldModal',
   'editTeamDetailsModal',
   'playerLearningSuiteModal',
@@ -221,9 +220,6 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
         break;
       case 'embeddedVideoModal':
         cbs.closeVideoPlayer();
-        break;
-      case 'notificationsModal':
-        cbs.closeNotificationsModal();
         break;
       case 'scrimmageLargeFieldModal':
         cbs.closeLargeFieldModal();

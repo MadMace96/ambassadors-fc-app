@@ -1400,17 +1400,17 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         id: 'ca-set-preview',
         tabLabel: 'Settings',
         stepLabel: 'Role Preview',
-        pageName: 'Settings · Live 5-Role Preview Switcher',
+        pageName: 'Top Bar · Live 5-Role Preview Switcher',
         previewTab: 'settings',
-        targetSelectors: ['#primaryAdminModeCard', '#adminPreviewRolePills', '#adminRolePreviewBanner'],
+        targetSelectors: ['#adminRolePreviewBanner'],
         jumpTarget: 'settings',
         jumpLabel: 'Open Settings',
-        headline: 'Switch Between All 5 Roles via Role Preview',
+        headline: 'Switch Between All 5 Roles from the Top Bar',
         summary: 'Verify exact permissions and UI layout as Club Admin, Head Coach, Assistant Coach, Team Manager, or Player View.',
-        actionPrompt: 'Click Player inside Active View Role (with a team like AFC-1112 checked) to confirm Session Builder and Bulk Import Links stay locked out.',
+        actionPrompt: 'Use Select Role in the top bar (e.g., switch to Player) to confirm Session Builder and Bulk Import Links stay locked out.',
         bullets: [
-          'Floating top banner jumps you straight back to Club Admin Mode.',
-          'Team scope checkboxes let you simulate single-squad access.'
+          'Always accessible from the top header without digging into Settings.',
+          'Switch back to Club Admin Mode anytime in one click.'
         ]
       },
       {

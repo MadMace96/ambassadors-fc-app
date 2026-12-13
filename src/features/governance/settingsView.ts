@@ -9,7 +9,7 @@ import {
 } from '../auth/driveAuthClient.ts';
 import { syncThemeControlsUi } from '../../core/themeController.ts';
 import { APP_FEATURE_ROADMAP_CATEGORIES } from '../../core/versionLog.ts';
-import { APP_VERSION, CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
+import { APP_VERSION } from '../../shared/constants.ts';
 import {
   escapeHtml,
   formatPlayerShortName,
@@ -80,10 +80,8 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const gradeInput = document.getElementById('userProfileGradeInput') as HTMLInputElement | null;
   const bioInput = document.getElementById('userProfileBioInput') as HTMLTextAreaElement | null;
   const formattedNameEl = document.getElementById('userProfileFormattedNameLine') as HTMLElement | null;
-  const openRoleIntroBtn = document.getElementById('openRoleIntroFromSettingsBtn') as HTMLButtonElement | null;
   const saveProfileBtn = document.getElementById('saveUserPersonalProfileBtn');
   const effectivePerms = cleanUserEmail ? ctx.computeUserPermissions(cleanUserEmail) : null;
-  const activeEffectiveRole = (effectivePerms && effectivePerms.role) || 'Assistant Coach';
   const isPlayerProfile = Boolean(effectivePerms && effectivePerms.role === 'Player');
   if (schoolWrap) schoolWrap.style.display = isPlayerProfile ? 'block' : 'none';
   if (gradeWrap) gradeWrap.style.display = isPlayerProfile ? 'block' : 'none';
@@ -96,14 +94,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         : isPlayerProfile && shortDisplayName
           ? 'Player Display: ' + shortDisplayName
           : '';
-  }
-
-  if (openRoleIntroBtn) {
-    openRoleIntroBtn.onclick = () => {
-      if (typeof ctx.openRoleOnboardingGuide === 'function') {
-        ctx.openRoleOnboardingGuide(activeEffectiveRole);
-      }
-    };
   }
 
   const currentAvatarUrl = String(userProfileRecord.avatarUrl || '').trim();
@@ -313,129 +303,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
       }
       persistPersonalProfilePatch(profilePatch, 'Saved personal profile & synced roster!');
     };
-  }
-
-  const isBaseAdminAccount = Boolean(
-    ctx.currentUser &&
-      String(ctx.currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()
-  );
-  if (isBaseAdminAccount) {
-    const modeBadge = document.getElementById('adminModeStatusBadge');
-    const toggleBtn = document.getElementById('toggleAdminModeBtn');
-    const rolePillsWrap = document.getElementById('adminPreviewRolePills');
-    const teamsBox = document.getElementById('adminCoachTeamsCheckboxes');
-    const activePreviewRole =
-      ctx.adminViewModePrefs.previewRole || (ctx.adminViewModePrefs.adminModeEnabled === false ? 'Head Coach' : 'Club Admin');
-    const isAdminOn = activePreviewRole === 'Club Admin';
-
-    const switchPreviewRole = (nextRole: 'Club Admin' | 'Head Coach' | 'Assistant Coach' | 'Team Manager' | 'Player') => {
-      ctx.adminViewModePrefs.previewRole = nextRole;
-      ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
-      ctx.saveAdminViewModePrefs();
-      ctx.applyAccessControlUI();
-      ctx.syncAllClubTeamsFromCloud();
-      renderSettingsPanelView(ctx);
-      ctx.renderDrillLibrary();
-      ctx.renderVideoLibrary();
-      ctx.renderRoster();
-      ctx.renderCalendar();
-      ctx.showToast(
-        nextRole === 'Club Admin'
-          ? 'Club Admin Mode ON — full club admin controls & all teams unlocked.'
-          : 'Previewing workspace as ' + nextRole + ' (scoped to selected teams).'
-      );
-    };
-
-    if (modeBadge) {
-      modeBadge.textContent = isAdminOn ? 'Admin Mode: ON' : 'Previewing: ' + activePreviewRole;
-      modeBadge.className = 'badge ' + (isAdminOn ? 'badge-navy' : activePreviewRole === 'Player' ? 'badge-amber' : 'badge-emerald');
-    }
-    if (toggleBtn) {
-      toggleBtn.style.display = isAdminOn ? 'none' : 'inline-flex';
-      toggleBtn.textContent = 'Return to Club Admin Mode';
-      toggleBtn.className = 'btn btn-primary btn-sm';
-      toggleBtn.onclick = () => switchPreviewRole('Club Admin');
-    }
-    if (rolePillsWrap) {
-      const rolesOrder: Array<'Club Admin' | 'Head Coach' | 'Assistant Coach' | 'Team Manager' | 'Player'> = [
-        'Club Admin',
-        'Head Coach',
-        'Assistant Coach',
-        'Team Manager',
-        'Player'
-      ];
-      rolePillsWrap.innerHTML = rolesOrder
-        .map(roleOpt => {
-          const isActive = activePreviewRole === roleOpt;
-          return (
-            '<button type="button" class="btn btn-sm ' +
-            (isActive ? 'btn-primary' : 'btn-outline') +
-            ' admin-preview-role-btn" data-preview-role="' +
-            escapeHtml(roleOpt) +
-            '">' +
-            (isActive ? '&#10003; ' : '') +
-            escapeHtml(roleOpt) +
-            '</button>'
-          );
-        })
-        .join('');
-      rolePillsWrap.querySelectorAll('.admin-preview-role-btn').forEach(node => {
-        const btn = node as HTMLButtonElement;
-        btn.onclick = () => {
-          const nextRole = (btn.getAttribute('data-preview-role') || 'Club Admin') as
-            | 'Club Admin'
-            | 'Head Coach'
-            | 'Assistant Coach'
-            | 'Team Manager'
-            | 'Player';
-          switchPreviewRole(nextRole);
-        };
-      });
-    }
-    const teamsWrap = document.getElementById('adminCoachTeamsWrap');
-    if (teamsWrap) {
-      teamsWrap.style.display = isAdminOn ? 'none' : 'block';
-    }
-    if (teamsBox) {
-      const selectedCoachTeams = ctx.getEffectiveAdminCoachTeams();
-      teamsBox.innerHTML = ctx.clubTeamsRegistry
-        .map(t => {
-          const checked = selectedCoachTeams.includes(t.name);
-          return (
-            '<label class="team-checkbox-pill">' +
-              '<input type="checkbox" class="admin-coach-team-cb" value="' +
-              escapeHtml(t.name) +
-              '"' +
-              (checked ? ' checked' : '') +
-              '>' +
-              '<span>' +
-              escapeHtml(t.name) +
-              '</span>' +
-            '</label>'
-          );
-        })
-        .join('');
-      teamsBox.querySelectorAll('.admin-coach-team-cb').forEach(el => {
-        const cb = el as HTMLInputElement;
-        cb.onchange = () => {
-          const checkedNames = Array.from(teamsBox.querySelectorAll('.admin-coach-team-cb:checked')).map(
-            node => (node as HTMLInputElement).value
-          );
-          if (checkedNames.length === 0) {
-            cb.checked = true;
-            ctx.showToast('Keep at least one team selected for non-admin preview.');
-            return;
-          }
-          ctx.adminViewModePrefs.coachTeams = checkedNames;
-          ctx.saveAdminViewModePrefs();
-          ctx.applyAccessControlUI();
-          ctx.syncAllClubTeamsFromCloud();
-          renderSettingsPanelView(ctx);
-          ctx.renderCalendar();
-          ctx.showToast('Updated scoped team access.');
-        };
-      });
-    }
   }
 
   if (approvalCheckbox && ctx.isClubAdmin) {

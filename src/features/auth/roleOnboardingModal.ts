@@ -111,20 +111,16 @@ function findVisibleTarget(selectors: string[]): HTMLElement | null {
     try {
       let el = document.querySelector(sel) as HTMLElement | null;
       if (!el) continue;
-      if (
-        el.dataset.richEnhanced === 'true' &&
-        el.nextElementSibling &&
-        el.nextElementSibling.classList.contains('rich-textarea-host')
-      ) {
+      if (el.dataset.richEnhanced === 'true' && el.nextElementSibling?.classList.contains('rich-textarea-host')) {
         el = el.nextElementSibling as HTMLElement;
       }
+      const closedDetails = el.closest('details:not([open])') as HTMLDetailsElement | null;
+      if (closedDetails && window.getComputedStyle(closedDetails).display !== 'none') closedDetails.open = true;
       const style = window.getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 || rect.height > 0) return el;
-    } catch {
-      // ignore invalid selector
-    }
+    } catch { /* ignore invalid selector */ }
   }
   return null;
 }

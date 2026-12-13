@@ -58,12 +58,6 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
   if (masterRosterSearch) {
     (masterRosterSearch as HTMLInputElement).oninput = ctx.renderRoster;
   }
-  document.querySelectorAll('.roster-filter-pill').forEach(pill => {
-    (pill as HTMLElement).onclick = function() {
-      ctx.setMasterRosterStatusFilter((this as HTMLElement).getAttribute('data-roster-filter') || 'ALL');
-      ctx.renderRoster();
-    };
-  });
 
   const posFilterSelect = document.getElementById('masterRosterPosFilterSelect') as HTMLSelectElement | null;
   if (posFilterSelect) {

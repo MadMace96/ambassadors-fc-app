@@ -1,6 +1,5 @@
 /* Roster Minimal Mobile Cards, Game Day Landscape Canvas & Player Profile Accordions */
 
-/* Roster Minimal Mobile Cards + Collapsible Bottom Management Bar */
 .roster-mobile-short-name {
   display: none;
   font-weight: 900;
@@ -8,65 +7,14 @@
   font-size: 0.94rem;
 }
 
-.roster-mgmt-drawer {
-  margin-top: 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  background: #f8fafc;
-  overflow: hidden;
-}
-
-.roster-mgmt-summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 48px;
-  padding: 11px 14px;
-  font-size: 0.85rem;
-  font-weight: 900;
-  color: #0A2647;
-  cursor: pointer;
-}
-
-.roster-mgmt-summary::-webkit-details-marker {
-  display: none;
+html[data-resolved-theme="dark"] .roster-mobile-short-name {
+  color: var(--dark-text-primary, #f2f3f5);
 }
 
 .roster-mgmt-chevron {
   transition: transform 180ms ease;
   font-size: 0.8rem;
   color: #475569;
-}
-
-.roster-mgmt-drawer[open] .roster-mgmt-chevron {
-  transform: rotate(180deg);
-}
-
-.roster-mgmt-body {
-  padding: 12px 14px 14px;
-  border-top: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: #ffffff;
-}
-
-.roster-mgmt-actions-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-html[data-resolved-theme="dark"] .roster-mgmt-drawer,
-html[data-resolved-theme="dark"] .roster-mgmt-body {
-  background: var(--dark-bg-surface, #2b2d31);
-  border-color: var(--dark-border, #3f4147);
-}
-
-html[data-resolved-theme="dark"] .roster-mgmt-summary {
-  color: var(--dark-text-primary, #f2f3f5);
 }
 
 @media (max-width: 780px) {
@@ -96,10 +44,21 @@ html[data-resolved-theme="dark"] .roster-mgmt-summary {
     gap: 10px !important;
     min-height: 52px;
     padding: 10px 12px !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #cbd5e1;
     border-radius: 12px !important;
-    background: #ffffff !important;
+    background: #ffffff;
     cursor: pointer;
+  }
+
+  html[data-resolved-theme="dark"] .roster-bar-row {
+    background: var(--dark-bg-surface, #2b2d31) !important;
+    border-color: var(--dark-border, #3f4147) !important;
+    color: var(--dark-text-primary, #f2f3f5) !important;
+  }
+
+  html[data-resolved-theme="dark"] .roster-bar-row:hover {
+    background: var(--dark-bg-elevated, #383a40) !important;
+    border-color: var(--dark-border-strong, #4e5058) !important;
   }
 
   .roster-desktop-full-name {
@@ -137,9 +96,21 @@ html.mobile-preview-frame .roster-bar-row {
   gap: 10px !important;
   min-height: 52px;
   padding: 10px 12px !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid #cbd5e1;
   border-radius: 12px !important;
+  background: #ffffff;
   cursor: pointer;
+}
+
+html[data-resolved-theme="dark"].mobile-preview-frame .roster-bar-row {
+  background: var(--dark-bg-surface, #2b2d31) !important;
+  border-color: var(--dark-border, #3f4147) !important;
+  color: var(--dark-text-primary, #f2f3f5) !important;
+}
+
+html[data-resolved-theme="dark"].mobile-preview-frame .roster-bar-row:hover {
+  background: var(--dark-bg-elevated, #383a40) !important;
+  border-color: var(--dark-border-strong, #4e5058) !important;
 }
 
 html.mobile-preview-frame .roster-desktop-full-name {
@@ -364,6 +335,26 @@ html[data-resolved-theme="dark"] .gd-view-tab-btn.active {
   background: #fef2f2;
   border-color: #dc2626;
   color: #991b1b;
+}
+
+html[data-resolved-theme="dark"] .profile-accordion,
+html[data-resolved-theme="dark"] .depth-rank-cell {
+  background: var(--dark-bg-surface, #2b2d31);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .profile-accordion-summary,
+html[data-resolved-theme="dark"] .depth-chart-card {
+  background: var(--dark-bg-muted, #232428);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+html[data-resolved-theme="dark"] .profile-accordion[open] .profile-accordion-summary,
+html[data-resolved-theme="dark"] .profile-unified-idp-divider {
+  border-color: var(--dark-border, #3f4147);
+}
+html[data-resolved-theme="dark"] .roster-mgmt-chevron {
+  color: var(--dark-text-muted, #949ba4);
 }
 
 @media (prefers-reduced-motion: reduce) {

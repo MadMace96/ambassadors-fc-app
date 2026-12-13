@@ -86,6 +86,7 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
       deps.renderGamePitch();
     } else if (tabKey === 'drills') deps.renderDrillLibrary();
     else if (tabKey === 'videos') deps.renderVideoLibrary();
+    else if (tabKey === 'inbox' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afc:render-inbox'));
     else if (tabKey === 'settings') deps.renderSettingsPanel();
     if (isSessionBuilderModalOpen()) deps.renderSessionParts();
   }

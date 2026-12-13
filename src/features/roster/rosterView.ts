@@ -57,7 +57,6 @@ function parseGradeSortRank(rawGrade: unknown): { num: number | null; text: stri
 export function renderRosterView(ctx: RosterViewContext): void {
   const {
     rosterPlayers,
-    masterRosterStatusFilter,
     masterRosterPosFilter = 'ALL',
     masterRosterSortBy = 'name',
     masterRosterSortDir = 'asc',
@@ -90,8 +89,6 @@ export function renderRosterView(ctx: RosterViewContext): void {
     const el = document.getElementById(btnId);
     if (el) el.style.display = isPlayerRole ? 'none' : '';
   });
-  const mgmtDrawer = document.getElementById('masterRosterManagementDrawer');
-  if (mgmtDrawer) mgmtDrawer.style.display = isPlayerRole ? 'none' : 'block';
 
   const posFilterEl = document.getElementById('masterRosterPosFilterSelect') as HTMLSelectElement | null;
   if (posFilterEl) posFilterEl.value = masterRosterPosFilter || 'ALL';
@@ -104,23 +101,12 @@ export function renderRosterView(ctx: RosterViewContext): void {
 
   const readinessByPlayer = rosterPlayers.map(getPlayerReviewReadiness);
   const reviewedCount = readinessByPlayer.filter(r => r.hasAnyReview).length;
-  const needsReviewCount = rosterPlayers.length - reviewedCount;
 
-  const countAllEl = document.getElementById('rosterFilterCountAll');
-  const countNeedsReviewEl = document.getElementById('rosterFilterCountNeedsReview');
-  const countReviewedEl = document.getElementById('rosterFilterCountReviewed');
   const reviewProgressChip = document.getElementById('masterRosterReviewProgressChip');
-  if (countAllEl) countAllEl.textContent = String(rosterPlayers.length);
-  if (countNeedsReviewEl) countNeedsReviewEl.textContent = String(needsReviewCount);
-  if (countReviewedEl) countReviewedEl.textContent = String(reviewedCount);
   if (reviewProgressChip) {
     reviewProgressChip.textContent = reviewedCount + '/' + rosterPlayers.length + ' Reviewed';
     reviewProgressChip.className = 'badge ' + (rosterPlayers.length > 0 && reviewedCount === rosterPlayers.length ? 'badge-emerald' : 'badge-navy');
   }
-
-  document.querySelectorAll('.roster-filter-pill').forEach(pill => {
-    pill.classList.toggle('active', pill.getAttribute('data-roster-filter') === masterRosterStatusFilter);
-  });
 
   const summaryEl = document.getElementById('rosterSummaryText');
   const masterSummaryEl = document.getElementById('masterRosterSummaryText');
@@ -180,8 +166,6 @@ export function renderRosterView(ctx: RosterViewContext): void {
     rosterPlayers.forEach((p, idx) => {
       const readiness = readinessByPlayer[idx];
       const colKey = mapPositionToColumnKey(p.positions);
-      if (masterRosterStatusFilter === 'NEEDS_REVIEW' && readiness.hasAnyReview) return;
-      if (masterRosterStatusFilter === 'REVIEWED' && !readiness.hasAnyReview) return;
       if (masterRosterPosFilter && masterRosterPosFilter !== 'ALL' && colKey !== masterRosterPosFilter) return;
 
       if (query) {

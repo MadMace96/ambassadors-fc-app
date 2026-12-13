@@ -2,6 +2,8 @@ import { closeAllStickyUpMenus } from './stickyBarPopovers.ts';
 
 let topBarObserverBound = false;
 let registeredSwitchTab: (tabKey: string) => void = () => {};
+let registeredSignOut: () => void = () => {};
+let registeredOpenRoleTutorial: () => void = () => {};
 
 export function syncTopBarBottomCssVar(): void {
   if (typeof document === 'undefined') return;
@@ -11,8 +13,13 @@ export function syncTopBarBottomCssVar(): void {
   document.documentElement.style.setProperty('--top-bar-bottom', h + 'px');
 }
 
-export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void): void {
+export function initTopBarAndSheetControls(
+  onSwitchTab: (tabKey: string) => void,
+  actions?: { onSignOut?: () => void; onOpenRoleTutorial?: () => void }
+): void {
   registeredSwitchTab = onSwitchTab;
+  if (actions?.onSignOut) registeredSignOut = actions.onSignOut;
+  if (actions?.onOpenRoleTutorial) registeredOpenRoleTutorial = actions.onOpenRoleTutorial;
   if (typeof document === 'undefined' || topBarObserverBound) return;
   topBarObserverBound = true;
 
@@ -26,7 +33,7 @@ export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void
   }
   syncTopBarBottomCssVar();
 
-  // Settings & library shortcuts inside top-right 3-line pop-out sheet
+  // Settings, library, tutorial & sign-out shortcuts inside top-right pop-out sheet
   document.getElementById('topBarSettingsBtn')?.addEventListener('click', () => {
     closeAllStickyUpMenus();
     registeredSwitchTab('settings');
@@ -37,9 +44,13 @@ export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void
       registeredSwitchTab(btn.getAttribute('data-topmenu-tab') || 'home');
     });
   });
+  document.getElementById('topBarMenuRoleTutorialBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    registeredOpenRoleTutorial();
+  });
   document.getElementById('topBarMenuSignOutBtn')?.addEventListener('click', () => {
     closeAllStickyUpMenus();
-    document.getElementById('settingsSignOutBtn')?.click();
+    registeredSignOut();
   });
 
   // Dedicated Bottom Navigation Bar (Home & Calendar combined, Roster, Game Day)
@@ -87,15 +98,17 @@ export function syncPrimaryNavAndDeveloperUi(params: {
   activeTabKey: string;
   isPlayerRole: boolean;
   isDeveloperAccount: boolean;
+  isInboxAllowed?: boolean;
 }): void {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-afc-developer', params.isDeveloperAccount ? 'true' : 'false');
 
-  // Bottom bar 3-tab state (Home & Calendar combined, Roster, Game Day) + Player lockouts
+  // Bottom bar tabs (Home, Roster, Game Day, Inbox)
   document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-tab') || '';
     const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
-    btn.style.display = hiddenForPlayer ? 'none' : 'flex';
+    const hiddenInbox = tKey === 'inbox' && params.isInboxAllowed === false;
+    btn.style.display = hiddenForPlayer || hiddenInbox ? 'none' : 'flex';
     const isCombinedHomeCalendar =
       tKey === 'calendar' && (params.activeTabKey === 'calendar' || params.activeTabKey === 'home');
     btn.classList.toggle('active', isCombinedHomeCalendar || tKey === params.activeTabKey);
@@ -130,4 +143,34 @@ export function syncPrimaryNavAndDeveloperUi(params: {
     barBtn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));
   });
   syncTopBarBottomCssVar();
+}
+
+export function closeTransientOverlayModals(): void {
+  if (typeof document === 'undefined') return;
+  document.getElementById('loadSummaryModal')?.classList.remove('open');
+  const sumBtn = document.getElementById('openRosterLoadSummaryBtn');
+  if (sumBtn) {
+    sumBtn.classList.remove('active');
+    sumBtn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+export function syncInboxTriggerControls(visible: boolean, resetActive = false): void {
+  if (typeof document === 'undefined') return;
+  const mobileBtn = document.getElementById('navNotificationsBtn');
+  if (mobileBtn) {
+    mobileBtn.style.display = visible ? 'flex' : 'none';
+    if (resetActive) mobileBtn.classList.remove('active');
+  }
+  const desktopBtn = document.getElementById('desktopNavInboxBtn');
+  if (desktopBtn) {
+    desktopBtn.style.display = visible ? 'inline-flex' : 'none';
+    if (resetActive) desktopBtn.classList.remove('active');
+  }
+  if (!visible || resetActive) {
+    ['navNotificationCountBadge', 'desktopNavInboxBadge'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b && resetActive) b.style.display = 'none';
+    });
+  }
 }
