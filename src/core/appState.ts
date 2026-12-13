@@ -174,7 +174,12 @@ export function createInitialAppState(): AppState {
   const { app, auth, db } = initFirebaseClient(initialOffline);
   const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'settings']);
   const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
-  const initialBootTab = allowedBootTabs.has(rawTabParam) ? rawTabParam : 'home';
+  const isMobileViewport =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search || '').get('mobilePreview') === '1' ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px), (pointer: coarse)').matches));
+  const resolvedTabParam = isMobileViewport && rawTabParam === 'home' ? 'calendar' : rawTabParam;
+  const initialBootTab = allowedBootTabs.has(resolvedTabParam) ? resolvedTabParam : isMobileViewport ? 'calendar' : 'home';
 
   try {
     localStorage.setItem('afc_drills_google_sheet_id', DRILLS_GOOGLE_SHEET_ID);

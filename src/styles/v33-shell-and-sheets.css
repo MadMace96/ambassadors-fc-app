@@ -207,7 +207,7 @@ html[data-resolved-theme="dark"] .sticky-popup-sheet {
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
 }
 
-/* Dedicated Persistent Bottom Navigation Bar (4 Primary Destinations Only) */
+/* Dedicated Persistent Bottom Navigation Bar (Mobile / Touch / Preview Only — 3 Destinations) */
 .bottom-primary-nav {
   position: fixed;
   bottom: 0;
@@ -226,12 +226,15 @@ html[data-resolved-theme="dark"] .sticky-popup-sheet {
 .bottom-primary-nav-inner {
   max-width: 680px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
   gap: 4px;
 }
 
 .bottom-nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
   appearance: none;
   background: transparent;
   border: none;
@@ -277,16 +280,15 @@ html[data-resolved-theme="dark"] .bottom-nav-btn.active {
   color: #f8fafc;
 }
 
-.workspace-wrap {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
 @media (max-width: 900px), (pointer: coarse) {
   .top-bar-inner .nav-tabs {
     display: none !important;
   }
   .bottom-primary-nav {
     display: block;
+  }
+  .workspace-wrap {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -298,9 +300,16 @@ html.mobile-preview-frame .bottom-primary-nav {
   display: block;
 }
 
+html.mobile-preview-frame .workspace-wrap {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 @media (min-width: 901px) and (pointer: fine) {
   html:not(.mobile-preview-frame) .bottom-primary-nav {
-    display: block;
+    display: none !important;
+  }
+  html:not(.mobile-preview-frame) .workspace-wrap {
+    padding-bottom: 24px !important;
   }
   .top-bar-inner .nav-tabs .nav-tab[data-tab="drills"],
   .top-bar-inner .nav-tabs .nav-tab[data-tab="videos"] {

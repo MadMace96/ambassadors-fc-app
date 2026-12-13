@@ -160,7 +160,7 @@ select option {
 .nav-tab.active .tab-pill { background: var(--afc-primary); color: #ffffff; }
 
 /* Main Workspace Container */
-.workspace-wrap { max-width: 1220px; margin: 18px auto 84px; padding: 0 16px; }
+.workspace-wrap { max-width: 1220px; margin: 18px auto 32px; padding: 0 16px; }
 .workspace-section { display: none; }
 .workspace-section.active { display: block; }
 

@@ -433,9 +433,11 @@
         <div class="card" style="margin-bottom:18px;">
           <div class="card-header gd-lineup-card-header">
             <div class="gd-half-switcher-row">
-              <span class="gd-lineup-label">Lineup:</span>
-              <button type="button" class="btn btn-primary btn-sm" id="selectHalf1Btn">1st Half</button>
-              <button type="button" class="btn btn-outline btn-sm" id="selectHalf2Btn">2nd Half</button>
+              <div class="gd-half-btn-group">
+                <span class="gd-lineup-label">Lineup:</span>
+                <button type="button" class="btn btn-primary btn-sm" id="selectHalf1Btn">1st Half</button>
+                <button type="button" class="btn btn-outline btn-sm" id="selectHalf2Btn">2nd Half</button>
+              </div>
               <div class="gd-view-tabs" id="gdWorkspaceViewTabs" role="tablist" aria-label="Game Day Pitch View">
                 <button type="button" class="gd-view-tab-btn active" id="toggleGamedaySplitBtn" role="tab">Split View</button>
                 <button type="button" class="gd-view-tab-btn" id="toggleGamedayLandscapeBtn" role="tab">Full Pitch (Landscape)</button>
@@ -1581,21 +1583,15 @@
 
   </main>
 
-  <!-- Dedicated Persistent Bottom Navigation Bar (4 Primary Destinations Only) -->
+  <!-- Dedicated Persistent Bottom Navigation Bar (3 Primary Destinations: Home/Calendar, Roster, Game Day) -->
   <nav id="bottomPrimaryNavBar" class="bottom-primary-nav" aria-label="Primary Workspace Navigation">
     <div class="bottom-primary-nav-inner">
-      <button type="button" class="bottom-nav-btn" data-tab="home">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-        </svg>
-        <span>Home</span>
-      </button>
-      <button type="button" class="bottom-nav-btn active" data-tab="calendar">
+      <button type="button" class="bottom-nav-btn active" data-tab="calendar" title="Home &amp; Team Calendar" aria-label="Home and Team Calendar">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="18" rx="2" />
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
-        <span>Calendar</span>
+        <span>Home</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-tab="roster">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

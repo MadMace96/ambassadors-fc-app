@@ -42,11 +42,11 @@ export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void
     document.getElementById('settingsSignOutBtn')?.click();
   });
 
-  // Dedicated Bottom Navigation Bar (Home, Calendar, Roster, Game Day)
+  // Dedicated Bottom Navigation Bar (Home & Calendar combined, Roster, Game Day)
   document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       closeAllStickyUpMenus();
-      registeredSwitchTab(btn.getAttribute('data-tab') || 'home');
+      registeredSwitchTab(btn.getAttribute('data-tab') || 'calendar');
     });
   });
 
@@ -81,12 +81,14 @@ export function syncPrimaryNavAndDeveloperUi(params: {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-afc-developer', params.isDeveloperAccount ? 'true' : 'false');
 
-  // Bottom bar 4-tab state + Player lockouts for Roster / Game Day
+  // Bottom bar 3-tab state (Home & Calendar combined, Roster, Game Day) + Player lockouts
   document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-tab') || '';
     const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
     btn.style.display = hiddenForPlayer ? 'none' : 'flex';
-    btn.classList.toggle('active', tKey === params.activeTabKey);
+    const isCombinedHomeCalendar =
+      tKey === 'calendar' && (params.activeTabKey === 'calendar' || params.activeTabKey === 'home');
+    btn.classList.toggle('active', isCombinedHomeCalendar || tKey === params.activeTabKey);
   });
 
   const settingsBtn = document.getElementById('topBarSettingsBtn');

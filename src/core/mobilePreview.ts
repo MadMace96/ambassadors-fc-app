@@ -30,7 +30,8 @@ function getActiveContextParams(): { tab: string; team: string } {
   const builderModal = document.getElementById('sessionBuilderModal');
   const isBuilderOpen = Boolean(builderModal && builderModal.classList.contains('open'));
   const activeTabBtn = document.querySelector('.nav-tab.active[data-tab]') as HTMLElement | null;
-  const tab = isBuilderOpen ? 'builder' : (activeTabBtn?.getAttribute('data-tab') || 'calendar');
+  const rawTab = isBuilderOpen ? 'builder' : (activeTabBtn?.getAttribute('data-tab') || 'calendar');
+  const tab = rawTab === 'home' ? 'calendar' : rawTab;
   const topTeamSel = document.getElementById('topBarTeamSelect') as HTMLSelectElement | null;
   const fallbackTeamSel = document.getElementById('sessionTeamSelect') as HTMLSelectElement | null;
   const team = (topTeamSel?.value || fallbackTeamSel?.value || '').trim();
