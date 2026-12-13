@@ -50,6 +50,16 @@ export function initTopBarAndSheetControls(onSwitchTab: (tabKey: string) => void
     });
   });
 
+  // Home / Calendar contextual bar shortcuts to Drill Library & Video Library
+  document.getElementById('homeBarDrillsBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    registeredSwitchTab('drills');
+  });
+  document.getElementById('homeBarVideosBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    registeredSwitchTab('videos');
+  });
+
   // Top-header Attendance tally calendar sheet toggle
   const attTrigger = document.getElementById('topBarAttTallyBtn');
   const attSheet = document.getElementById('playerAttendanceCalendarSheet');
@@ -105,6 +115,19 @@ export function syncPrimaryNavAndDeveloperUi(params: {
     const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
     btn.style.display = isHidden ? 'none' : 'flex';
     btn.classList.toggle('active', tKey === params.activeTabKey);
+  });
+  (
+    [
+      ['homeBarDrillsBtn', 'drills'],
+      ['homeBarVideosBtn', 'videos']
+    ] as const
+  ).forEach(([btnId, tKey]) => {
+    const barBtn = document.getElementById(btnId);
+    const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
+    if (!barBtn) return;
+    const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
+    barBtn.style.display = isHidden ? 'none' : 'inline-flex';
+    barBtn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));
   });
   syncTopBarBottomCssVar();
 }

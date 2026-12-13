@@ -215,11 +215,8 @@
       </div>
 
       <nav class="nav-tabs" aria-label="Workspace Tabs">
-        <button type="button" class="nav-tab" data-tab="home">
+        <button type="button" class="nav-tab active" data-tab="calendar" title="Home &amp; Team Calendar">
           Home
-        </button>
-        <button type="button" class="nav-tab active" data-tab="calendar">
-          Calendar
         </button>
         <button type="button" class="nav-tab" data-tab="roster">
           Roster
@@ -272,8 +269,10 @@
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
           </div>
 
-          <!-- Calendar Tab Controls -->
+          <!-- Home / Calendar Tab Controls -->
           <div class="sticky-ctx-group" data-sticky-ctx="calendar">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="homeBarDrillsBtn" title="Open Drill Library">&#128218; Drill Library</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="homeBarVideosBtn" title="Open Video Library">&#127909; Video Library</button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openQuickNewSessionBtn" title="Schedule or build a new training session">+ New Session</button>
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile<span class="sticky-hide-mobile"> &amp; Goals</span></button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; <span class="sticky-hide-mobile">Open </span>Learning Suite</button>

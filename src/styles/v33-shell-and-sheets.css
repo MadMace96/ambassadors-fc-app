@@ -280,41 +280,25 @@ html[data-resolved-theme="dark"] .bottom-nav-btn.active {
   color: #f8fafc;
 }
 
-@media (max-width: 900px), (pointer: coarse) {
-  .top-bar-inner .nav-tabs {
-    display: none !important;
-  }
-  .bottom-primary-nav {
-    display: block;
-  }
-  .workspace-wrap {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-  }
+@media (max-width: 780px) {
+  .top-bar-inner .nav-tabs { display: none !important; }
+  .bottom-primary-nav { display: block; }
+  .workspace-wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
-html.mobile-preview-frame .top-bar-inner .nav-tabs {
-  display: none !important;
+html.mobile-preview-frame .top-bar-inner .nav-tabs { display: none !important; }
+html.mobile-preview-frame .bottom-primary-nav { display: block; }
+html.mobile-preview-frame .workspace-wrap { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+
+@media (min-width: 781px) {
+  html:not(.mobile-preview-frame) .bottom-primary-nav { display: none !important; }
+  html:not(.mobile-preview-frame) .workspace-wrap { padding-bottom: 24px !important; }
+  html:not(.mobile-preview-frame) .top-bar-inner .nav-tabs { display: flex; }
 }
 
-html.mobile-preview-frame .bottom-primary-nav {
-  display: block;
-}
-
-html.mobile-preview-frame .workspace-wrap {
-  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-}
-
-@media (min-width: 901px) and (pointer: fine) {
-  html:not(.mobile-preview-frame) .bottom-primary-nav {
-    display: none !important;
-  }
-  html:not(.mobile-preview-frame) .workspace-wrap {
-    padding-bottom: 24px !important;
-  }
-  .top-bar-inner .nav-tabs .nav-tab[data-tab="drills"],
-  .top-bar-inner .nav-tabs .nav-tab[data-tab="videos"] {
-    display: inline-flex;
-  }
+@media (min-width: 781px) and (max-width: 960px) {
+  html:not(.mobile-preview-frame) .top-bar-inner .nav-tab { padding: 6px 9px; font-size: 0.77rem; min-height: 34px; }
+  html:not(.mobile-preview-frame) .top-bar-mobile-btn { padding: 6px 8px; font-size: 0.74rem; }
 }
 
 /* 2. Home Dashboard Workspace */

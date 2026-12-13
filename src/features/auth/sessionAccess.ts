@@ -337,7 +337,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     videoNavBtn.style.display = isTeamManager && !userLibraryAccess.videos ? 'none' : 'inline-flex';
   }
 
-  let activeTabKey = ctx.getActiveTabKey();
+  let activeTabKey = ctx.getActiveTabKey() === 'home' ? 'calendar' : ctx.getActiveTabKey();
+  ctx.setActiveTabKey(activeTabKey);
   if (isPlayerView && isSessionBuilderModalOpen()) closeSessionBuilderModalView();
   if (
     activeTabKey === 'builder' ||
@@ -399,11 +400,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   teamTabs.forEach(tKey => {
     const sec = document.getElementById('tab-' + tKey);
     if (!sec) return;
-    if (!hasAnyTeam || isPendingApproval || isDeniedApproval) {
-      sec.classList.remove('active');
-    } else if (activeTabKey === tKey) {
-      sec.classList.add('active');
-    }
+    sec.classList.toggle('active', Boolean(hasAnyTeam && !isPendingApproval && !isDeniedApproval && activeTabKey === tKey));
   });
   if (isPendingApproval || isDeniedApproval) {
     ['drills', 'videos'].forEach(libTab => {
@@ -464,7 +461,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   }
 
   closeSessionBuilderModalView();
-  let tabKey = rawTabKey === 'builder' ? 'calendar' : rawTabKey;
+  let tabKey = rawTabKey === 'builder' || rawTabKey === 'home' ? 'calendar' : rawTabKey;
   if (
     (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
     (tabKey === 'drills' && !libAccess.drills && role === 'Team Manager') ||
