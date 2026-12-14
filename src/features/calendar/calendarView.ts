@@ -1,5 +1,6 @@
 import { sortCalendarEventsChronologically } from '../../shared/utils/calendarParsers.ts';
 import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName, toIsoDate } from '../../shared/utils/text.ts';
+import { renderCalendarTopAgendaCardView } from './calendarTopAgendaCard.ts';
 import { openExpandedCalendarDayModalView, type ExpandedDayEventItem } from './expandedDayModal.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
 
@@ -100,161 +101,7 @@ export function findCalendarSourceRecord<T extends Record<string, any>>(
   return null;
 }
 
-export function renderCalendarNextUpBannerView(params: {
-  isPlayerView?: boolean;
-  allEvents: Array<Record<string, any>>;
-  todayIso: string;
-  activeTeamName: string;
-  userTeams: string[];
-  persistCurrentTeamState: () => unknown;
-  loadTeamStateFromStorage: (teamName: string) => void;
-  getTeamState: (teamName: string) => { savedSessions: Array<Record<string, any>>; savedGames: Array<Record<string, any>> };
-  loadGameIntoPlanner: (g: Record<string, any>) => void;
-  loadSessionIntoBuilder: (s: Record<string, any>) => void;
-  setActiveBuilderPhaseTab?: (tab: string) => void;
-  showToast?: (msg: string) => void;
-}): void {
-  const {
-    isPlayerView,
-    allEvents,
-    todayIso,
-    activeTeamName,
-    userTeams,
-    loadTeamStateFromStorage,
-    getTeamState,
-    loadGameIntoPlanner,
-    loadSessionIntoBuilder,
-    setActiveBuilderPhaseTab,
-    showToast
-  } = params;
-  const bannerEl = document.getElementById('calendarNextUpBanner');
-  if (!bannerEl) return;
-
-  if (!Array.isArray(allEvents) || allEvents.length === 0) {
-    bannerEl.style.display = 'none';
-    bannerEl.innerHTML = '';
-    return;
-  }
-
-  const sorted = sortCalendarEventsChronologically(allEvents.filter(ev => ev && ev.date));
-  if (sorted.length === 0) {
-    bannerEl.style.display = 'none';
-    return;
-  }
-
-  const todayEvent = sorted.find(ev => ev.date === todayIso);
-  const upcomingEvent = sorted.find(ev => (ev.date || '') > todayIso);
-  const targetEv = todayEvent || upcomingEvent || sorted[sorted.length - 1];
-  const displayTeam = targetEv.team || targetEv.sourceTeam || activeTeamName;
-  const targetTeam = resolveCalendarTargetTeam(
-    targetEv.sourceTeam || targetEv.team,
-    userTeams,
-    activeTeamName
-  );
-  const isToday = targetEv.date === todayIso;
-  const isPast = (targetEv.date || '') < todayIso;
-  const isGame = targetEv.kind === 'game';
-
-  const pillLabel = isToday
-    ? 'Today • ' + (isGame ? 'Match Day' : 'Training Session')
-    : isPast
-      ? 'Last Event • ' + targetEv.date
-      : 'Next Up • ' + targetEv.date;
-
-  const metaSub = isGame
-    ? 'Kickoff: ' + (targetEv.time || 'TBD') + ' • ' + (targetEv.location || 'Field TBD')
-    : (targetEv.time ? 'Time: ' + targetEv.time + ' • ' : '') +
-      'Coach: ' + resolveEffectiveSessionCoachName(targetEv.coach, targetEv.createdByName) +
-      ' • ' + (targetEv.partsCount || 0) + ' Activities';
-
-  bannerEl.style.display = 'block';
-  bannerEl.innerHTML =
-    '<div class="next-up-banner' + (isGame ? ' game-next-up' : '') + '">' +
-      '<div style="display:flex;flex-direction:column;gap:4px;">' +
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-          '<span class="badge ' + (isToday ? 'badge-amber' : 'badge-navy') + ' next-up-pill">' + escapeHtml(pillLabel) + '</span>' +
-          '<span style="font-size:0.74rem;font-weight:700;color:#bae6fd;">' + escapeHtml(displayTeam) + '</span>' +
-        '</div>' +
-        '<div style="font-size:1.05rem;font-weight:900;line-height:1.25;">' + escapeHtml(targetEv.title) + '</div>' +
-        '<div style="font-size:0.76rem;color:#e0f2fe;font-weight:600;">' + escapeHtml(metaSub) + '</div>' +
-      '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-        '<button type="button" class="btn btn-emerald btn-sm" id="nextUpOpenEventBtn">' +
-          (isGame
-            ? isPlayerView ? 'Match Info' : 'Open Game Day Lineups'
-            : isPlayerView
-              ? 'Open Learning Suite'
-              : targetEv.isDraft ? 'Build Session Plan' : 'Open Session Plan') +
-        '</button>' +
-        (!isPlayerView
-          ? '<button type="button" class="btn btn-outline btn-sm next-up-att-btn" id="nextUpTakeAttendanceBtn">&#10003; Take Attendance</button>'
-          : '') +
-      '</div>' +
-    '</div>';
-
-  const openTargetEvent = (scrollToAttendance: boolean) => {
-    if (isGame && isPlayerView) {
-      if (typeof showToast === 'function') {
-        showToast(
-          (displayTeam ? displayTeam + ' • ' : '') +
-            targetEv.title +
-            ' on ' +
-            targetEv.date +
-            (targetEv.time ? ' at ' + targetEv.time : '') +
-            (targetEv.location ? ' (' + targetEv.location + ')' : '')
-        );
-      }
-      return;
-    }
-    try {
-      if (
-        targetTeam &&
-        targetTeam.toLowerCase() !== String(activeTeamName || '').trim().toLowerCase() &&
-        (userTeams.length === 0 || userTeams.includes(targetTeam))
-      ) {
-        loadTeamStateFromStorage(targetTeam);
-      }
-      const { savedGames, savedSessions } = getTeamState(targetTeam);
-      if (isGame) {
-        const g = findCalendarSourceRecord(savedGames, targetEv.id, 'game', targetEv);
-        if (g) {
-          loadGameIntoPlanner(g);
-          if (scrollToAttendance) {
-            setTimeout(() => {
-              const rosterCard = document.getElementById('gameRosterTitle');
-              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 80);
-          }
-        } else if (typeof showToast === 'function') {
-          showToast('Could not locate that game in team storage.');
-        }
-      } else {
-        const s = findCalendarSourceRecord(savedSessions, targetEv.id, 'session', targetEv);
-        if (s) {
-          loadSessionIntoBuilder(s);
-          if (!isPlayerView && scrollToAttendance) {
-            if (typeof setActiveBuilderPhaseTab === 'function') setActiveBuilderPhaseTab('attendance');
-            setTimeout(() => {
-              const rosterCard = document.getElementById('rosterSummaryText');
-              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 80);
-          }
-        } else if (typeof showToast === 'function') {
-          showToast('Could not locate that session in team storage.');
-        }
-      }
-    } catch {
-      if (typeof showToast === 'function') {
-        showToast('Could not open that calendar item. Try refreshing.');
-      }
-    }
-  };
-
-  const openBtn = document.getElementById('nextUpOpenEventBtn');
-  const attBtn = document.getElementById('nextUpTakeAttendanceBtn');
-  if (openBtn) openBtn.onclick = () => openTargetEvent(false);
-  if (attBtn) attBtn.onclick = () => openTargetEvent(true);
-}
+// Top calendar agenda card rendered via calendarTopAgendaCard.ts
 
 let selectedMobileCalendarDateIso = getLocalTodayIso();
 
@@ -399,20 +246,14 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
 
   const isPlayerView = ctx.currentUserRole === 'Player';
   const sortedEvents = sortCalendarEventsChronologically(allEvents);
-  renderCalendarNextUpBannerView({
-    isPlayerView,
-    allEvents: sortedEvents,
-    todayIso,
-    activeTeamName: ctx.activeTeamName,
-    userTeams: ctx.userTeams,
-    persistCurrentTeamState: ctx.persistCurrentTeamState,
-    loadTeamStateFromStorage: ctx.loadTeamStateFromStorage,
-    getTeamState: ctx.getTeamState,
-    loadGameIntoPlanner: ctx.loadGameIntoPlanner,
-    loadSessionIntoBuilder: ctx.loadSessionIntoBuilder,
-    setActiveBuilderPhaseTab: ctx.setActiveBuilderPhaseTab,
-    showToast: ctx.showToast
-  });
+  const monthPrefix = year + '-' + String(month + 1).padStart(2, '0') + '-';
+  if (ctx.calendarViewMode === 'month') {
+    if (!selectedMobileCalendarDateIso || !selectedMobileCalendarDateIso.startsWith(monthPrefix)) {
+      selectedMobileCalendarDateIso = todayIso.startsWith(monthPrefix) ? todayIso : monthPrefix + '01';
+    }
+  } else if (!selectedMobileCalendarDateIso) {
+    selectedMobileCalendarDateIso = todayIso;
+  }
 
   const renderEventChipHtml = (ev: Record<string, any>, extraStyle: string) => {
     const accent = ctx.getCalendarTeamAccent(ev.team);
@@ -483,7 +324,8 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     kind: string | null,
     id: string | null,
     targetTeamName: string,
-    evKey?: string | null
+    evKey?: string | null,
+    scrollToAttendance = false
   ) => {
     const cleanKey = evKey ? String(evKey).trim() : '';
     const cleanId = id == null ? '' : String(id).trim();
@@ -526,6 +368,12 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         const g = findCalendarSourceRecord(savedGames, cleanId, 'game', matchedEv);
         if (g) {
           ctx.loadGameIntoPlanner(g);
+          if (scrollToAttendance) {
+            setTimeout(() => {
+              const rosterCard = document.getElementById('gameRosterTitle');
+              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+          }
         } else if (typeof ctx.showToast === 'function') {
           ctx.showToast('Could not locate that game in team storage.');
         }
@@ -533,6 +381,13 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         const s = findCalendarSourceRecord(savedSessions, cleanId, 'session', matchedEv);
         if (s) {
           ctx.loadSessionIntoBuilder(s);
+          if (!isPlayerView && scrollToAttendance) {
+            if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab('attendance');
+            setTimeout(() => {
+              const rosterCard = document.getElementById('rosterSummaryText');
+              if (rosterCard) rosterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+          }
         } else if (typeof ctx.showToast === 'function') {
           ctx.showToast('Could not locate that session in team storage.');
         }
@@ -544,6 +399,32 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     }
   };
 
+  const renderTopAgenda = () => {
+    renderCalendarTopAgendaCardView({
+      isPlayerView,
+      allEvents: sortedEvents,
+      selectedDateIso: selectedMobileCalendarDateIso || todayIso,
+      todayIso,
+      activeTeamName: ctx.activeTeamName,
+      hasActiveTeam: Boolean(ctx.activeTeamName || visibleTeams.length > 0 || ctx.userTeams.length > 0),
+      onJumpToToday: () => {
+        selectedMobileCalendarDateIso = todayIso;
+        ctx.calendarCursorDate.setTime(new Date().getTime());
+        renderCalendarView(ctx);
+      },
+      onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind),
+      onOpenEvent: (ev, scrollToAttendance) =>
+        openCalendarEventRecord(
+          ev.kind,
+          ev.id != null ? String(ev.id) : '',
+          ev.sourceTeam || ev.team || ctx.activeTeamName,
+          ev.evKey,
+          scrollToAttendance
+        )
+    });
+  };
+  renderTopAgenda();
+
   const openExpandedDayModal = (isoDate: string) => {
     const dayEvents = sortedEvents.filter(ev => ev.date === isoDate) as ExpandedDayEventItem[];
     openExpandedCalendarDayModalView(isoDate, dayEvents, {
@@ -554,13 +435,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind)
     });
   };
-
-  const monthPrefix = year + '-' + String(month + 1).padStart(2, '0') + '-';
-  if (ctx.calendarViewMode === 'month') {
-    if (!selectedMobileCalendarDateIso || !selectedMobileCalendarDateIso.startsWith(monthPrefix)) {
-      selectedMobileCalendarDateIso = todayIso.startsWith(monthPrefix) ? todayIso : monthPrefix + '01';
-    }
-  }
 
   let html = '';
   if (ctx.calendarViewMode === 'month') {
@@ -638,8 +512,9 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       d.setDate(startOfWeek.getDate() + i);
       const iso = toIsoDate(d);
       const dayEvents = sortedEvents.filter(ev => ev.date === iso);
+      const isSelected = iso === selectedMobileCalendarDateIso;
       html +=
-        '<div class="calendar-day' + (iso === todayIso ? ' today-cell' : '') + '" data-date-iso="' + iso + '" style="min-height:175px;"' +
+        '<div class="calendar-day' + (iso === todayIso ? ' today-cell' : '') + (isSelected ? ' selected-day-cell' : '') + '" data-date-iso="' + iso + '" style="min-height:175px;"' +
         ' title="Click date to view full day schedule">' +
           '<div class="calendar-day-top">' +
             '<span class="calendar-day-num">' + weekdaysSun[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
@@ -695,80 +570,30 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     if (mobNext) mobNext.onclick = () => document.getElementById('nextMonthBtn')?.click();
   }
 
-  const renderMobileSelectedAgenda = () => {
-    if (!mobileFooterEl) return;
+  if (mobileFooterEl) {
     if (ctx.calendarViewMode !== 'month') {
       mobileFooterEl.innerHTML = '';
       mobileFooterEl.style.display = 'none';
-      return;
+    } else {
+      mobileFooterEl.style.display = '';
+      mobileFooterEl.innerHTML =
+        '<div class="cal-mobile-legend">' +
+          '<span class="cal-legend-item"><span class="cal-mobile-dot dot-game"></span>Game</span>' +
+          '<span class="cal-legend-item"><span class="cal-mobile-dot dot-practice"></span>Practice</span>' +
+          '<span class="cal-legend-item"><span class="cal-mobile-dot dot-draft"></span>Plan / Draft</span>' +
+        '</div>';
     }
-    mobileFooterEl.style.display = '';
-    const selIso = selectedMobileCalendarDateIso || todayIso;
-    const selDateObj = new Date(selIso + 'T12:00:00');
-    const selLabel = !isNaN(selDateObj.getTime())
-      ? selDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-      : selIso;
-    const dayEvents = sortedEvents.filter(ev => ev.date === selIso);
-
-    mobileFooterEl.innerHTML =
-      '<div class="cal-mobile-legend">' +
-        '<span class="cal-legend-item"><span class="cal-mobile-dot dot-game"></span>Game</span>' +
-        '<span class="cal-legend-item"><span class="cal-mobile-dot dot-practice"></span>Practice</span>' +
-        '<span class="cal-legend-item"><span class="cal-mobile-dot dot-draft"></span>Plan / Draft</span>' +
-      '</div>' +
-      '<div class="cal-mobile-agenda-card">' +
-        '<div class="cal-mobile-agenda-header">' +
-          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-            '<strong style="font-size:0.86rem;color:#0A2647;">' + escapeHtml(selLabel) + '</strong>' +
-            (selIso === todayIso ? '<span class="badge badge-navy">Today</span>' : '') +
-          '</div>' +
-          (!isPlayerView
-            ? '<div style="display:flex;align-items:center;gap:6px;">' +
-                '<button type="button" class="btn btn-primary btn-sm" id="calMobileAddSessionBtn" style="font-size:0.71rem;padding:4px 9px;">+ Session</button>' +
-                '<button type="button" class="btn btn-emerald btn-sm" id="calMobileAddGameBtn" style="font-size:0.71rem;padding:4px 9px;">+ Game</button>' +
-              '</div>'
-            : '') +
-        '</div>' +
-        '<div class="cal-mobile-agenda-list">' +
-          (dayEvents.length === 0
-            ? '<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">No events on this day.' + (!isPlayerView ? ' Tap any day or + Session / + Game above to add.' : '') + '</div>'
-            : dayEvents.map(ev => renderEventChipHtml(ev, 'padding:9px 11px;font-size:0.8rem;')).join('')) +
-        '</div>' +
-      '</div>';
-
-    const addSessBtn = document.getElementById('calMobileAddSessionBtn');
-    const addGameBtn = document.getElementById('calMobileAddGameBtn');
-    if (addSessBtn) addSessBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'session');
-    if (addGameBtn) addGameBtn.onclick = () => ctx.openCalendarAddEventModal(selIso, 'game');
-
-    mobileFooterEl.querySelectorAll('.calendar-event').forEach(node => {
-      const evEl = node as HTMLElement;
-      evEl.onclick = e => {
-        e.stopPropagation();
-        openCalendarEventRecord(
-          evEl.getAttribute('data-ev-kind'),
-          evEl.getAttribute('data-ev-id'),
-          evEl.getAttribute('data-ev-team') || ctx.activeTeamName,
-          evEl.getAttribute('data-cal-ev-key')
-        );
-      };
-    });
-  };
-  renderMobileSelectedAgenda();
+  }
 
   grid.querySelectorAll('.calendar-day:not(.empty)').forEach(node => {
     const dayEl = node as HTMLElement;
     dayEl.onclick = () => {
       const iso = dayEl.getAttribute('data-date-iso');
       if (!iso) return;
-      const isMobileMonth =
-        typeof window !== 'undefined' && window.innerWidth <= 768 && ctx.calendarViewMode === 'month';
-      if (isMobileMonth) {
-        selectedMobileCalendarDateIso = iso;
-        grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
-        dayEl.classList.add('selected-day-cell');
-        renderMobileSelectedAgenda();
-      }
+      selectedMobileCalendarDateIso = iso;
+      grid.querySelectorAll('.calendar-day.selected-day-cell').forEach(el => el.classList.remove('selected-day-cell'));
+      dayEl.classList.add('selected-day-cell');
+      renderTopAgenda();
       openExpandedDayModal(iso);
     };
   });

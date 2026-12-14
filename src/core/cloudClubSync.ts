@@ -517,7 +517,7 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
       String(ctx.currentUser.email || '').trim().toLowerCase(),
       typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : ''
     );
-    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'drills', 'videos', 'settings', 'inbox']);
+    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'drills', 'videos', 'profile', 'settings', 'inbox']);
     ctx.renderActiveTeamTabOnly(ctx.activeTabKey);
     ctx.dirtyTabTracker.consumeDirty(ctx.activeTabKey);
   }

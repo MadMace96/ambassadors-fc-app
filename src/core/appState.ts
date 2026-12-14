@@ -72,7 +72,7 @@ export interface AppState {
   recentDrillTagsMemory: string[];
   drillLibrary: any[];
   videoLibrary: any[];
-  activeFilmSubTab: 'club' | 'team';
+  activeFilmSubTab: 'club' | 'team' | 'drills';
   teamFilmLinks: TeamFilmLinkRecord[];
 
   // Governance & registries
@@ -175,9 +175,10 @@ function ensureDefaultDrillsPresent(drillLibrary: any[]): void {
 export function createInitialAppState(): AppState {
   const initialOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const { app, auth, db } = initFirebaseClient(initialOffline);
-  const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'settings']);
+  const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'profile', 'settings']);
   const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
-  const resolvedTabParam = rawTabParam === 'home' ? 'calendar' : rawTabParam;
+  const initialFilmSubTab: 'club' | 'team' | 'drills' = rawTabParam === 'drills' ? 'drills' : 'club';
+  const resolvedTabParam = rawTabParam === 'home' ? 'calendar' : rawTabParam === 'drills' ? 'videos' : rawTabParam;
   const initialBootTab = allowedBootTabs.has(resolvedTabParam) ? resolvedTabParam : 'calendar';
 
   try {
@@ -345,7 +346,7 @@ export function createInitialAppState(): AppState {
     recentDrillTagsMemory: loadRecentDrillTagsMemory(),
     drillLibrary,
     videoLibrary,
-    activeFilmSubTab: 'club',
+    activeFilmSubTab: initialFilmSubTab,
     teamFilmLinks: [],
 
     versionHistoryLog: loadAndUpgradeVersionHistoryLog(),

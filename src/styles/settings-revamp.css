@@ -223,8 +223,23 @@ html[data-resolved-theme="dark"] .settings-admin-stack,
 html[data-resolved-theme="dark"] .settings-subsection-divider {
   border-color: var(--dark-border, #3f4147);
 }
+.settings-two-col-grid,
+.profile-two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.profile-photo-block {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.topbar-role-hidden {
+  display: none !important;
+}
 @media (max-width: 768px) {
-  .settings-two-col-grid { grid-template-columns: 1fr; }
+  .settings-two-col-grid,
+  .profile-two-col-grid { grid-template-columns: 1fr; }
   .settings-card { padding: 12px; }
   .settings-accordion-summary { padding: 11px 12px; }
 }

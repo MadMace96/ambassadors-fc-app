@@ -11,7 +11,7 @@ import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
 import { closeExpandedCalendarDayModalView, initCalendarDomHandlers } from './features/calendar/index.ts';
-import { initBulkImporterModalController, initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
+import { initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
 import {
   initGovernanceDomHandlers,
@@ -126,17 +126,6 @@ onDomReady(() => {
 
   initPwaInstallControls(openCustomConfirmModal, showToast, {
     flushPendingPersistence: () => (rt.persistTeamScheduler.hasPending() ? rt.persistTeamScheduler.flush() : undefined)
-  });
-
-  initBulkImporterModalController({
-    getIsClubAdmin: () => state.isClubAdmin,
-    getDrillLibrary: () => state.drillLibrary,
-    rememberRecentDrillTags: rt.rememberRecentDrillTags,
-    persistCurrentTeamState: rt.persistCurrentTeamState,
-    renderDrillLibrary: rt.renderDrillLibrary,
-    renderInBuilderDrillDrawerList: rt.renderInBuilderDrillDrawerList,
-    updateWorkspaceBadges: rt.updateWorkspaceBadges,
-    showToast
   });
 
   rt.drillEditorController.bindDrillEditModalEvents();

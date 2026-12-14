@@ -12,6 +12,7 @@ export type OnboardingPreviewTab =
   | 'drills'
   | 'videos'
   | 'roster'
+  | 'profile'
   | 'settings';
 
 export type OnboardingActionTarget = OnboardingPreviewTab | 'learning-suite';

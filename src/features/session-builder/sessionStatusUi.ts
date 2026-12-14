@@ -5,12 +5,14 @@ import {
   closeAllStickyUpMenus,
   isPlayerProfileViewOpen
 } from './stickyBarPopovers.ts';
+import { syncTopBarBottomCssVar } from './topBarContextUi.ts';
 
 export interface SessionStatusUiContext {
   currentUser: Record<string, any> | null;
   currentUserRole?: string;
   userTeams: string[];
   activeTabKey: string;
+  activeFilmSubTab?: 'club' | 'team' | 'drills';
   activeTeamName: string;
   userLibraryAccess: { drills: boolean; videos: boolean };
   currentEditingSessionId: string | null;
@@ -295,12 +297,26 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       activeCtx = 'gameday';
     } else if (ctx.activeTabKey === 'roster' && !isPlayerView) {
       activeCtx = 'roster';
-    } else if (ctx.activeTabKey === 'drills' && !isPlayerView && ctx.userLibraryAccess.drills) {
-      const canImport = document.getElementById('adminBulkImportDrillsBtn')?.style.display !== 'none';
-      const canAdd = document.getElementById('adminAddNewDrillBtn')?.style.display !== 'none';
-      if (canImport || canAdd) activeCtx = 'drills';
     }
   }
+
+  const inDrillsView = Boolean(
+    hasWorkspaceAccess &&
+    !builderOpen &&
+    !profileOpen &&
+    !attendanceSummaryOpen &&
+    (ctx.activeTabKey === 'drills' || (ctx.activeTabKey === 'videos' && ctx.activeFilmSubTab === 'drills')) &&
+    !isPlayerView &&
+    ctx.currentUserRole !== 'Team Manager' &&
+    ctx.userLibraryAccess.drills
+  );
+  const canAddDrill = Boolean(inDrillsView && document.getElementById('adminAddNewDrillBtn')?.style.display !== 'none');
+  const drillAddBottomBar = document.getElementById('drillAddBottomBar');
+  if (drillAddBottomBar) drillAddBottomBar.classList.toggle('visible', canAddDrill);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('has-drill-add-bottom-bar', canAddDrill);
+  }
+  if (canAddDrill) syncTopBarBottomCssVar();
 
   const previewBarRow = document.getElementById('builderPreviewBarRow');
   bar.classList.toggle('visible', Boolean(activeCtx));

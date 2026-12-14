@@ -707,7 +707,7 @@ export function initAuthDomHandlers(
   const handleTeamChange = (newTeam: string) => {
     if (newTeam && newTeam !== ctx.getActiveTeamName() && ctx.getUserTeams().includes(newTeam)) {
       ctx.loadTeamStateFromStorage(newTeam);
-      if (ctx.getActiveTabKey() === 'settings') ctx.renderSettingsPanel();
+      if (ctx.getActiveTabKey() === 'profile' || ctx.getActiveTabKey() === 'settings') ctx.renderSettingsPanel();
       ctx.showToast('Switched active team to ' + newTeam);
     }
   };

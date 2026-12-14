@@ -176,11 +176,11 @@ export function renderDrillLibraryView(ctx: {
 
   const currentUserRole =
     typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : (ctx.isClubAdmin ? 'Club Admin' : '');
+  const isCoachOrAdmin =
+    Boolean(ctx.isClubAdmin) || currentUserRole === 'Head Coach' || currentUserRole === 'Assistant Coach';
   const canAddNewDrills = Boolean(ctx.userLibraryAccess.drills && (ctx.isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewBtn = document.getElementById('adminAddNewDrillBtn');
   if (addNewBtn) addNewBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
-  const bulkImportBtn = document.getElementById('adminBulkImportDrillsBtn');
-  if (bulkImportBtn) bulkImportBtn.style.display = ctx.isClubAdmin ? 'inline-flex' : 'none';
 
   // Keep Drill Library free of Drive popups/banners; background auto-sync populates drills silently.
   const driveAuthBanner = document.getElementById('drillDriveAuthBanner');
@@ -188,13 +188,15 @@ export function renderDrillLibraryView(ctx: {
 
   if (!grid) return;
 
-  if (!ctx.userLibraryAccess.drills) {
+  if (!isCoachOrAdmin || !ctx.userLibraryAccess.drills) {
     grid.innerHTML = '';
     if (creatorBannerEl) creatorBannerEl.style.display = 'none';
     return;
   }
 
   const validDrills = sortDrillsByOrder(ctx.drillLibrary.filter(hasVisibleDrillContent));
+  const subtabCountEl = document.getElementById('filmDrillsSubtabCount');
+  if (subtabCountEl) subtabCountEl.textContent = String(validDrills.length);
   const creatorFilter = ctx.activeDrillCreatorFilter;
   const isCreatorView = Boolean(creatorFilter && (creatorFilter.name || creatorFilter.url));
   const creatorScopedDrills = isCreatorView && creatorFilter ? validDrills.filter(d => doesDrillMatchCreator(d, creatorFilter)) : validDrills;

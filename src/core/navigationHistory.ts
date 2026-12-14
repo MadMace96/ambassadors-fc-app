@@ -28,7 +28,6 @@ const NAV_MODAL_IDS = [
   'inBuilderDrillDrawerBackdrop',
   'inBuilderVideoPickerModal',
   'drillEditModal',
-  'bulkImportDrillsModal',
   'customModalBackdrop',
   'bulkRosterMergeModal',
   'calendarAddEventModal',

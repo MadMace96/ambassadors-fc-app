@@ -8,7 +8,7 @@ export interface StickyBarPopoverHandlersOptions {
 
 const GAMEDAY_SUBPAGE_LABELS: Record<string, string> = {
   lineup: 'Lineup & Pitch',
-  subs: 'Subbing',
+  subs: 'Sub Rotation',
   notes: 'Coaching Notes',
   stats: 'Live Stats',
   attendance: 'Attendance'

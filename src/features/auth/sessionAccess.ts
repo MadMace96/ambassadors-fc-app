@@ -38,6 +38,8 @@ export interface SessionAccessContext extends PermissionsRegistryContext {
   setActiveTeamName: (name: string) => void;
   getActiveTabKey: () => string;
   setActiveTabKey: (tab: string) => void;
+  getActiveFilmSubTab?: () => 'club' | 'team' | 'drills';
+  setActiveFilmSubTab?: (tab: 'club' | 'team' | 'drills') => void;
   getActiveUrlInviteToken: () => string;
   setActiveUrlInviteToken: (token: string) => void;
   canManageMasterRosterDeletes: () => boolean;
@@ -115,19 +117,9 @@ export function populateTeamDropdownsView(
       .map((t, idx) => {
         const shouldCheck = prevChecked.size > 0 ? prevChecked.has(t.name) : t.name === activeTeamName || idx === 0;
         return (
-          '<label class="team-checkbox-pill">' +
-            '<input type="checkbox" class="invite-team-cb" value="' +
-            escapeHtml(t.name) +
-            '"' +
-            (shouldCheck ? ' checked' : '') +
-            '>' +
-            '<span>' +
-            escapeHtml(t.name) +
-            '</span>' +
-            '<span style="font-family:monospace;font-size:0.68rem;color:#64748b;">(' +
-            escapeHtml(t.code) +
-            ')</span>' +
-          '</label>'
+          '<label class="team-checkbox-pill"><input type="checkbox" class="invite-team-cb" value="' +
+          escapeHtml(t.name) + '"' + (shouldCheck ? ' checked' : '') + '><span>' + escapeHtml(t.name) +
+          '</span><span style="font-family:monospace;font-size:0.68rem;color:#64748b;">(' + escapeHtml(t.code) + ')</span></label>'
         );
       })
       .join('');
@@ -289,10 +281,6 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const canAddNewDrills = Boolean(userLibraryAccess.drills && (isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewDrillBtn = document.getElementById('adminAddNewDrillBtn');
   if (addNewDrillBtn) addNewDrillBtn.style.display = canAddNewDrills ? 'inline-flex' : 'none';
-  const bulkImportDrillsBtn = document.getElementById('adminBulkImportDrillsBtn');
-  if (bulkImportDrillsBtn) bulkImportDrillsBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
-  const bulkImportModal = document.getElementById('bulkImportDrillsModal');
-  if (bulkImportModal && !isClubAdmin) bulkImportModal.classList.remove('open');
   if (roleBadge) {
     roleBadge.textContent = isPendingApproval ? 'Pending Approval' : currentUserRole;
     roleBadge.className =
@@ -321,28 +309,34 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     bulkReplaceBtn.style.display = ctx.canManageMasterRosterDeletes() ? 'inline-flex' : 'none';
   }
 
+  const isCoachOrAdmin = isClubAdmin || currentUserRole === 'Head Coach' || currentUserRole === 'Assistant Coach';
   const gamedayNavBtn = document.querySelector('.nav-tab[data-tab="gameday"]') as HTMLElement | null;
-  const drillNavBtn = document.querySelector('.nav-tab[data-tab="drills"]') as HTMLElement | null;
   const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
+  const drillsSubBtn = document.getElementById('filmSubTabDrillsBtn');
   if (gamedayNavBtn) gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  if (drillNavBtn) {
-    drillNavBtn.classList.toggle('locked-tab', !userLibraryAccess.drills);
-    drillNavBtn.style.display = isPlayerView || (isTeamManager && !userLibraryAccess.drills) ? 'none' : 'inline-flex';
-  }
+  if (drillsSubBtn) drillsSubBtn.style.display = isCoachOrAdmin ? 'inline-flex' : 'none';
+  if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
   if (videoNavBtn) {
     videoNavBtn.classList.toggle('locked-tab', !userLibraryAccess.videos);
     videoNavBtn.style.display = isTeamManager && !userLibraryAccess.videos ? 'none' : 'inline-flex';
   }
 
   let activeTabKey = ctx.getActiveTabKey() === 'home' ? 'calendar' : ctx.getActiveTabKey();
+  if (activeTabKey === 'drills') {
+    if (isCoachOrAdmin && userLibraryAccess.drills) {
+      activeTabKey = 'videos';
+      ctx.setActiveFilmSubTab?.('drills');
+    } else {
+      activeTabKey = 'calendar';
+    }
+  }
   ctx.setActiveTabKey(activeTabKey);
   if (isPlayerView && isSessionBuilderModalOpen()) closeSessionBuilderModalView();
   if (
     activeTabKey === 'builder' ||
-    (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'drills' || activeTabKey === 'roster')) ||
-    (activeTabKey === 'drills' && !userLibraryAccess.drills && isTeamManager) ||
+    (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'roster')) ||
     (activeTabKey === 'videos' && !userLibraryAccess.videos && isTeamManager)
   ) {
     activeTabKey = 'calendar';
@@ -369,7 +363,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const approvalDetailsEl = document.getElementById('pendingApprovalDetailsText');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
   const teamTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox'];
-  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'drills', 'videos'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'videos'];
   const hasAnyTeam = userTeams.length > 0;
   if (!hasAnyTeam || isPendingApproval || isDeniedApproval) closeSessionBuilderModalView();
 
@@ -402,10 +396,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     sec.classList.toggle('active', Boolean(hasAnyTeam && !isPendingApproval && !isDeniedApproval && activeTabKey === tKey));
   });
   if (isPendingApproval || isDeniedApproval) {
-    ['drills', 'videos'].forEach(libTab => {
-      const sec = document.getElementById('tab-' + libTab);
-      if (sec) sec.classList.remove('active');
-    });
+    document.getElementById('tab-videos')?.classList.remove('active');
   }
 
   const activeTeamName = ctx.getActiveTeamName();
@@ -465,10 +456,19 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
 
   closeSessionBuilderModalView();
   closeTransientOverlayModals();
+  const isCoachOrAdmin = role === 'Club Admin' || role === 'Head Coach' || role === 'Assistant Coach';
   let tabKey = rawTabKey === 'builder' || rawTabKey === 'home' ? 'calendar' : rawTabKey;
+  if (tabKey === 'drills') {
+    if (isCoachOrAdmin) {
+      tabKey = 'videos';
+      ctx.setActiveFilmSubTab?.('drills');
+    } else {
+      tabKey = 'calendar';
+    }
+  }
+  if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
   if (
-    (isPlayerView && (tabKey === 'gameday' || tabKey === 'drills' || tabKey === 'roster')) ||
-    (tabKey === 'drills' && !libAccess.drills && role === 'Team Manager') ||
+    (isPlayerView && (tabKey === 'gameday' || tabKey === 'roster')) ||
     (tabKey === 'videos' && !libAccess.videos && role === 'Team Manager')
   ) {
     tabKey = 'calendar';
@@ -485,7 +485,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   const approvalGate = document.getElementById('pendingAdminApprovalGate');
   const pendingGate = document.getElementById('pendingTeamAccessGate');
   const teamTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox'];
-  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'drills', 'videos'];
+  const gatedTabs = ['home', 'calendar', 'gameday', 'roster', 'inbox', 'videos'];
 
   if (approvalGate) approvalGate.style.display = isPendingOrDenied && gatedTabs.includes(tabKey) ? 'block' : 'none';
   if (isPendingOrDenied && gatedTabs.includes(tabKey)) {
@@ -510,16 +510,20 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
     ctx.renderGameRoster();
     ctx.renderGamePitch();
   }
-  if (tabKey === 'drills') {
-    ctx.renderDrillLibrary();
-    void ctx.syncLocalDrillMediaFiles?.();
-    void ctx.syncDrillsFromDriveFolder?.();
-    void ctx.syncDrillsFromGoogleSheet();
+  if (tabKey === 'videos') {
+    ctx.renderVideoLibrary();
+    if (isCoachOrAdmin) {
+      ctx.renderDrillLibrary();
+      if (ctx.getActiveFilmSubTab?.() === 'drills') {
+        void ctx.syncLocalDrillMediaFiles?.();
+        void ctx.syncDrillsFromDriveFolder?.();
+        void ctx.syncDrillsFromGoogleSheet();
+      }
+    }
   }
-  if (tabKey === 'videos') ctx.renderVideoLibrary();
   if (tabKey === 'roster') ctx.renderRoster();
   if (tabKey === 'inbox' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afc:render-inbox'));
-  if (tabKey === 'settings') {
+  if (tabKey === 'profile' || tabKey === 'settings') {
     ctx.renderSettingsPanel();
     if (ctx.getCurrentUser() && typeof ctx.refreshClubDocFromCloud === 'function') {
       void ctx.refreshClubDocFromCloud();
@@ -646,15 +650,11 @@ export function enterWorkspaceAsCoachTask(
     }
     const prePerms = computeUserPermissions(cleanEmail, ctx);
     const usedInviteToken = ctx.getActiveUrlInviteToken();
-    if (!isBypass && prePerms.approvalStatus === 'approved') {
-      markCoachInviteAccepted(cleanEmail, nextUser.displayName, usedInviteToken, ctx);
-      ctx.setActiveUrlInviteToken('');
-      if (typeof ctx.syncUserRegistrationToCloud === 'function') {
-        void ctx.syncUserRegistrationToCloud(cleanEmail, ctx.userAccessRegistry[cleanEmail] || null, usedInviteToken);
-      } else {
-        ctx.persistCurrentTeamState();
+    if (!isBypass && (prePerms.approvalStatus === 'approved' || prePerms.approvalStatus === 'pending')) {
+      if (prePerms.approvalStatus === 'approved') {
+        markCoachInviteAccepted(cleanEmail, nextUser.displayName, usedInviteToken, ctx);
+        ctx.setActiveUrlInviteToken('');
       }
-    } else if (!isBypass && prePerms.approvalStatus === 'pending') {
       if (typeof ctx.syncUserRegistrationToCloud === 'function') {
         void ctx.syncUserRegistrationToCloud(cleanEmail, ctx.userAccessRegistry[cleanEmail] || null, usedInviteToken);
       } else {
@@ -667,12 +667,7 @@ export function enterWorkspaceAsCoachTask(
   if (overlay) overlay.style.display = 'none';
   const indicator = document.getElementById('navSignedInIndicator');
   if (indicator) indicator.style.display = 'inline-flex';
-
-  try {
-    localStorage.setItem('afc_last_signed_in_coach', JSON.stringify(nextUser));
-  } catch {
-    /* ignore */
-  }
+  try { localStorage.setItem('afc_last_signed_in_coach', JSON.stringify(nextUser)); } catch { /* ignore */ }
 
   applyAccessControlUIView(ctx);
   ctx.attachFirestoreClubSync();
@@ -698,20 +693,10 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   ctx.setUserTeams([]);
   ctx.setActiveTeamName('');
   ctx.setUserLibraryAccess({ drills: false, videos: false });
-  try {
-    localStorage.removeItem('afc_last_signed_in_coach');
-  } catch {
-    /* ignore */
-  }
+  try { localStorage.removeItem('afc_last_signed_in_coach'); } catch { /* ignore */ }
   const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
   if (coachInputEl) coachInputEl.value = '';
-  if (ctx.auth) {
-    try {
-      ctx.auth.signOut();
-    } catch {
-      /* ignore */
-    }
-  }
+  if (ctx.auth) { try { ctx.auth.signOut(); } catch { /* ignore */ } }
   void disconnectGoogleDriveAccount();
   const overlay = document.getElementById('authGateOverlay');
   if (overlay) overlay.style.display = 'flex';

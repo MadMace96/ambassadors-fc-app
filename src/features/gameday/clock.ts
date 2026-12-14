@@ -6,7 +6,7 @@ export interface MatchClockControlContext {
   getMatchClockInterval: () => ReturnType<typeof setInterval> | null;
   setMatchClockInterval: (iv: ReturnType<typeof setInterval> | null) => void;
   updateMatchClockDisplay: () => void;
-  stopMatchClock: () => void;
+  stopMatchClock: (reason?: 'paused' | 'completed' | 'reset') => void;
   showToast: (msg: string) => void;
 }
 
@@ -17,7 +17,7 @@ export function formatClockSeconds(totalSecs: number): string {
   return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
 }
 
-export function parseClockInputToSeconds(rawVal: unknown, fallbackSeconds = 25 * 60): number {
+export function parseClockInputToSeconds(rawVal: unknown, fallbackSeconds = 40 * 60): number {
   const clean = String(rawVal || '').trim();
   if (!clean) return fallbackSeconds;
   if (clean.includes(':')) {
@@ -31,25 +31,9 @@ export function parseClockInputToSeconds(rawVal: unknown, fallbackSeconds = 25 *
 }
 
 export function bindMatchClockControls(ctx: MatchClockControlContext): void {
-  const matchClockInput = document.getElementById('matchClockInput') as HTMLInputElement | null;
   const matchClockTargetInput = document.getElementById('matchClockTargetInput') as HTMLInputElement | null;
   const toggleMatchClockBtn = document.getElementById('toggleMatchClockBtn');
   const resetMatchClockBtn = document.getElementById('resetMatchClockBtn');
-
-  if (matchClockInput) {
-    matchClockInput.onkeydown = e => {
-      if (e.key === 'Enter') matchClockInput.blur();
-    };
-    matchClockInput.onchange = () => {
-      ctx.stopMatchClock();
-      const targetSecs = Math.max(1, ctx.getMatchClockInitialSeconds() || 40 * 60);
-      const parsed = parseClockInputToSeconds(matchClockInput.value, 0);
-      const clamped = Math.min(parsed, targetSecs);
-      ctx.setMatchClockSeconds(clamped);
-      matchClockInput.value = formatClockSeconds(clamped);
-      ctx.updateMatchClockDisplay();
-    };
-  }
 
   if (matchClockTargetInput) {
     matchClockTargetInput.onkeydown = e => {
@@ -60,7 +44,7 @@ export function bindMatchClockControls(ctx: MatchClockControlContext): void {
       ctx.setMatchClockInitialSeconds(parsedTarget);
       matchClockTargetInput.value = formatClockSeconds(parsedTarget);
       if (ctx.getMatchClockSeconds() >= parsedTarget) {
-        ctx.stopMatchClock();
+        ctx.stopMatchClock('reset');
         ctx.setMatchClockSeconds(0);
       }
       ctx.updateMatchClockDisplay();
@@ -70,7 +54,8 @@ export function bindMatchClockControls(ctx: MatchClockControlContext): void {
   if (toggleMatchClockBtn) {
     toggleMatchClockBtn.onclick = () => {
       if (ctx.getMatchClockInterval()) {
-        ctx.stopMatchClock();
+        ctx.stopMatchClock('paused');
+        ctx.updateMatchClockDisplay();
         return;
       }
       let targetSecs = Math.max(1, ctx.getMatchClockInitialSeconds() || 40 * 60);
@@ -78,11 +63,11 @@ export function bindMatchClockControls(ctx: MatchClockControlContext): void {
         const parsedTarget = Math.max(1, parseClockInputToSeconds(matchClockTargetInput.value, targetSecs));
         targetSecs = parsedTarget;
         ctx.setMatchClockInitialSeconds(targetSecs);
+        matchClockTargetInput.value = formatClockSeconds(targetSecs);
       }
       if (ctx.getMatchClockSeconds() >= targetSecs) {
         ctx.setMatchClockSeconds(0);
       }
-      ctx.updateMatchClockDisplay();
       toggleMatchClockBtn.textContent = 'Pause';
       const iv = setInterval(() => {
         const curSecs = ctx.getMatchClockSeconds();
@@ -92,21 +77,22 @@ export function bindMatchClockControls(ctx: MatchClockControlContext): void {
           ctx.setMatchClockSeconds(nextSecs);
           ctx.updateMatchClockDisplay();
           if (nextSecs >= limitSecs) {
-            ctx.stopMatchClock();
-            ctx.showToast('Half / Match Timer reached ' + formatClockSeconds(limitSecs) + '!');
+            ctx.stopMatchClock('completed');
+            ctx.updateMatchClockDisplay();
           }
         } else {
-          ctx.stopMatchClock();
-          ctx.showToast('Half / Match Timer reached ' + formatClockSeconds(limitSecs) + '!');
+          ctx.stopMatchClock('completed');
+          ctx.updateMatchClockDisplay();
         }
       }, 1000);
       ctx.setMatchClockInterval(iv);
+      ctx.updateMatchClockDisplay();
     };
   }
 
   if (resetMatchClockBtn) {
     resetMatchClockBtn.onclick = () => {
-      ctx.stopMatchClock();
+      ctx.stopMatchClock('reset');
       ctx.setMatchClockSeconds(0);
       ctx.updateMatchClockDisplay();
     };

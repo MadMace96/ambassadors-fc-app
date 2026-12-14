@@ -63,6 +63,7 @@ export interface SyncRuntimeDeps {
   syncDrillsFromDriveFolder?: (folderUrlOrId?: string) => Promise<any>;
   validateUrlInviteTokenBanner: () => void;
   applyAccessControlUI: () => void;
+  loadGameIntoPlanner?: (g: any, opts?: { skipTabSwitch?: boolean }) => void;
 }
 
 export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
@@ -84,10 +85,12 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
     else if (tabKey === 'gameday') {
       deps.renderGameRoster();
       deps.renderGamePitch();
-    } else if (tabKey === 'drills') deps.renderDrillLibrary();
-    else if (tabKey === 'videos') deps.renderVideoLibrary();
+    } else if (tabKey === 'drills' || tabKey === 'videos') {
+      deps.renderVideoLibrary();
+      deps.renderDrillLibrary();
+    }
     else if (tabKey === 'inbox' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('afc:render-inbox'));
-    else if (tabKey === 'settings') deps.renderSettingsPanel();
+    else if (tabKey === 'profile' || tabKey === 'settings') deps.renderSettingsPanel();
     if (isSessionBuilderModalOpen()) deps.renderSessionParts();
   }
 
@@ -175,6 +178,7 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
     persistCurrentTeamState: opts => persistCurrentTeamState(opts),
     hasPendingTeamPersist: () => persistTeamScheduler.hasPending(),
     cancelPendingTeamPersist: () => persistTeamScheduler.cancel(),
+    onRestoreActiveGameOnBoot: g => deps.loadGameIntoPlanner?.(g, { skipTabSwitch: true }),
     showToast
   };
 
@@ -268,10 +272,10 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
   }
 
   function persistCurrentTeamState(options?: { immediate?: boolean }): Promise<void> {
+    saveActiveTeamLocalQuick();
     if (options && options.immediate === true) {
       return persistTeamScheduler.flush() as Promise<void>;
     }
-    saveActiveTeamLocalQuick();
     persistTeamScheduler.schedule();
     return Promise.resolve();
   }

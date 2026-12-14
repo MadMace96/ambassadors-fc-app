@@ -18,11 +18,13 @@ export interface MatchStatTaggerContext {
   rosterPlayers: Array<Record<string, any>>;
   includeTrainOnlyInGame: boolean;
   matchClockSeconds: number;
+  getMatchClockSeconds?: () => number;
   matchClockInitialSeconds: number;
   matchClockInterval: ReturnType<typeof setInterval> | null;
   currentUser: { email?: string; displayName?: string } | null;
   getGameMatchStatTags: () => MatchStatTag[];
   setGameMatchStatTags: (next: MatchStatTag[]) => void;
+  syncLiveGameStatsToSavedGames?: (opts?: { createIfMissing?: boolean; markClean?: boolean }) => { saved: boolean; gameRecord: Record<string, any> | null };
   markGameDirty: (dirty: boolean) => void;
   persistCurrentTeamState: (opts?: { immediate?: boolean }) => unknown;
   renderRoster: () => void;
@@ -224,15 +226,20 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
     document.getElementById('selectHalf2Btn')?.click();
   });
 
+  const commitStatTagsUpdate = (nextTags: MatchStatTag[], immediate = false) => {
+    ctx.setGameMatchStatTags(nextTags);
+    const syncRes = ctx.syncLiveGameStatsToSavedGames?.({ createIfMissing: true, markClean: false });
+    ctx.markGameDirty(!syncRes?.saved);
+    ctx.persistCurrentTeamState(immediate ? { immediate: true } : undefined);
+    renderMatchStatTaggerView(ctx);
+  };
+
   const removeTagById = (tagId: string, toastMsg: string) => {
     const target = tags.find(t => t.id === tagId);
     const next = tags.filter(t => t.id !== tagId);
     if (target?.category === GOAL_FOR_CAT) adjustScoreboardInput('gameGoalsForInput', -1);
     if (target?.category === GOAL_AGAINST_CAT) adjustScoreboardInput('gameGoalsAgainstInput', -1);
-    ctx.setGameMatchStatTags(next);
-    ctx.markGameDirty(true);
-    ctx.persistCurrentTeamState();
-    renderMatchStatTaggerView(ctx);
+    commitStatTagsUpdate(next);
     ctx.showToast(toastMsg);
   };
 
@@ -240,7 +247,8 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
     btn.onclick = () => {
       const cat = btn.getAttribute('data-stat-cat') || '';
       if (!cat) return;
-      const timestamp = captureLiveMatchTimestamp(ctx.matchClockSeconds, ctx.matchClockInitialSeconds);
+      const liveClockSecs = typeof ctx.getMatchClockSeconds === 'function' ? ctx.getMatchClockSeconds() : ctx.matchClockSeconds;
+      const timestamp = captureLiveMatchTimestamp(liveClockSecs, ctx.matchClockInitialSeconds);
       const nextTag: MatchStatTag = {
         id: 'mtag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         playerName: '',
@@ -250,10 +258,7 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
         half: ctx.activeHalf,
         createdAt: Date.now()
       };
-      ctx.setGameMatchStatTags([...tags, nextTag]);
-      ctx.markGameDirty(true);
-      ctx.persistCurrentTeamState();
-      renderMatchStatTaggerView(ctx);
+      commitStatTagsUpdate([...tags, nextTag]);
     };
   });
 
@@ -264,10 +269,7 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       if (lastIdx < 0) return;
       const removeIdx = tags.length - 1 - lastIdx;
       const next = tags.filter((_, i) => i !== removeIdx);
-      ctx.setGameMatchStatTags(next);
-      ctx.markGameDirty(true);
-      ctx.persistCurrentTeamState();
-      renderMatchStatTaggerView(ctx);
+      commitStatTagsUpdate(next);
     };
   });
 
@@ -323,13 +325,10 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       half: ctx.activeHalf,
       createdAt: Date.now()
     };
-    ctx.setGameMatchStatTags([...tags, nextGoal]);
     adjustScoreboardInput('gameGoalsForInput', 1);
     draftScorer = '';
     draftAssist = '';
-    ctx.markGameDirty(true);
-    ctx.persistCurrentTeamState();
-    renderMatchStatTaggerView(ctx);
+    commitStatTagsUpdate([...tags, nextGoal]);
     ctx.showToast(
       'Logged goal for ' + formatPlayerShortName(scorer) + (assist ? ' (Assist: ' + formatPlayerShortName(assist) + ')' : '')
     );
@@ -345,11 +344,8 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       half: ctx.activeHalf,
       createdAt: Date.now()
     };
-    ctx.setGameMatchStatTags([...tags, nextGoal]);
     adjustScoreboardInput('gameGoalsAgainstInput', 1);
-    ctx.markGameDirty(true);
-    ctx.persistCurrentTeamState();
-    renderMatchStatTaggerView(ctx);
+    commitStatTagsUpdate([...tags, nextGoal]);
     ctx.showToast('Logged goal against.');
   });
 

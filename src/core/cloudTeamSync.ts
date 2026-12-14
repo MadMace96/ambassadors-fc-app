@@ -11,6 +11,7 @@ import {
 } from './cloudTeamPersistence.ts';
 import { computeDataSignature, fastClone } from './perf.ts';
 import { getTeamDocSlug, mergeTeamSnapshots, normalizeTombstoneMap } from './snapshotMerge.ts';
+import { getRememberedActiveGameIdForTeam } from '../features/gameday/liveStatsPersistence.ts';
 
 export {
   executePersistCurrentTeamStateTask,
@@ -81,10 +82,12 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
 
   if (ctx.activeTeamName === teamName && ctx.userTeams.includes(teamName)) {
     const prevEditingSess = ctx.getCurrentEditingSessionId();
+    const prevEditingGame = ctx.getCurrentEditingGameId();
     const resolvedSessions = fastClone(mergedState.sessions || []);
+    const resolvedGames = fastClone(mergedState.games || []);
     ctx.applyResolvedTeamState({
       sessions: resolvedSessions,
-      games: fastClone(mergedState.games || []),
+      games: resolvedGames,
       roster: fastClone(mergedState.roster || []).map(normalizePlayerAttendanceModel),
       gameRoster: fastClone(mergedState.gameRoster || mergedState.roster || []).map(normalizePlayerAttendanceModel),
       teamFilmLinks: fastClone(mergedState.teamFilmLinks || []),
@@ -93,6 +96,12 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
       deletedPlayerIds: Object.assign({}, mergedState.deletedPlayerIds || {}),
       deletedTeamFilmIds: Object.assign({}, mergedState.deletedTeamFilmIds || {})
     });
+    if (prevEditingGame && typeof ctx.setGameMatchStatTags === 'function' && !ctx.getHasUnsavedGameChanges?.()) {
+      const updatedGame = resolvedGames.find((g: Record<string, any>) => g && g.id === prevEditingGame);
+      if (updatedGame) {
+        ctx.setGameMatchStatTags(fastClone(Array.isArray(updatedGame.matchStatTags) ? updatedGame.matchStatTags : []));
+      }
+    }
 
     if (prevEditingSess) {
       const updatedSess = resolvedSessions.find((s: Record<string, any>) => s.id === prevEditingSess);
@@ -471,6 +480,11 @@ export function loadTeamStateFromStorageTask(
   ctx.renderSessionParts();
   ctx.renderGameRoster();
   ctx.renderGamePitch();
+  if (!prevTeam && typeof ctx.onRestoreActiveGameOnBoot === 'function') {
+    const rememberedId = getRememberedActiveGameIdForTeam(teamName);
+    const bootGame = rememberedId ? nextGames.find((g: any) => g && g.id === rememberedId) : null;
+    if (bootGame) ctx.onRestoreActiveGameOnBoot(bootGame);
+  }
   if (ctx.activeTabKey === 'videos') ctx.renderActiveTeamTabOnly('videos');
   ctx.updateWorkspaceBadges();
   ctx.updateStickyActionBar();

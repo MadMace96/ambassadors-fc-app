@@ -49,8 +49,16 @@ export function updateMatchClockDisplayView(
   matchClockInterval: any
 ): void {
   const formatted = formatClockSeconds(matchClockSeconds);
-  const input = document.getElementById('matchClockInput') as HTMLInputElement | null;
-  if (input && document.activeElement !== input) input.value = formatted;
+  const isActiveOrElapsed = Boolean(matchClockInterval) || matchClockSeconds > 0;
+  const prefixEl = document.getElementById('matchClockPrefixLabel');
+  if (prefixEl) prefixEl.textContent = isActiveOrElapsed ? 'TIMER:' : 'COUNT TO:';
+  const displayEl = document.getElementById('matchClockDisplay');
+  if (displayEl) {
+    displayEl.textContent = formatted;
+    displayEl.style.display = isActiveOrElapsed ? 'inline-block' : 'none';
+  }
+  const sepEl = document.getElementById('matchClockSep');
+  if (sepEl) sepEl.style.display = isActiveOrElapsed ? 'inline-block' : 'none';
   const targetInput = document.getElementById('matchClockTargetInput') as HTMLInputElement | null;
   if (targetInput && document.activeElement !== targetInput) {
     targetInput.value = formatClockSeconds(matchClockInitialSeconds);

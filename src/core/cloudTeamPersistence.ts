@@ -35,7 +35,11 @@ export interface CloudTeamSyncContext {
   setLoadedEditingSessionUpdatedAt: (ts: number) => void;
   getHasUnsavedSessionChanges: () => boolean;
   setHasUnsavedSessionChanges: (dirty: boolean) => void;
+  getHasUnsavedGameChanges?: () => boolean;
   setHasUnsavedGameChanges: (dirty: boolean) => void;
+  getGameMatchStatTags?: () => any[];
+  setGameMatchStatTags?: (tags: any[]) => void;
+  onRestoreActiveGameOnBoot?: (game: Record<string, any>) => void;
   setIsSessionReadOnlyView: (ro: boolean) => void;
   setSessionEditBannerDismissed: (d: boolean) => void;
   setActiveHalf: (h: number) => void;

@@ -221,20 +221,10 @@ export function renderLivePermissionsTableSection(
                 .map(t => {
                   const hasTeam = userTeamsList.includes(t.name);
                   return (
-                    '<label class="perm-mini-check' +
-                    (hasTeam ? ' checked' : '') +
-                    '">' +
-                      '<input type="checkbox" class="perm-team-cb" data-email="' +
-                      escapeHtml(u.email) +
-                      '" data-team="' +
-                      escapeHtml(t.name) +
-                      '"' +
-                      (hasTeam ? ' checked' : '') +
-                      '>' +
-                      '<span>' +
-                      escapeHtml(t.name) +
-                      '</span>' +
-                    '</label>'
+                    '<label class="perm-mini-check' + (hasTeam ? ' checked' : '') + '">' +
+                    '<input type="checkbox" class="perm-team-cb" data-email="' + escapeHtml(u.email) +
+                    '" data-team="' + escapeHtml(t.name) + '"' + (hasTeam ? ' checked' : '') + '>' +
+                    '<span>' + escapeHtml(t.name) + '</span></label>'
                   );
                 })
                 .join('') +
@@ -247,19 +237,21 @@ export function renderLivePermissionsTableSection(
           ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Locked</span>'
           : isPlayerRow
             ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & tactical/technical film">YouTube Tactical Film (Read-Only)</span>'
-            : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
+            : isTeamManagerRow && !u.libraryAccess.videos
               ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
-              : '<div style="display:flex;flex-wrap:wrap;">' +
-                '<label class="perm-mini-check' +
-                (u.libraryAccess.drills ? ' checked' : '') +
-                '">' +
-                  '<input type="checkbox" class="perm-lib-cb" data-email="' +
-                  escapeHtml(u.email) +
-                  '" data-lib="drills"' +
-                  (u.libraryAccess.drills ? ' checked' : '') +
-                  '>' +
-                  '<span>Drill Library</span>' +
-                '</label>' +
+              : '<div style="display:flex;flex-wrap:wrap;align-items:center;">' +
+                (!isTeamManagerRow
+                  ? '<label class="perm-mini-check' +
+                    (u.libraryAccess.drills ? ' checked' : '') +
+                    '">' +
+                      '<input type="checkbox" class="perm-lib-cb" data-email="' +
+                      escapeHtml(u.email) +
+                      '" data-lib="drills"' +
+                      (u.libraryAccess.drills ? ' checked' : '') +
+                      '>' +
+                      '<span>Drill Library</span>' +
+                    '</label>'
+                  : '') +
                 '<label class="perm-mini-check' +
                 (u.libraryAccess.videos ? ' checked' : '') +
                 '">' +

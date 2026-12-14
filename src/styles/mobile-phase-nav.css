@@ -274,7 +274,7 @@ html[data-resolved-theme="dark"] .gd-stats-subtitle {
   padding: 6px 12px;
   border-radius: 10px;
   border: 1px solid #334155;
-  min-width: 315px;
+  min-width: 265px;
   min-height: 46px;
   box-sizing: border-box;
 }
@@ -354,26 +354,30 @@ html[data-resolved-theme="dark"] .gd-score-box {
   white-space: nowrap;
   flex-shrink: 0;
 }
-#matchClockInput,
+.gd-match-clock-display {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 #matchClockTargetInput {
   font-family: monospace;
   font-variant-numeric: tabular-nums;
   font-size: 1.02rem;
   font-weight: 900;
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 6px;
-  padding: 4px 5px;
-  width: 62px;
+  padding: 4px 7px;
+  width: 68px;
   text-align: center;
   outline: none;
   flex-shrink: 0;
-}
-#matchClockTargetInput {
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.22);
 }
 .gd-match-clock-sep {
   font-size: 0.92rem;
@@ -431,11 +435,13 @@ html[data-resolved-theme="dark"] .gd-score-box {
     font-size: 1.08rem;
     height: 32px;
   }
-  #matchClockInput,
+  .gd-match-clock-display {
+    font-size: 0.96rem;
+  }
   #matchClockTargetInput {
-    width: 54px;
-    font-size: 0.9rem;
-    padding: 4px 3px;
+    width: 60px;
+    font-size: 0.94rem;
+    padding: 4px 4px;
   }
   .gd-match-clock-start-btn {
     flex: 1 1 auto;

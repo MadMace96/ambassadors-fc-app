@@ -1,4 +1,5 @@
 export * from './calendarView.ts';
+export * from './calendarTopAgendaCard.ts';
 export * from './eventModals.ts';
 export * from './eventPersistence.ts';
 export * from './expandedDayModal.ts';

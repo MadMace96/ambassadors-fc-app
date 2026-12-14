@@ -399,10 +399,9 @@ export function computeUserPermissions(
   const hasValidAccess = resolvedTeams.length > 0;
   const defaultLibAccess = isTeamManager ? false : hasValidAccess;
 
-  const drillsUnlocked = isPlayerRole
-    ? false
-    : isTeamManager
-      ? Boolean(profile && profile.libraryAccess && profile.libraryAccess.drills === true)
+  const drillsUnlocked =
+    isPlayerRole || isTeamManager
+      ? false
       : profile && profile.libraryAccess && typeof profile.libraryAccess.drills === 'boolean'
         ? profile.libraryAccess.drills
         : defaultLibAccess;

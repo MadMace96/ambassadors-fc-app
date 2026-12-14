@@ -35,9 +35,14 @@ export interface TeamFilmLibraryContext {
   showToast: (msg: string, opts?: { kind?: 'error' | 'warning' | 'info' }) => void;
 }
 
+export type ClubHubSubTab = 'club' | 'team' | 'drills';
+
 export interface FilmWorkspaceContext extends TeamFilmLibraryContext {
-  activeFilmSubTab: 'club' | 'team';
-  setActiveFilmSubTab: (tab: 'club' | 'team') => void;
+  activeFilmSubTab: ClubHubSubTab;
+  setActiveFilmSubTab: (tab: ClubHubSubTab) => void;
+  canAccessDrills?: boolean;
+  drillsCount?: number;
+  onSubTabChanged?: (tab: ClubHubSubTab) => void;
   userLibraryAccess: { drills: boolean; videos: boolean };
   videoLibrary: Array<Record<string, any>>;
   drillLibrary: Array<Record<string, any>>;
@@ -111,37 +116,58 @@ function filterAndSortTeamLinks(
 }
 
 export function syncFilmSubTabsView(opts: {
-  activeSubTab: 'club' | 'team';
+  activeSubTab: ClubHubSubTab;
+  canAccessDrills?: boolean;
   clubCount: number;
   teamCount: number;
-  onSelectSubTab: (tab: 'club' | 'team') => void;
+  drillsCount?: number;
+  onSelectSubTab: (tab: ClubHubSubTab) => void;
 }): void {
+  const canDrills = Boolean(opts.canAccessDrills);
+  const effectiveSub: ClubHubSubTab = !canDrills && opts.activeSubTab === 'drills' ? 'club' : opts.activeSubTab;
   const clubBtn = document.getElementById('filmSubTabClubBtn');
   const teamBtn = document.getElementById('filmSubTabTeamBtn');
+  const drillsBtn = document.getElementById('filmSubTabDrillsBtn');
   const clubCountEl = document.getElementById('filmClubSubtabCount');
   const teamCountEl = document.getElementById('filmTeamSubtabCount');
+  const drillsCountEl = document.getElementById('filmDrillsSubtabCount');
   const clubPane = document.getElementById('filmClubLibraryPane');
   const teamPane = document.getElementById('filmTeamLibraryPane');
-  const isTeam = opts.activeSubTab === 'team';
+  const drillsPane = document.getElementById('filmDrillLibraryPane');
 
   if (clubCountEl) clubCountEl.textContent = String(opts.clubCount);
   if (teamCountEl) teamCountEl.textContent = String(opts.teamCount);
+  if (drillsCountEl && typeof opts.drillsCount === 'number') {
+    drillsCountEl.textContent = String(opts.drillsCount);
+  }
   if (clubBtn) {
-    clubBtn.classList.toggle('active', !isTeam);
-    clubBtn.setAttribute('aria-selected', String(!isTeam));
+    const isClub = effectiveSub === 'club';
+    clubBtn.classList.toggle('active', isClub);
+    clubBtn.setAttribute('aria-selected', String(isClub));
     clubBtn.onclick = () => {
-      if (opts.activeSubTab !== 'club') opts.onSelectSubTab('club');
+      if (effectiveSub !== 'club') opts.onSelectSubTab('club');
     };
   }
   if (teamBtn) {
+    const isTeam = effectiveSub === 'team';
     teamBtn.classList.toggle('active', isTeam);
     teamBtn.setAttribute('aria-selected', String(isTeam));
     teamBtn.onclick = () => {
-      if (opts.activeSubTab !== 'team') opts.onSelectSubTab('team');
+      if (effectiveSub !== 'team') opts.onSelectSubTab('team');
     };
   }
-  if (clubPane) clubPane.style.display = isTeam ? 'none' : 'block';
-  if (teamPane) teamPane.style.display = isTeam ? 'block' : 'none';
+  if (drillsBtn) {
+    const isDrills = canDrills && effectiveSub === 'drills';
+    drillsBtn.style.display = canDrills ? 'inline-flex' : 'none';
+    drillsBtn.classList.toggle('active', isDrills);
+    drillsBtn.setAttribute('aria-selected', String(isDrills));
+    drillsBtn.onclick = () => {
+      if (canDrills && effectiveSub !== 'drills') opts.onSelectSubTab('drills');
+    };
+  }
+  if (clubPane) clubPane.style.display = effectiveSub === 'club' ? 'block' : 'none';
+  if (teamPane) teamPane.style.display = effectiveSub === 'team' ? 'block' : 'none';
+  if (drillsPane) drillsPane.style.display = canDrills && effectiveSub === 'drills' ? 'block' : 'none';
 }
 
 function renderTeamFilmCardsMarkup(
@@ -413,18 +439,26 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
 }
 
 export function renderFilmWorkspaceView(ctx: FilmWorkspaceContext): void {
+  const canDrills = Boolean(ctx.canAccessDrills);
+  if (!canDrills && ctx.activeFilmSubTab === 'drills') {
+    ctx.setActiveFilmSubTab('club');
+  }
+  const activeSub: ClubHubSubTab = !canDrills && ctx.activeFilmSubTab === 'drills' ? 'club' : ctx.activeFilmSubTab;
   renderVideoLibraryView(ctx);
   const clubCount =
     ctx.currentUserRole === 'Player'
       ? getTacticalTechnicalYouTubeVideos(ctx.videoLibrary, ctx.drillLibrary).length
       : ctx.videoLibrary.length;
   syncFilmSubTabsView({
-    activeSubTab: ctx.activeFilmSubTab,
+    activeSubTab: activeSub,
+    canAccessDrills: canDrills,
     clubCount,
     teamCount: ctx.teamFilmLinks.length,
+    drillsCount: typeof ctx.drillsCount === 'number' ? ctx.drillsCount : ctx.drillLibrary.length,
     onSelectSubTab: tab => {
       ctx.setActiveFilmSubTab(tab);
       renderFilmWorkspaceView({ ...ctx, activeFilmSubTab: tab });
+      ctx.onSubTabChanged?.(tab);
     }
   });
   renderTeamFilmLibraryView(ctx);

@@ -12,6 +12,7 @@ import type {
 import { normalizeGameSetPieces } from '../../shared/utils/evaluation.ts';
 import { getLocalTodayIso, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
 import { ensureStandardTeamTalkPart } from '../session-builder/templates.ts';
+import { rememberActiveGameIdForTeam } from '../gameday/liveStatsPersistence.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen } from '../session-builder/sessionStatusUi.ts';
 import type { DeleteCalendarModalState } from './eventModals.ts';
 import { closeDeleteCalendarEventModalView } from './eventModals.ts';
@@ -181,6 +182,7 @@ export async function saveCalendarEventToTeamTask(
 
 export interface DeleteCalendarEventContext {
   state: DeleteCalendarModalState;
+  activeTeamName?: string;
   getSavedGames: () => GameRecord[];
   setSavedGames: (next: GameRecord[]) => void;
   getSavedSessions: () => SessionRecord[];
@@ -230,6 +232,7 @@ export async function executeDeleteCalendarEventTask(
     const editGid = ctx.getCurrentEditingGameId();
     if (editGid && !toKeep.some(g => g.id === editGid)) {
       ctx.setCurrentEditingGameId(null);
+      if (ctx.activeTeamName) rememberActiveGameIdForTeam(ctx.activeTeamName, null);
     }
   } else {
     const toKeep: SessionRecord[] = [];
@@ -288,14 +291,18 @@ export interface LoadGamePlannerContext {
   renderGameRoster: () => void;
   renderGamePitch: () => void;
   renderSessionGameNotesBanner: () => void;
+  activeTeamName?: string;
   switchTab: (tabKey: string) => void;
 }
 
 export function loadGameIntoPlannerView(
-  g: GameRecord & { attendanceSnapshot?: Array<{ name: string; status?: string; reason?: string }> },
-  ctx: LoadGamePlannerContext
+  g: GameRecord & { team?: string; attendanceSnapshot?: Array<{ name: string; status?: string; reason?: string }> },
+  ctx: LoadGamePlannerContext,
+  opts?: { skipTabSwitch?: boolean }
 ): void {
   ctx.setCurrentEditingGameId(g.id);
+  const teamKey = g.team || ctx.activeTeamName || '';
+  if (teamKey) rememberActiveGameIdForTeam(teamKey, g.id);
   ctx.setActiveHalf(1);
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');
@@ -365,7 +372,7 @@ export function loadGameIntoPlannerView(
   ctx.renderGameRoster();
   ctx.renderGamePitch();
   ctx.renderSessionGameNotesBanner();
-  ctx.switchTab('gameday');
+  if (!opts?.skipTabSwitch) ctx.switchTab('gameday');
 }
 
 export interface LoadSessionBuilderContext {

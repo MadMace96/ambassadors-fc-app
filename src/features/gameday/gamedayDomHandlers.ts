@@ -11,6 +11,7 @@ import {
 } from '../../shared/utils/index.ts';
 import { bindMatchClockControls } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
+import { rememberActiveGameIdForTeam } from './liveStatsPersistence.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
 
 export interface GameDayDomContext {
@@ -50,7 +51,7 @@ export interface GameDayDomContext {
   renderCalendar: () => void;
   renderRoster: () => void;
   updateMatchClockDisplay: () => void;
-  stopMatchClock: () => void;
+  stopMatchClock: (reason?: 'paused' | 'completed' | 'reset') => void;
   resetGamePlannerToBlank: () => void;
   openDeleteCalendarEventModal: (kind: 'session' | 'game', id: string) => void;
   recordEventAttendanceSnapshot: (meta: any) => void;
@@ -84,6 +85,18 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
           ctx.renderSessionGameNotesBanner();
         }
       });
+      if (id === 'gameGoalsForInput' || id === 'gameGoalsAgainstInput') {
+        el.addEventListener('change', () => {
+          const curId = ctx.getCurrentEditingGameId();
+          const saved = curId ? ctx.getSavedGames().find(g => g && g.id === curId) : null;
+          if (saved) {
+            saved.goalsFor = parseInt((document.getElementById('gameGoalsForInput') as HTMLInputElement | null)?.value || '0', 10) || 0;
+            saved.goalsAgainst = parseInt((document.getElementById('gameGoalsAgainstInput') as HTMLInputElement | null)?.value || '0', 10) || 0;
+            saved.updatedAt = Date.now();
+            ctx.persistCurrentTeamState();
+          }
+        });
+      }
     }
   });
 
@@ -134,6 +147,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       if (existingIdx >= 0) savedGames[existingIdx] = gameRecord;
       else savedGames.push(gameRecord);
       ctx.setCurrentEditingGameId(gameRecord.id);
+      rememberActiveGameIdForTeam(activeTeam, gameRecord.id);
       if (shouldNotifyGame && typeof ctx.publishActivityNotification === 'function') {
         ctx.publishActivityNotification({
           kind: 'game_scheduled',
@@ -167,6 +181,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const newBlankGameBtn = document.getElementById('newBlankGameBtn');
   if (newBlankGameBtn) {
     newBlankGameBtn.onclick = () => {
+      rememberActiveGameIdForTeam(ctx.getActiveTeamName(), null);
       ctx.resetGamePlannerToBlank();
       ctx.showToast('New blank Game Day sheet ready!');
     };

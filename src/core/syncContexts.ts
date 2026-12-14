@@ -43,6 +43,7 @@ export interface SyncRuntimeActions {
   persistCurrentTeamState: (opts?: Record<string, any>) => Promise<void>;
   hasPendingTeamPersist: () => boolean;
   cancelPendingTeamPersist: () => void;
+  onRestoreActiveGameOnBoot?: (game: Record<string, any>) => void;
   showToast: (msg: string) => void;
 }
 
@@ -196,9 +197,15 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     setHasUnsavedSessionChanges: d => {
       state.hasUnsavedSessionChanges = d;
     },
+    getHasUnsavedGameChanges: () => state.hasUnsavedGameChanges,
     setHasUnsavedGameChanges: d => {
       state.hasUnsavedGameChanges = d;
     },
+    getGameMatchStatTags: () => state.gameMatchStatTags,
+    setGameMatchStatTags: tags => {
+      state.gameMatchStatTags = tags;
+    },
+    onRestoreActiveGameOnBoot: actions.onRestoreActiveGameOnBoot,
     setIsSessionReadOnlyView: ro => {
       state.isSessionReadOnlyView = ro;
       if (!ro) state.scrimmageEditUnlocked = false;

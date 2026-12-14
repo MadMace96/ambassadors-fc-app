@@ -435,7 +435,7 @@ export function bootstrapInitialWorkspaceState(
   if (!ctx.getDrillsLiveSyncTimer()) {
     const timer = setInterval(() => {
       const anyOpenModal = Boolean(document.querySelector('.modal-backdrop.open'));
-      if (document.visibilityState === 'visible' && ctx.getActiveTabKey() === 'drills' && !anyOpenModal) {
+      if (document.visibilityState === 'visible' && (ctx.getActiveTabKey() === 'videos' || ctx.getActiveTabKey() === 'drills') && !anyOpenModal) {
         syncAllDrillSourcesQuietly();
       }
     }, 45000);
@@ -454,7 +454,7 @@ export function bootstrapInitialWorkspaceState(
       const nowTs = Date.now();
       if (nowTs - ctx.getLastResumeSyncAt() < 30000) return;
       ctx.setLastResumeSyncAt(nowTs);
-      if (ctx.getActiveTabKey() === 'drills') {
+      if (ctx.getActiveTabKey() === 'videos' || ctx.getActiveTabKey() === 'drills') {
         syncAllDrillSourcesQuietly();
       }
       ctx.flushOfflineSyncQueue().then(() => {
@@ -482,7 +482,7 @@ export function bootstrapInitialWorkspaceState(
   window.addEventListener('focus', () => {
     ctx.pruneExpiredToasts();
     const nowTs = Date.now();
-    if (ctx.getActiveTabKey() === 'drills' && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
+    if ((ctx.getActiveTabKey() === 'videos' || ctx.getActiveTabKey() === 'drills') && nowTs - ctx.getLastResumeSyncAt() >= 30000) {
       ctx.setLastResumeSyncAt(nowTs);
       syncAllDrillSourcesQuietly();
     }
@@ -527,7 +527,6 @@ export function initGlobalEscapeModalCloser(cbs: EscapeCloseCallbacks): void {
       ['inBuilderDrillDrawerBackdrop', cbs.closeInBuilderDrillDrawer],
       ['inBuilderVideoPickerModal', cbs.closeInBuilderVideoPickerModal],
       ['drillEditModal', cbs.closeDrillEditor],
-      ['bulkImportDrillsModal', () => document.getElementById('bulkImportDrillsModal')?.classList.remove('open')],
       ['deleteCalendarEventModal', cbs.closeDeleteCalendarEventModal],
       ['calendarAddEventModal', cbs.closeCalendarAddEventModal],
       ['calendarExpandedDayModal', () => (cbs.closeExpandedCalendarDayModal ? cbs.closeExpandedCalendarDayModal() : document.getElementById('calendarExpandedDayModal')?.classList.remove('open'))],

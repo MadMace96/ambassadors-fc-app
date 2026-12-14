@@ -18,17 +18,18 @@ import {
   toggleTeamCalendarVisibilityTask
 } from '../../features/calendar/index.ts';
 import {
+  formatClockSeconds,
+  rememberActiveGameIdForTeam,
   renderGamePitchView,
   renderGameRosterView,
   renderMatchStatTaggerView,
-  renderSetPieceLabView
-} from '../../features/gameday/index.ts';
-import {
+  renderSetPieceLabView,
   renderSubLogListView,
   resetGamePlannerToBlankTask,
   stopMatchClockTask,
+  syncLiveGameStatsToSavedGamesTask,
   updateMatchClockDisplayView
-} from '../../features/gameday/gamePlannerState.ts';
+} from '../../features/gameday/index.ts';
 import {
   DEFAULT_MOVABLE_PHASE_KEYS,
   isCustomPartTabKey,
@@ -114,6 +115,7 @@ export interface CalendarAndGameRuntimeDeps {
   openLargeFieldModal?: (opts: { mode: 'scrimmage' | 'gameday'; partIdx?: number; side?: 'navy' | 'white' }) => void;
   refreshLargeFieldModal?: () => void;
   openPlayerLearningSuite?: (initialSession?: any, initialTab?: 'session' | 'progress') => void;
+  recordEventAttendanceSnapshot?: (meta: any) => void;
 }
 
 export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndGameRuntimeDeps) {
@@ -201,6 +203,25 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     };
   }
 
+  function syncLiveGameStatsToSavedGames(opts?: { createIfMissing?: boolean; markClean?: boolean }) {
+    return syncLiveGameStatsToSavedGamesTask({
+      activeTeamName: state.activeTeamName,
+      currentEditingGameId: state.currentEditingGameId,
+      setCurrentEditingGameId: id => { state.currentEditingGameId = id; },
+      savedGames: state.savedGames,
+      gameRosterPlayers: state.gameRosterPlayers,
+      includeTrainOnlyInGame: state.includeTrainOnlyInGame,
+      opponentFormation: state.opponentFormation,
+      showOpponentOverlay: state.showOpponentOverlay,
+      gameSetPieces: state.gameSetPieces,
+      gameLineups: state.gameLineups,
+      gameSubLogs: state.gameSubLogs,
+      gameMatchStatTags: state.gameMatchStatTags,
+      recordEventAttendanceSnapshot: deps.recordEventAttendanceSnapshot,
+      markGameDirty
+    }, opts);
+  }
+
   function renderMatchStatTagger() {
     renderMatchStatTaggerView({
       activeTeamName: state.activeTeamName,
@@ -210,13 +231,13 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       rosterPlayers: state.rosterPlayers,
       includeTrainOnlyInGame: state.includeTrainOnlyInGame,
       matchClockSeconds: state.matchClockSeconds,
+      getMatchClockSeconds: () => state.matchClockSeconds,
       matchClockInitialSeconds: state.matchClockInitialSeconds,
       matchClockInterval: state.matchClockInterval,
       currentUser: state.currentUser,
       getGameMatchStatTags: () => state.gameMatchStatTags,
-      setGameMatchStatTags: next => {
-        state.gameMatchStatTags = next;
-      },
+      setGameMatchStatTags: next => { state.gameMatchStatTags = next; },
+      syncLiveGameStatsToSavedGames,
       markGameDirty,
       persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
       renderRoster: () => deps.renderRoster(),
@@ -224,71 +245,50 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     });
   }
 
-  function renderSetPieceLab() {
-    renderSetPieceLabView(getGameDayRendererContext());
-  }
-
+  function renderSetPieceLab() { renderSetPieceLabView(getGameDayRendererContext()); }
   function renderGamePitch() {
     renderGamePitchView(getGameDayRendererContext());
     if (typeof deps.refreshLargeFieldModal === 'function') deps.refreshLargeFieldModal();
   }
-
-  function renderGameRoster() {
-    renderGameRosterView(getGameDayRendererContext());
-  }
-
+  function renderGameRoster() { renderGameRosterView(getGameDayRendererContext()); }
   function renderSubLogList() {
-    renderSubLogListView({
-      getGameSubLogs: () => state.gameSubLogs,
-      markGameDirty
-    });
+    renderSubLogListView({ getGameSubLogs: () => state.gameSubLogs, markGameDirty });
   }
-
   function updateMatchClockDisplay() {
     updateMatchClockDisplayView(state.matchClockSeconds, state.matchClockInitialSeconds, state.matchClockInterval);
   }
 
-  function stopMatchClock() {
-    stopMatchClockTask(
-      () => state.matchClockInterval,
-      iv => {
-        state.matchClockInterval = iv;
-      }
-    );
+  function stopMatchClock(reason?: 'paused' | 'completed' | 'reset') {
+    const wasRunning = Boolean(state.matchClockInterval);
+    stopMatchClockTask(() => state.matchClockInterval, iv => { state.matchClockInterval = iv; });
+    if (!wasRunning && reason !== 'completed') return;
+    const syncRes = syncLiveGameStatsToSavedGames({ createIfMissing: true, markClean: true });
+    if (syncRes.saved) {
+      void deps.persistCurrentTeamState({ immediate: true });
+      renderCalendar();
+      deps.renderRoster();
+    }
+    if (reason === 'completed') {
+      const targetStr = formatClockSeconds(Math.max(1, state.matchClockInitialSeconds || 40 * 60));
+      showToast(syncRes.saved ? 'Timer reached ' + targetStr + ' — match stats saved!' : 'Half / Match Timer reached ' + targetStr + '!');
+    } else if (reason === 'paused' && syncRes.saved) {
+      showToast('Timer paused — match stats saved!');
+    }
   }
 
   function resetGamePlannerToBlank() {
+    rememberActiveGameIdForTeam(state.activeTeamName, null);
     resetGamePlannerToBlankTask({
-      setCurrentEditingGameId: id => {
-        state.currentEditingGameId = id;
-      },
-      setActiveHalf: half => {
-        state.activeHalf = half;
-      },
-      setOpponentFormation: fmt => {
-        state.opponentFormation = fmt;
-      },
-      setShowOpponentOverlay: show => {
-        state.showOpponentOverlay = show;
-      },
-      setActiveSetPieceScenario: scen => {
-        state.activeSetPieceScenario = scen;
-      },
-      setGameSetPieces: sp => {
-        state.gameSetPieces = sp;
-      },
-      setGameLineups: lineups => {
-        state.gameLineups = lineups;
-      },
-      setGameSubLogs: logs => {
-        state.gameSubLogs = logs;
-      },
-      setGameMatchStatTags: tags => {
-        state.gameMatchStatTags = tags;
-      },
-      setIncludeTrainOnlyInGame: inc => {
-        state.includeTrainOnlyInGame = inc;
-      },
+      setCurrentEditingGameId: id => { state.currentEditingGameId = id; },
+      setActiveHalf: half => { state.activeHalf = half; },
+      setOpponentFormation: fmt => { state.opponentFormation = fmt; },
+      setShowOpponentOverlay: show => { state.showOpponentOverlay = show; },
+      setActiveSetPieceScenario: scen => { state.activeSetPieceScenario = scen; },
+      setGameSetPieces: sp => { state.gameSetPieces = sp; },
+      setGameLineups: lineups => { state.gameLineups = lineups; },
+      setGameSubLogs: logs => { state.gameSubLogs = logs; },
+      setGameMatchStatTags: tags => { state.gameMatchStatTags = tags; },
+      setIncludeTrainOnlyInGame: inc => { state.includeTrainOnlyInGame = inc; },
       markGameDirty,
       renderSubLogList,
       renderGameRoster,
@@ -477,6 +477,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   async function executeDeleteCalendarEvent(deleteAllMatching: boolean) {
     return executeDeleteCalendarEventTask(deleteAllMatching, {
       state: deleteCalModalState,
+      activeTeamName: state.activeTeamName,
       getSavedGames: () => state.savedGames,
       setSavedGames: next => {
         state.savedGames = next;
@@ -509,50 +510,31 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     });
   }
 
-  function loadGameIntoPlanner(g: any) {
-    if (state.currentUserRole === 'Player') {
+  function loadGameIntoPlanner(g: any, opts?: { skipTabSwitch?: boolean }) {
+    if (state.currentUserRole === 'Player' && !opts?.skipTabSwitch) {
       showToast('Players have read-only access to Sessions, Team Goals, and Film.');
       return;
     }
     loadGameIntoPlannerView(g, {
-      setCurrentEditingGameId: id => {
-        state.currentEditingGameId = id;
-      },
-      setActiveHalf: half => {
-        state.activeHalf = half;
-      },
-      setOpponentFormation: f => {
-        state.opponentFormation = f;
-      },
-      setShowOpponentOverlay: v => {
-        state.showOpponentOverlay = v;
-      },
-      setGameSetPieces: sp => {
-        state.gameSetPieces = sp;
-      },
-      setActiveSetPieceScenario: sc => {
-        state.activeSetPieceScenario = sc;
-      },
-      setGameLineups: (l: Record<number, any[]>) => {
-        state.gameLineups = { 1: l[1] || [], 2: l[2] || [] };
-      },
-      setGameSubLogs: s => {
-        state.gameSubLogs = s;
-      },
-      setGameMatchStatTags: tags => {
-        state.gameMatchStatTags = tags;
-      },
-      setIncludeTrainOnlyInGame: inc => {
-        state.includeTrainOnlyInGame = inc;
-      },
+      setCurrentEditingGameId: id => { state.currentEditingGameId = id; },
+      setActiveHalf: half => { state.activeHalf = half; },
+      setOpponentFormation: f => { state.opponentFormation = f; },
+      setShowOpponentOverlay: v => { state.showOpponentOverlay = v; },
+      setGameSetPieces: sp => { state.gameSetPieces = sp; },
+      setActiveSetPieceScenario: sc => { state.activeSetPieceScenario = sc; },
+      setGameLineups: (l: Record<number, any[]>) => { state.gameLineups = { 1: l[1] || [], 2: l[2] || [] }; },
+      setGameSubLogs: s => { state.gameSubLogs = s; },
+      setGameMatchStatTags: tags => { state.gameMatchStatTags = tags; },
+      setIncludeTrainOnlyInGame: inc => { state.includeTrainOnlyInGame = inc; },
       gameRosterPlayers: state.gameRosterPlayers,
       markGameDirty,
       renderSubLogList,
       renderGameRoster,
       renderGamePitch,
       renderSessionGameNotesBanner: () => deps.renderSessionGameNotesBanner(),
+      activeTeamName: state.activeTeamName,
       switchTab: tabKey => deps.switchTab(tabKey)
-    });
+    }, opts);
   }
 
   function loadSessionIntoBuilder(s: any, opts?: { startInEditMode?: boolean }) {

@@ -12,9 +12,11 @@ export function captureLiveMatchTimestamp(
   _initialClockSeconds?: number
 ): string {
   const readoutEl = typeof document !== 'undefined' ? document.getElementById('statTaggerClockReadout') : null;
+  const displayEl = typeof document !== 'undefined' ? document.getElementById('matchClockDisplay') : null;
   const inputEl = typeof document !== 'undefined' ? (document.getElementById('matchClockInput') as HTMLInputElement | null) : null;
   const rawClockText =
     (readoutEl && readoutEl.textContent ? readoutEl.textContent : '') ||
+    (displayEl && displayEl.textContent ? displayEl.textContent : '') ||
     (inputEl && inputEl.value ? inputEl.value : '');
   const clockSeconds = rawClockText.trim()
     ? parseClockInputToSeconds(rawClockText, Math.max(0, Number(fallbackClockSeconds || 0)))

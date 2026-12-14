@@ -5,6 +5,7 @@ import {
   computeSquadRubricGaps as computeSquadRubricGapsBase,
   createDrillEditorController,
   evaluateTeamDocCompliance as evaluateTeamDocComplianceBase,
+  hasVisibleDrillContent,
   matchDrillsForPlayerRubricGaps as matchDrillsForPlayerRubricGapsBase,
   openCreatorDrillsPageController,
   openDrillVideoInModalController,
@@ -101,6 +102,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       currentUserRole: state.currentUserRole,
       userTeams: state.userTeams,
       activeTabKey: state.activeTabKey,
+      activeFilmSubTab: state.activeFilmSubTab,
       activeTeamName: state.activeTeamName,
       userLibraryAccess: state.userLibraryAccess,
       currentEditingSessionId: state.currentEditingSessionId,
@@ -558,11 +560,24 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   function renderVideoLibrary() {
+    const canAccessDrills =
+      state.isClubAdmin || state.currentUserRole === 'Head Coach' || state.currentUserRole === 'Assistant Coach';
+    const drillsCount = (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length;
     renderFilmWorkspaceView({
       activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
       currentUserRole: state.currentUserRole, rosterPlayers: state.rosterPlayers, teamFilmLinks: state.teamFilmLinks,
       deletedTeamFilmIds: state.deletedTeamFilmIds, activeFilmSubTab: state.activeFilmSubTab,
       setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; },
+      canAccessDrills, drillsCount,
+      onSubTabChanged: tab => {
+        if (tab === 'drills' && canAccessDrills) {
+          renderDrillLibrary();
+          void syncLocalDrillMediaFiles();
+          void syncDrillsFromDriveFolder();
+          void syncDrillsFromGoogleSheet();
+        }
+        updateStickyActionBar();
+      },
       userLibraryAccess: state.userLibraryAccess, videoLibrary: state.videoLibrary, drillLibrary: state.drillLibrary,
       videoVisibleLimit: state.videoVisibleLimit, setVideoVisibleLimit: val => { state.videoVisibleLimit = val; },
       onSelectTeam: teamName => { if (teamName && deps.loadTeamStateFromStorage) deps.loadTeamStateFromStorage(teamName); },

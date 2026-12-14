@@ -49,7 +49,8 @@ export function scoreGameRichness(game: any): number {
   const h1 = Array.isArray(game.lineups && game.lineups[1]) ? game.lineups[1].filter((s: any) => s && s.playerName).length : 0;
   const h2 = Array.isArray(game.lineups && game.lineups[2]) ? game.lineups[2].filter((s: any) => s && s.playerName).length : 0;
   const nonPlaceholder = game.isPlaceholder ? 0 : 1000;
-  return nonPlaceholder + ((h1 + h2) * 10) + (Array.isArray(game.subLogs) ? game.subLogs.length : 0);
+  const tagsLen = Array.isArray(game.matchStatTags) ? game.matchStatTags.length : 0;
+  return nonPlaceholder + ((h1 + h2) * 10) + (Array.isArray(game.subLogs) ? game.subLogs.length : 0) + tagsLen;
 }
 
 export function scoreTeamFilmRichness(link: any): number {

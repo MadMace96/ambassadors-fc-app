@@ -40,7 +40,11 @@ export function initTopBarAndSheetControls(
   }
   syncTopBarBottomCssVar();
 
-  // Settings, library, tutorial & sign-out shortcuts inside top-right pop-out sheet
+  // Profile, settings, library, tutorial & sign-out shortcuts inside top-right pop-out sheet
+  document.getElementById('topBarProfileBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+    registeredSwitchTab('profile');
+  });
   document.getElementById('topBarSettingsBtn')?.addEventListener('click', () => {
     closeAllStickyUpMenus();
     registeredSwitchTab('settings');
@@ -116,19 +120,25 @@ export function syncPrimaryNavAndDeveloperUi(params: {
     btn.classList.toggle('active', isCombinedHomeCalendar || tKey === params.activeTabKey);
   });
 
+  const profileBtn = document.getElementById('topBarProfileBtn');
+  if (profileBtn) {
+    profileBtn.classList.toggle('active', params.activeTabKey === 'profile');
+  }
   const settingsBtn = document.getElementById('topBarSettingsBtn');
   if (settingsBtn) {
     settingsBtn.classList.toggle('active', params.activeTabKey === 'settings');
   }
   const menuBtn = document.getElementById('topBarMenuBtn');
   if (menuBtn) {
-    menuBtn.classList.toggle('active', params.activeTabKey === 'settings');
+    menuBtn.classList.toggle('active', params.activeTabKey === 'profile' || params.activeTabKey === 'settings');
   }
   document.querySelectorAll<HTMLButtonElement>('#topBarMenuSheet [data-topmenu-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-topmenu-tab') || '';
     const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
     const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
-    btn.style.display = isHidden ? 'none' : 'flex';
+    btn.classList.toggle('topbar-role-hidden', isHidden);
+    btn.hidden = isHidden;
+    btn.style.display = '';
     btn.classList.toggle('active', tKey === params.activeTabKey);
   });
   syncTopBarBottomCssVar();

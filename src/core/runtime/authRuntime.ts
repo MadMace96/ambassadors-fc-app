@@ -192,6 +192,10 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       setActiveTabKey: (k: string) => {
         state.activeTabKey = k;
       },
+      getActiveFilmSubTab: () => state.activeFilmSubTab,
+      setActiveFilmSubTab: (tab: 'club' | 'team' | 'drills') => {
+        state.activeFilmSubTab = tab;
+      },
       getActiveUrlInviteToken: () => state.activeUrlInviteToken,
       setActiveUrlInviteToken: (tok: string) => {
         state.activeUrlInviteToken = tok;
