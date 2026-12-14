@@ -9,7 +9,7 @@ export function isTurnoverCategory(category: string): boolean {
 
 export function captureLiveMatchTimestamp(
   fallbackClockSeconds: number,
-  initialClockSeconds: number
+  _initialClockSeconds?: number
 ): string {
   const readoutEl = typeof document !== 'undefined' ? document.getElementById('statTaggerClockReadout') : null;
   const inputEl = typeof document !== 'undefined' ? (document.getElementById('matchClockInput') as HTMLInputElement | null) : null;
@@ -17,12 +17,11 @@ export function captureLiveMatchTimestamp(
     (readoutEl && readoutEl.textContent ? readoutEl.textContent : '') ||
     (inputEl && inputEl.value ? inputEl.value : '');
   const clockSeconds = rawClockText.trim()
-    ? parseClockInputToSeconds(rawClockText)
+    ? parseClockInputToSeconds(rawClockText, Math.max(0, Number(fallbackClockSeconds || 0)))
     : Math.max(0, Number(fallbackClockSeconds || 0));
   const clockFormatted = formatClockSeconds(clockSeconds);
-  const elapsedSeconds = Math.max(0, Number(initialClockSeconds || 0) - clockSeconds);
-  if (elapsedSeconds > 0) {
-    const elapsedMins = Math.max(1, Math.ceil(elapsedSeconds / 60));
+  if (clockSeconds > 0) {
+    const elapsedMins = Math.max(1, Math.ceil(clockSeconds / 60));
     return `${elapsedMins}' • ${clockFormatted}`;
   }
   return clockFormatted;

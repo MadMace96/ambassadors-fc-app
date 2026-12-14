@@ -181,7 +181,7 @@ export function renderCalendarNextUpBannerView(params: {
       '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
         '<button type="button" class="btn btn-emerald btn-sm" id="nextUpOpenEventBtn">' +
           (isGame
-            ? isPlayerView ? 'Match Info' : 'Open Lineup & Subbing'
+            ? isPlayerView ? 'Match Info' : 'Open Game Day Lineups'
             : isPlayerView
               ? 'Open Learning Suite'
               : targetEv.isDraft ? 'Build Session Plan' : 'Open Session Plan') +
@@ -601,9 +601,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         ' title="Click date to view full day schedule">' +
           '<div class="calendar-day-top">' +
             '<span class="calendar-day-num">' + day + '</span>' +
-            (!isPlayerView
-              ? '<button type="button" class="cal-day-add-btn" data-date-iso="' + iso + '" title="Add new session or game on ' + iso + '" aria-label="Add session or game on ' + iso + '">+</button>'
-              : '') +
           '</div>' +
           dayEvents.map(ev => renderEventChipHtml(ev, '')).join('') +
           renderMobileDotsHtml(dayEvents) +
@@ -646,7 +643,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         ' title="Click date to view full day schedule">' +
           '<div class="calendar-day-top">' +
             '<span class="calendar-day-num">' + weekdaysSun[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>' +
-            (!isPlayerView ? '<button type="button" class="cal-day-add-btn" data-date-iso="' + iso + '" title="Add new session or game on ' + iso + '">+</button>' : '') +
           '</div>' +
           dayEvents.map(ev => renderEventChipHtml(ev, '')).join('') +
         '</div>';
@@ -735,7 +731,7 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
         '</div>' +
         '<div class="cal-mobile-agenda-list">' +
           (dayEvents.length === 0
-            ? '<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">No events on this day.' + (!isPlayerView ? ' Tap + on any calendar box or above to add.' : '') + '</div>'
+            ? '<div style="font-size:0.78rem;color:#64748b;padding:8px 2px;">No events on this day.' + (!isPlayerView ? ' Tap any day or + Session / + Game above to add.' : '') + '</div>'
             : dayEvents.map(ev => renderEventChipHtml(ev, 'padding:9px 11px;font-size:0.8rem;')).join('')) +
         '</div>' +
       '</div>';

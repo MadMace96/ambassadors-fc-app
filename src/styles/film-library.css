@@ -115,6 +115,19 @@
   margin-top: 12px;
 }
 
+.film-club-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.film-club-search-input,
+.film-club-filter-select {
+  width: 100%;
+  max-width: none;
+}
+
 .team-film-filter-bar {
   display: flex;
   flex-wrap: wrap;

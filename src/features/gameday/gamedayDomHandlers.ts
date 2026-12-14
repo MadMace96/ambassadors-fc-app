@@ -9,7 +9,7 @@ import {
   normalizePlayerAttendanceModel,
   parseSingleRosterEntry
 } from '../../shared/utils/index.ts';
-import { parseClockInputToSeconds } from './clock.ts';
+import { bindMatchClockControls } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
 
@@ -223,50 +223,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
     };
   }
 
-  const matchClockInput = document.getElementById('matchClockInput') as HTMLInputElement | null;
-  const toggleMatchClockBtn = document.getElementById('toggleMatchClockBtn');
-  const resetMatchClockBtn = document.getElementById('resetMatchClockBtn');
-  if (matchClockInput) {
-    matchClockInput.onchange = () => {
-      ctx.stopMatchClock();
-      const parsed = parseClockInputToSeconds(matchClockInput.value);
-      ctx.setMatchClockSeconds(parsed);
-      ctx.setMatchClockInitialSeconds(parsed);
-      ctx.updateMatchClockDisplay();
-    };
-  }
-  if (toggleMatchClockBtn) {
-    toggleMatchClockBtn.onclick = () => {
-      if (ctx.getMatchClockInterval()) {
-        ctx.stopMatchClock();
-      } else {
-        if (ctx.getMatchClockSeconds() <= 0) {
-          const parsed = parseClockInputToSeconds(matchClockInput ? matchClockInput.value : '40:00');
-          ctx.setMatchClockSeconds(parsed);
-          ctx.setMatchClockInitialSeconds(parsed);
-        }
-        toggleMatchClockBtn.textContent = 'Pause';
-        const iv = setInterval(() => {
-          const curSecs = ctx.getMatchClockSeconds();
-          if (curSecs > 0) {
-            ctx.setMatchClockSeconds(curSecs - 1);
-            ctx.updateMatchClockDisplay();
-          } else {
-            ctx.stopMatchClock();
-            ctx.showToast('Half / Match Timer finished!');
-          }
-        }, 1000);
-        ctx.setMatchClockInterval(iv);
-      }
-    };
-  }
-  if (resetMatchClockBtn) {
-    resetMatchClockBtn.onclick = () => {
-      ctx.stopMatchClock();
-      ctx.setMatchClockSeconds(ctx.getMatchClockInitialSeconds());
-      ctx.updateMatchClockDisplay();
-    };
-  }
+  bindMatchClockControls(ctx);
 
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');

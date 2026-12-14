@@ -441,7 +441,7 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
           }
         });
 
-        const wasFullpageProfileOpen = isModalOpenInDom('playerAttendanceModal');
+        const wasFullpageProfileOpen = isModalOpenInDom('playerAttendanceModal') || isModalOpenInDom('loadSummaryModal');
         modalsToClose.forEach(id => {
           const idx = openModalOrder.indexOf(id);
           if (idx >= 0) openModalOrder.splice(idx, 1);
@@ -452,13 +452,15 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
 
         const curTab = cbs.getActiveTabKey() || 'calendar';
         const curCreatorKey = buildCreatorKey(cbs.getActiveDrillCreatorFilter());
-        const profileKeptOpen = targetState.modalId === 'playerAttendanceModal' && isModalOpenInDom('playerAttendanceModal');
+        const profileKeptOpen =
+          (targetState.modalId === 'playerAttendanceModal' && isModalOpenInDom('playerAttendanceModal')) ||
+          (targetState.modalId === 'loadSummaryModal' && isModalOpenInDom('loadSummaryModal'));
         const targetSectionActive = Boolean(document.getElementById('tab-' + targetState.tab)?.classList.contains('active'));
         const needTabRestore =
           !profileKeptOpen &&
           (curTab !== targetState.tab ||
             curCreatorKey !== targetState.creatorKey ||
-            (wasFullpageProfileOpen && !isModalOpenInDom('playerAttendanceModal') && !targetSectionActive));
+            (wasFullpageProfileOpen && !isModalOpenInDom('playerAttendanceModal') && !isModalOpenInDom('loadSummaryModal') && !targetSectionActive));
 
         if (needTabRestore) {
           cbs.setActiveDrillCreatorFilter(cloneCreatorFilter(targetState.creatorFilter));

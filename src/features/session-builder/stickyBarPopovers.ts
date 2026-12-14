@@ -25,6 +25,11 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
   document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu .sticky-up-menu-item').forEach(item => {
     item.classList.toggle('active', item.getAttribute('data-gameday-page') === pageKey);
   });
+  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page]').forEach(btn => {
+    const isMatch = btn.getAttribute('data-gameday-page') === pageKey;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
 
   const pagesTrigger = document.getElementById('stickyGamedayPagesBtn');
   if (pagesTrigger) {
@@ -62,23 +67,25 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   if (typeof document === 'undefined' || stickyBarBound) return;
   stickyBarBound = true;
 
-  const wireSheetToggle = (triggerId: string, sheetId: string) => {
-    const trigger = document.getElementById(triggerId);
+  const wireSheetToggle = (triggerId: string | null, sheetId: string) => {
+    const trigger = triggerId ? document.getElementById(triggerId) : null;
     const sheet = document.getElementById(sheetId) as HTMLElement | null;
-    if (!trigger || !sheet) return;
-    trigger.addEventListener('click', e => {
-      e.stopPropagation();
-      const willOpen = !sheet.classList.contains('open');
-      closeAllStickyUpMenus();
-      if (willOpen) {
-        if (sheetId !== 'stickyBuilderMoreSheet' && sheetId !== 'stickyEditSessionSheet') {
-          closeTransientOverlayModals();
+    if (!sheet) return;
+    if (trigger) {
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const willOpen = !sheet.classList.contains('open');
+        closeAllStickyUpMenus();
+        if (willOpen) {
+          if (sheetId !== 'stickyEditSessionSheet') {
+            closeTransientOverlayModals();
+          }
+          sheet.classList.add('open');
+          sheet.setAttribute('aria-hidden', 'false');
+          trigger.setAttribute('aria-expanded', 'true');
         }
-        sheet.classList.add('open');
-        sheet.setAttribute('aria-hidden', 'false');
-        trigger.setAttribute('aria-expanded', 'true');
-      }
-    });
+      });
+    }
     sheet.addEventListener('click', e => {
       const target = e.target as HTMLElement | null;
       if (
@@ -91,16 +98,10 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   };
 
   wireSheetToggle('topBarMenuBtn', 'topBarMenuSheet');
-  wireSheetToggle('stickyBuilderMoreBtn', 'stickyBuilderMoreSheet');
   wireSheetToggle('stickyBuilderEditSessionBtn', 'stickyEditSessionSheet');
   wireSheetToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesSheet');
-  wireSheetToggle('stickyGamedayMoreBtn', 'stickyGamedayMoreSheet');
   wireSheetToggle('stickyRosterActionsBtn', 'stickyRosterActionsSheet');
-  wireSheetToggle('stickyOpenAddPlayerBtn', 'stickyAddPlayerSheet');
-
-  document.getElementById('stickyOpenAddPlayerBtn')?.addEventListener('click', () => {
-    setTimeout(() => document.getElementById('masterNewPlayerNameInput')?.focus(), 40);
-  });
+  wireSheetToggle(null, 'stickyAddPlayerSheet');
 
   const controlsScroller = document.querySelector('.sticky-action-controls');
   if (controlsScroller) {
@@ -109,7 +110,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
-  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page]').forEach(el => {
+  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page], #stickyGamedayDesktopPages [data-gameday-page]').forEach(el => {
     el.addEventListener('click', () => {
       const pageKey = el.getAttribute('data-gameday-page') || 'lineup';
       setActiveGamedaySubpage(pageKey);
@@ -126,36 +127,97 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
-  document.getElementById('stickyGamedayCopyLastMenuItem')?.addEventListener('click', () => {
-    document.getElementById('copyLastGameLineupBtn')?.click();
-  });
-  document.getElementById('stickyGamedayNewGameMenuItem')?.addEventListener('click', () => {
-    document.getElementById('newBlankGameBtn')?.click();
-  });
+  const lineupActionsWrap = document.getElementById('gdLineupActionsWrap');
+  const lineupActionsBtn = document.getElementById('gdLineupActionsBtn');
+  const lineupActionsMenu = document.getElementById('gdLineupActionsMenu') as HTMLElement | null;
+  const setLineupActionsOpen = (open: boolean) => {
+    if (!lineupActionsBtn || !lineupActionsMenu) return;
+    lineupActionsMenu.hidden = !open;
+    lineupActionsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  if (lineupActionsBtn && lineupActionsMenu) {
+    lineupActionsBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      closeAllStickyUpMenus();
+      setAttendanceActionsOpen(false);
+      setLineupActionsOpen(Boolean(lineupActionsMenu.hidden));
+    });
+    lineupActionsMenu.addEventListener('click', e => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('.gd-lineup-action-item')) {
+        setLineupActionsOpen(false);
+      }
+    });
+  }
+
+  const attendanceActionsWrap = document.getElementById('gdAttendanceActionsWrap');
+  const attendanceActionsBtn = document.getElementById('gdAttendanceActionsBtn');
+  const attendanceActionsMenu = document.getElementById('gdAttendanceActionsMenu') as HTMLElement | null;
+  const setAttendanceActionsOpen = (open: boolean) => {
+    if (!attendanceActionsBtn || !attendanceActionsMenu) return;
+    attendanceActionsMenu.hidden = !open;
+    attendanceActionsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  if (attendanceActionsBtn && attendanceActionsMenu) {
+    attendanceActionsBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      closeAllStickyUpMenus();
+      setLineupActionsOpen(false);
+      setAttendanceActionsOpen(Boolean(attendanceActionsMenu.hidden));
+    });
+    attendanceActionsMenu.addEventListener('click', e => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.closest('.gd-lineup-action-item') || target.closest('#addGamePlayerBtn'))) {
+        setAttendanceActionsOpen(false);
+      }
+    });
+  }
 
   document.addEventListener('click', e => {
     const target = e.target as HTMLElement | null;
     if (target && target.closest('#playerAttendanceModal .profile-subtab-btn')) {
       setTimeout(() => opts.updateStickyActionBar(), 0);
     }
+    if (lineupActionsWrap && lineupActionsMenu && !lineupActionsMenu.hidden && !target?.closest('#gdLineupActionsWrap')) {
+      setLineupActionsOpen(false);
+    }
     if (
-      document.getElementById('stickyBuilderMoreSheet')?.classList.contains('open') &&
-      !target?.closest('#sbSessionActionsBar')
+      attendanceActionsWrap &&
+      attendanceActionsMenu &&
+      !attendanceActionsMenu.hidden &&
+      !target?.closest('#gdAttendanceActionsWrap')
     ) {
-      closeAllStickyUpMenus();
+      setAttendanceActionsOpen(false);
     }
   });
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      const exampleModal = document.getElementById('addPlayerExampleModal');
+      if (exampleModal?.classList.contains('open')) {
+        e.stopImmediatePropagation();
+        exampleModal.classList.remove('open');
+        exampleModal.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      if (lineupActionsMenu && !lineupActionsMenu.hidden) {
+        e.stopImmediatePropagation();
+        setLineupActionsOpen(false);
+        return;
+      }
+      if (attendanceActionsMenu && !attendanceActionsMenu.hidden) {
+        e.stopImmediatePropagation();
+        setAttendanceActionsOpen(false);
+        return;
+      }
       const openSheet = document.querySelector('.sticky-sheet-backdrop.open, #stickyBuilderMoreSheet.open');
       if (openSheet) {
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         closeAllStickyUpMenus();
         return;
       }
       if (document.body?.classList.contains('clean-preview-mode') && !document.querySelector('.mpn-dropdown-menu.open')) {
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         document.body.classList.remove('clean-preview-mode');
       }
     }
@@ -184,6 +246,52 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
+  const setAddPlayerSheetMode = (mode: 'single' | 'bulk') => {
+    const isBulk = mode === 'bulk';
+    const singleBtn = document.getElementById('addPlayerSingleModeBtn');
+    const bulkBtn = document.getElementById('addPlayerBulkModeBtn');
+    const singlePanel = document.getElementById('addPlayerSingleModePanel') as HTMLElement | null;
+    const bulkPanel = document.getElementById('addPlayerBulkModePanel') as HTMLElement | null;
+    const sheetDialog = document.querySelector('#stickyAddPlayerSheet .sticky-popup-sheet');
+    if (singleBtn) {
+      singleBtn.classList.toggle('active', !isBulk);
+      singleBtn.setAttribute('aria-selected', !isBulk ? 'true' : 'false');
+    }
+    if (bulkBtn) {
+      bulkBtn.classList.toggle('active', isBulk);
+      bulkBtn.setAttribute('aria-selected', isBulk ? 'true' : 'false');
+    }
+    if (singlePanel) singlePanel.hidden = isBulk;
+    if (bulkPanel) bulkPanel.hidden = !isBulk;
+    if (sheetDialog) sheetDialog.classList.toggle('is-bulk-mode', isBulk);
+    setTimeout(() => {
+      document.getElementById(isBulk ? 'bulkRosterPasteTextarea' : 'masterNewPlayerNameInput')?.focus();
+    }, 30);
+  };
+
+  document.getElementById('addPlayerSingleModeBtn')?.addEventListener('click', () => setAddPlayerSheetMode('single'));
+  document.getElementById('addPlayerBulkModeBtn')?.addEventListener('click', () => setAddPlayerSheetMode('bulk'));
+
+  document.getElementById('closeAddPlayerSheetBtn')?.addEventListener('click', () => closeAllStickyUpMenus());
+
+  const exampleModal = document.getElementById('addPlayerExampleModal');
+  const setExampleModalOpen = (open: boolean) => {
+    if (!exampleModal) return;
+    exampleModal.classList.toggle('open', open);
+    exampleModal.setAttribute('aria-hidden', open ? 'false' : 'true');
+  };
+  document.getElementById('addPlayerSeeExampleBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    setExampleModalOpen(true);
+  });
+  document.getElementById('closeAddPlayerExampleBtn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    setExampleModalOpen(false);
+  });
+  exampleModal?.addEventListener('click', e => {
+    if (e.target === exampleModal) setExampleModalOpen(false);
+  });
+
   document.getElementById('rosterActionsAddPlayerBtn')?.addEventListener('click', e => {
     e.stopPropagation();
     closeTransientOverlayModals();
@@ -192,33 +300,13 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     if (sheet) {
       sheet.classList.add('open');
       sheet.setAttribute('aria-hidden', 'false');
-      document.getElementById('stickyOpenAddPlayerBtn')?.setAttribute('aria-expanded', 'true');
-      setTimeout(() => document.getElementById('masterNewPlayerNameInput')?.focus(), 40);
+      setAddPlayerSheetMode('single');
     }
   });
-  document.getElementById('rosterActionsLoadSummaryBtn')?.addEventListener('click', e => {
-    e.stopPropagation();
+  document.getElementById('rosterActionsLoadSummaryBtn')?.addEventListener('click', () => {
     closeAllStickyUpMenus();
-    document.getElementById('openRosterLoadSummaryBtn')?.click();
   });
   document.getElementById('openSeasonManagerModalBtn')?.addEventListener('click', closeTransientOverlayModals);
-
-  const bulkRosterBtn = document.getElementById('toggleBulkRosterPasteBtn');
-  if (bulkRosterBtn) {
-    bulkRosterBtn.addEventListener('click', () => {
-      closeTransientOverlayModals();
-      setTimeout(() => {
-        const drawer = document.getElementById('bulkRosterPasteDrawer');
-        if (drawer && drawer.style.display === 'block' && typeof drawer.scrollIntoView === 'function') {
-          drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      }, 20);
-    });
-  }
-  document.getElementById('closeBulkRosterDrawerBtn')?.addEventListener('click', () => {
-    const drawer = document.getElementById('bulkRosterPasteDrawer');
-    if (drawer) drawer.style.display = 'none';
-  });
 
   const profileModalEl = document.getElementById('playerAttendanceModal');
   if (profileModalEl && typeof MutationObserver !== 'undefined') {

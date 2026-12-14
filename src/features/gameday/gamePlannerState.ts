@@ -50,10 +50,14 @@ export function updateMatchClockDisplayView(
 ): void {
   const formatted = formatClockSeconds(matchClockSeconds);
   const input = document.getElementById('matchClockInput') as HTMLInputElement | null;
-  if (input) input.value = formatted;
+  if (input && document.activeElement !== input) input.value = formatted;
+  const targetInput = document.getElementById('matchClockTargetInput') as HTMLInputElement | null;
+  if (targetInput && document.activeElement !== targetInput) {
+    targetInput.value = formatClockSeconds(matchClockInitialSeconds);
+  }
   const readout = document.getElementById('statTaggerClockReadout');
   if (readout) readout.textContent = formatted;
-  const elapsedMins = Math.max(1, Math.ceil((matchClockInitialSeconds - matchClockSeconds) / 60));
+  const elapsedMins = Math.max(1, Math.ceil(Math.max(0, matchClockSeconds) / 60));
   const subMinEl = document.getElementById('subMinuteInput') as HTMLInputElement | null;
   if (subMinEl && matchClockInterval) subMinEl.value = elapsedMins + "'";
   const statMinEl = document.getElementById('statTaggerMinuteInput') as HTMLInputElement | null;

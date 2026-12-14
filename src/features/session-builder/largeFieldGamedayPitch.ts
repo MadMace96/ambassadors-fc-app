@@ -110,11 +110,21 @@ export function renderAndBindLargeGamePitch(params: {
       el.style.top = tokens[idx].y + '%';
     };
 
-    const finishDrag = () => {
+    const finishDrag = (dropClient?: { x: number; y: number }) => {
       if (!dragging) return;
       dragging = false;
       el.style.zIndex = '10';
       if (moved) {
+        const elUnder = dropClient ? document.elementFromPoint(dropClient.x, dropClient.y) : null;
+        if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && tokens[idx]?.playerName) {
+          const removed = tokens[idx].playerName;
+          tokens[idx].playerName = '';
+          ctx.markGameDirty(true);
+          syncUnderlyingBoard();
+          render();
+          ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
+          return;
+        }
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
       } else {
@@ -137,10 +147,11 @@ export function renderAndBindLargeGamePitch(params: {
       window.removeEventListener('mouseup', onMouseUp);
       finishDrag();
     };
-    const onTouchEnd = () => {
+    const onTouchEnd = (e: TouchEvent) => {
       window.removeEventListener('touchmove', onPointerMove);
       window.removeEventListener('touchend', onTouchEnd);
-      finishDrag();
+      const pt = e.changedTouches?.[0];
+      finishDrag(pt ? { x: pt.clientX, y: pt.clientY } : undefined);
     };
 
     el.addEventListener('mousedown', e => {

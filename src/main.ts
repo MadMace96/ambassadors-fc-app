@@ -441,12 +441,11 @@ onDomReady(() => {
     getRosterPlayers: () => state.rosterPlayers,
     getClubEngagement: () => state.clubEngagement,
     getCurrentSessionParts: () => state.currentSessionParts,
-    setCurrentSessionParts: parts => {
-      state.currentSessionParts = parts;
-    },
+    setCurrentSessionParts: parts => { state.currentSessionParts = parts; },
     appendCoachingLineToPart: rt.appendCoachingLineToPart,
     persistCurrentTeamState: rt.persistCurrentTeamState,
     switchTab: rt.switchTab,
+    updateStickyActionBar: rt.updateStickyActionBar,
     showToast
   });
 

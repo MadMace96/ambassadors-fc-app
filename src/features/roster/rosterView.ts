@@ -94,10 +94,6 @@ export function renderRosterView(ctx: RosterViewContext): void {
   if (posFilterEl) posFilterEl.value = masterRosterPosFilter || 'ALL';
   const sortSelectEl = document.getElementById('masterRosterSortSelect') as HTMLSelectElement | null;
   if (sortSelectEl) sortSelectEl.value = masterRosterSortBy || 'name';
-  const sortDirBtn = document.getElementById('masterRosterSortDirBtn');
-  if (sortDirBtn) {
-    sortDirBtn.innerHTML = masterRosterSortDir === 'desc' ? '&darr; Desc' : '&uarr; Asc';
-  }
 
   const readinessByPlayer = rosterPlayers.map(getPlayerReviewReadiness);
   const reviewedCount = readinessByPlayer.filter(r => r.hasAnyReview).length;

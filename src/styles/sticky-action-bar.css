@@ -295,6 +295,28 @@ html[data-resolved-theme="dark"] .sticky-up-menu-item-danger:hover {
   background: rgba(153, 27, 27, 0.28) !important;
 }
 
+.sticky-up-menu-item-emerald {
+  background: #059669 !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+.sticky-up-menu-item-emerald:hover {
+  background: #047857 !important;
+  border-color: #065f46 !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-emerald {
+  background: #059669 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-emerald:hover {
+  background: #047857 !important;
+  border-color: #34d399 !important;
+}
+
 .sticky-up-menu-item.active {
   background: #0A2647;
   border-color: #0A2647;

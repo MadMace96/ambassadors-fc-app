@@ -1,0 +1,252 @@
+/* Full-width Lineup Actions Dropdown Bar above 1st & 2nd Half */
+#tab-gameday .card.gd-lineup-card {
+  overflow: visible;
+}
+.gd-lineup-card .card-body {
+  border-radius: 0 0 var(--afc-radius-card) var(--afc-radius-card);
+}
+.gd-lineup-actions-wrap {
+  position: relative;
+  z-index: 25;
+  width: 100%;
+  border-bottom: 1px solid var(--afc-border);
+}
+.gd-lineup-actions-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: calc(var(--afc-radius-card) - 1px) calc(var(--afc-radius-card) - 1px) 0 0;
+  background: #f1f5f9;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+.gd-lineup-actions-trigger:hover,
+.gd-lineup-actions-trigger[aria-expanded="true"] {
+  background: #e2e8f0;
+}
+.gd-lineup-actions-caret {
+  font-size: 0.82rem;
+  transition: transform 0.16s ease;
+}
+.gd-lineup-actions-trigger[aria-expanded="true"] .gd-lineup-actions-caret {
+  transform: rotate(180deg);
+}
+.gd-lineup-actions-menu {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gd-lineup-actions-menu[hidden] {
+  display: none;
+}
+.gd-lineup-action-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.gd-lineup-action-item:hover {
+  background: #eff6ff;
+}
+.gd-lineup-action-item.is-danger {
+  color: #dc2626;
+}
+.gd-lineup-action-item.is-danger:hover {
+  background: #fef2f2;
+}
+.gd-lineup-actions-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 2px 6px;
+}
+.gd-lineup-actions-divider:has(+ #deleteCurrentGameBtn[style*="none"]) {
+  display: none;
+}
+html[data-resolved-theme="dark"] .gd-lineup-actions-wrap {
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-lineup-actions-trigger {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-lineup-actions-trigger:hover,
+html[data-resolved-theme="dark"] .gd-lineup-actions-trigger[aria-expanded="true"] {
+  background: var(--dark-bg-elevated);
+}
+html[data-resolved-theme="dark"] .gd-lineup-actions-menu {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border-strong);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+html[data-resolved-theme="dark"] .gd-lineup-action-item {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-lineup-action-item:hover {
+  background: #273449;
+}
+html[data-resolved-theme="dark"] .gd-lineup-action-item.is-danger {
+  color: #fca5a5;
+}
+html[data-resolved-theme="dark"] .gd-lineup-action-item.is-danger:hover {
+  background: rgba(153, 27, 27, 0.28);
+}
+html[data-resolved-theme="dark"] .gd-lineup-actions-divider {
+  background: var(--dark-border);
+}
+
+/* Compact Attendance & Roster Actions Dropdown Bar */
+#tab-gameday .card.gd-attendance-card {
+  overflow: visible;
+}
+.gd-attendance-card .card-body {
+  border-radius: 0 0 var(--afc-radius-card) var(--afc-radius-card);
+}
+.gd-attendance-actions-wrap {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  border-bottom: 1px solid var(--afc-border);
+}
+.gd-attendance-actions-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border: none;
+  background: #f1f5f9;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+.gd-attendance-actions-trigger:hover,
+.gd-attendance-actions-trigger[aria-expanded="true"] {
+  background: #e2e8f0;
+}
+.gd-attendance-actions-trigger[aria-expanded="true"] .gd-lineup-actions-caret {
+  transform: rotate(180deg);
+}
+.gd-attendance-actions-menu {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gd-attendance-actions-menu[hidden] {
+  display: none;
+}
+.gd-attendance-action-check {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: #0A2647;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.gd-attendance-action-check:hover {
+  background: #eff6ff;
+}
+.gd-attendance-action-check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #0A2647;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.gd-lineup-action-item.is-accent {
+  color: #0369a1;
+}
+.gd-attendance-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 4px;
+}
+.gd-attendance-add-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+}
+.gd-attendance-add-row .btn {
+  flex-shrink: 0;
+}
+html[data-resolved-theme="dark"] .gd-attendance-actions-wrap {
+  border-bottom-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-attendance-actions-trigger {
+  background: var(--dark-bg-canvas);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-attendance-actions-trigger:hover,
+html[data-resolved-theme="dark"] .gd-attendance-actions-trigger[aria-expanded="true"] {
+  background: var(--dark-bg-elevated);
+}
+html[data-resolved-theme="dark"] .gd-attendance-actions-menu {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border-strong);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+}
+html[data-resolved-theme="dark"] .gd-attendance-action-check {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-attendance-action-check:hover {
+  background: #273449;
+}
+html[data-resolved-theme="dark"] .gd-attendance-action-check input[type="checkbox"] {
+  accent-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .gd-lineup-action-item.is-accent {
+  color: #38bdf8;
+}

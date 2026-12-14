@@ -478,7 +478,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
-  document.querySelectorAll('.workspace-section').forEach(sec => { sec.classList.toggle('active', sec.id === 'tab-' + tabKey); if (sec.id === 'playerAttendanceModal') sec.classList.remove('open'); });
+  document.querySelectorAll('.workspace-section').forEach(sec => { sec.classList.toggle('active', sec.id === 'tab-' + tabKey); if (sec.id === 'playerAttendanceModal' || sec.id === 'loadSummaryModal') sec.classList.remove('open'); });
   syncPrimaryNavAndDeveloperUi({ activeTabKey: tabKey, isPlayerRole: isPlayerView, isDeveloperAccount: Boolean(currentUser && String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase()), isInboxAllowed: !isPendingOrDenied });
   syncMobileNavDrawerState();
 

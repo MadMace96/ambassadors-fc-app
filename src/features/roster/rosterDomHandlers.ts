@@ -73,13 +73,6 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.renderRoster();
     };
   }
-  const sortDirBtn = document.getElementById('masterRosterSortDirBtn');
-  if (sortDirBtn) {
-    sortDirBtn.onclick = () => {
-      ctx.setMasterRosterSortDir(ctx.getMasterRosterSortDir() === 'asc' ? 'desc' : 'asc');
-      ctx.renderRoster();
-    };
-  }
 
   const addPlayerBtn = document.getElementById('addPlayerBtn');
   const newPlayerInput = document.getElementById('newPlayerNameInput') as HTMLInputElement | null;
@@ -138,12 +131,17 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
     masterInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); handleMasterAdd(); } };
   }
 
-  const toggleBulkDrawerBtn = document.getElementById('toggleBulkRosterPasteBtn');
-  const bulkDrawer = document.getElementById('bulkRosterPasteDrawer');
   const bulkTextarea = document.getElementById('bulkRosterPasteTextarea') as HTMLTextAreaElement | null;
   const bulkAppendBtn = document.getElementById('bulkAppendRosterBtn');
   const bulkReplaceBtn = document.getElementById('bulkReplaceRosterBtn');
   const bulkClearBtn = document.getElementById('bulkClearTextareaBtn');
+  const closeAddPlayerSheet = () => {
+    const addSheet = document.getElementById('stickyAddPlayerSheet');
+    if (addSheet) {
+      addSheet.classList.remove('open');
+      addSheet.setAttribute('aria-hidden', 'true');
+    }
+  };
 
   const bulkPreviewBox = document.getElementById('bulkRosterPreviewBox');
 
@@ -206,16 +204,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       '</div>';
   };
 
-  if (toggleBulkDrawerBtn && bulkDrawer) {
-    toggleBulkDrawerBtn.onclick = () => {
-      const isOpen = bulkDrawer.style.display === 'block';
-      bulkDrawer.style.display = isOpen ? 'none' : 'block';
-      if (!isOpen && bulkTextarea) {
-        bulkTextarea.focus();
-        renderBulkPastePreview();
-      }
-    };
-  }
+
   if (bulkTextarea) {
     bulkTextarea.addEventListener('input', renderBulkPastePreview);
     bulkTextarea.addEventListener('paste', () => {
@@ -519,8 +508,10 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
         ctx.getRosterPlayers().push(...newPlayers);
         bulkTextarea.value = '';
         renderBulkPastePreview();
+        closeAddPlayerSheet();
         commitRosterBulkSync('Added ' + newPlayers.length + ' player' + (newPlayers.length === 1 ? '' : 's') + ' to ' + ctx.getActiveTeamName() + ' & Game Day squad!');
       } else {
+        closeAddPlayerSheet();
         openBulkRosterMergeModal(duplicates, newPlayers);
       }
     };
@@ -549,6 +540,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
       ctx.syncMasterRosterToGameDay({ removedNames });
       bulkTextarea.value = '';
       renderBulkPastePreview();
+      closeAddPlayerSheet();
       ctx.persistCurrentTeamState({ immediate: true });
       ctx.renderRoster();
       ctx.renderSessionParts();

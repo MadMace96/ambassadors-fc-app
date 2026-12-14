@@ -279,6 +279,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
   const isPlayerView = ctx.currentUserRole === 'Player';
   const builderOpen = isSessionBuilderModalOpen();
   const profileOpen = !builderOpen && isPlayerProfileViewOpen();
+  const attendanceSummaryOpen = Boolean(document.getElementById('loadSummaryModal')?.classList.contains('active'));
 
   let activeCtx = '';
   if (hasWorkspaceAccess) {
@@ -286,6 +287,8 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       activeCtx = 'builder';
     } else if (profileOpen) {
       activeCtx = 'profile';
+    } else if (attendanceSummaryOpen) {
+      activeCtx = '';
     } else if (ctx.activeTabKey === 'calendar' && isPlayerView) {
       activeCtx = 'calendar';
     } else if (ctx.activeTabKey === 'gameday' && !isPlayerView) {

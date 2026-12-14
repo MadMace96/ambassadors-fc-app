@@ -278,32 +278,16 @@ html[data-resolved-theme="dark"] .bottom-nav-notif-badge {
   color: #ffffff !important;
 }
 
-/* Summary Modal: clear sticky header & bottom nav bar so toggle controls stay clickable */
-#loadSummaryModal {
-  top: var(--top-bar-bottom, 64px);
-  inset: var(--top-bar-bottom, 64px) 0 0 0;
-  align-items: flex-start;
-  padding: 12px 16px 24px;
-  overflow-y: auto;
+/* Full-page Team Attendance Summary section surfaces */
+.attendance-carryover-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
 }
-#loadSummaryModal .modal-box {
-  width: 100%;
-  max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 36px);
-  overflow-y: auto;
-}
-@media (max-width: 780px) {
-  #loadSummaryModal {
-    padding: 10px 10px calc(76px + env(safe-area-inset-bottom, 0px));
-  }
-  #loadSummaryModal .modal-box {
-    max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 86px);
-  }
-}
-html.mobile-preview-frame #loadSummaryModal {
-  padding: 10px 10px 76px;
-}
-html.mobile-preview-frame #loadSummaryModal .modal-box {
-  max-height: calc(100dvh - var(--top-bar-bottom, 64px) - 86px);
+html[data-resolved-theme="dark"] .attendance-carryover-box {
+  background: var(--dark-bg-canvas, #1e1f22);
+  border-color: var(--dark-border, #3f4147);
 }
 
 /* Dark Mode Grey Surfaces & Scrollbars (eliminate white backgrounds/tracks) */

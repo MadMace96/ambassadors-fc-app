@@ -129,7 +129,7 @@ export function renderVideoLibraryView(ctx: {
 
   if (catSel) {
     catSel.innerHTML =
-      '<option value="ALL">All Categories (' +
+      '<option value="ALL">Categories (' +
       sourceVideos.length +
       ')</option>' +
       allCats
@@ -154,15 +154,37 @@ export function renderVideoLibraryView(ctx: {
       selectedCat === 'ALL'
         ? sourceVideos
         : sourceVideos.filter(v => (v.category || '').toLowerCase() === selectedCat.toLowerCase());
-    const subs = Array.from(new Set(scopedVideos.map(v => v.subCategory).filter(Boolean))).sort();
+    const tagByLower = new Map<string, string>();
+    scopedVideos.forEach(v => {
+      const candidates = [
+        ...(v.subCategory ? [String(v.subCategory)] : []),
+        ...(Array.isArray(v.tags) ? v.tags.map((t: unknown) => String(t)) : [])
+      ];
+      candidates.forEach(raw => {
+        const clean = raw.replace(/^#+/, '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!tagByLower.has(key)) tagByLower.set(key, clean);
+      });
+    });
+    const tagOptions = Array.from(tagByLower.values()).sort((a, b) => a.localeCompare(b));
     subSel.innerHTML =
-      '<option value="ALL">All Sub-Categories</option>' +
-      subs.map(s => '<option value="' + escapeHtml(s) + '"' + (s === selectedSub ? ' selected' : '') + '>' + escapeHtml(s) + '</option>').join('');
+      '<option value="ALL">Tags</option>' +
+      tagOptions
+        .map(t => '<option value="' + escapeHtml(t) + '"' + (t.toLowerCase() === selectedSub.toLowerCase() ? ' selected' : '') + '>' + escapeHtml(t) + '</option>')
+        .join('');
   }
 
   const filtered = sourceVideos.filter(v => {
     if (selectedCat !== 'ALL' && (v.category || '').toLowerCase() !== selectedCat.toLowerCase()) return false;
-    if (selectedSub !== 'ALL' && (v.subCategory || '') !== selectedSub) return false;
+    if (selectedSub !== 'ALL') {
+      const targetLower = selectedSub.toLowerCase();
+      const subMatch = String(v.subCategory || '').replace(/^#+/, '').trim().toLowerCase() === targetLower;
+      const tagMatch =
+        Array.isArray(v.tags) &&
+        v.tags.some((t: unknown) => String(t || '').replace(/^#+/, '').trim().toLowerCase() === targetLower);
+      if (!subMatch && !tagMatch) return false;
+    }
     if (!query) return true;
     return [v.title, v.category, v.subCategory, ...(Array.isArray(v.tags) ? v.tags : [])]
       .join(' ')

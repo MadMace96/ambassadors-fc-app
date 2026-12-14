@@ -6,7 +6,7 @@ import {
   parseSingleRosterEntry
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
-import { renderLargeFieldGamedayView, type GamedayLargeFieldRightTab } from './largeFieldGamedayView.ts';
+import { renderLargeFieldGamedayView } from './largeFieldGamedayView.ts';
 import {
   clearLargeFieldPortraitUi,
   ensureLargeFieldPortraitTabsBar,
@@ -106,7 +106,6 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   let activeState: LargeFieldOpenOptions | null = null;
   let controlsBound = false;
   let isInternalRender = false;
-  let activeGamedayRightTab: GamedayLargeFieldRightTab = 'roster';
   let activePortraitTab: LargeFieldPortraitTab = 'fields';
   let isPortraitView = false;
   let didAutoRotateLandscape = false;
@@ -133,6 +132,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       isMobilePreviewFrame() ||
       window.innerWidth <= 960 ||
       window.innerHeight <= 540 ||
+      window.innerHeight > window.innerWidth ||
       Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     );
   }
@@ -149,14 +149,34 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     } catch {
       /* ignore cross-origin */
     }
-    try {
-      const ori = (window.screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } })?.orientation;
-      if (ori && typeof ori.lock === 'function') {
-        void ori.lock('landscape').catch(() => {});
+    const lockLandscape = () => {
+      try {
+        const ori = (window.screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } })?.orientation;
+        if (ori && typeof ori.lock === 'function') {
+          void ori.lock('landscape').catch(() => {});
+        }
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
+    };
+    if (!isMobilePreviewFrame() && typeof document !== 'undefined') {
+      const targetEl = (getModalEl() || document.documentElement) as HTMLElement & {
+        requestFullscreen?: () => Promise<void>;
+        webkitRequestFullscreen?: () => Promise<void>;
+      };
+      const reqFs = targetEl?.requestFullscreen || targetEl?.webkitRequestFullscreen;
+      if (!document.fullscreenElement && typeof reqFs === 'function') {
+        try {
+          void Promise.resolve(reqFs.call(targetEl))
+            .catch(() => {})
+            .finally(lockLandscape);
+          return;
+        } catch {
+          /* fall through */
+        }
+      }
     }
+    lockLandscape();
   }
 
   function restoreOrientationOnClose(): void {
@@ -176,6 +196,13 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     try {
       const ori = (window.screen as unknown as { orientation?: { unlock?: () => void } })?.orientation;
       if (ori && typeof ori.unlock === 'function') ori.unlock();
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (typeof document !== 'undefined' && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        void document.exitFullscreen().catch(() => {});
+      }
     } catch {
       /* ignore */
     }
@@ -1187,25 +1214,19 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const boxEl = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
     if (boxEl) {
       boxEl.removeAttribute('data-lf-side-mode');
-      boxEl.classList.toggle('is-portrait-mode', isPortraitView);
-      boxEl.setAttribute('data-lf-orientation', isPortraitView ? 'portrait' : 'landscape');
+      boxEl.classList.toggle('is-portrait-mode', false);
+      boxEl.setAttribute('data-lf-orientation', 'landscape');
     }
     const pitchStageLeft = document.getElementById('largeFieldPitchStage');
     const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
     pitchStageLeft?.style.removeProperty('--lf-team-accent');
     pitchStageRight?.style.removeProperty('--lf-team-accent');
-    const hdrEditBtn = document.getElementById('lfHeaderEditBtn');
-    if (hdrEditBtn) hdrEditBtn.remove();
+    document.getElementById('lfHeaderEditBtn')?.remove();
+    document.getElementById('lfToggleLayoutOrientationBtn')?.remove();
     syncSideTabsPlacement(false);
     clearLargeFieldPortraitUi(boxEl);
     renderLargeFieldGamedayView({
       ctx,
-      activeRightTab: activeGamedayRightTab,
-      setActiveRightTab: tab => {
-        activeGamedayRightTab = tab;
-        render();
-      },
-      closeLargeFieldModal,
       syncUnderlyingBoard,
       render
     });
@@ -1225,7 +1246,6 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     activeState = opts;
     if (opts.mode === 'gameday') {
       isPortraitView = false;
-      activeGamedayRightTab = 'roster';
       if (isCompactTouchViewport()) {
         requestLandscapeOrientation();
       }

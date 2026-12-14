@@ -387,7 +387,7 @@ export function createInitialAppState(): AppState {
     showOpponentOverlay: false,
     activeSetPieceScenario: 'att_corner',
     gameSetPieces: createDefaultSetPieces(),
-    matchClockSeconds: 40 * 60,
+    matchClockSeconds: 0,
     matchClockInitialSeconds: 40 * 60,
     matchClockInterval: null,
     calendarCursorDate: new Date(),

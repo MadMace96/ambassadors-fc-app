@@ -136,12 +136,14 @@ export function syncPrimaryNavAndDeveloperUi(params: {
 
 export function closeTransientOverlayModals(): void {
   if (typeof document === 'undefined') return;
-  document.getElementById('loadSummaryModal')?.classList.remove('open');
-  const sumBtn = document.getElementById('openRosterLoadSummaryBtn');
-  if (sumBtn) {
-    sumBtn.classList.remove('active');
-    sumBtn.setAttribute('aria-expanded', 'false');
-  }
+  document.getElementById('loadSummaryModal')?.classList.remove('open', 'active');
+  ['openRosterLoadSummaryBtn', 'rosterActionsLoadSummaryBtn'].forEach(id => {
+    const sumBtn = document.getElementById(id);
+    if (sumBtn) {
+      sumBtn.classList.remove('active');
+      sumBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
 }
 
 export function syncInboxTriggerControls(visible: boolean, resetActive = false): void {

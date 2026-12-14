@@ -354,26 +354,38 @@ html[data-resolved-theme="dark"] .gd-score-box {
   white-space: nowrap;
   flex-shrink: 0;
 }
-#matchClockInput {
+#matchClockInput,
+#matchClockTargetInput {
   font-family: monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 900;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 6px;
-  padding: 4px 6px;
-  width: 68px;
+  padding: 4px 5px;
+  width: 62px;
   text-align: center;
   outline: none;
   flex-shrink: 0;
 }
+#matchClockTargetInput {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.gd-match-clock-sep {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
 .gd-match-clock-start-btn {
   flex: 1 1 auto;
-  min-width: 128px;
+  min-width: 96px;
   min-height: 32px;
-  padding: 6px 20px;
+  padding: 6px 16px;
   font-size: 0.78rem;
   font-weight: 800;
   justify-content: center;
@@ -412,25 +424,26 @@ html[data-resolved-theme="dark"] .gd-score-box {
     flex: 1 1 100%;
     flex-wrap: nowrap;
     padding: 6px 10px;
-    gap: 6px;
+    gap: 5px;
   }
   .gd-score-input {
     max-width: none;
     font-size: 1.08rem;
     height: 32px;
   }
-  #matchClockInput {
-    width: 62px;
-    font-size: 0.96rem;
-    padding: 4px;
+  #matchClockInput,
+  #matchClockTargetInput {
+    width: 54px;
+    font-size: 0.9rem;
+    padding: 4px 3px;
   }
   .gd-match-clock-start-btn {
     flex: 1 1 auto;
     min-width: 0;
-    padding: 6px 12px;
+    padding: 6px 10px;
   }
   .gd-match-clock-reset-btn {
     flex-shrink: 0;
-    padding: 6px 10px;
+    padding: 6px 9px;
   }
 }

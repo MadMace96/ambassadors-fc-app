@@ -23,6 +23,7 @@ export interface WorkloadModalContext {
   appendCoachingLineToPart: (partIdx: number, lineText: string) => void;
   persistCurrentTeamState: (opts?: any) => void;
   switchTab: (tabKey: string) => void;
+  updateStickyActionBar?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -36,16 +37,27 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   mountRichTextTextarea('loadSummaryCarryoverNotesInput', { minHeight: 68, compact: true });
   let latestWorkloadReport: any = null;
 
-  const rosterSummaryBtn = document.getElementById('openRosterLoadSummaryBtn');
+  const summaryTriggerBtns = [
+    document.getElementById('openRosterLoadSummaryBtn'),
+    document.getElementById('rosterActionsLoadSummaryBtn')
+  ].filter((el): el is HTMLElement => Boolean(el));
   const syncSummaryTriggerState = (isOpen: boolean) => {
-    if (!rosterSummaryBtn) return;
-    rosterSummaryBtn.classList.toggle('active', isOpen);
-    rosterSummaryBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    summaryTriggerBtns.forEach(btn => {
+      btn.classList.toggle('active', isOpen);
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
   };
 
   const closeLoadModal = () => {
-    if (loadModal) loadModal.classList.remove('open');
+    const wasOpen = Boolean(loadModal && (loadModal.classList.contains('open') || loadModal.classList.contains('active')));
+    if (loadModal) loadModal.classList.remove('active', 'open');
     syncSummaryTriggerState(false);
+    if (wasOpen && !document.querySelector('.workspace-section.active')) {
+      ctx.switchTab('roster');
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    } else {
+      ctx.updateStickyActionBar?.();
+    }
   };
   const renderLoadSummaryModal = () => {
     const rangeVal = (loadRangeSel && loadRangeSel.value) || '30';
@@ -87,21 +99,32 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
     const titleEl = document.getElementById('loadSummaryModalTitle');
     if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Attendance Summary';
     renderLoadSummaryModal();
-    loadModal.classList.add('open');
+    document.querySelectorAll('.workspace-section').forEach(sec => {
+      sec.classList.remove('active');
+      if (sec.id === 'playerAttendanceModal') sec.classList.remove('open');
+    });
+    loadModal.classList.add('active', 'open');
     syncSummaryTriggerState(true);
+    ctx.updateStickyActionBar?.();
+    const resetTopScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetTopScroll();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetTopScroll);
   };
 
-  if (rosterSummaryBtn) {
-    rosterSummaryBtn.setAttribute('aria-expanded', 'false');
-    rosterSummaryBtn.onclick = () => {
+  summaryTriggerBtns.forEach(btn => {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.onclick = () => {
       if (loadModal?.classList.contains('open')) closeLoadModal();
       else openLoadSummaryModal();
     };
-  }
+  });
   if (loadRangeSel) loadRangeSel.onchange = renderLoadSummaryModal;
   if (closeLoadBtn) closeLoadBtn.onclick = closeLoadModal;
   if (doneLoadBtn) doneLoadBtn.onclick = closeLoadModal;
-  if (loadModal) loadModal.addEventListener('click', (e) => { if (e.target === loadModal) closeLoadModal(); });
 
   const exportCsvBtn = document.getElementById('exportLoadSummaryCsvBtn');
   if (exportCsvBtn) {

@@ -281,18 +281,20 @@
 
           <!-- Game Day Tab Controls -->
           <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="gameday">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="newBlankGameBtn">+ New Game</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
+            <div class="gd-desktop-pages-tabs" id="stickyGamedayDesktopPages" role="tablist" aria-label="Game Day Pages">
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Lineup &amp; Pitch</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="subs" role="tab" aria-selected="false">Subbing</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="notes" role="tab" aria-selected="false">Coaching Notes</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="stats" role="tab" aria-selected="false">Live Stats</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="attendance" role="tab" aria-selected="false">Attendance</button>
+            </div>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
           </div>
 
           <!-- Roster Tab Controls -->
           <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="roster">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Actions &#9662;</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; <span class="sticky-hide-mobile">Attendance </span>Summary</button>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-menu-trigger" id="stickyOpenAddPlayerBtn" aria-expanded="false" aria-haspopup="dialog">+ Add Player</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Roster Actions &#9662;</button>
           </div>
 
           <!-- Drills Tab Controls -->
@@ -393,43 +395,66 @@
       </div>
     </section>
 
-    <!-- 2. GAME DAY PLANNER & SUBBING TRACKER TAB -->
+    <!-- 2. GAME DAY LINEUPS TAB -->
     <section id="tab-gameday" class="workspace-section">
-      <div class="session-banner">
-        <div class="gd-banner-single-row">
-          <div class="gd-banner-title-block">
-            <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
-            <h1 class="gd-banner-heading">Game Day Lineups</h1>
-          </div>
+      <!-- Page 1: Lineup & Pitch -->
+      <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
+        <div class="session-banner">
+          <div class="gd-banner-single-row">
+            <div class="gd-banner-title-block">
+              <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
+              <h1 class="gd-banner-heading">Game Day Lineups</h1>
+            </div>
 
-          <div class="session-meta-grid gd-banner-meta-grid">
-            <div>
-              <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
-              <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-            </div>
-            <div>
-              <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
-              <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
-            </div>
-            <div>
-              <label class="session-meta-label" for="gameDateInput">Match Date</label>
-              <input type="date" id="gameDateInput">
-            </div>
-            <div>
-              <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
-              <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
-            </div>
-            <div>
-              <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
-              <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
+            <div class="session-meta-grid gd-banner-meta-grid">
+              <div>
+                <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
+                <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
+              </div>
+              <div>
+                <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
+                <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
+              </div>
+              <div>
+                <label class="session-meta-label" for="gameDateInput">Match Date</label>
+                <input type="date" id="gameDateInput">
+              </div>
+              <div>
+                <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
+                <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
+              </div>
+              <div>
+                <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
+                <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Page 1: Lineup & Pitch -->
-      <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
-        <div class="card" style="margin-bottom:18px;">
+        <div class="card gd-lineup-card" id="gdLineupCard" style="margin-bottom:18px;">
+          <div class="gd-lineup-actions-wrap" id="gdLineupActionsWrap">
+            <button
+              type="button"
+              class="gd-lineup-actions-trigger"
+              id="gdLineupActionsBtn"
+              aria-expanded="false"
+              aria-haspopup="menu"
+              aria-controls="gdLineupActionsMenu"
+            >
+              <span class="gd-lineup-actions-title">Lineup Actions</span>
+              <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="gd-lineup-actions-menu" id="gdLineupActionsMenu" role="menu" hidden>
+              <button type="button" class="gd-lineup-action-item" id="copyLastGameLineupBtn" role="menuitem" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last Lineup</button>
+              <button type="button" class="gd-lineup-action-item" id="newBlankGameBtn" role="menuitem">+ New Game</button>
+              <div class="gd-lineup-actions-divider"></div>
+              <button type="button" class="gd-lineup-action-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
+              <button type="button" class="gd-lineup-action-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
+              <button type="button" class="gd-lineup-action-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
+              <div class="gd-lineup-actions-divider" id="gdDeleteGameDivider"></div>
+              <button type="button" class="gd-lineup-action-item is-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
+            </div>
+          </div>
           <div class="card-header gd-lineup-card-header">
             <div class="gd-half-switcher-row">
               <div class="gd-half-btn-group">
@@ -549,7 +574,9 @@
             <div class="gd-banner-controls gd-stats-controls">
               <div id="matchClockBox" class="gd-match-clock-box">
                 <span class="gd-match-clock-label">TIMER:</span>
-                <input type="text" id="matchClockInput" value="40:00" placeholder="40:00">
+                <input type="text" id="matchClockInput" value="00:00" placeholder="00:00" aria-label="Elapsed match clock" title="Current elapsed time (counts up to target)">
+                <span class="gd-match-clock-sep" aria-hidden="true">/</span>
+                <input type="text" id="matchClockTargetInput" value="40:00" placeholder="40:00" aria-label="Target match duration" title="Target time to count up to">
                 <button type="button" class="btn btn-emerald btn-sm gd-match-clock-start-btn" id="toggleMatchClockBtn">Start</button>
                 <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
               </div>
@@ -571,22 +598,31 @@
 
       <!-- Page 5: Game Day Attendance & Availability -->
       <div class="gameday-subpage-panel" data-gameday-panel="attendance">
-        <div class="card">
+        <div class="card gd-attendance-card">
           <div class="card-header">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;" id="gameRosterTitle">Game Day Attendance &amp; Availability</h3>
               <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
             </div>
-            <div class="no-clean-preview" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;font-weight:800;color:#475569;cursor:pointer;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
-                <input type="checkbox" id="includeTrainOnlyGameCheckbox" style="width:14px;height:14px;accent-color:#0A2647;cursor:pointer;">
-                <span>Include Train-Only</span>
+          </div>
+          <div id="gdAttendanceActionsWrap" class="gd-attendance-actions-wrap no-clean-preview">
+            <button type="button" id="gdAttendanceActionsBtn" class="gd-attendance-actions-trigger" aria-expanded="false" aria-controls="gdAttendanceActionsMenu">
+              <span>Attendance &amp; Roster Actions</span>
+              <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="gdAttendanceActionsMenu" class="gd-attendance-actions-menu" hidden>
+              <label class="gd-attendance-action-check" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
+                <input type="checkbox" id="includeTrainOnlyGameCheckbox">
+                <span>Include Train-Only Players</span>
               </label>
-              <button type="button" class="btn btn-outline btn-sm" id="markAllGamePresentBtn">All Available</button>
-              <button type="button" class="btn btn-outline btn-sm" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
-              <button type="button" class="btn btn-outline btn-sm" id="openGameCallUpModalBtn" style="border-color:#0369a1;color:#0369a1;" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
-              <input type="text" id="newGamePlayerNameInput" class="input" style="width:185px;padding:5px 9px;" placeholder="e.g. Lucas Miller (GK)">
-              <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add Player</button>
+              <button type="button" class="gd-lineup-action-item" id="markAllGamePresentBtn">All Available</button>
+              <button type="button" class="gd-lineup-action-item" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
+              <button type="button" class="gd-lineup-action-item is-accent" id="openGameCallUpModalBtn" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
+              <div class="gd-lineup-actions-divider"></div>
+              <div class="gd-attendance-add-row">
+                <input type="text" id="newGamePlayerNameInput" class="input" placeholder="e.g. Lucas Miller (GK)">
+                <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add Player</button>
+              </div>
             </div>
           </div>
           <div class="card-body">
@@ -684,13 +720,13 @@
           </div>
 
           <div class="card-body">
-            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-              <input type="text" id="videoSearchInput" class="input" style="max-width:250px;" placeholder="Search club film or tags...">
-              <select id="videoCategoryFilter" class="select" style="max-width:190px;">
-                <option value="ALL">All Categories</option>
+            <div class="film-club-filter-bar">
+              <input type="text" id="videoSearchInput" class="input film-club-search-input" placeholder="Search club film or tags...">
+              <select id="videoCategoryFilter" class="select film-club-filter-select" aria-label="Filter club film by category">
+                <option value="ALL">Categories</option>
               </select>
-              <select id="videoSubCategoryFilter" class="select" style="max-width:190px;">
-                <option value="ALL">All Sub-Categories</option>
+              <select id="videoSubCategoryFilter" class="select film-club-filter-select" aria-label="Filter club film by tag">
+                <option value="ALL">Tags</option>
               </select>
             </div>
 
@@ -726,7 +762,7 @@
             <input type="text" id="masterRosterSearchInput" class="input roster-search-input" placeholder="&#128269; Search name, #, school, pos...">
             <div class="roster-filter-selects-row">
               <select id="masterRosterPosFilterSelect" class="select roster-filter-select" aria-label="Filter by Position Group">
-                <option value="ALL">All Positions</option>
+                <option value="ALL">Select Position</option>
                 <option value="GK">GK</option>
                 <option value="CB">CB</option>
                 <option value="WB">WB / FB</option>
@@ -736,43 +772,13 @@
                 <option value="UNASSIGNED">Unassigned</option>
               </select>
               <select id="masterRosterSortSelect" class="select roster-filter-select roster-sort-select" aria-label="Sort Roster By">
-                <option value="name">Sort: Name (A–Z)</option>
-                <option value="jersey">Sort: Jersey #</option>
-                <option value="position">Sort: Position</option>
-                <option value="school">Sort: School</option>
-                <option value="dob">Sort: Date of Birth</option>
-                <option value="grade">Sort: Grade</option>
+                <option value="name">Sort By: Name (A–Z)</option>
+                <option value="jersey">Sort By: Jersey #</option>
+                <option value="position">Sort By: Position</option>
+                <option value="school">Sort By: School</option>
+                <option value="dob">Sort By: Date of Birth</option>
+                <option value="grade">Sort By: Grade</option>
               </select>
-              <button type="button" id="masterRosterSortDirBtn" class="btn btn-outline btn-sm roster-sort-dir-btn" title="Toggle sort ascending/descending">&uarr; Asc</button>
-            </div>
-          </div>
-
-          <div id="bulkRosterPasteDrawer" class="bulk-paste-drawer" style="display:none;">
-            <div class="bulk-paste-header">
-              <div>
-                <div class="bulk-paste-title">Copy / Paste Roster or Spreadsheet Columns</div>
-                <div class="bulk-paste-subtitle">
-                  Copy rows straight from Excel or Google Sheets (with or without headers), or paste quick lines like <code>First Last - CB/CM</code>.
-                </div>
-              </div>
-              <button type="button" id="closeBulkRosterDrawerBtn" class="btn btn-outline btn-sm" aria-label="Close Bulk Import">&times;</button>
-            </div>
-            <div class="bulk-paste-col-guide" aria-label="Auto-detected spreadsheet columns">
-              <span class="bulk-col-chip"># Jersey</span>
-              <span class="bulk-col-chip">First</span>
-              <span class="bulk-col-chip">Last</span>
-              <span class="bulk-col-chip">Position(s)</span>
-              <span class="bulk-col-chip">School</span>
-              <span class="bulk-col-chip">DOB / Birth Year</span>
-              <span class="bulk-col-chip">Grade</span>
-              <span class="bulk-col-chip bulk-col-chip-muted">Status / Train Only</span>
-            </div>
-            <textarea id="bulkRosterPasteTextarea" class="textarea bulk-paste-textarea" rows="5" placeholder="Paste spreadsheet rows directly (e.g. from Google Sheets / Excel):&#10;15&#9;Lwamba&#9;Joni&#9;ST&#9;North&#9;&#9;8&#10;34&#9;Luis&#9;Sutton&#9;ST&#9;Hudson&#9;2012-01-09&#9;8&#10;10&#9;Emmett&#9;Matisz&#9;ST/W&#9;Hudson&#9;2012&#9;8&#10;&#10;Or paste single lines: Eli Elliot (GK), Clay Blaser - CB"></textarea>
-            <div id="bulkRosterPreviewBox" class="bulk-paste-preview-box" style="display:none;"></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-              <button type="button" class="btn btn-emerald btn-sm" id="bulkAppendRosterBtn">+ Import &amp; Add to Roster</button>
-              <button type="button" class="btn btn-outline btn-sm" id="bulkReplaceRosterBtn">Replace Entire Roster</button>
-              <button type="button" class="btn btn-outline btn-sm" id="bulkClearTextareaBtn">Clear Box</button>
             </div>
           </div>
 
@@ -1103,6 +1109,43 @@
             <span id="playerProfileAttRateChip"></span>
             <span id="playerAttStatRate"></span><span id="playerAttStatPresent"></span><span id="playerAttStatExcused"></span><span id="playerAttStatUnexcused"></span>
             <div id="playerAttHistoryList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5D. DEDICATED FULL-PAGE TEAM ATTENDANCE SUMMARY VIEW -->
+    <section id="loadSummaryModal" class="workspace-section profile-fullpage-view" aria-label="Team Attendance Summary">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="profile-fullpage-header">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <button type="button" class="btn btn-outline btn-sm" id="closeLoadSummaryModalBtn">&larr; Back to Roster</button>
+            <select id="loadSummaryRangeSelect" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" aria-label="Attendance Date Range">
+              <option value="14">Last 14 Days</option>
+              <option value="30" selected>Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+              <option value="all">Full Season</option>
+            </select>
+          </div>
+          <div style="margin-top:12px;">
+            <span class="badge badge-emerald">&#128202; Attendance &amp; Participation Report</span>
+            <h2 style="margin:6px 0 0;font-size:1.2rem;font-weight:900;color:#0A2647;" id="loadSummaryModalTitle">Team Attendance Summary</h2>
+          </div>
+        </div>
+        <div class="profile-fullpage-body" style="display:flex;flex-direction:column;gap:14px;">
+          <div id="loadSummaryKpiStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"></div>
+          <div id="loadSummaryTableContainer" style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px;"></div>
+          <div class="attendance-carryover-box">
+            <label class="label" for="loadSummaryCarryoverNotesInput">Coach Attendance Summary &amp; Next-Week Carryover Focus</label>
+            <textarea id="loadSummaryCarryoverNotesInput" class="textarea" rows="3" placeholder="Summarize attendance trends, players needing follow-up or rotation, and next-week training focus..."></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+              <button type="button" class="btn btn-outline btn-sm" id="exportLoadSummaryCsvBtn">&#11015; Export CSV</button>
+              <button type="button" class="btn btn-outline btn-sm" id="pushLoadToSessionFocusBtn">&rarr; Send Focus to Session Builder</button>
+              <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn">&#10003; Log Notes to Player IDPs</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-outline btn-sm" id="doneLoadSummaryModalBtn">&larr; Back to Roster</button>
           </div>
         </div>
       </div>
@@ -1664,7 +1707,6 @@
           <span>Settings &amp; Account</span>
         </button>
         <button type="button" id="topBarMenuDrillsBtn" class="sticky-up-menu-item" data-topmenu-tab="drills" role="menuitem">&#128218; Drill Library</button>
-        <button type="button" id="topBarMenuVideosBtn" class="sticky-up-menu-item" data-topmenu-tab="videos" role="menuitem">&#127909; Film</button>
         <button type="button" id="topBarMenuRoleTutorialBtn" class="sticky-up-menu-item" role="menuitem">&#127891; Role Tutorial</button>
         <div class="sticky-up-menu-divider"></div>
         <button type="button" id="topBarMenuSignOutBtn" class="sticky-up-menu-item sticky-up-menu-item-danger" role="menuitem">&#128682; Sign Out</button>
@@ -1714,44 +1756,20 @@
     </div>
   </div>
 
-  <div id="stickyGamedayMoreSheet" class="sticky-sheet-backdrop" aria-hidden="true">
-    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Day Actions">
-      <div class="sticky-sheet-handle" aria-hidden="true"></div>
-      <div class="sticky-sheet-header">
-        <div>
-          <h3 class="sticky-sheet-heading">Game Day Actions</h3>
-          <p class="sticky-sheet-sub">Quick lineup tools and match options.</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
-      </div>
-      <div class="sticky-sheet-options" id="stickyGamedayMoreMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayCopyLastMenuItem" role="menuitem">&#128203; Copy Last Lineup</button>
-        <button type="button" class="sticky-up-menu-item sticky-mobile-only-item" id="stickyGamedayNewGameMenuItem" role="menuitem">+ New Game</button>
-        <div class="sticky-up-menu-divider sticky-mobile-only-item"></div>
-        <button type="button" class="sticky-up-menu-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
-        <button type="button" class="sticky-up-menu-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
-        <button type="button" class="sticky-up-menu-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
-        <div class="sticky-up-menu-divider"></div>
-        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
-      </div>
-    </div>
-  </div>
-
   <div id="stickyRosterActionsSheet" class="sticky-sheet-backdrop" aria-hidden="true">
     <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Manage Roster &amp; Actions">
       <div class="sticky-sheet-handle" aria-hidden="true"></div>
       <div class="sticky-sheet-header">
         <div>
-          <h3 class="sticky-sheet-heading">Manage Roster &amp; Actions</h3>
-          <p class="sticky-sheet-sub">Add players, bulk import, seasons, and attendance summary.</p>
+          <h3 class="sticky-sheet-heading">Roster Actions</h3>
+          <p class="sticky-sheet-sub">Attendance summary, seasons, and adding players.</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="sticky-sheet-options" id="stickyRosterActionsMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item" id="rosterActionsAddPlayerBtn" role="menuitem">&#10133; Add Player</button>
-        <button type="button" class="sticky-up-menu-item" id="toggleBulkRosterPasteBtn" role="menuitem">&#128203; Bulk Copy / Paste</button>
-        <button type="button" class="sticky-up-menu-item" id="openSeasonManagerModalBtn" role="menuitem" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
         <button type="button" class="sticky-up-menu-item" id="rosterActionsLoadSummaryBtn" role="menuitem">&#128202; Attendance Summary</button>
+        <button type="button" class="sticky-up-menu-item" id="openSeasonManagerModalBtn" role="menuitem" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
+        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-emerald" id="rosterActionsAddPlayerBtn" role="menuitem">+ Add Player</button>
       </div>
     </div>
   </div>
@@ -1759,16 +1777,77 @@
   <div id="stickyAddPlayerSheet" class="sticky-sheet-backdrop" aria-hidden="true">
     <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Add Player">
       <div class="sticky-sheet-handle" aria-hidden="true"></div>
-      <div class="sticky-sheet-header">
+      <div class="sticky-sheet-header add-player-sheet-header">
         <div>
           <h3 class="sticky-sheet-heading">Add Player</h3>
-          <p class="sticky-sheet-sub">Enter Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))</p>
+          <p class="sticky-sheet-sub">Individual player or multiple players at once.</p>
         </div>
-        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+        <div class="add-player-header-actions">
+          <button type="button" id="addPlayerSeeExampleBtn" class="btn btn-outline btn-sm">See Example</button>
+          <button type="button" id="closeAddPlayerSheetBtn" class="btn btn-outline btn-sm sticky-sheet-close-btn add-player-close-btn">Close</button>
+        </div>
       </div>
       <div class="sticky-sheet-options">
-        <input type="text" id="masterNewPlayerNameInput" class="input" placeholder="#4 Clay Blaser (LCB), Lucas Miller (GK)" autocomplete="off">
-        <button type="button" class="btn btn-emerald" id="masterAddPlayerBtn" style="width:100%;">+ Add Player to Roster</button>
+        <div class="add-player-mode-switch" role="tablist" aria-label="Add Player Mode">
+          <button type="button" id="addPlayerSingleModeBtn" class="add-player-mode-btn active" role="tab" aria-selected="true">Individual Player</button>
+          <button type="button" id="addPlayerBulkModeBtn" class="add-player-mode-btn" role="tab" aria-selected="false">Multiple Players</button>
+        </div>
+        <div id="addPlayerSingleModePanel" class="add-player-mode-panel">
+          <p class="sticky-sheet-sub" style="margin:0;">Enter Name, #Jersey &amp; Positions (e.g. #4 Clay Blaser (LCB), Lucas Miller (GK))</p>
+          <input type="text" id="masterNewPlayerNameInput" class="input" placeholder="#4 Clay Blaser (LCB), Lucas Miller (GK)" autocomplete="off">
+          <button type="button" class="btn btn-emerald" id="masterAddPlayerBtn" style="width:100%;">+ Add Player to Roster</button>
+        </div>
+        <div id="addPlayerBulkModePanel" class="add-player-mode-panel" hidden>
+          <p class="sticky-sheet-sub" style="margin:0;">Paste rows from Excel/Google Sheets or quick lines like <code>First Last - CB/CM</code>.</p>
+          <textarea id="bulkRosterPasteTextarea" class="textarea bulk-paste-textarea" rows="5" placeholder="Paste spreadsheet rows or lines like: Eli Elliot (GK), Clay Blaser - CB"></textarea>
+          <div id="bulkRosterPreviewBox" class="bulk-paste-preview-box" style="display:none;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-emerald btn-sm" id="bulkAppendRosterBtn">+ Import &amp; Add to Roster</button>
+            <button type="button" class="btn btn-outline btn-sm" id="bulkReplaceRosterBtn">Replace Entire Roster</button>
+            <button type="button" class="btn btn-outline btn-sm" id="bulkClearTextareaBtn">Clear Box</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="addPlayerExampleModal" class="sticky-sheet-backdrop add-player-example-backdrop" aria-hidden="true">
+    <div class="sticky-popup-sheet add-player-example-dialog" role="dialog" aria-modal="true" aria-label="Player Import Format Example">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header add-player-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Import &amp; Format Example</h3>
+          <p class="sticky-sheet-sub">Auto-detected spreadsheet columns &amp; quick line examples.</p>
+        </div>
+        <div class="add-player-header-actions">
+          <button type="button" id="closeAddPlayerExampleBtn" class="btn btn-outline btn-sm add-player-close-btn">Close</button>
+        </div>
+      </div>
+      <div class="sticky-sheet-options">
+        <div class="add-player-example-section">
+          <div class="add-player-example-label">Auto-Detected Spreadsheet Columns</div>
+          <div class="bulk-paste-col-guide" aria-label="Auto-detected spreadsheet columns" style="margin-bottom:0;">
+            <span class="bulk-col-chip"># Jersey</span>
+            <span class="bulk-col-chip">First</span>
+            <span class="bulk-col-chip">Last</span>
+            <span class="bulk-col-chip">Position(s)</span>
+            <span class="bulk-col-chip">School</span>
+            <span class="bulk-col-chip">DOB / Birth Year</span>
+            <span class="bulk-col-chip">Grade</span>
+            <span class="bulk-col-chip bulk-col-chip-muted">Status / Train Only</span>
+          </div>
+        </div>
+        <div class="add-player-example-section">
+          <div class="add-player-example-label">Excel / Google Sheets Paste Example</div>
+          <pre class="add-player-example-code">15&#9;Lwamba&#9;Joni&#9;ST&#9;North&#9;&#9;8
+34&#9;Luis&#9;Sutton&#9;ST&#9;Hudson&#9;2012-01-09&#9;8
+10&#9;Emmett&#9;Matisz&#9;ST/W&#9;Hudson&#9;2012&#9;8</pre>
+        </div>
+        <div class="add-player-example-section">
+          <div class="add-player-example-label">Quick Text Line Example</div>
+          <pre class="add-player-example-code">#4 Clay Blaser (LCB), Lucas Miller (GK)
+Eli Elliot (GK), Clay Blaser - CB/CM</pre>
+        </div>
       </div>
     </div>
   </div>
@@ -2758,39 +2837,6 @@
   </div>
 
   <!-- Attendance Summary Modal -->
-  <div id="loadSummaryModal" class="modal-backdrop">
-    <div class="modal-box" style="max-width:860px;">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-        <div>
-          <span class="badge badge-emerald">&#128202; Attendance &amp; Participation Report</span>
-          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;" id="loadSummaryModalTitle">Team Attendance Summary</h2>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <select id="loadSummaryRangeSelect" class="select" style="width:auto;padding:5px 9px;font-size:0.76rem;">
-            <option value="14">Last 14 Days</option>
-            <option value="30" selected>Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="all">Full Season</option>
-          </select>
-          <button type="button" class="btn btn-outline btn-sm" id="closeLoadSummaryModalBtn">&times;</button>
-        </div>
-      </div>
-      <div id="loadSummaryKpiStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;"></div>
-      <div id="loadSummaryTableContainer" style="max-height:36vh;overflow-y:auto;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:12px;"></div>
-      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;">
-        <label class="label" for="loadSummaryCarryoverNotesInput">Coach Attendance Summary &amp; Next-Week Carryover Focus</label>
-        <textarea id="loadSummaryCarryoverNotesInput" class="textarea" rows="2" placeholder="Summarize attendance trends, players needing follow-up or rotation, and next-week training focus..."></textarea>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-          <button type="button" class="btn btn-outline btn-sm" id="exportLoadSummaryCsvBtn">&#11015; Export CSV</button>
-          <button type="button" class="btn btn-outline btn-sm" id="pushLoadToSessionFocusBtn">&rarr; Send Focus to Session Builder</button>
-          <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn">&#10003; Log Notes to Player IDPs</button>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-        <button type="button" class="btn btn-outline btn-sm" id="doneLoadSummaryModalBtn">Close</button>
-      </div>
-    </div>
-  </div>
 
   <!-- Whole Screen Scrimmage & Game Day Tactical Field Modal -->
   <div id="scrimmageLargeFieldModal" class="modal-backdrop">
