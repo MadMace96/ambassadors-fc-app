@@ -498,6 +498,12 @@ body.player-readonly-mode .edit-lib-video-tags-btn {
   display: none !important;
 }
 
+.rich-editor-wrap.is-readonly { background: #f8fafc; opacity: 0.9; }
+.rich-editor-wrap.is-readonly:focus-within { border-color: #cbd5e1; box-shadow: none; }
+.eval-rate-btn:disabled { cursor: default; opacity: 0.72; }
+.eval-rate-btn:disabled[class*="active-"] { opacity: 1; }
+.eval-criterion-note-input:disabled { background: #f8fafc; color: #475569; cursor: default; }
+
 /* Settings Accessible Teams Interactive Title & Modal Danger Zone */
 .team-edit-trigger {
   background: transparent;

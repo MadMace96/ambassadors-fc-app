@@ -246,6 +246,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
       sortBy: masterRosterSortBy,
       sortDir: masterRosterSortDir,
       isPlayerRole,
+      isTeamManager: currentUserRole === 'Team Manager',
       canDeleteMasterPlayers
     });
 

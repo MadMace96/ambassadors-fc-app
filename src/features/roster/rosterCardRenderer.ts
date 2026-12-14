@@ -22,9 +22,10 @@ export function renderMasterRosterTableHtml(params: {
   sortBy: RosterSortKey;
   sortDir: 'asc' | 'desc';
   isPlayerRole: boolean;
+  isTeamManager?: boolean;
   canDeleteMasterPlayers: boolean;
 }): string {
-  const { rows, sortBy, sortDir, isPlayerRole, canDeleteMasterPlayers } = params;
+  const { rows, sortBy, sortDir, isPlayerRole, isTeamManager = false, canDeleteMasterPlayers } = params;
 
   const arrow = (key: RosterSortKey) => {
     if (sortBy !== key) return '';
@@ -113,8 +114,8 @@ export function renderMasterRosterTableHtml(params: {
                   (readiness.belowStandardCount > 0
                     ? '<span class="rating-pill-chip rating-pill-below_standard" title="' + readiness.belowStandardCount + ' criterion rated Below Standard in latest review">' + readiness.belowStandardCount + ' Below</span>'
                     : '') +
-                  '<button type="button" class="roster-review-pill ' + readiness.pillClass + ' open-player-review-badge-btn" data-idx="' + idx + '" title="Open 360° Evaluation Windows">' +
-                    (readiness.completedCount > 0 ? '&#10003; ' : '&#9998; ') + escapeHtml(readiness.label) +
+                  '<button type="button" class="roster-review-pill ' + readiness.pillClass + ' open-player-review-badge-btn" data-idx="' + idx + '" title="' + (isTeamManager ? 'View 360° Evaluation Windows (Read-Only)' : 'Open 360° Evaluation Windows') + '">' +
+                    (readiness.completedCount > 0 ? '&#10003; ' : isTeamManager ? '' : '&#9998; ') + escapeHtml(readiness.label) +
                   '</button>' +
                   (canDeleteMasterPlayers
                     ? '<button type="button" class="btn btn-danger btn-sm remove-roster-player-btn" data-idx="' + idx + '" title="Remove player from Master Roster" style="padding:2px 7px;">&times;</button>'

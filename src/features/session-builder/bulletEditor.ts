@@ -14,6 +14,7 @@ export interface BulletEditorOptions {
   placeholderSub?: string;
   minHeight?: number;
   compact?: boolean;
+  readOnly?: boolean;
   onChange?: (serialized: string) => void;
 }
 
@@ -21,27 +22,13 @@ export interface RichTextareaOptions {
   placeholder?: string;
   minHeight?: number;
   compact?: boolean;
+  readOnly?: boolean;
   onChange?: (serialized: string) => void;
 }
 
 const DROPPED_TAGS = new Set([
-  'SCRIPT',
-  'STYLE',
-  'IFRAME',
-  'OBJECT',
-  'EMBED',
-  'SVG',
-  'MATH',
-  'LINK',
-  'META',
-  'TEMPLATE',
-  'TEXTAREA',
-  'INPUT',
-  'BUTTON',
-  'SELECT',
-  'OPTION',
-  'FORM',
-  'NOSCRIPT'
+  'SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'LINK', 'META',
+  'TEMPLATE', 'TEXTAREA', 'INPUT', 'BUTTON', 'SELECT', 'OPTION', 'FORM', 'NOSCRIPT'
 ]);
 
 const HAS_HTML_TAG_RE = /<(?:b|strong|u|i|em|ul|ol|li|p|div|br|span)\b[^>]*>/i;
@@ -529,19 +516,9 @@ function getElementListDepth(li: HTMLElement, surfaceEl: HTMLElement): number {
   return depth;
 }
 
-function toggleBoldCommand(surfaceEl: HTMLElement): void {
+function runEditorCmd(surfaceEl: HTMLElement, cmd: 'bold' | 'underline' | 'insertUnorderedList'): void {
   surfaceEl.focus();
-  document.execCommand('bold', false);
-}
-
-function toggleUnderlineCommand(surfaceEl: HTMLElement): void {
-  surfaceEl.focus();
-  document.execCommand('underline', false);
-}
-
-function toggleBulletListCommand(surfaceEl: HTMLElement): void {
-  surfaceEl.focus();
-  document.execCommand('insertUnorderedList', false);
+  document.execCommand(cmd, false);
 }
 
 function indentToSubpointCommand(surfaceEl: HTMLElement): boolean {
@@ -627,6 +604,7 @@ interface MountedRichController {
   setValue: (raw: unknown) => void;
   getValue: () => string;
   focus: () => void;
+  setReadOnly: (readOnly: boolean) => void;
 }
 
 const textareaControllerMap = new WeakMap<HTMLTextAreaElement, MountedRichController>();
@@ -657,6 +635,7 @@ function createRichEditorInstance(
         '" style="min-height:' + minHeightPx + 'px;"></div>' +
     '</div>';
 
+  const wrapEl = mountEl.querySelector('.rich-editor-wrap') as HTMLElement;
   const toolbarEl = mountEl.querySelector('.rich-editor-toolbar') as HTMLElement;
   const surfaceEl = mountEl.querySelector('.rich-editor-surface') as HTMLElement;
   const boldBtn = toolbarEl.querySelector('[data-cmd="bold"]') as HTMLButtonElement | null;
@@ -666,6 +645,16 @@ function createRichEditorInstance(
   const outdentBtn = toolbarEl.querySelector('[data-cmd="outdent"]') as HTMLButtonElement | null;
 
   let lastEmittedValue = '';
+  let isReadOnly = Boolean(opts.readOnly);
+
+  const applyReadOnly = (nextReadOnly: boolean) => {
+    isReadOnly = Boolean(nextReadOnly);
+    wrapEl.classList.toggle('is-readonly', isReadOnly);
+    toolbarEl.style.display = isReadOnly ? 'none' : '';
+    surfaceEl.setAttribute('contenteditable', isReadOnly ? 'false' : 'true');
+    surfaceEl.setAttribute('aria-readonly', isReadOnly ? 'true' : 'false');
+    surfaceEl.setAttribute('data-placeholder', isReadOnly ? 'No notes recorded.' : placeholderText);
+  };
 
   const updateEmptyClass = () => {
     const txt = (surfaceEl.textContent || '').replace(/\u200B/g, '').trim();
@@ -701,6 +690,7 @@ function createRichEditorInstance(
   };
 
   const emitCurrent = () => {
+    if (isReadOnly) return;
     updateEmptyClass();
     const clean = sanitizeRichTextHtml(surfaceEl.innerHTML);
     lastEmittedValue = clean;
@@ -719,11 +709,13 @@ function createRichEditorInstance(
   };
 
   applyInitialOrExternalValue(initialValue);
+  applyReadOnly(isReadOnly);
 
   const handleToolbarAction = (cmd: string) => {
-    if (cmd === 'bold') toggleBoldCommand(surfaceEl);
-    else if (cmd === 'underline') toggleUnderlineCommand(surfaceEl);
-    else if (cmd === 'bullet') toggleBulletListCommand(surfaceEl);
+    if (isReadOnly) return;
+    if (cmd === 'bold') runEditorCmd(surfaceEl, 'bold');
+    else if (cmd === 'underline') runEditorCmd(surfaceEl, 'underline');
+    else if (cmd === 'bullet') runEditorCmd(surfaceEl, 'insertUnorderedList');
     else if (cmd === 'subpoint') indentToSubpointCommand(surfaceEl);
     else if (cmd === 'outdent') outdentSubpointCommand(surfaceEl);
     emitCurrent();
@@ -732,18 +724,17 @@ function createRichEditorInstance(
 
   toolbarEl.querySelectorAll('.rich-tool-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
-    // Prevent mousedown from stealing focus/selection from the editable surface
-    btn.addEventListener('mousedown', e => {
-      e.preventDefault();
-    });
+    btn.addEventListener('mousedown', e => e.preventDefault());
     btn.addEventListener('click', e => {
       e.preventDefault();
+      if (isReadOnly) return;
       const cmd = btn.getAttribute('data-cmd') || '';
       if (cmd) handleToolbarAction(cmd);
     });
   });
 
   surfaceEl.addEventListener('input', () => {
+    if (isReadOnly) return;
     emitCurrent();
     updateToolbarActiveStates();
   });
@@ -752,27 +743,23 @@ function createRichEditorInstance(
   surfaceEl.addEventListener('mouseup', updateToolbarActiveStates);
   surfaceEl.addEventListener('focus', updateToolbarActiveStates);
   surfaceEl.addEventListener('blur', () => {
-    const cleaned = sanitizeRichTextHtml(surfaceEl.innerHTML);
-    if (!cleaned && surfaceEl.innerHTML !== '') {
-      surfaceEl.innerHTML = '';
+    if (!isReadOnly) {
+      const cleaned = sanitizeRichTextHtml(surfaceEl.innerHTML);
+      if (!cleaned && surfaceEl.innerHTML !== '') {
+        surfaceEl.innerHTML = '';
+      }
+      updateEmptyClass();
     }
-    updateEmptyClass();
     setTimeout(updateToolbarActiveStates, 0);
   });
 
   surfaceEl.addEventListener('keydown', e => {
+    if (isReadOnly) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const k = e.key.toLowerCase();
-      if (k === 'b') {
+      if (k === 'b' || k === 'u') {
         e.preventDefault();
-        toggleBoldCommand(surfaceEl);
-        emitCurrent();
-        updateToolbarActiveStates();
-        return;
-      }
-      if (k === 'u') {
-        e.preventDefault();
-        toggleUnderlineCommand(surfaceEl);
+        runEditorCmd(surfaceEl, k === 'b' ? 'bold' : 'underline');
         emitCurrent();
         updateToolbarActiveStates();
         return;
@@ -780,14 +767,10 @@ function createRichEditorInstance(
     }
     if (e.key === 'Tab') {
       const range = getSelectionRangeInside(surfaceEl);
-      const insideList = Boolean(range && findAncestorTag(range.startContainer, 'LI', surfaceEl));
-      if (insideList) {
+      if (range && findAncestorTag(range.startContainer, 'LI', surfaceEl)) {
         e.preventDefault();
-        if (e.shiftKey) {
-          outdentSubpointCommand(surfaceEl);
-        } else {
-          indentToSubpointCommand(surfaceEl);
-        }
+        if (e.shiftKey) outdentSubpointCommand(surfaceEl);
+        else indentToSubpointCommand(surfaceEl);
         emitCurrent();
         updateToolbarActiveStates();
       }
@@ -795,17 +778,17 @@ function createRichEditorInstance(
   });
 
   surfaceEl.addEventListener('paste', e => {
+    if (isReadOnly) { e.preventDefault(); return; }
     const cd = e.clipboardData;
     if (!cd) return;
     e.preventDefault();
     const htmlData = cd.getData('text/html');
     const plainData = cd.getData('text/plain');
-    let toInsert = '';
-    if (htmlData && isRichHtmlString(htmlData)) {
-      toInsert = sanitizeRichTextHtml(htmlData);
-    } else if (plainData) {
-      toInsert = richTextToEditorHtml(plainData) || escapeHtml(plainData).replace(/\r?\n/g, '<br>');
-    }
+    const toInsert = htmlData && isRichHtmlString(htmlData)
+      ? sanitizeRichTextHtml(htmlData)
+      : plainData
+        ? richTextToEditorHtml(plainData) || escapeHtml(plainData).replace(/\r?\n/g, '<br>')
+        : '';
     if (toInsert) {
       document.execCommand('insertHTML', false, toInsert);
       emitCurrent();
@@ -813,16 +796,12 @@ function createRichEditorInstance(
     }
   });
 
-  const controller: MountedRichController = {
-    setValue: (raw: unknown) => {
-      applyInitialOrExternalValue(raw);
-    },
+  return {
+    setValue: (raw: unknown) => applyInitialOrExternalValue(raw),
     getValue: () => sanitizeRichTextHtml(surfaceEl.innerHTML),
-    focus: () => {
-      surfaceEl.focus();
-    }
+    focus: () => { if (!isReadOnly) surfaceEl.focus(); },
+    setReadOnly: applyReadOnly
   };
-  return controller;
 }
 
 export function mountBulletEditor(
@@ -847,7 +826,11 @@ export function mountRichTextTextarea(
   if (!textarea || textarea.tagName.toUpperCase() !== 'TEXTAREA') return null;
 
   const existingCtrl = textareaControllerMap.get(textarea);
+  const readOnly = Boolean(opts.readOnly);
+  textarea.readOnly = readOnly;
+  textarea.disabled = readOnly;
   if (existingCtrl && textarea.dataset.richEnhanced === 'true') {
+    existingCtrl.setReadOnly(readOnly);
     existingCtrl.setValue(textarea.value);
     return textarea;
   }
@@ -876,6 +859,7 @@ export function mountRichTextTextarea(
     placeholderMain: placeholderText,
     minHeight: derivedMinHeight,
     compact: opts.compact,
+    readOnly,
     onChange: serialized => {
       isInternalSync = true;
       try {

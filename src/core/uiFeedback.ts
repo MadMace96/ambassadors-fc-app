@@ -32,13 +32,21 @@ export function pruneExpiredToasts(): void {
   });
 }
 
+const TOAST_DURATION_MS = 2000;
+
 export interface ToastOptions {
-  kind?: 'error' | 'warning' | 'info';
+  kind?: 'error' | 'warning' | 'info' | 'success';
 }
 
 const ACTIONABLE_TOAST_PATTERNS: RegExp[] = [
   /^(please\s+(enter|check|sign\s+in)|enter\s+(a|an|the)\b|pick\s+a\b|paste\s+a\b|select\s+(a\b|at\s+least|both|or\s+join)|check\s+at\s+least|mark\s+at\s+least|keep\s+at\s+least|join\s+a\s+team\s+first|open\s+a\s+saved|invalid\b|could\s+not\b|unable\s+to\b|failed\b|error\b|no\s+(saved|previous|schedule|training)\b|only\s+(club\s+admins|head\s+coaches)\s+can\b|club\s+admin\s+access\s+required|still\s+waiting\s+on\s+club\s+admin|all\s+pitch\s+spots\b)/i,
   /(cannot\s+be\s+blank|must\s+be\s+at\s+least|must\s+differ|already\s+used\s+by|already\s+exists|already\s+on\s+the\s+scrimmage|needs\s+a\s+valid|does\s+not\s+look\s+like|is\s+locked\s+for\s+your\s+account|read-only\s+access|awaiting\s+club\s+admin\s+approval|removed\s+on\s+another\s+device|half\s*\/\s*match\s+timer\s+finished)/i
+];
+
+const SAVE_CONFIRM_TOAST_PATTERNS: RegExp[] = [
+  /^(saved\b|updated\b|logged\b|scheduled\b|created\b|imported\b|restored\b|replaced\s+roster\b|archived\b|uploaded\s+custom\b|reset\s+branding\b|cleared\s+custom\s+domain\b|marked\s+session\b|combined\b|promoted\b|reconnected\s+—\s+synced\b)/i,
+  /^added\s+(?:season\b|carryover\b|\d+\s+recurring\b|trial\s+player\b|".*"\s+to\s+drill\s+library\b|.+?\s+to\s+.+?\s+roster\b)/i,
+  /(\bsaved[!.]?$|\blogged[!.]?$|reflection\s+sent\b)/i
 ];
 
 export function isActionableNoticeToast(message: string): boolean {
@@ -47,13 +55,20 @@ export function isActionableNoticeToast(message: string): boolean {
   return ACTIONABLE_TOAST_PATTERNS.some(re => re.test(clean));
 }
 
-export function showToast(message: unknown, opts?: ToastOptions | 'error' | 'warning' | 'info'): void {
+export function isSaveConfirmationToast(message: string): boolean {
+  const clean = String(message || '').trim();
+  if (!clean) return false;
+  return SAVE_CONFIRM_TOAST_PATTERNS.some(re => re.test(clean));
+}
+
+export function showToast(message: unknown, opts?: ToastOptions | 'error' | 'warning' | 'info' | 'success'): void {
   const container = document.getElementById('toastContainer');
   const cleanMsg = String(message == null ? '' : message).trim();
   if (!container || !cleanMsg) return;
   const kind = typeof opts === 'string' ? opts : opts?.kind;
   if (kind === 'info') return;
-  if (kind !== 'error' && kind !== 'warning' && !isActionableNoticeToast(cleanMsg)) {
+  const isSaveConfirm = kind === 'success' || isSaveConfirmationToast(cleanMsg);
+  if (kind !== 'error' && kind !== 'warning' && !isSaveConfirm && !isActionableNoticeToast(cleanMsg)) {
     return;
   }
   pruneExpiredToasts();
@@ -64,8 +79,8 @@ export function showToast(message: unknown, opts?: ToastOptions | 'error' | 'war
   }) as HTMLElement | undefined;
 
   if (existing) {
-    existing.dataset.expiresAt = String(Date.now() + 2200);
-    setTimeout(() => pruneExpiredToasts(), 2250);
+    existing.dataset.expiresAt = String(Date.now() + TOAST_DURATION_MS);
+    setTimeout(() => pruneExpiredToasts(), TOAST_DURATION_MS + 20);
     return;
   }
 
@@ -76,14 +91,15 @@ export function showToast(message: unknown, opts?: ToastOptions | 'error' | 'war
   }
 
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = isSaveConfirm ? 'toast toast-success' : 'toast';
   el.dataset.toastMsg = cleanMsg;
-  el.dataset.expiresAt = String(Date.now() + 2200);
+  el.dataset.expiresAt = String(Date.now() + TOAST_DURATION_MS);
   el.setAttribute('role', 'status');
 
   const textSpan = document.createElement('span');
   textSpan.className = 'toast-text';
-  textSpan.textContent = cleanMsg;
+  const hasPrefix = /^(✓|✔|🔔)/.test(cleanMsg);
+  textSpan.textContent = isSaveConfirm && !hasPrefix ? '\u2713 ' + cleanMsg : cleanMsg;
 
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
@@ -103,7 +119,7 @@ export function showToast(message: unknown, opts?: ToastOptions | 'error' | 'war
   el.appendChild(closeBtn);
   container.appendChild(el);
 
-  setTimeout(() => pruneExpiredToasts(), 2250);
+  setTimeout(() => pruneExpiredToasts(), TOAST_DURATION_MS + 20);
 }
 
 export function openCustomPromptModal(

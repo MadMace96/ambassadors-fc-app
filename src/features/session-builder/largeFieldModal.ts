@@ -11,6 +11,7 @@ import {
   clearLargeFieldPortraitUi,
   ensureLargeFieldPortraitTabsBar,
   renderLargeFieldDetailsPanel,
+  renderLargeFieldHeaderTeamSlots,
   type LargeFieldPortraitTab
 } from './largeFieldPortraitUi.ts';
 import { assignPlayerToMatchingScrimmageSlot, buildDefaultScrimmageSlots, ensureScrimmagePartState, getScrimmagePinnyPalette, getScrimmagePoolPlayers, normalizeScrimmageTitle, renderScrimmageSidePitchHtml } from './scrimmageHelpers.ts';
@@ -28,6 +29,8 @@ export interface LargeFieldModalContext {
   getSelectedBenchPartIdx: () => number;
   setSelectedBenchPartIdx: (idx: number) => void;
   isScrimmageReadOnly: () => boolean;
+  canUnlockScrimmageEdit?: () => boolean;
+  onToggleScrimmageEditMode?: (unlocked: boolean) => void;
   isScrimmageLineupSaveOnlyMode: () => boolean;
   onSaveScrimmageLineupOnly: () => Promise<void> | void;
   markSessionDirty: (dirty: boolean) => void;
@@ -105,8 +108,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   let isInternalRender = false;
   let activeGamedayRightTab: GamedayLargeFieldRightTab = 'roster';
   let activePortraitTab: LargeFieldPortraitTab = 'fields';
-  let portraitSideMode: 'navy' | 'white' | 'both' = 'both';
   let isPortraitView = false;
+  let didAutoRotateLandscape = false;
 
   const getModalEl = () => document.getElementById('scrimmageLargeFieldModal');
 
@@ -124,13 +127,24 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     document.body.classList.toggle('large-field-fullbleed', active);
   }
 
-  function requestPortraitOrientation(): void {
+  function isCompactTouchViewport(): boolean {
+    if (typeof window === 'undefined') return false;
+    return (
+      isMobilePreviewFrame() ||
+      window.innerWidth <= 960 ||
+      window.innerHeight <= 540 ||
+      Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    );
+  }
+
+  function requestLandscapeOrientation(): void {
     if (typeof window === 'undefined') return;
+    didAutoRotateLandscape = true;
     try {
       if (window.parent && window.parent !== window) {
         const targetOrigin =
           window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
-        window.parent.postMessage({ type: 'afc:mobile-preview-orientation', orientation: 'portrait' }, targetOrigin);
+        window.parent.postMessage({ type: 'afc:mobile-preview-orientation', orientation: 'landscape' }, targetOrigin);
       }
     } catch {
       /* ignore cross-origin */
@@ -138,8 +152,30 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     try {
       const ori = (window.screen as unknown as { orientation?: { lock?: (mode: string) => Promise<void> } })?.orientation;
       if (ori && typeof ori.lock === 'function') {
-        void ori.lock('portrait').catch(() => {});
+        void ori.lock('landscape').catch(() => {});
       }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function restoreOrientationOnClose(): void {
+    if (typeof window === 'undefined') return;
+    if (didAutoRotateLandscape) {
+      didAutoRotateLandscape = false;
+      try {
+        if (window.parent && window.parent !== window) {
+          const targetOrigin =
+            window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+          window.parent.postMessage({ type: 'afc:mobile-preview-orientation', orientation: 'restore' }, targetOrigin);
+        }
+      } catch {
+        /* ignore cross-origin */
+      }
+    }
+    try {
+      const ori = (window.screen as unknown as { orientation?: { unlock?: () => void } })?.orientation;
+      if (ori && typeof ori.unlock === 'function') ori.unlock();
     } catch {
       /* ignore */
     }
@@ -176,12 +212,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
 
   function closeLargeFieldModal(): void {
     syncFullbleedClasses(false);
-    try {
-      const ori = (window.screen as unknown as { orientation?: { unlock?: () => void } })?.orientation;
-      if (ori && typeof ori.unlock === 'function') ori.unlock();
-    } catch {
-      /* ignore */
-    }
+    restoreOrientationOnClose();
     const box = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
     if (box) box.removeAttribute('data-lf-side-mode');
     syncSideTabsPlacement(false);
@@ -271,7 +302,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       boxEl.classList.remove('is-gameday-mode');
       boxEl.classList.toggle('is-portrait-mode', isPortraitView);
       boxEl.setAttribute('data-lf-orientation', isPortraitView ? 'portrait' : 'landscape');
-      boxEl.setAttribute('data-lf-side-mode', portraitSideMode);
+      boxEl.setAttribute('data-lf-side-mode', 'both');
     }
     const hdrControls = boxEl?.querySelector('.scrimmage-large-header-controls') as HTMLElement | null;
     const closeHeaderBtn = document.getElementById('closeLargeFieldModalBtn');
@@ -288,13 +319,47 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       }
     }
     if (orientBtn) {
-      orientBtn.textContent = isPortraitView ? 'Side-by-Side' : 'Portrait';
-      orientBtn.title = isPortraitView ? 'Switch to both fields with roster in the middle' : 'Switch to portrait view';
+      orientBtn.textContent = isPortraitView ? 'Side-by-Side' : 'Compact Tabs';
+      orientBtn.title = isPortraitView ? 'Switch to both fields with roster in the middle' : 'Switch to compact tabbed view';
       orientBtn.onclick = () => {
         isPortraitView = !isPortraitView;
-        if (isPortraitView) requestPortraitOrientation();
         render();
       };
+    }
+    const canUnlockEdit = Boolean(isReadOnly && ctx.canUnlockScrimmageEdit?.() && ctx.onToggleScrimmageEditMode);
+    let hdrEditBtn = document.getElementById('lfHeaderEditBtn') as HTMLButtonElement | null;
+    if (hdrControls && (canUnlockEdit || (!isReadOnly && isSaveOnly))) {
+      if (!hdrEditBtn) {
+        hdrEditBtn = document.createElement('button');
+        hdrEditBtn.type = 'button';
+        hdrEditBtn.id = 'lfHeaderEditBtn';
+      }
+      if (closeHeaderBtn && closeHeaderBtn.parentElement === hdrControls) {
+        if (hdrEditBtn.parentElement !== hdrControls || hdrEditBtn.nextElementSibling !== closeHeaderBtn) {
+          hdrControls.insertBefore(hdrEditBtn, closeHeaderBtn);
+        }
+      } else if (hdrEditBtn.parentElement !== hdrControls) {
+        hdrControls.appendChild(hdrEditBtn);
+      }
+      if (isReadOnly) {
+        hdrEditBtn.className = 'btn btn-outline btn-sm lf-hdr-edit-btn';
+        hdrEditBtn.innerHTML = '&#9998; Edit';
+        hdrEditBtn.title = 'Unlock scrimmage lineup & field editing';
+        hdrEditBtn.onclick = () => {
+          ctx.onToggleScrimmageEditMode?.(true);
+          render();
+        };
+      } else {
+        hdrEditBtn.className = 'btn btn-emerald btn-sm lf-hdr-edit-btn';
+        hdrEditBtn.innerHTML = '&#10003; Save';
+        hdrEditBtn.title = 'Save scrimmage lineup changes';
+        hdrEditBtn.onclick = async () => {
+          await ctx.onSaveScrimmageLineupOnly();
+          render();
+        };
+      }
+    } else if (hdrEditBtn) {
+      hdrEditBtn.remove();
     }
     const railEl = document.getElementById('largeFieldGameActionsRail');
     if (railEl) { railEl.style.display = 'none'; railEl.innerHTML = ''; }
@@ -310,7 +375,62 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         render();
       }
     });
-    syncSideTabsPlacement(isPortraitView);
+    const updateSideColor = (side: 'navy' | 'white', nextColor: string) => {
+      if (side === 'navy') part.scrimmageNavyColor = nextColor;
+      else part.scrimmageWhiteColor = nextColor;
+      ctx.markSessionDirty(true);
+      syncUnderlyingBoard();
+      render();
+    };
+    const updateSideFormation = (side: 'navy' | 'white', nextForm: string) => {
+      if (side === 'navy') {
+        part.scrimmageNavyFormation = nextForm;
+        part.scrimmageNavySlots = buildDefaultScrimmageSlots(nextForm, 'navy', part.scrimmageNavy || [], part, rosterPlayers);
+      } else {
+        part.scrimmageWhiteFormation = nextForm;
+        part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(nextForm, 'white', part.scrimmageWhite || [], part, rosterPlayers);
+      }
+      ctx.markSessionDirty(true);
+      syncUnderlyingBoard();
+      render();
+    };
+    const clearSingleSide = (side: 'navy' | 'white') => {
+      if (side === 'navy') {
+        part.scrimmageNavy = [];
+        part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation || '4-4-2 Flat', 'navy', [], part, rosterPlayers);
+      } else {
+        part.scrimmageWhite = [];
+        part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation || '4-4-2 Diamond', 'white', [], part, rosterPlayers);
+      }
+      ctx.markSessionDirty(true);
+      syncUnderlyingBoard();
+      render();
+      ctx.showToast('Cleared ' + (side === 'navy' ? navyPalette.label : whitePalette.label) + ' back to bench.');
+    };
+    renderLargeFieldHeaderTeamSlots(
+      boxEl,
+      {
+        side: 'navy',
+        palette: navyPalette,
+        count: navyList.length,
+        formation: navyFormation,
+        isReadOnly,
+        onChangeColor: c => updateSideColor('navy', c),
+        onChangeFormation: f => updateSideFormation('navy', f),
+        onClearSide: () => clearSingleSide('navy')
+      },
+      {
+        side: 'white',
+        palette: whitePalette,
+        count: whiteList.length,
+        formation: whiteFormation,
+        isReadOnly,
+        onChangeColor: c => updateSideColor('white', c),
+        onChangeFormation: f => updateSideFormation('white', f),
+        onClearSide: () => clearSingleSide('white')
+      }
+    );
+    syncSideTabsPlacement(false);
     if (modeBadge) {
       modeBadge.textContent = isReadOnly ? 'SCRIMMAGE (VIEW ONLY)' : 'SCRIMMAGE EDITOR';
       modeBadge.className = 'badge badge-navy';
@@ -320,33 +440,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     }
 
     if (sideTabsEl) {
-      sideTabsEl.innerHTML =
-        '<button type="button" class="btn btn-sm ' + (portraitSideMode === 'both' ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchBothBtn">Both</button>' +
-        '<button type="button" class="btn btn-sm ' + (portraitSideMode === 'navy' ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchNavyBtn">' + escapeHtml(navyPalette.shortLabel) + ' (' + navyList.length + ')</button>' +
-        '<button type="button" class="btn btn-sm ' + (portraitSideMode === 'white' ? 'btn-primary' : 'btn-outline') + '" id="lfSwitchWhiteBtn">' + escapeHtml(whitePalette.shortLabel) + ' (' + whiteList.length + ')</button>';
-      const navyBtn = document.getElementById('lfSwitchNavyBtn');
-      const whiteBtn = document.getElementById('lfSwitchWhiteBtn');
-      const bothBtn = document.getElementById('lfSwitchBothBtn');
-      if (bothBtn) {
-        bothBtn.onclick = () => {
-          portraitSideMode = 'both';
-          render();
-        };
-      }
-      if (navyBtn) {
-        navyBtn.onclick = () => {
-          portraitSideMode = 'navy';
-          activeState = { mode: 'scrimmage', partIdx: opts.partIdx, side: 'navy' };
-          render();
-        };
-      }
-      if (whiteBtn) {
-        whiteBtn.onclick = () => {
-          portraitSideMode = 'white';
-          activeState = { mode: 'scrimmage', partIdx: opts.partIdx, side: 'white' };
-          render();
-        };
-      }
+      sideTabsEl.innerHTML = '';
     }
 
     const triggerAutoSplit = () => {
@@ -390,22 +484,12 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       toolbarEl.innerHTML = isReadOnly
         ? '<span class="badge badge-navy">' + escapeHtml(navyPalette.shortLabel) + ' (' + navyList.length + ') vs ' + escapeHtml(whitePalette.shortLabel) + ' (' + whiteList.length + ')</span>'
         : '<button type="button" class="btn btn-primary btn-sm" id="lfAutoSplitBtn">Auto-Split Fields</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="lfClearBothBtn">Clear Both</button>' +
-          (isSaveOnly
-            ? '<button type="button" class="btn btn-emerald btn-sm" id="lfSaveLineupOnlyBtn">&#10003; Save Lineup</button>'
-            : '');
+          '<button type="button" class="btn btn-outline btn-sm" id="lfClearBothBtn">Clear Both</button>';
 
       const autoBtn = document.getElementById('lfAutoSplitBtn');
       if (autoBtn) autoBtn.onclick = triggerAutoSplit;
       const clrBothBtn = document.getElementById('lfClearBothBtn');
       if (clrBothBtn) clrBothBtn.onclick = triggerClearBoth;
-      const saveOnlyBtn = document.getElementById('lfSaveLineupOnlyBtn');
-      if (saveOnlyBtn) {
-        saveOnlyBtn.onclick = async () => {
-          await ctx.onSaveScrimmageLineupOnly();
-          render();
-        };
-      }
     }
 
     const buildSideStageHtml = (side: 'navy' | 'white') => {
@@ -414,13 +498,12 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       const list = isNavy ? navyList : whiteList;
       const form = isNavy ? navyFormation : whiteFormation;
       const slots = isNavy ? navySlots : whiteSlots;
-      const sideTitle = (pal.key === 'navy' ? 'NAVY BIBS' : pal.key === 'white' ? 'WHITE / PINNIES' : pal.label.toUpperCase()) + ' (' + list.length + ')';
       return (
         '<div class="lf-side-stage-header" style="border-top:3px solid ' + escapeHtml(pal.accentColor) + ';">' +
-          '<span class="lf-side-title">' + escapeHtml(sideTitle) + '</span>' +
+          '<span class="lf-side-title">' + (isReadOnly ? escapeHtml(pal.shortLabel) + ' (' + list.length + ')' : list.length + ' Players') + '</span>' +
           '<div class="lf-side-pickers">' +
             (isReadOnly
-              ? '<span class="badge badge-navy">' + escapeHtml(pal.shortLabel) + ' • ' + escapeHtml(form) + '</span>'
+              ? '<span class="badge badge-navy">' + escapeHtml(form) + '</span>'
               : '<div class="team-shape-picker lf-compact-picker">' +
                   '<select class="lf-side-color-select" data-side="' + side + '" aria-label="' + escapeHtml(pal.label) + ' Pinny Color">' +
                     SCRIMMAGE_PINNY_PALETTES.map(c => '<option value="' + escapeHtml(c.key) + '"' + (pal.key === c.key ? ' selected' : '') + '>' + escapeHtml(c.label) + '</option>').join('') +
@@ -466,12 +549,14 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
 
     if (pitchStageLeft) {
       pitchStageLeft.style.display = '';
-      pitchStageLeft.className = 'scrimmage-large-pitch-stage is-left-stage' + (portraitSideMode !== 'white' ? ' is-active-portrait-side' : '');
+      pitchStageLeft.style.setProperty('--lf-team-accent', navyPalette.accentColor);
+      pitchStageLeft.className = 'scrimmage-large-pitch-stage is-left-stage is-active-portrait-side';
       pitchStageLeft.innerHTML = buildSideStageHtml('navy');
     }
     if (pitchStageRight) {
       pitchStageRight.style.display = '';
-      pitchStageRight.className = 'scrimmage-large-pitch-stage is-right-stage' + (portraitSideMode !== 'navy' ? ' is-active-portrait-side' : '');
+      pitchStageRight.style.setProperty('--lf-team-accent', whitePalette.accentColor);
+      pitchStageRight.className = 'scrimmage-large-pitch-stage is-right-stage is-active-portrait-side';
       pitchStageRight.innerHTML = buildSideStageHtml('white');
     }
 
@@ -1105,6 +1190,12 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
       boxEl.classList.toggle('is-portrait-mode', isPortraitView);
       boxEl.setAttribute('data-lf-orientation', isPortraitView ? 'portrait' : 'landscape');
     }
+    const pitchStageLeft = document.getElementById('largeFieldPitchStage');
+    const pitchStageRight = document.getElementById('largeFieldPitchStageRight');
+    pitchStageLeft?.style.removeProperty('--lf-team-accent');
+    pitchStageRight?.style.removeProperty('--lf-team-accent');
+    const hdrEditBtn = document.getElementById('lfHeaderEditBtn');
+    if (hdrEditBtn) hdrEditBtn.remove();
     syncSideTabsPlacement(false);
     clearLargeFieldPortraitUi(boxEl);
     renderLargeFieldGamedayView({
@@ -1132,18 +1223,21 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
   function openLargeFieldModal(opts: LargeFieldOpenOptions): void {
     bindStaticControlsOnce();
     activeState = opts;
-    const shouldDefaultPortrait =
-      isMobilePreviewFrame() ||
-      (typeof window !== 'undefined' && (window.innerHeight > window.innerWidth || window.innerWidth <= 860));
-    isPortraitView = shouldDefaultPortrait;
     if (opts.mode === 'gameday') {
+      isPortraitView = false;
       activeGamedayRightTab = 'roster';
+      if (isCompactTouchViewport()) {
+        requestLandscapeOrientation();
+      }
     } else {
+      isPortraitView =
+        isMobilePreviewFrame() ||
+        (typeof window !== 'undefined' &&
+          (window.innerHeight > window.innerWidth || window.innerWidth <= 960 || window.innerHeight <= 540));
       activePortraitTab = 'fields';
-      portraitSideMode = 'both';
-    }
-    if (shouldDefaultPortrait) {
-      requestPortraitOrientation();
+      if (isCompactTouchViewport()) {
+        requestLandscapeOrientation();
+      }
     }
     const modal = getModalEl();
     if (modal) modal.classList.add('open');

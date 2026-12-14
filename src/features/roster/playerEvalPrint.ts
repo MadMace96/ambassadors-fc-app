@@ -63,6 +63,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
   } = ctx;
 
   const isPlayerViewOnly = currentUserRole === 'Player';
+  const isEvalReadOnly = isPlayerViewOnly || currentUserRole === 'Team Manager';
 
   const bodyEl = document.getElementById('playerEvalWorkspaceBody');
   document.querySelectorAll('#playerEvalWindowTabs .eval-window-btn').forEach(btn => {
@@ -411,14 +412,9 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
                 buttonsGroupHtml +
               '</div>' +
               '<input type="text" class="input eval-criterion-note-input" data-sec="' +
-              sec.sectionKey +
-              '" data-field="' +
-              f.key +
-              '" value="' +
-              escapeHtml(cell.note || '') +
-              '" placeholder="Optional observation note for ' +
-              escapeHtml(f.label) +
-              '..." style="padding:5px 9px;font-size:0.74rem;">' +
+              sec.sectionKey + '" data-field="' + f.key + '" value="' + escapeHtml(cell.note || '') +
+              '" placeholder="' + escapeHtml(isEvalReadOnly ? 'No observation note recorded.' : 'Optional observation note for ' + f.label + '...') +
+              '" style="padding:5px 9px;font-size:0.74rem;"' + (isEvalReadOnly ? ' disabled readonly' : '') + '>' +
             '</div>'
           );
         })
@@ -436,7 +432,9 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
 
   const stampText = workingEval.evaluatedByName
     ? 'Last saved by ' + workingEval.evaluatedByName + (workingEval.evaluatedAt ? ' on ' + workingEval.evaluatedAt : '')
-    : 'Not saved yet — click a 1–9 score below and click Save Review Window.';
+    : isEvalReadOnly
+      ? 'Not saved yet — read-only view (coaches manage ratings & observation notes).'
+      : 'Not saved yet — click a 1–9 score below and click Save Review Window.';
   const winAvgInfo = computeEvaluationAverage(workingEval);
   const winNaCount = countEvaluationNotObservedFields(workingEval);
 
@@ -444,7 +442,7 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">' +
       '<div>' +
         '<label class="label" for="evalRubricRoleSelect">Rubric Role Matrix</label>' +
-        '<select id="evalRubricRoleSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
+        '<select id="evalRubricRoleSelect" class="select" style="font-weight:800;"' + (isEvalReadOnly ? ' disabled' : '') + '>' +
           ['CB', 'FB', 'CM', 'AM', 'ST', 'GK']
             .map(
               r =>
@@ -461,12 +459,12 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       '</div>' +
       '<div>' +
         '<label class="label" for="evalWindowStreamSelect">Evaluation Stream</label>' +
-        '<select id="evalWindowStreamSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
+        '<select id="evalWindowStreamSelect" class="select" style="font-weight:800;"' + (isEvalReadOnly ? ' disabled' : '') + '>' +
           '<option value="training"' + (activeStream === 'training' ? ' selected' : '') + '>Training Evaluation</option>' +
           '<option value="matchday"' + (activeStream === 'matchday' ? ' selected' : '') + '>Matchday Evaluation</option>' +
         '</select>' +
       '</div>' +
-      (!isPlayerViewOnly
+      (!isEvalReadOnly
         ? '<div>' +
             '<label class="label" for="evalScoreGateSelect">Player Score Visibility</label>' +
             '<select id="evalScoreGateSelect" class="select" style="font-weight:800;">' +
@@ -477,11 +475,11 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         : '') +
       '<div>' +
         '<label class="label" for="evalSeasonYearInput">Season Year</label>' +
-        '<input type="text" id="evalSeasonYearInput" class="input" value="' + escapeHtml(workingEval.seasonYear || '2026-2027') + '" placeholder="2026-2027"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
+        '<input type="text" id="evalSeasonYearInput" class="input" value="' + escapeHtml(workingEval.seasonYear || '2026-2027') + '" placeholder="2026-2027"' + (isEvalReadOnly ? ' disabled' : '') + '>' +
       '</div>' +
       '<div>' +
         '<label class="label" for="evalWindowStatusSelect">Window Status</label>' +
-        '<select id="evalWindowStatusSelect" class="select" style="font-weight:800;"' + (isPlayerViewOnly ? ' disabled' : '') + '>' +
+        '<select id="evalWindowStatusSelect" class="select" style="font-weight:800;"' + (isEvalReadOnly ? ' disabled' : '') + '>' +
           '<option value="draft"' + (workingEval.status === 'draft' ? ' selected' : '') + '>Draft (In Progress)</option>' +
           '<option value="completed"' + (workingEval.status === 'completed' ? ' selected' : '') + '>Completed</option>' +
         '</select>' +
@@ -497,20 +495,21 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
         '</span>' +
       '</div>' +
     '</div>' +
-    (!isPlayerViewOnly && activeStream === 'matchday' && activeGate === 'draft_gated'
+    (!isEvalReadOnly && activeStream === 'matchday' && activeGate === 'draft_gated'
       ? '<div style="font-size:0.74rem;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:7px 11px;">Matchday numeric ratings are currently <strong>Gated</strong> — hidden from Player View until you switch visibility to Released to Player after your 1-on-1 review.</div>'
       : '') +
     sectionsHtml +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;">' +
       '<span style="font-size:0.72rem;color:#64748b;font-weight:700;">' + escapeHtml(stampText) + '</span>' +
-      (!isPlayerViewOnly
+      (!isEvalReadOnly
         ? '<button type="button" class="btn btn-emerald btn-sm" id="savePlayerEvalWindowBtn">&#10003; Save Review Window</button>'
-        : '') +
+        : '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">Read-only view</span>') +
     '</div>';
 
-  if (isPlayerViewOnly) {
-    bodyEl.querySelectorAll('.eval-rate-btn, .eval-criterion-note-input').forEach(node => {
-      (node as HTMLButtonElement | HTMLInputElement).disabled = true;
+  if (isEvalReadOnly) {
+    bodyEl.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.eval-rate-btn, .eval-criterion-note-input').forEach(el => {
+      el.disabled = true;
+      if ('readOnly' in el) el.readOnly = true;
     });
     return;
   }

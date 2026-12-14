@@ -58,6 +58,7 @@ export function initMobilePreviewController(): void {
 
   let activePresetId: MobileDevicePreset['id'] = 'phone';
   let isLandscape = false;
+  let preAutoLandscape: boolean | null = null;
   let resizeBound = false;
 
   const getPreset = () => DEVICE_PRESETS.find(p => p.id === activePresetId) || DEVICE_PRESETS[1];
@@ -131,6 +132,7 @@ export function initMobilePreviewController(): void {
     const rotateBtn = document.getElementById('mobilePreviewRotateBtn');
     if (rotateBtn) {
       rotateBtn.onclick = () => {
+        preAutoLandscape = null;
         isLandscape = !isLandscape;
         syncLayout();
       };
@@ -235,9 +237,27 @@ export function initMobilePreviewController(): void {
     const frameEl = document.getElementById(FRAME_ID) as HTMLIFrameElement | null;
     const fromPreviewFrame = Boolean(frameEl && e.source === frameEl.contentWindow);
     if (!fromPreviewFrame && e.origin !== window.location.origin) return;
-    if (e.data.orientation === 'portrait' && isLandscape) {
-      isLandscape = false;
-      syncLayout();
+    if (e.data.orientation === 'landscape') {
+      if (preAutoLandscape === null) preAutoLandscape = isLandscape;
+      if (!isLandscape) {
+        isLandscape = true;
+        syncLayout();
+      }
+    } else if (e.data.orientation === 'restore') {
+      if (preAutoLandscape !== null) {
+        const target = preAutoLandscape;
+        preAutoLandscape = null;
+        if (isLandscape !== target) {
+          isLandscape = target;
+          syncLayout();
+        }
+      }
+    } else if (e.data.orientation === 'portrait') {
+      preAutoLandscape = null;
+      if (isLandscape) {
+        isLandscape = false;
+        syncLayout();
+      }
     }
   });
 

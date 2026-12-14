@@ -435,6 +435,7 @@ onDomReady(() => {
   const { closeLoadModal } = initWorkloadSummaryModal({
     getActiveTeamName: () => state.activeTeamName,
     getCurrentUser: () => state.currentUser,
+    getCurrentUserRole: () => state.currentUserRole,
     getSavedSessions: () => state.savedSessions,
     getSavedGames: () => state.savedGames,
     getRosterPlayers: () => state.rosterPlayers,

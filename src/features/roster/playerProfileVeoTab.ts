@@ -99,6 +99,7 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
     listContainer.querySelectorAll('.remove-veo-clip-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isReadOnlyForPlayer) return;
         const clipId = btn.getAttribute('data-clip-id');
         player.veoClips = (player.veoClips || []).filter((c: Record<string, any>) => c.id !== clipId);
         player.updatedAt = Date.now();
@@ -113,6 +114,7 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
   const addVeoClipBtn = document.getElementById('addPlayerVeoClipBtn');
   if (addVeoClipBtn) {
     addVeoClipBtn.onclick = () => {
+      if (isReadOnlyForPlayer) return;
       const titleInp = document.getElementById('veoClipTitleInput') as HTMLInputElement | null;
       const urlInp = document.getElementById('veoClipUrlInput') as HTMLInputElement | null;
       const catSel = document.getElementById('veoClipCategorySelect') as HTMLSelectElement | null;

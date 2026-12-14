@@ -361,14 +361,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
     };
   }
 
-  const setGdLandscape = (expanded: boolean) => {
-    document.getElementById('tab-gameday')?.classList.toggle('gd-landscape-expanded', expanded);
-    document.getElementById('toggleGamedaySplitBtn')?.classList.toggle('active', !expanded);
-    document.getElementById('toggleGamedayLandscapeBtn')?.classList.toggle('active', expanded);
-  };
-  document.getElementById('toggleGamedaySplitBtn')?.addEventListener('click', () => setGdLandscape(false));
-  document.getElementById('toggleGamedayLandscapeBtn')?.addEventListener('click', () => setGdLandscape(true));
-  document.getElementById('restoreGamedayPoolBtn')?.addEventListener('click', () => setGdLandscape(false));
+  document.getElementById('tab-gameday')?.classList.remove('gd-landscape-expanded');
 
   const largeGamePitchBtn = document.getElementById('openLargeGamePitchBtn');
   if (largeGamePitchBtn) largeGamePitchBtn.onclick = () => { if (typeof ctx.openLargeGamePitchModal === 'function') ctx.openLargeGamePitchModal(); };

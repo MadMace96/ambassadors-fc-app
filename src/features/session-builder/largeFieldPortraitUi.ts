@@ -1,3 +1,4 @@
+import { SCRIMMAGE_FORMATIONS, SCRIMMAGE_PINNY_PALETTES, type PinnyPaletteOption } from '../../shared/constants.ts';
 import type { SessionPart } from '../../shared/contracts.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import { renderDrillExtraLinksHtml } from '../drills/curriculumAnalytics.ts';
@@ -5,6 +6,17 @@ import { mountBulletEditor, renderBulletListHtml } from './bulletEditor.ts';
 import { normalizeScrimmageTitle } from './scrimmageHelpers.ts';
 
 export type LargeFieldPortraitTab = 'fields' | 'lineup' | 'details';
+
+export interface LargeFieldHeaderSideInfo {
+  side: 'navy' | 'white';
+  palette: PinnyPaletteOption;
+  count: number;
+  formation: string;
+  isReadOnly: boolean;
+  onChangeColor: (nextColor: string) => void;
+  onChangeFormation: (nextFormation: string) => void;
+  onClearSide: () => void;
+}
 
 export interface LargeFieldPortraitTabsParams {
   modalBoxEl: HTMLElement | null;
@@ -34,10 +46,22 @@ export function ensureLargeFieldPortraitTabsBar(params: LargeFieldPortraitTabsPa
     barEl.className = 'lf-portrait-tabs-bar';
     barEl.setAttribute('role', 'tablist');
     barEl.setAttribute('aria-label', 'Full-screen scrimmage views');
+  }
+  const headerEl = modalBoxEl.querySelector('.scrimmage-large-header') as HTMLElement | null;
+  const hdrControls = headerEl?.querySelector('.scrimmage-large-header-controls') as HTMLElement | null;
+  if (headerEl) {
+    if (hdrControls && hdrControls.parentElement === headerEl) {
+      if (barEl.parentElement !== headerEl || barEl.nextElementSibling !== hdrControls) {
+        headerEl.insertBefore(barEl, hdrControls);
+      }
+    } else if (barEl.parentElement !== headerEl) {
+      headerEl.appendChild(barEl);
+    }
+  } else {
     const bodyEl = document.getElementById('largeFieldModalBody');
-    if (bodyEl && bodyEl.parentElement === modalBoxEl) {
+    if (bodyEl && bodyEl.parentElement === modalBoxEl && barEl.parentElement !== modalBoxEl) {
       modalBoxEl.insertBefore(barEl, bodyEl);
-    } else {
+    } else if (barEl.parentElement !== modalBoxEl) {
       modalBoxEl.appendChild(barEl);
     }
   }
@@ -45,7 +69,7 @@ export function ensureLargeFieldPortraitTabsBar(params: LargeFieldPortraitTabsPa
   const tabs: Array<{ key: LargeFieldPortraitTab; label: string }> = [
     { key: 'fields', label: 'Fields' },
     { key: 'lineup', label: 'Lineup' },
-    { key: 'details', label: isReadOnly ? 'Notes' : 'Details' }
+    { key: 'details', label: 'Notes' }
   ];
 
   barEl.innerHTML = tabs
@@ -71,10 +95,81 @@ export function ensureLargeFieldPortraitTabsBar(params: LargeFieldPortraitTabsPa
   });
 }
 
+export function renderLargeFieldHeaderTeamSlots(
+  modalBoxEl: HTMLElement | null,
+  leftSide: LargeFieldHeaderSideInfo,
+  rightSide: LargeFieldHeaderSideInfo
+): void {
+  if (!modalBoxEl) return;
+  const headerEl = modalBoxEl.querySelector('.scrimmage-large-header') as HTMLElement | null;
+  if (!headerEl) return;
+  const tabsBar = document.getElementById('largeFieldPortraitTabsBar');
+  const hdrControls = headerEl.querySelector('.scrimmage-large-header-controls') as HTMLElement | null;
+
+  const mountSlot = (id: string, sideCls: string, beforeEl: Element | null) => {
+    let slotEl = document.getElementById(id);
+    if (!slotEl) {
+      slotEl = document.createElement('div');
+      slotEl.id = id;
+      slotEl.className = 'lf-hdr-team-slot ' + sideCls;
+    }
+    if (beforeEl && beforeEl.parentElement === headerEl) {
+      if (slotEl.parentElement !== headerEl || slotEl.nextElementSibling !== beforeEl) {
+        headerEl.insertBefore(slotEl, beforeEl);
+      }
+    } else if (slotEl.parentElement !== headerEl) {
+      headerEl.appendChild(slotEl);
+    }
+    return slotEl;
+  };
+
+  const renderSlot = (slotEl: HTMLElement, info: LargeFieldHeaderSideInfo) => {
+    const { side, palette, count, formation, isReadOnly } = info;
+    if (isReadOnly) {
+      slotEl.innerHTML =
+        '<div class="lf-hdr-team-pill is-readonly" style="--lf-team-accent:' + escapeHtml(palette.accentColor) + ';">' +
+          '<span class="lf-hdr-team-swatch" aria-hidden="true"></span>' +
+          '<span class="lf-hdr-team-name">' + escapeHtml(palette.shortLabel) + ' (' + count + ')</span>' +
+          '<span class="lf-hdr-team-sep" aria-hidden="true">&middot;</span>' +
+          '<span class="lf-hdr-team-form">' + escapeHtml(formation) + '</span>' +
+        '</div>';
+      return;
+    }
+    slotEl.innerHTML =
+      '<div class="lf-hdr-team-pill is-editable" style="--lf-team-accent:' + escapeHtml(palette.accentColor) + ';">' +
+        '<span class="lf-hdr-team-swatch" aria-hidden="true"></span>' +
+        '<select class="lf-hdr-color-select" data-side="' + side + '" aria-label="' + escapeHtml(palette.label) + ' Color">' +
+          SCRIMMAGE_PINNY_PALETTES.map(c => '<option value="' + escapeHtml(c.key) + '"' + (palette.key === c.key ? ' selected' : '') + '>' + escapeHtml(c.shortLabel) + '</option>').join('') +
+        '</select>' +
+        '<span class="lf-hdr-team-count">(' + count + ')</span>' +
+        '<select class="lf-hdr-formation-select" data-side="' + side + '" aria-label="' + escapeHtml(palette.label) + ' Formation">' +
+          SCRIMMAGE_FORMATIONS.map(f => '<option value="' + escapeHtml(f) + '"' + (formation === f ? ' selected' : '') + '>' + escapeHtml(f) + '</option>').join('') +
+        '</select>' +
+        '<button type="button" class="lf-hdr-clear-btn" data-side="' + side + '" title="Clear ' + escapeHtml(palette.label) + ' back to bench">&times;</button>' +
+      '</div>';
+
+    const colSel = slotEl.querySelector('.lf-hdr-color-select') as HTMLSelectElement | null;
+    if (colSel) colSel.onchange = () => info.onChangeColor(colSel.value);
+    const formSel = slotEl.querySelector('.lf-hdr-formation-select') as HTMLSelectElement | null;
+    if (formSel) formSel.onchange = () => info.onChangeFormation(formSel.value);
+    const clrBtn = slotEl.querySelector('.lf-hdr-clear-btn') as HTMLButtonElement | null;
+    if (clrBtn) clrBtn.onclick = () => info.onClearSide();
+  };
+
+  const leftEl = mountSlot('lfHeaderLeftTeamInfo', 'is-left-team', tabsBar || hdrControls);
+  const rightEl = mountSlot('lfHeaderRightTeamInfo', 'is-right-team', hdrControls);
+  renderSlot(leftEl, leftSide);
+  renderSlot(rightEl, rightSide);
+}
+
 export function clearLargeFieldPortraitUi(modalBoxEl: HTMLElement | null): void {
   if (modalBoxEl) modalBoxEl.removeAttribute('data-lf-portrait-tab');
   const barEl = document.getElementById('largeFieldPortraitTabsBar');
   if (barEl) barEl.innerHTML = '';
+  const leftTeamEl = document.getElementById('lfHeaderLeftTeamInfo');
+  if (leftTeamEl) leftTeamEl.innerHTML = '';
+  const rightTeamEl = document.getElementById('lfHeaderRightTeamInfo');
+  if (rightTeamEl) rightTeamEl.innerHTML = '';
   const detailsEl = document.getElementById('largeFieldDetailsPanel');
   if (detailsEl) detailsEl.innerHTML = '';
 }

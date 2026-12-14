@@ -317,6 +317,7 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
           const targetS = ctx.getSavedSessions().find(s => s.id === newRecord.id) || newRecord;
           ctx.loadSessionIntoBuilder(targetS, { startInEditMode: true });
         }
+        ctx.showToast('Saved & opened ' + (kind === 'game' ? 'Game Day' : 'Session Builder') + '!');
       } else {
         ctx.showToast(
           'Scheduled ' +

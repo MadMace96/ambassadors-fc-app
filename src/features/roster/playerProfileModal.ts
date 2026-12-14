@@ -98,6 +98,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (!player || !modal) return;
   normalizePlayerAttendanceModel(player);
   const isPlayerRole = currentUserRole === 'Player';
+  const isTeamManager = currentUserRole === 'Team Manager';
+  const isNotesReadOnly = isPlayerRole || isTeamManager;
   onStateSync(playerIdx, initialTab || (isPlayerRole ? 'idp' : 'profile'));
 
   const stats = getPlayerAttendanceStats(player);
@@ -192,11 +194,21 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     jerseyInp.title = isPlayerRole ? 'Jersey # is assigned by your coach' : '';
   }
   if (fitRow) fitRow.style.display = isPlayerRole ? 'none' : 'block';
-  if (fitNoteRow) fitNoteRow.style.display = isPlayerRole ? 'none' : 'block';
+  if (fitNoteRow) {
+    fitNoteRow.style.display =
+      isPlayerRole || (isTeamManager && !String(player.fitnessNote || '').trim()) ? 'none' : 'block';
+  }
+  if (fitNoteInp) {
+    fitNoteInp.disabled = isTeamManager;
+    fitNoteInp.readOnly = isTeamManager;
+    fitNoteInp.placeholder = isTeamManager
+      ? 'View only — coaches manage status notes'
+      : 'e.g. Ankle sprain — light non-contact, expected full go Oct 15';
+  }
   if (trainOnlyRow) trainOnlyRow.style.display = isPlayerRole ? 'none' : 'flex';
-  if (veoAddBox) veoAddBox.style.display = isPlayerRole ? 'none' : 'flex';
-  if (fbComposerBox) fbComposerBox.style.display = isPlayerRole ? 'none' : 'flex';
-  if (aiIdpBtn) aiIdpBtn.style.display = isPlayerRole ? 'none' : 'inline-flex';
+  if (veoAddBox) veoAddBox.style.display = isNotesReadOnly ? 'none' : 'flex';
+  if (fbComposerBox) fbComposerBox.style.display = isNotesReadOnly ? 'none' : 'flex';
+  if (aiIdpBtn) aiIdpBtn.style.display = isNotesReadOnly ? 'none' : 'inline-flex';
 
   const updateRosterDobHint = (rawDob: string) => {
     if (!dobHintEl) return;
@@ -338,17 +350,21 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       player.preferredFoot = footSel ? footSel.value : '';
       if (!isPlayerRole) {
         player.fitnessStatus = fitSel ? fitSel.value : 'fit';
-        player.fitnessNote = (fitNoteInp ? fitNoteInp.value : '').trim();
+        if (!isTeamManager) {
+          player.fitnessNote = (fitNoteInp ? fitNoteInp.value : '').trim();
+        }
         player.trainOnly = Boolean(trainOnlyChk ? trainOnlyChk.checked : player.trainOnly) || typedTrainOnly;
         if (trainOnlyChk) trainOnlyChk.checked = Boolean(player.trainOnly);
       }
       if (canManageDepthChart(currentUserRole)) {
         player.depthRankings = readDepthRankingsFromDom();
       }
-      const superpowersInp = document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null;
-      const focusInp = document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null;
-      if (superpowersInp) player.superpowers = sanitizeRichTextHtml(superpowersInp.value);
-      if (focusInp) player.nextLevelFocus = sanitizeRichTextHtml(focusInp.value);
+      if (!isTeamManager) {
+        const superpowersInp = document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null;
+        const focusInp = document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null;
+        if (superpowersInp) player.superpowers = sanitizeRichTextHtml(superpowersInp.value);
+        if (focusInp) player.nextLevelFocus = sanitizeRichTextHtml(focusInp.value);
+      }
 
       if (isPlayerRole) {
         const cleanUserEmail = String((currentUser && currentUser.email) || '').trim().toLowerCase();
@@ -391,7 +407,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   bindAndRenderPlayerVeoClipsTab({
     player,
     currentUser,
-    isReadOnlyForPlayer: isPlayerRole,
+    isReadOnlyForPlayer: isNotesReadOnly,
     persistCurrentTeamState,
     refreshModalHeader,
     showToast
@@ -400,6 +416,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     player,
     drillLibrary,
     isPlayerRole,
+    isReadOnlyNotes: isTeamManager,
     hasVisibleDrillContent,
     matchDrillsForPlayerRubricGaps,
     appendDrillToCurrentSession,
@@ -413,7 +430,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   bindAndRenderPlayerFeedbackAndAttendanceTabs({
     player,
     currentUser,
-    isReadOnlyForPlayer: isPlayerRole,
+    isReadOnlyForPlayer: isNotesReadOnly,
     stats,
     persistCurrentTeamState,
     renderRoster,
@@ -424,20 +441,12 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   const printBtn = document.getElementById('printPlayerProfileBtn');
   if (printBtn) {
-    printBtn.onclick = () => {
-      printPlayerFeedbackHandout({
-        player,
-        stats,
-        activeEvalWindowTab,
-        activeTeamName,
-        clubBranding
-      });
-    };
+    printBtn.onclick = () => printPlayerFeedbackHandout({ player, stats, activeEvalWindowTab, activeTeamName, clubBranding });
   }
 
   bindPlayerAttendanceSheetForProfile({
     player,
-    isReadOnlyForPlayer: isPlayerRole,
+    isReadOnlyForPlayer: isNotesReadOnly,
     computeStats: getPlayerAttendanceStats,
     openCustomPromptModal,
     persistCurrentTeamState,
@@ -447,9 +456,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   applyProfileInitialSectionState(initialTab);
   onTabChange(initialTab || (isPlayerRole ? 'idp' : 'profile'));
 
-  document.querySelectorAll('.workspace-section').forEach(sec => {
-    sec.classList.remove('active');
-  });
+  document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.remove('active'));
   modal.classList.add('active', 'open');
 
   const closeBtn = document.getElementById('closePlayerAttModalBtn');
@@ -457,29 +464,22 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   if (closeBtn) closeBtn.innerHTML = returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
   if (doneBtn) doneBtn.textContent = returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
 
-  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  document.documentElement.scrollTop = 0;
-  document.body.scrollTop = 0;
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    });
-  }
+  const resetTopScroll = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+  resetTopScroll();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetTopScroll);
 
   if (focusFieldId) {
     setTimeout(() => {
       const target = document.getElementById(focusFieldId) as HTMLInputElement | null;
       if (target && !target.disabled) {
-        try {
-          target.focus({ preventScroll: true });
-        } catch {
-          target.focus();
-        }
+        try { target.focus({ preventScroll: true }); } catch { target.focus(); }
         if (typeof target.select === 'function') target.select();
       }
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      resetTopScroll();
     }, 60);
   }
 }

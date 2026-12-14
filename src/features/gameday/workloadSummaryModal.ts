@@ -13,6 +13,7 @@ import {
 export interface WorkloadModalContext {
   getActiveTeamName: () => string;
   getCurrentUser: () => any;
+  getCurrentUserRole?: () => string;
   getSavedSessions: () => any[];
   getSavedGames: () => any[];
   getRosterPlayers: () => any[];
@@ -60,10 +61,29 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
     renderWorkloadSummaryModalDom(report);
   };
 
+  const isNotesReadOnly = () => {
+    const role = ctx.getCurrentUserRole ? ctx.getCurrentUserRole() : '';
+    return role === 'Player' || role === 'Team Manager';
+  };
+
   const openLoadSummaryModal = () => {
     if (!loadModal) return;
     closeAllStickyUpMenus();
     closeTransientOverlayModals();
+    const readOnlyNotes = isNotesReadOnly();
+    const notesLabel = loadModal.querySelector('label[for="loadSummaryCarryoverNotesInput"]') as HTMLElement | null;
+    const notesInp = document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null;
+    const notesHost =
+      notesInp && notesInp.nextElementSibling && notesInp.nextElementSibling.classList.contains('rich-textarea-host')
+        ? (notesInp.nextElementSibling as HTMLElement)
+        : null;
+    mountRichTextTextarea(notesInp, { minHeight: 68, compact: true, readOnly: readOnlyNotes });
+    if (notesLabel) notesLabel.style.display = readOnlyNotes ? 'none' : '';
+    if (notesHost) notesHost.style.display = readOnlyNotes ? 'none' : '';
+    const focusBtn = document.getElementById('pushLoadToSessionFocusBtn');
+    const idpBtn = document.getElementById('pushLoadToPlayerIdpsBtn');
+    if (focusBtn) focusBtn.style.display = readOnlyNotes ? 'none' : '';
+    if (idpBtn) idpBtn.style.display = readOnlyNotes ? 'none' : '';
     const titleEl = document.getElementById('loadSummaryModalTitle');
     if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Attendance Summary';
     renderLoadSummaryModal();
@@ -104,6 +124,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const pushFocusBtn = document.getElementById('pushLoadToSessionFocusBtn');
   if (pushFocusBtn) {
     pushFocusBtn.onclick = () => {
+      if (isNotesReadOnly()) return;
       const rawNote = (document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '';
       const noteText = richTextToPlainText(rawNote).replace(/\s+/g, ' ').trim();
       if (!noteText) return ctx.showToast('Enter a carryover attendance/focus note first.');
@@ -122,6 +143,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   const pushIdpBtn = document.getElementById('pushLoadToPlayerIdpsBtn');
   if (pushIdpBtn) {
     pushIdpBtn.onclick = () => {
+      if (isNotesReadOnly()) return;
       const rawNote = (document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null)?.value || '';
       const plainText = richTextToPlainText(rawNote).trim();
       if (!plainText) return ctx.showToast('Enter an attendance summary note first.');

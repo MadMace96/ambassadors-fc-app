@@ -924,7 +924,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   }
 
   const canSaveScrimmageOnly = !isPlayerView && isSavedReadOnly;
-  const scrimmageReadOnly = isPlayerView ? true : isReadOnly && !ctx.scrimmageEditUnlocked;
+  const scrimmageReadOnly = isPlayerView;
 
   const cardsHtml = parts
     .map((part: SessionPart & Record<string, any>, idx: number) => {

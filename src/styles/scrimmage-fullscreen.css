@@ -119,18 +119,6 @@
     display: none !important;
   }
 }
-@media (min-width: 861px) {
-  #scrimmageLargeFieldModal:has(.scrimmage-large-modal-box.is-portrait-mode:not([data-lf-side-mode="both"])) {
-    background: rgba(2, 6, 23, 0.88);
-  }
-  html:not(.mobile-preview-frame) #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode:not([data-lf-side-mode="both"]) {
-    width: min(100vw, 520px);
-    max-width: 520px;
-    margin: 0 auto;
-    border-left: 1px solid rgba(148, 163, 184, 0.28);
-    border-right: 1px solid rgba(148, 163, 184, 0.28);
-  }
-}
 #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"],
 html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode {
   width: 100vw;
@@ -141,24 +129,32 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
 }
 
 #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) {
-  padding: 8px 10px 10px;
+  padding: 6px 8px 8px;
   gap: 6px;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-header {
-  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 5px;
   gap: 6px;
   flex-wrap: nowrap;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-title-wrap {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   gap: 4px;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-title {
-  font-size: 0.9rem;
+  font-size: clamp(0.75rem, 2.2vw, 0.92rem);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-header-controls {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 4px;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #largeFieldModalModeBadge,
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #largeFieldSideTabs,
@@ -166,21 +162,30 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-footer {
   display: none !important;
 }
-.scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #closeLargeFieldModalBtn {
-  min-height: 36px;
+.scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #closeLargeFieldModalBtn,
+.scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-hdr-edit-btn {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: clamp(0.67rem, 1.85vw, 0.76rem);
+  line-height: 1.1;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* Segmented Tabs Bar (Fields | Lineup | Details) */
+/* Segmented Tabs Bar (Fields | Lineup | Notes) compact inside header */
+.scrimmage-large-modal-box.is-gameday-mode .lf-portrait-tabs-bar,
+.scrimmage-large-modal-box:not(.is-portrait-mode) .lf-portrait-tabs-bar {
+  display: none !important;
+}
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-tabs-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
+  display: inline-grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+  padding: 2px;
   background: #e2e8f0;
-  border-radius: 10px;
-  flex-shrink: 0;
+  border-radius: 8px;
+  flex: 0 0 auto;
+  margin: 0 auto;
 }
 .lf-portrait-tab-btn {
   appearance: none;
@@ -188,13 +193,25 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   background: transparent;
   color: #475569;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: clamp(0.67rem, 1.85vw, 0.76rem);
   font-weight: 800;
-  min-height: 38px;
-  padding: 6px 8px;
-  border-radius: 7px;
+  min-height: 28px;
+  padding: 4px 7px;
+  border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
+  line-height: 1.1;
+}
+@media (min-width: 520px) {
+  .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-tab-btn {
+    padding: 4px 11px;
+    min-height: 30px;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #closeLargeFieldModalBtn,
+  .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-hdr-edit-btn {
+    min-height: 32px;
+    padding: 5px 11px;
+  }
 }
 .lf-portrait-tab-btn.active {
   background: #ffffff;
@@ -213,52 +230,10 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   gap: 6px;
 }
 
-/* FIELDS TAB: Full-height unclipped pitch focus */
-.scrimmage-large-modal-box.is-portrait-mode:not([data-lf-portrait-tab="fields"]):not(.is-gameday-mode) #largeFieldSideTabs {
-  display: none !important;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) #largeFieldSideTabs {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-  flex-shrink: 0;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] #largeFieldSideTabs .btn {
-  min-height: 32px;
-  justify-content: center;
-  padding: 4px 6px;
-  font-size: 0.74rem;
-  white-space: nowrap;
-}
+/* FIELDS TAB: Full-height unclipped dual-pitch focus */
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] #largeFieldSidebar,
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .lf-portrait-details-panel {
   display: none !important;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not([data-lf-side-mode="both"]) .scrimmage-large-body.is-dual-scrimmage {
-  overflow-y: auto;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not([data-lf-side-mode="both"]) .scrimmage-large-pitch-stage:not(.is-active-portrait-side) {
-  display: none !important;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not([data-lf-side-mode="both"]) .scrimmage-large-pitch-stage.is-active-portrait-side {
-  display: flex !important;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 4px;
-  overflow: hidden;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not([data-lf-side-mode="both"]) .scrimmage-large-pitch-stage.is-active-portrait-side .lf-pitch-canvas-wrap {
-  flex: 1;
-  min-height: 0;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not([data-lf-side-mode="both"]) .scrimmage-large-pitch-stage.is-active-portrait-side .scrimmage-pitch {
-  width: min(100%, calc((100dvh - 180px) * 100 / 124));
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  min-height: 0;
-  aspect-ratio: 100 / 124;
 }
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-body.is-dual-scrimmage {
   display: grid !important;

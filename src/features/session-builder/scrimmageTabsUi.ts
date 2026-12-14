@@ -152,24 +152,15 @@ export function renderScrimmageLineupTabHtml(opts: {
     if (p?.name) poolByName.set(p.name.toLowerCase(), p);
   });
 
-  const actionBarHtml = canSaveScrimmageOnly
-    ? isReadOnly
-      ? '<div class="scrimmage-lineup-toolbar">' +
-          '<span class="scrimmage-muted-note">Lineup is locked in preview mode.</span>' +
-          '<button type="button" class="btn btn-primary btn-sm toggle-scrimmage-edit-btn" data-part-idx="' + idx + '">&#9998; Rearrange Lineups</button>' +
-        '</div>'
-      : '<div class="scrimmage-lineup-toolbar">' +
-          '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill</button>' +
-          '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear to Bench</button>' +
-          '<button type="button" class="btn btn-emerald btn-sm save-scrimmage-lineup-only-btn" data-part-idx="' + idx + '">&#10003; Save Lineup</button>' +
-          '<button type="button" class="btn btn-outline btn-sm cancel-scrimmage-edit-btn" data-part-idx="' + idx + '">Done</button>' +
-        '</div>'
-    : !isReadOnly
-      ? '<div class="scrimmage-lineup-toolbar">' +
-          '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill</button>' +
-          '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear to Bench</button>' +
-        '</div>'
-      : '';
+  const actionBarHtml = !isReadOnly
+    ? '<div class="scrimmage-lineup-toolbar">' +
+        '<button type="button" class="btn btn-primary btn-sm auto-split-scrimmage-btn" data-part-idx="' + idx + '">Auto-Split &amp; Fill</button>' +
+        '<button type="button" class="btn btn-outline btn-sm clear-scrimmage-btn" data-part-idx="' + idx + '">Clear to Bench</button>' +
+        (canSaveScrimmageOnly
+          ? '<button type="button" class="btn btn-emerald btn-sm save-scrimmage-lineup-only-btn" data-part-idx="' + idx + '">&#10003; Save Lineup</button>'
+          : '') +
+      '</div>'
+    : '';
 
   const benchCardsHtml =
     poolPlayers.length === 0

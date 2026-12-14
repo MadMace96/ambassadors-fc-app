@@ -49,7 +49,7 @@
   position: fixed;
   bottom: 68px;
   right: 20px;
-  z-index: 300;
+  z-index: 1500;
   display: flex;
   flex-direction: column;
   gap: 8px;

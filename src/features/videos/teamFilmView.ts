@@ -390,6 +390,7 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
       editingLinkId = null;
       void ctx.onPersistTeamState();
       ctx.onRefreshFilmTab();
+      ctx.showToast(editingRecord ? 'Saved film link updates!' : 'Saved film link to Team Library!');
     };
   }
   const grid = document.getElementById('teamFilmGrid');

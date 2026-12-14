@@ -1,0 +1,102 @@
+/* Rotated Full-Screen Scrimmage Header Team Info Pills */
+.lf-hdr-team-slot {
+  display: none;
+}
+.lf-hdr-team-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #0A2647;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.lf-hdr-team-pill.is-editable {
+  gap: 3px;
+  padding: 2px 5px;
+}
+.lf-hdr-team-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lf-team-accent, #1e4e8c);
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  flex-shrink: 0;
+}
+.lf-hdr-team-sep { opacity: 0.45; }
+.lf-hdr-team-form,
+.lf-hdr-team-count { color: #475569; font-weight: 700; }
+.lf-hdr-color-select,
+.lf-hdr-formation-select {
+  appearance: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0;
+  max-width: 58px;
+  min-width: 0;
+  cursor: pointer;
+}
+.lf-hdr-clear-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.lf-hdr-clear-btn:hover { color: #dc2626; }
+
+@media (orientation: landscape) and (min-width: 640px) {
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-hdr-team-slot {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-portrait-tabs-bar {
+    margin: 0;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-side-stage-header {
+    display: none !important;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .scrimmage-large-pitch-stage {
+    border-top: 3px solid var(--lf-team-accent, #1e4e8c);
+    padding: 4px !important;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .scrimmage-pitch .pitch-token {
+    padding: 3px 7px;
+    font-size: 0.65rem;
+  }
+}
+
+html[data-resolved-theme="dark"] .lf-hdr-team-pill {
+  background: var(--dark-bg-canvas);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .lf-hdr-team-swatch { border-color: rgba(255, 255, 255, 0.35); }
+html[data-resolved-theme="dark"] .lf-hdr-team-form,
+html[data-resolved-theme="dark"] .lf-hdr-team-count,
+html[data-resolved-theme="dark"] .lf-hdr-clear-btn { color: var(--dark-text-secondary); }
+html[data-resolved-theme="dark"] .lf-hdr-color-select option,
+html[data-resolved-theme="dark"] .lf-hdr-formation-select option {
+  background: var(--dark-bg-surface);
+  color: var(--dark-text-primary);
+}

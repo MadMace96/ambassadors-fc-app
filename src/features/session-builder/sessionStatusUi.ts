@@ -318,7 +318,9 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       ctx.currentEditingSessionId && ctx.savedSessions.some(s => s.id === ctx.currentEditingSessionId)
     );
     const isReadOnly = isEditingExisting && ctx.isSessionReadOnlyView;
-    const isScrimmageUnlocked = Boolean(isReadOnly && ctx.scrimmageEditUnlocked);
+    const isScrimmageUnlocked = Boolean(
+      isReadOnly && !isPlayerView && (ctx.scrimmageEditUnlocked || ctx.hasUnsavedSessionChanges)
+    );
     const showPreviewBar = !isScrimmageUnlocked;
     const editActions = document.getElementById('builderEditToolbarActions');
     const editSavedBtn = document.getElementById('editSavedSessionBtn');
@@ -330,7 +332,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
 
     if (isScrimmageUnlocked) {
       pill.style.display = 'inline-flex';
-      statusText.textContent = 'Rearranging Scrimmage Lineups Only';
+      statusText.textContent = 'Unsaved scrimmage changes';
       if (savedBadge) savedBadge.style.display = 'none';
       if (editActions) {
         editActions.style.display = 'none';

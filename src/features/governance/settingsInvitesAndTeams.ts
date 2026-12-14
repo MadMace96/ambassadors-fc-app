@@ -339,6 +339,7 @@ export function renderAccessibleTeamsSection(
         return;
       }
       closeModal();
+      ctx.showToast('Saved team details for ' + String(nameInput.value || teamObj.name).trim() + '!');
     };
 
     saveBtn.onclick = handleSaveTeam;
@@ -437,6 +438,7 @@ export function renderAccessibleTeamsSection(
     ctx.populateTeamDropdowns();
     ctx.persistCurrentTeamState();
     rerenderSettings(ctx);
+    ctx.showToast('Saved team code "' + cleanCode + '" for ' + teamName + '!');
   };
 
   teamsList.querySelectorAll('.save-team-code-btn').forEach(btn => {

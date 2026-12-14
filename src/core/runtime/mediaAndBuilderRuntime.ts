@@ -590,6 +590,25 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     return buildStandard5PartTemplateBase(state.rosterPlayers);
   }
 
+  const isSavedRoScrimmageUnlockable = () =>
+    Boolean(
+      state.currentUserRole !== 'Player' &&
+        state.isSessionReadOnlyView &&
+        state.currentEditingSessionId &&
+        state.savedSessions.some(s => s.id === state.currentEditingSessionId)
+    );
+
+  const toggleScrimmageEditMode = (unlocked: boolean) => {
+    state.scrimmageEditUnlocked = Boolean(unlocked);
+    if (!unlocked) {
+      state.selectedScrimmageBenchPlayer = null;
+      state.selectedScrimmageBenchPartIdx = -1;
+    }
+    updateEditingSessionUI();
+    updateStickyActionBar();
+    renderSessionParts();
+  };
+
   function getSessionPartsEditorContext() {
     return {
       activeTeamName: state.activeTeamName,
@@ -630,16 +649,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderGamePitch: () => deps.renderGamePitch(),
       isSessionReadOnlyView: state.isSessionReadOnlyView,
       scrimmageEditUnlocked: state.scrimmageEditUnlocked,
-      onToggleScrimmageEditMode: (unlocked: boolean) => {
-        state.scrimmageEditUnlocked = Boolean(unlocked);
-        if (!unlocked) {
-          state.selectedScrimmageBenchPlayer = null;
-          state.selectedScrimmageBenchPartIdx = -1;
-        }
-        updateEditingSessionUI();
-        updateStickyActionBar();
-        renderSessionParts();
-      },
+      onToggleScrimmageEditMode: toggleScrimmageEditMode,
       onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
       openLargeScrimmageField: (partIdx: number, side: 'navy' | 'white') => {
         largeFieldController.openLargeFieldModal({ mode: 'scrimmage', partIdx, side });
@@ -750,6 +760,10 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       let target = existingParts.find(p => p && curPart.id && p.id === curPart.id);
       if (!target && existingParts[curIdx]) target = existingParts[curIdx];
       if (!target) return;
+      target.title = curPart.title;
+      target.duration = curPart.duration;
+      target.coachingPoints = curPart.coachingPoints;
+      target.notes = curPart.notes;
       target.scrimmageGuests = JSON.parse(JSON.stringify(curPart.scrimmageGuests || []));
       target.scrimmageNavy = JSON.parse(JSON.stringify(curPart.scrimmageNavy || []));
       target.scrimmageWhite = JSON.parse(JSON.stringify(curPart.scrimmageWhite || []));
@@ -786,23 +800,10 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     setSelectedBenchPartIdx: idx => {
       state.selectedScrimmageBenchPartIdx = idx;
     },
-    isScrimmageReadOnly: () => {
-      if (state.currentUserRole === 'Player') return true;
-      const isSavedRo = Boolean(
-        state.isSessionReadOnlyView &&
-          state.currentEditingSessionId &&
-          state.savedSessions.some(s => s.id === state.currentEditingSessionId)
-      );
-      return isSavedRo && !state.scrimmageEditUnlocked;
-    },
-    isScrimmageLineupSaveOnlyMode: () =>
-      Boolean(
-        state.currentUserRole !== 'Player' &&
-          state.isSessionReadOnlyView &&
-          state.scrimmageEditUnlocked &&
-          state.currentEditingSessionId &&
-          state.savedSessions.some(s => s.id === state.currentEditingSessionId)
-      ),
+    isScrimmageReadOnly: () => state.currentUserRole === 'Player',
+    canUnlockScrimmageEdit: () => false,
+    onToggleScrimmageEditMode: toggleScrimmageEditMode,
+    isScrimmageLineupSaveOnlyMode: () => isSavedRoScrimmageUnlockable(),
     onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
     markSessionDirty,
     renderSessionParts,

@@ -9,6 +9,7 @@ export interface PlayerIdpTabDeps {
   player: Record<string, any>;
   drillLibrary: Array<Record<string, any>>;
   isPlayerRole?: boolean;
+  isReadOnlyNotes?: boolean;
   hasVisibleDrillContent: (d: Record<string, any>) => boolean;
   matchDrillsForPlayerRubricGaps: (player: Record<string, any>) => { gaps: string[]; drills: Array<Record<string, any>> };
   appendDrillToCurrentSession?: (drill: Record<string, any>, opts?: Record<string, any>) => unknown;
@@ -25,6 +26,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
     player,
     drillLibrary,
     isPlayerRole = false,
+    isReadOnlyNotes = false,
     hasVisibleDrillContent,
     matchDrillsForPlayerRubricGaps,
     appendDrillToCurrentSession,
@@ -39,14 +41,16 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
   const superpowersInp = document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null;
   const focusInp = document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null;
   const goalsListEl = document.getElementById('playerIdpGoalsList');
+  const goalComposerEl = document.getElementById('playerIdpGoalComposer');
   const newGoalInp = document.getElementById('newIdpGoalInput') as HTMLInputElement | null;
   const addGoalBtn = document.getElementById('addIdpGoalBtn');
-  const saveIdpBtn = document.getElementById('savePlayerIdpSummaryBtn');
+  const saveIdpBtn = document.getElementById('savePlayerIdpSummaryBtn') as HTMLButtonElement | null;
 
+  if (goalComposerEl) goalComposerEl.style.display = isReadOnlyNotes ? 'none' : 'flex';
   if (superpowersInp) superpowersInp.value = player.superpowers || '';
   if (focusInp) focusInp.value = player.nextLevelFocus || '';
-  mountRichTextTextarea(superpowersInp, { minHeight: 88 });
-  mountRichTextTextarea(focusInp, { minHeight: 88 });
+  mountRichTextTextarea(superpowersInp, { minHeight: 88, readOnly: isReadOnlyNotes });
+  mountRichTextTextarea(focusInp, { minHeight: 88, readOnly: isReadOnlyNotes });
 
   const commitGoalOrFocusUpdate = (notifySummary: string | null) => {
     player.updatedAt = Date.now();
@@ -64,7 +68,9 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
     const goals: Array<Record<string, any>> = Array.isArray(player.developmentGoals) ? player.developmentGoals : [];
     if (goals.length === 0) {
       goalsListEl.innerHTML =
-        '<div style="font-size:0.76rem;color:#64748b;padding:8px;text-align:center;border:1px dashed #cbd5e1;border-radius:8px;background:#ffffff;">No season development goals added yet. Add 1–3 focus goals above.</div>';
+        '<div style="font-size:0.76rem;color:#64748b;padding:8px;text-align:center;border:1px dashed #cbd5e1;border-radius:8px;background:#ffffff;">' +
+        (isReadOnlyNotes ? 'No season development goals added yet.' : 'No season development goals added yet. Add 1–3 focus goals above.') +
+        '</div>';
       return;
     }
     goalsListEl.innerHTML = goals
@@ -73,15 +79,17 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:1px solid ' +
           (g.achieved ? '#86efac' : '#cbd5e1') +
           ';border-radius:9px;padding:7px 10px;">' +
-            '<button type="button" class="toggle-idp-goal-btn" data-gidx="' + gIdx + '" style="background:' +
+            '<button type="button" class="toggle-idp-goal-btn" data-gidx="' + gIdx + '"' + (isReadOnlyNotes ? ' disabled' : '') + ' style="background:' +
             (g.achieved ? '#059669' : '#eff6ff') + ';color:' + (g.achieved ? '#ffffff' : '#1e4e8c') +
             ';border:1px solid ' + (g.achieved ? '#059669' : '#bfdbfe') +
-            ';border-radius:999px;padding:3px 9px;font-size:0.68rem;font-weight:800;cursor:pointer;white-space:nowrap;">' +
+            ';border-radius:999px;padding:3px 9px;font-size:0.68rem;font-weight:800;cursor:' + (isReadOnlyNotes ? 'default' : 'pointer') + ';white-space:nowrap;">' +
               (g.achieved ? '&#10003; Achieved' : 'In Progress') +
             '</button>' +
             '<span style="flex:1;font-size:0.81rem;font-weight:700;color:#0A2647;' +
             (g.achieved ? 'text-decoration:line-through;opacity:0.75;' : '') + '">' + escapeHtml(g.text) + '</span>' +
-            '<button type="button" class="remove-idp-goal-btn" data-gidx="' + gIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:0 4px;">&times;</button>' +
+            (!isReadOnlyNotes
+              ? '<button type="button" class="remove-idp-goal-btn" data-gidx="' + gIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:0 4px;">&times;</button>'
+              : '') +
           '</div>'
       )
       .join('');
@@ -89,6 +97,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
     goalsListEl.querySelectorAll('.toggle-idp-goal-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isReadOnlyNotes) return;
         const gIdx = parseInt(btn.getAttribute('data-gidx') || '0', 10);
         if (player.developmentGoals[gIdx]) {
           player.developmentGoals[gIdx].achieved = !player.developmentGoals[gIdx].achieved;
@@ -104,6 +113,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
     goalsListEl.querySelectorAll('.remove-idp-goal-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isReadOnlyNotes) return;
         const gIdx = parseInt(btn.getAttribute('data-gidx') || '0', 10);
         player.developmentGoals.splice(gIdx, 1);
         commitGoalOrFocusUpdate(null);
@@ -115,6 +125,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
 
   if (addGoalBtn && newGoalInp) {
     const handleAddGoal = () => {
+      if (isReadOnlyNotes) return;
       const text = newGoalInp.value.trim();
       if (!text) {
         showToast('Enter a development goal first.');
@@ -169,7 +180,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
                   (item.reasons.length ? ' • Matches: ' + escapeHtml(item.reasons.slice(0, 2).join(', ')) : '') +
                 '</div>' +
               '</div>' +
-              (!isPlayerRole
+              (!isPlayerRole && !isReadOnlyNotes
                 ? '<button type="button" class="btn btn-outline btn-sm insert-idp-rec-drill-btn" data-didx="' + dIdx + '" style="font-size:0.7rem;">+ Insert Into Session</button>'
                 : '') +
             '</div>'
@@ -178,6 +189,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
     box.querySelectorAll('.insert-idp-rec-drill-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isPlayerRole || isReadOnlyNotes) return;
         const item = matched.drills[parseInt(btn.getAttribute('data-didx') || '0', 10)];
         if (item && item.drill && typeof appendDrillToCurrentSession === 'function') {
           appendDrillToCurrentSession(item.drill, { targetPartIdx: -1 });
@@ -188,7 +200,9 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
   };
 
   if (saveIdpBtn) {
+    saveIdpBtn.disabled = isReadOnlyNotes;
     saveIdpBtn.onclick = () => {
+      if (isReadOnlyNotes) return;
       player.superpowers = superpowersInp ? sanitizeRichTextHtml(superpowersInp.value) : '';
       player.nextLevelFocus = focusInp ? sanitizeRichTextHtml(focusInp.value) : '';
       const focusPlain = richTextToPlainText(player.nextLevelFocus || '').slice(0, 100);
@@ -204,6 +218,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
   const aiIdpBtn = document.getElementById('aiSynthesizePlayerIdpBtn') as HTMLButtonElement | null;
   if (aiIdpBtn) {
     aiIdpBtn.onclick = async () => {
+      if (isPlayerRole || isReadOnlyNotes) return;
       const aiBox = document.getElementById('aiPlayerIdpResultBox');
       if (!aiBox) return;
       const matched = matchDrillsForPlayerRubricGaps(player);
