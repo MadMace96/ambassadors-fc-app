@@ -1357,30 +1357,15 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
 
   function buildFullClubBackupPayload() {
     return buildFullClubBackupPayloadBase({
-      activeTeamName: state.activeTeamName,
-      isClubAdmin: state.isClubAdmin,
-      userTeams: state.userTeams,
-      currentUser: state.currentUser,
-      savedSessions: state.savedSessions,
-      savedGames: state.savedGames,
-      rosterPlayers: state.rosterPlayers,
-      gameRosterPlayers: state.gameRosterPlayers,
-      deletedSessionIds: state.deletedSessionIds,
-      deletedGameIds: state.deletedGameIds,
-      deletedPlayerIds: state.deletedPlayerIds,
-      clubTeamsRegistry: state.clubTeamsRegistry,
-      clubSecuritySettings: state.clubSecuritySettings,
-      seasonsRegistry: state.seasonsRegistry,
-      archivedSeasonSnapshots: state.archivedSeasonSnapshots,
-      permanentPlayersRegistry: state.permanentPlayersRegistry,
-      docCurriculumThemes: state.docCurriculumThemes,
-      clubBranding: state.clubBranding,
-      coachInvitesRegistry: state.coachInvitesRegistry,
-      userAccessRegistry: state.userAccessRegistry,
-      drillLibrary: state.drillLibrary,
-      videoLibrary: state.videoLibrary,
-      drillsGoogleSheetId: state.drillsGoogleSheetId,
-      saveTeamSnapshotLocally: (t, s) => deps.saveTeamSnapshotLocally(t, s)
+      activeTeamName: state.activeTeamName, isClubAdmin: state.isClubAdmin, userTeams: state.userTeams, currentUser: state.currentUser,
+      savedSessions: state.savedSessions, savedGames: state.savedGames, rosterPlayers: state.rosterPlayers, gameRosterPlayers: state.gameRosterPlayers,
+      teamFilmLinks: state.teamFilmLinks, deletedSessionIds: state.deletedSessionIds, deletedGameIds: state.deletedGameIds,
+      deletedPlayerIds: state.deletedPlayerIds, deletedTeamFilmIds: state.deletedTeamFilmIds,
+      clubTeamsRegistry: state.clubTeamsRegistry, clubSecuritySettings: state.clubSecuritySettings, seasonsRegistry: state.seasonsRegistry,
+      archivedSeasonSnapshots: state.archivedSeasonSnapshots, permanentPlayersRegistry: state.permanentPlayersRegistry,
+      docCurriculumThemes: state.docCurriculumThemes, clubBranding: state.clubBranding, coachInvitesRegistry: state.coachInvitesRegistry,
+      userAccessRegistry: state.userAccessRegistry, drillLibrary: state.drillLibrary, videoLibrary: state.videoLibrary,
+      drillsGoogleSheetId: state.drillsGoogleSheetId, saveTeamSnapshotLocally: (t, s) => deps.saveTeamSnapshotLocally(t, s)
     });
   }
 
@@ -1429,9 +1414,11 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         state.savedGames = JSON.parse(JSON.stringify(normalizedSnap.games));
         state.rosterPlayers = JSON.parse(JSON.stringify(normalizedSnap.roster));
         state.gameRosterPlayers = JSON.parse(JSON.stringify(normalizedSnap.gameRoster));
+        state.teamFilmLinks = JSON.parse(JSON.stringify(normalizedSnap.teamFilmLinks || []));
         state.deletedSessionIds = Object.assign({}, normalizedSnap.deletedSessionIds);
         state.deletedGameIds = Object.assign({}, normalizedSnap.deletedGameIds);
         state.deletedPlayerIds = Object.assign({}, normalizedSnap.deletedPlayerIds);
+        state.deletedTeamFilmIds = Object.assign({}, normalizedSnap.deletedTeamFilmIds || {});
       }
     });
   }

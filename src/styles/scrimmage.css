@@ -865,9 +865,8 @@ body.large-field-fullbleed #stickyBottomActionBar {
   }
 }
 @media print {
-  .open-large-scrimmage-btn,
+  .open-large-scrimmage-btn, .scrimmage-mobile-focus-bar,
   #openLargeGamePitchBtn {
     display: none !important;
   }
 }
-

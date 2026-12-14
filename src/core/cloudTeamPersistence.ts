@@ -48,11 +48,13 @@ export interface CloudTeamSyncContext {
   getSavedGames: () => Array<Record<string, any>>;
   getRosterPlayers: () => Array<Record<string, any>>;
   getGameRosterPlayers: () => Array<Record<string, any>>;
+  getTeamFilmLinks?: () => Array<Record<string, any>>;
   getCurrentSessionParts: () => Array<Record<string, any>>;
   setCurrentSessionParts: (parts: SessionPart[]) => void;
   getDeletedSessionIds: () => Record<string, number>;
   getDeletedGameIds: () => Record<string, number>;
   getDeletedPlayerIds: () => Record<string, number>;
+  getDeletedTeamFilmIds?: () => Record<string, number>;
   applyResolvedTeamState: (snap: Record<string, any>) => void;
   getClubTeamsRegistry: () => Array<Record<string, any>>;
   getCoachInvitesRegistry: () => Array<Record<string, any>>;
@@ -122,9 +124,11 @@ export function saveTeamSnapshotLocallyTask(
     games: fastClone(Array.isArray(snapshot.games) ? snapshot.games : []),
     roster: fastClone(Array.isArray(snapshot.roster) ? snapshot.roster : []),
     gameRoster: fastClone(Array.isArray(snapshot.gameRoster) ? snapshot.gameRoster : []),
+    teamFilmLinks: fastClone(Array.isArray(snapshot.teamFilmLinks) ? snapshot.teamFilmLinks : []),
     deletedSessionIds: normalizeTombstoneMap(snapshot.deletedSessionIds),
     deletedGameIds: normalizeTombstoneMap(snapshot.deletedGameIds),
     deletedPlayerIds: normalizeTombstoneMap(snapshot.deletedPlayerIds),
+    deletedTeamFilmIds: normalizeTombstoneMap(snapshot.deletedTeamFilmIds),
     updatedAt: Number(snapshot.updatedAt || Date.now())
   };
   const teamJson = JSON.stringify(cleanSnapshot);
@@ -202,9 +206,11 @@ export async function writeMergedTeamSnapshotToCloudTask(
           games: fastClone(baseToWrite.games || []),
           roster: fastClone(baseToWrite.roster || []).map(normalizePlayerAttendanceModel),
           gameRoster: fastClone(baseToWrite.gameRoster || baseToWrite.roster || []).map(normalizePlayerAttendanceModel),
+          teamFilmLinks: fastClone(baseToWrite.teamFilmLinks || []),
           deletedSessionIds: Object.assign({}, baseToWrite.deletedSessionIds || {}),
           deletedGameIds: Object.assign({}, baseToWrite.deletedGameIds || {}),
-          deletedPlayerIds: Object.assign({}, baseToWrite.deletedPlayerIds || {})
+          deletedPlayerIds: Object.assign({}, baseToWrite.deletedPlayerIds || {}),
+          deletedTeamFilmIds: Object.assign({}, baseToWrite.deletedTeamFilmIds || {})
         });
       }
     }
@@ -273,9 +279,11 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
       games: fastClone(ctx.getSavedGames()),
       roster: fastClone(rosterPlayers),
       gameRoster: fastClone(ctx.getGameRosterPlayers()),
+      teamFilmLinks: fastClone(ctx.getTeamFilmLinks ? ctx.getTeamFilmLinks() : []),
       deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds()),
       deletedGameIds: Object.assign({}, ctx.getDeletedGameIds()),
       deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds()),
+      deletedTeamFilmIds: Object.assign({}, ctx.getDeletedTeamFilmIds ? ctx.getDeletedTeamFilmIds() : {}),
       updatedAt: nowTs
     };
     saveTeamSnapshotLocallyTask(targetTeamToSave, teamState, ctx.syncTeamSnapshotToIndexedDB);

@@ -73,6 +73,8 @@ export function closeSessionBuilderModalView(): void {
     modal.setAttribute('aria-hidden', 'true');
   }
   document.body?.classList.remove('sb-modal-open');
+  document.body?.classList.remove('sb-has-preview-bar');
+  document.body?.classList.remove('mpn-outline-open');
   document.body?.classList.remove('clean-preview-mode');
 }
 
@@ -173,7 +175,6 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const isPlayerView = ctx.currentUserRole === 'Player';
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
   const newBlankBtn = document.getElementById('newBlankSessionBtn');
-  const cancelEditBtn = document.getElementById('cancelEditSavedSessionBtn');
   const saveCopyBtn = document.getElementById('saveAsNewSessionCopyBtn');
   const startFreshBtn = document.getElementById('exitEditingSessionModeBtn');
   const deleteSessBtn = document.getElementById('deleteCurrentSessionBtn');
@@ -199,12 +200,14 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     }
   }
   if (editSavedBtn) editSavedBtn.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
-  if (savedBadge) savedBadge.style.display = isReadOnly ? 'inline-flex' : 'none';
-  if (editToolbarActions) editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
+  if (savedBadge) savedBadge.style.display = !isPlayerView && isReadOnly ? 'inline-flex' : 'none';
+  if (editToolbarActions) {
+    editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
+    editToolbarActions.classList.toggle('active', !isReadOnly);
+  }
   if (templatesSheetBtn) templatesSheetBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
   if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'flex';
   if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'flex';
-  if (cancelEditBtn) cancelEditBtn.style.display = showSavedEditActions ? 'flex' : 'none';
   if (saveCopyBtn) saveCopyBtn.style.display = showSavedEditActions ? 'flex' : 'none';
   if (startFreshBtn) startFreshBtn.style.display = showSavedEditActions ? 'flex' : 'none';
   if (deleteSessBtn) deleteSessBtn.style.display = showSavedEditActions ? 'flex' : 'none';
@@ -283,7 +286,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       activeCtx = 'builder';
     } else if (profileOpen) {
       activeCtx = 'profile';
-    } else if (ctx.activeTabKey === 'calendar') {
+    } else if (ctx.activeTabKey === 'calendar' && isPlayerView) {
       activeCtx = 'calendar';
     } else if (ctx.activeTabKey === 'gameday' && !isPlayerView) {
       activeCtx = 'gameday';
@@ -296,12 +299,15 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     }
   }
 
+  const previewBarRow = document.getElementById('builderPreviewBarRow');
   bar.classList.toggle('visible', Boolean(activeCtx));
   document.querySelectorAll<HTMLElement>('.sticky-ctx-group').forEach(group => {
     const isMatch = group.getAttribute('data-sticky-ctx') === activeCtx;
     group.classList.toggle('active', isMatch);
   });
   if (!activeCtx) {
+    if (previewBarRow) previewBarRow.classList.remove('visible');
+    document.body?.classList.remove('sb-has-preview-bar');
     closeAllStickyUpMenus();
     return;
   }
@@ -313,14 +319,23 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     );
     const isReadOnly = isEditingExisting && ctx.isSessionReadOnlyView;
     const isScrimmageUnlocked = Boolean(isReadOnly && ctx.scrimmageEditUnlocked);
+    const showPreviewBar = !isScrimmageUnlocked;
     const editActions = document.getElementById('builderEditToolbarActions');
     const editSavedBtn = document.getElementById('editSavedSessionBtn');
     const scrimmageSaveBtn = document.getElementById('stickySaveScrimmageOnlyBtn') as HTMLButtonElement | null;
+    const savedBadge = document.getElementById('builderSavedStatusBadge');
     pill.classList.toggle('dirty', isScrimmageUnlocked || (!isReadOnly && ctx.hasUnsavedSessionChanges));
+    if (previewBarRow) previewBarRow.classList.toggle('visible', showPreviewBar);
+    document.body?.classList.toggle('sb-has-preview-bar', showPreviewBar);
 
     if (isScrimmageUnlocked) {
+      pill.style.display = 'inline-flex';
       statusText.textContent = 'Rearranging Scrimmage Lineups Only';
-      if (editActions) editActions.style.display = 'none';
+      if (savedBadge) savedBadge.style.display = 'none';
+      if (editActions) {
+        editActions.style.display = 'none';
+        editActions.classList.remove('active');
+      }
       if (editSavedBtn) editSavedBtn.style.display = 'none';
       if (scrimmageSaveBtn) {
         scrimmageSaveBtn.style.display = 'inline-flex';
@@ -329,18 +344,31 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
         };
       }
     } else if (isReadOnly) {
-      statusText.textContent = 'Saved session (View)';
-      if (editActions) editActions.style.display = 'none';
+      pill.style.display = 'none';
+      statusText.textContent = '';
+      if (savedBadge) savedBadge.style.display = 'inline-flex';
+      if (editActions) {
+        editActions.style.display = 'none';
+        editActions.classList.remove('active');
+      }
       if (editSavedBtn) editSavedBtn.style.display = 'inline-flex';
       if (scrimmageSaveBtn) scrimmageSaveBtn.style.display = 'none';
     } else {
+      pill.style.display = 'inline-flex';
       statusText.textContent = ctx.hasUnsavedSessionChanges ? 'Unsaved changes' : 'Session saved';
-      if (editActions) editActions.style.display = 'inline-flex';
+      if (savedBadge) savedBadge.style.display = 'none';
+      if (editActions) {
+        editActions.style.display = 'inline-flex';
+        editActions.classList.add('active');
+      }
       if (editSavedBtn) editSavedBtn.style.display = 'none';
       if (scrimmageSaveBtn) scrimmageSaveBtn.style.display = 'none';
     }
     return;
   }
+
+  if (previewBarRow) previewBarRow.classList.remove('visible');
+  document.body?.classList.remove('sb-has-preview-bar');
 
   pill.classList.remove('dirty');
   if (activeCtx === 'gameday' && ctx.hasUnsavedGameChanges) {

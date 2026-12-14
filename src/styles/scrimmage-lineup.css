@@ -1,0 +1,153 @@
+/* Scrimmage Lineup & Details Sub-Tab Panels */
+.scrimmage-lineup-panel { display: flex; flex-direction: column; gap: 12px; }
+.scrimmage-lineup-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+}
+.scrimmage-lineup-toolbar .btn { min-height: 38px; }
+.scrimmage-lineup-teams-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scrimmage-lineup-team-card,
+.scrimmage-lineup-bench-section {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.scrimmage-lineup-team-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scrimmage-lineup-team-name { font-size: 0.88rem; font-weight: 800; color: #0A2647; }
+.scrimmage-lineup-count { font-size: 0.75rem; font-weight: 700; color: #64748b; }
+.scrimmage-lineup-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.scrimmage-picker-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.scrimmage-picker-field .select { min-height: 38px; font-size: 0.8rem; font-weight: 700; }
+.scrimmage-lineup-roster-list,
+.scrimmage-bench-list { display: flex; flex-direction: column; gap: 6px; }
+.scrimmage-assigned-row,
+.scrimmage-bench-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.scrimmage-bench-row.guest-chip { background: #fffbeb; border-color: #fde68a; }
+.scrimmage-bench-row.trial-chip { background: #fefce8; border-color: #fcd34d; }
+.scrimmage-bench-row.selected-bench-chip { background: #0A2647; border-color: #0A2647; color: #ffffff; }
+.scrimmage-bench-row.selected-bench-chip .scrimmage-bench-player-name,
+.scrimmage-bench-row.selected-bench-chip .scrimmage-muted-inline { color: #ffffff; }
+.scrimmage-assigned-name,
+.scrimmage-bench-player-name { font-size: 0.82rem; font-weight: 700; color: #0f172a; }
+.scrimmage-bench-pick-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  text-align: left;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+}
+.scrimmage-row-actions { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.scrimmage-row-actions .btn { min-height: 32px; padding: 3px 8px; font-size: 0.72rem; }
+.scrimmage-bench-add-controls { display: flex; flex-direction: column; gap: 8px; }
+.scrimmage-bench-modal-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.scrimmage-bench-modal-btns .btn { min-height: 38px; }
+.scrimmage-guest-input-row { display: flex; gap: 6px; align-items: center; }
+.scrimmage-guest-input-row .input { flex: 1; min-width: 0; min-height: 38px; }
+.scrimmage-guest-input-row .btn { min-height: 38px; flex-shrink: 0; }
+.scrimmage-muted-note { font-size: 0.75rem; color: #64748b; line-height: 1.35; }
+.scrimmage-muted-inline { font-size: 0.72rem; font-weight: 600; color: #64748b; }
+.scrimmage-empty-hint { font-size: 0.78rem; color: #64748b; padding: 10px 4px; text-align: center; }
+
+/* Details Sub-Tab */
+.scrimmage-details-panel {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.scrimmage-details-meta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 10px;
+  align-items: end;
+}
+.scrimmage-details-meta-grid .part-title-input { width: 100%; min-height: 38px; box-sizing: border-box; }
+.scrimmage-details-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 719px) and (orientation: portrait) {
+  .scrimmage-lineup-teams-grid,
+  .scrimmage-details-meta-grid { grid-template-columns: 1fr; }
+}
+
+/* Dark Theme Support */
+html[data-resolved-theme="dark"] .scrimmage-lineup-team-name,
+html[data-resolved-theme="dark"] .scrimmage-assigned-name,
+html[data-resolved-theme="dark"] .scrimmage-bench-player-name { color: var(--dark-text-primary); }
+html[data-resolved-theme="dark"] .scrimmage-lineup-count,
+html[data-resolved-theme="dark"] .scrimmage-picker-field,
+html[data-resolved-theme="dark"] .scrimmage-muted-note,
+html[data-resolved-theme="dark"] .scrimmage-muted-inline,
+html[data-resolved-theme="dark"] .scrimmage-empty-hint { color: var(--dark-text-muted); }
+html[data-resolved-theme="dark"] .scrimmage-lineup-toolbar,
+html[data-resolved-theme="dark"] .scrimmage-lineup-team-card,
+html[data-resolved-theme="dark"] .scrimmage-lineup-bench-section,
+html[data-resolved-theme="dark"] .scrimmage-details-panel {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .scrimmage-assigned-row,
+html[data-resolved-theme="dark"] .scrimmage-bench-row {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .scrimmage-bench-row.guest-chip {
+  background: rgba(180, 83, 9, 0.2);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+html[data-resolved-theme="dark"] .scrimmage-bench-row.trial-chip {
+  background: rgba(217, 119, 6, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+html[data-resolved-theme="dark"] .scrimmage-bench-row.selected-bench-chip {
+  background: #1e4e8c;
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .scrimmage-details-footer-actions { border-top-color: var(--dark-border); }

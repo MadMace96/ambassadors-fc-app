@@ -48,7 +48,7 @@ import {
   openVideoMetadataModalView,
   openVideoModalViewer,
   removeWatchedFilmFromHistory as removeWatchedFilmFromHistoryBase,
-  renderVideoLibraryView,
+  renderFilmWorkspaceView,
   saveWatchedFilmInHistory,
   SEED_TECHNICAL_VIMEO_DRILLS,
   syncVideosFromGoogleSheetTask,
@@ -65,7 +65,7 @@ import {
   recordVideoWatchedFullyForUser,
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
-import { openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
+import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
@@ -558,27 +558,22 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   function renderVideoLibrary() {
-    renderVideoLibraryView({
-      currentUserRole: state.currentUserRole,
-      userLibraryAccess: state.userLibraryAccess,
-      videoLibrary: state.videoLibrary,
-      drillLibrary: state.drillLibrary,
-      videoVisibleLimit: state.videoVisibleLimit,
-      setVideoVisibleLimit: val => {
-        state.videoVisibleLimit = val;
-      },
-      openVideoItemInModal,
-      openVideoMetadataModal,
+    renderFilmWorkspaceView({
+      activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole, rosterPlayers: state.rosterPlayers, teamFilmLinks: state.teamFilmLinks,
+      deletedTeamFilmIds: state.deletedTeamFilmIds, activeFilmSubTab: state.activeFilmSubTab,
+      setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; },
+      userLibraryAccess: state.userLibraryAccess, videoLibrary: state.videoLibrary, drillLibrary: state.drillLibrary,
+      videoVisibleLimit: state.videoVisibleLimit, setVideoVisibleLimit: val => { state.videoVisibleLimit = val; },
+      onSelectTeam: teamName => { if (teamName && deps.loadTeamStateFromStorage) deps.loadTeamStateFromStorage(teamName); },
+      onPersistTeamState: () => deps.persistCurrentTeamState({ immediate: true }),
+      onRefreshFilmTab: () => renderVideoLibrary(),
+      openVideoItemInModal, openVideoMetadataModal, openCustomConfirmModal, copyTextToClipboard, showToast,
       getVideoWatchCardStatus: vid => {
         const { email } = getActiveUserIdentity();
         const mine = hasUserWatchedVideo(state.clubEngagement, vid, email);
         const sum = getVideoWatchSummary(state.clubEngagement, vid);
-        return {
-          userWatched: mine.watched,
-          userCount: mine.watchCount,
-          totalWatches: sum.totalWatches,
-          uniqueWatchers: sum.uniqueWatchers
-        };
+        return { userWatched: mine.watched, userCount: mine.watchCount, totalWatches: sum.totalWatches, uniqueWatchers: sum.uniqueWatchers };
       }
     });
   }
@@ -588,13 +583,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   }
 
   function buildDefaultScrimmageSlots(formationName: string, sideKey: string, assignedNames: string[], part: any) {
-    return buildDefaultScrimmageSlotsBase(
-      formationName,
-      sideKey as 'navy' | 'white',
-      assignedNames,
-      part,
-      state.rosterPlayers
-    );
+    return buildDefaultScrimmageSlotsBase(formationName, sideKey as 'navy' | 'white', assignedNames, part, state.rosterPlayers);
   }
 
   function buildStandard5PartTemplate() {
@@ -766,8 +755,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       target.scrimmageWhite = JSON.parse(JSON.stringify(curPart.scrimmageWhite || []));
       target.scrimmageNavyColor = curPart.scrimmageNavyColor || 'navy';
       target.scrimmageWhiteColor = curPart.scrimmageWhiteColor || 'white';
-      target.scrimmageNavyFormation = curPart.scrimmageNavyFormation || '4-2-2';
-      target.scrimmageWhiteFormation = curPart.scrimmageWhiteFormation || '4-2-2';
+      target.scrimmageNavyFormation = curPart.scrimmageNavyFormation || '4-4-2 Flat';
+      target.scrimmageWhiteFormation = curPart.scrimmageWhiteFormation || '4-4-2 Diamond';
       target.scrimmageNavySlots = JSON.parse(JSON.stringify(curPart.scrimmageNavySlots || []));
       target.scrimmageWhiteSlots = JSON.parse(JSON.stringify(curPart.scrimmageWhiteSlots || []));
     });

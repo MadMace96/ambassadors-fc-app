@@ -305,13 +305,13 @@ export function buildSessionPartsFromStructureTemplate(
       scrimmageGuests: [],
       scrimmageNavy: [],
       scrimmageWhite: [],
-      scrimmageNavyFormation: '4-2-2',
-      scrimmageWhiteFormation: '4-2-2',
+      scrimmageNavyFormation: '4-4-2 Flat',
+      scrimmageWhiteFormation: '4-4-2 Diamond',
       scrimmageNavySlots: [],
       scrimmageWhiteSlots: []
     };
-    partObj.scrimmageNavySlots = buildDefaultScrimmageSlots('4-2-2', 'navy', [], partObj, rosterPlayers);
-    partObj.scrimmageWhiteSlots = buildDefaultScrimmageSlots('4-2-2', 'white', [], partObj, rosterPlayers);
+    partObj.scrimmageNavySlots = buildDefaultScrimmageSlots('4-4-2 Flat', 'navy', [], partObj, rosterPlayers);
+    partObj.scrimmageWhiteSlots = buildDefaultScrimmageSlots('4-4-2 Diamond', 'white', [], partObj, rosterPlayers);
     return partObj;
   });
 }

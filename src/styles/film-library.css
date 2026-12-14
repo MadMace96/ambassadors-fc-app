@@ -1,0 +1,293 @@
+/* Film Workspace Sub-Tabs & Team Library Review Links */
+.film-subtabs-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 14px;
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+}
+
+.film-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--afc-radius-control);
+  background: transparent;
+  color: var(--afc-text-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.film-subtab-btn:hover {
+  background: var(--afc-surface-muted);
+  color: var(--afc-primary);
+}
+
+.film-subtab-btn.active {
+  background: var(--afc-primary);
+  color: #ffffff;
+}
+
+.film-subtab-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+.team-film-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.team-film-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-film-heading {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--afc-primary);
+}
+
+.team-film-team-select {
+  width: auto;
+  min-width: 150px;
+  max-width: 240px;
+  font-weight: 700;
+}
+
+.team-film-count-meta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--afc-text-subtle);
+}
+
+.team-film-sub {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  color: var(--afc-text-subtle);
+}
+
+.team-film-editor-card {
+  background: var(--afc-surface-muted);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.team-film-editor-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--afc-primary);
+  margin-bottom: 12px;
+}
+
+.team-film-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.team-film-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.team-film-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.team-film-search-input {
+  max-width: 260px;
+  flex: 1 1 190px;
+}
+
+.team-film-filter-select {
+  max-width: 190px;
+}
+
+.team-film-toggle-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: var(--afc-radius-control);
+  border: 1px solid var(--afc-border-strong);
+  background: var(--afc-surface);
+  color: var(--afc-text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.team-film-toggle-btn.active {
+  background: var(--afc-accent);
+  border-color: var(--afc-accent);
+  color: #ffffff;
+}
+
+.team-film-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.team-film-card {
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.team-film-meta {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--afc-text-subtle);
+  margin-bottom: 6px;
+}
+
+.team-film-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--afc-primary);
+  line-height: 1.35;
+}
+
+.team-film-card-notes {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--afc-text-secondary);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.team-film-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--afc-border);
+}
+
+.team-film-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--afc-text-subtle);
+  font-size: 0.85rem;
+}
+
+.team-film-empty p {
+  margin: 0 0 12px;
+}
+
+@media (max-width: 600px) {
+  .film-subtabs-bar {
+    display: flex;
+    width: 100%;
+  }
+  .film-subtab-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .team-film-search-input,
+  .team-film-filter-select {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* Dark Mode Parity */
+html[data-resolved-theme="dark"] .film-subtabs-bar,
+html[data-resolved-theme="dark"] .team-film-card {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .team-film-editor-card {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-btn {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-btn:hover {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-btn.active {
+  background: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .team-film-heading,
+html[data-resolved-theme="dark"] .team-film-editor-title,
+html[data-resolved-theme="dark"] .team-film-card-title {
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .team-film-count-meta,
+html[data-resolved-theme="dark"] .team-film-sub,
+html[data-resolved-theme="dark"] .team-film-meta,
+html[data-resolved-theme="dark"] .team-film-empty {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .team-film-card-notes {
+  color: var(--dark-text-secondary);
+}
+
+html[data-resolved-theme="dark"] .team-film-card-actions {
+  border-top-color: var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] .team-film-toggle-btn {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-secondary);
+}
+
+html[data-resolved-theme="dark"] .team-film-toggle-btn.active {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}

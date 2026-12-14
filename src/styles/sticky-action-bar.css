@@ -345,39 +345,54 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
 /* Compact corner back/close controls inside Session Builder banner */
 .sb-banner-top-right {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
+  gap: 0;
   flex-wrap: nowrap;
   flex-shrink: 0;
 }
 
 .sb-duration-chip {
-  background: rgba(255, 255, 255, 0.12);
-  padding: 5px 11px;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  padding: 8px 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
   font-size: 0.79rem;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .sb-banner-corner-btn {
-  background: rgba(255, 255, 255, 0.1) !important;
+  background: transparent !important;
   color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  min-height: 28px;
-  padding: 3px 9px;
-  font-size: 0.74rem;
+  border: none !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
+  min-height: 40px;
+  padding: 0;
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
 .sb-banner-corner-btn:hover {
-  background: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
 }
 
 .sb-saved-inline-badge {
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
   font-size: 0.72rem !important;
-  padding: 3px 9px !important;
+  padding: 4px 10px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sticky-mobile-only-inline {
+  display: none;
 }
 
 @media (max-width: 768px) {

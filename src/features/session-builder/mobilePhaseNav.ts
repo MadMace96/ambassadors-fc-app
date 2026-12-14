@@ -1,12 +1,12 @@
 import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  bindAddSheetSwipeDismiss,
+  MobileAddSectionOption,
+  renderMobileAddSectionSheetHtml
+} from './mobileAddSectionSheet.ts';
+import { syncBuilderPhaseSwipeNav } from './phaseSwipeNav.ts';
 
-export interface PhaseNavAddMenuItem {
-  action: 'template' | 'part';
-  templateId?: string;
-  partType?: string;
-  label: string;
-  hint?: string;
-}
+export type PhaseNavAddMenuItem = MobileAddSectionOption;
 
 export interface PhaseNavEnhancementOpts {
   phaseDefs: Array<{ key: string; label: string; locked?: boolean }>;
@@ -45,7 +45,6 @@ function getHostState(hostKey: string): MobilePhaseMenuUiState {
 function renderPhaseRowsHtml(opts: PhaseNavEnhancementOpts): string {
   return opts.phaseDefs
     .map(d => {
-      const cnt = d.key === 'attendance' ? opts.presentCount : opts.countByPhase[d.key] || 0;
       const isCur = d.key === opts.activePhase;
       const isLocked = Boolean(d.locked);
       const movable = Boolean(opts.canReorder && !isLocked);
@@ -60,33 +59,15 @@ function renderPhaseRowsHtml(opts: PhaseNavEnhancementOpts): string {
         ' role="menuitem">' +
           '<span class="mpn-item-left">' +
             (movable ? '<span class="mpn-drag-grip" aria-hidden="true">&#8942;&#8942;</span>' : '') +
-            '<span class="mpn-item-label">' + (isCur ? '&#10003; ' : '') + escapeHtml(d.label) + '</span>' +
+            '<span class="mpn-item-label">' + escapeHtml(d.label) + '</span>' +
           '</span>' +
           '<span class="mpn-item-right">' +
             (isLocked && opts.canReorder ? '<span class="mpn-row-locked-tag">Pinned</span>' : '') +
-            (cnt > 0 ? '<span class="mpn-dd-item-cnt">' + cnt + '</span>' : '') +
           '</span>' +
         '</button>'
       );
     })
     .join('');
-}
-
-function renderPlusDrawerHtml(items: PhaseNavAddMenuItem[]): string {
-  return (
-    '<div class="mpn-add-drawer">' +
-      items
-        .map((item, idx) => {
-          const text = item.hint ? item.label + ' · ' + item.hint : item.label;
-          return (
-            '<button type="button" class="mpn-add-drawer-item" data-mpn-add-idx="' + idx + '" role="menuitem">' +
-              '<span>' + escapeHtml(text) + '</span>' +
-            '</button>'
-          );
-        })
-        .join('') +
-    '</div>'
-  );
 }
 
 function bindHoldToReorder(
@@ -272,6 +253,12 @@ function bindHoldToReorder(
   });
 }
 
+function syncOutlineBodyClass(): void {
+  if (typeof document === 'undefined') return;
+  const anyOpen = Boolean(document.querySelector('.mpn-dropdown-menu.mpn-fullscreen.open'));
+  document.body?.classList.toggle('mpn-outline-open', anyOpen);
+}
+
 export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts: PhaseNavEnhancementOpts): void {
   phaseTabsEl.setAttribute('data-mobile-phase-style', 'dropdown');
 
@@ -281,61 +268,60 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
 
   const activeIdx = Math.max(0, opts.phaseDefs.findIndex(d => d.key === opts.activePhase));
   const activeDef = opts.phaseDefs[activeIdx] || opts.phaseDefs[0];
-  const activeBadgeCount =
-    activeDef?.key === 'attendance' ? opts.presentCount : opts.countByPhase[activeDef?.key || ''] || 0;
+
+  syncBuilderPhaseSwipeNav({
+    phaseKeys: opts.phaseDefs.map(d => d.key),
+    activePhase: activeDef?.key || opts.activePhase,
+    onSelectPhase: opts.onSelectPhase
+  });
 
   const plusItems = Array.isArray(opts.plusMenuItems) ? opts.plusMenuItems : [];
   const showAddBtn = Boolean(opts.canShowPlusMenu && plusItems.length > 0);
   const showResetBtn = Boolean(opts.canReorder && opts.hasCustomOrder);
+  const showFooter = showAddBtn || showResetBtn;
 
   const stepperBar = document.createElement('div');
   stepperBar.className = 'mpn-stepper-bar';
   stepperBar.setAttribute('data-mpn-host', hostKey);
 
-  const inlineAddHtml = showAddBtn
-    ? '<div class="mpn-inline-add-wrap">' +
-        '<button type="button" class="mpn-footer-action-btn mpn-footer-add-btn' +
-        (uiState.addExpanded ? ' active' : '') +
-        '" aria-label="Add section" aria-expanded="' + (uiState.addExpanded ? 'true' : 'false') + '">' +
-          '<span class="mpn-add-bar-plus">+</span>' +
-          '<span class="mpn-add-bar-caret" aria-hidden="true">' + (uiState.addExpanded ? '&#9652;' : '&#9662;') + '</span>' +
-        '</button>' +
-        (uiState.addExpanded ? renderPlusDrawerHtml(plusItems) : '') +
-      '</div>'
-    : '';
+  const addSheetHtml = showAddBtn ? renderMobileAddSectionSheetHtml(plusItems, uiState.addExpanded) : '';
 
   stepperBar.innerHTML =
     '<div class="mpn-dropdown-wrap">' +
       '<button type="button" class="mpn-dropdown-trigger" aria-expanded="' + (uiState.open ? 'true' : 'false') + '">' +
-        '<span class="mpn-dd-title">' +
-        escapeHtml(activeDef?.label || 'Phase') +
-        (activeBadgeCount > 0 ? ' <span class="mpn-dd-count">' + activeBadgeCount + '</span>' : '') +
-        '</span>' +
+        '<span class="mpn-dd-title">' + escapeHtml(activeDef?.label || 'Phase') + '</span>' +
         '<span class="mpn-dd-caret">&#9662;</span>' +
       '</button>' +
       '<div class="mpn-dropdown-menu' + (isFullScreen ? ' mpn-fullscreen' : '') + (uiState.open ? ' open' : '') + '" role="menu">' +
         (isFullScreen
           ? '<div class="mpn-fs-header">' +
-              '<div>' +
+              '<button type="button" class="mpn-fs-close-btn" aria-label="Back to session">&larr; Back</button>' +
+              '<div class="mpn-fs-header-text">' +
                 '<div class="mpn-fs-title">Session Outline</div>' +
                 (opts.canReorder
                   ? '<div class="mpn-fs-sub">Tap to switch &bull; Tap &amp; hold to rearrange</div>'
                   : '<div class="mpn-fs-sub">Tap a section to view</div>') +
               '</div>' +
-              '<button type="button" class="mpn-fs-close-btn" aria-label="Close session outline">&times;</button>' +
             '</div>'
           : '') +
         '<div class="mpn-dropdown-list">' +
           renderPhaseRowsHtml(opts) +
-          inlineAddHtml +
         '</div>' +
-        (showResetBtn
+        (showFooter
           ? '<div class="mpn-dropdown-footer">' +
               '<div class="mpn-footer-btn-row">' +
-                '<button type="button" class="mpn-footer-action-btn mpn-footer-reset-btn" title="Restore default tab order">&#8634; Reset Tabs</button>' +
+                (showAddBtn
+                  ? '<button type="button" class="mpn-footer-action-btn mpn-footer-add-btn' + (uiState.addExpanded ? ' active' : '') + '" aria-label="Add section" aria-expanded="' + (uiState.addExpanded ? 'true' : 'false') + '" title="Add Section">' +
+                      '<span class="mpn-add-bar-plus">+</span>' +
+                    '</button>'
+                  : '') +
+                (showResetBtn
+                  ? '<button type="button" class="mpn-footer-action-btn mpn-footer-reset-btn" title="Restore default tab order">&#8634; Reset Tabs</button>'
+                  : '') +
               '</div>' +
             '</div>'
           : '') +
+        addSheetHtml +
       '</div>' +
     '</div>';
 
@@ -347,12 +333,28 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
   const listEl = stepperBar.querySelector('.mpn-dropdown-list') as HTMLElement | null;
   if (!ddTrigger || !ddMenu || !listEl) return;
 
+  const addBtn = ddMenu.querySelector('.mpn-footer-add-btn') as HTMLButtonElement | null;
+  const addBackdrop = ddMenu.querySelector('.mpn-add-sheet-backdrop') as HTMLElement | null;
+  const addSheet = ddMenu.querySelector('.mpn-add-sheet') as HTMLElement | null;
+  const addSheetBody = ddMenu.querySelector('.mpn-add-sheet-body') as HTMLElement | null;
+
+  const setAddSheetOpen = (open: boolean) => {
+    uiState.addExpanded = open;
+    addBtn?.classList.toggle('active', open);
+    addBtn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    addBackdrop?.classList.toggle('open', open);
+    addBackdrop?.setAttribute('aria-hidden', open ? 'false' : 'true');
+  };
+
   const closeMenu = () => {
     uiState.open = false;
-    uiState.addExpanded = false;
+    setAddSheetOpen(false);
     ddMenu.classList.remove('open');
     ddTrigger.setAttribute('aria-expanded', 'false');
+    syncOutlineBodyClass();
   };
+
+  syncOutlineBodyClass();
 
   if (!(window as any).__mpnOutsideClickBound) {
     (window as any).__mpnOutsideClickBound = true;
@@ -362,6 +364,7 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
       document.querySelectorAll('.mpn-dropdown-menu.open').forEach(el => {
         el.classList.remove('open');
         el.previousElementSibling?.setAttribute('aria-expanded', 'false');
+        el.querySelector('.mpn-add-sheet-backdrop.open')?.classList.remove('open');
         const hKey = el.closest('.mpn-stepper-bar')?.getAttribute('data-mpn-host');
         if (hKey) {
           const st = getHostState(hKey);
@@ -369,9 +372,19 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
           st.addExpanded = false;
         }
       });
+      syncOutlineBodyClass();
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
+      const openAddSheet = document.querySelector<HTMLElement>('.mpn-dropdown-menu.open .mpn-add-sheet-backdrop.open');
+      if (openAddSheet) {
+        e.stopPropagation();
+        openAddSheet.classList.remove('open');
+        openAddSheet.setAttribute('aria-hidden', 'true');
+        const hKey = openAddSheet.closest('.mpn-stepper-bar')?.getAttribute('data-mpn-host');
+        if (hKey) getHostState(hKey).addExpanded = false;
+        return;
+      }
       const openMenus = document.querySelectorAll('.mpn-dropdown-menu.open');
       if (!openMenus.length) return;
       e.stopPropagation();
@@ -385,6 +398,7 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
           st.addExpanded = false;
         }
       });
+      syncOutlineBodyClass();
     });
   }
 
@@ -392,9 +406,10 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
     e.stopPropagation();
     const willOpen = !ddMenu.classList.contains('open');
     uiState.open = willOpen;
-    if (!willOpen) uiState.addExpanded = false;
+    if (!willOpen) setAddSheetOpen(false);
     ddMenu.classList.toggle('open', willOpen);
     ddTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    syncOutlineBodyClass();
   };
 
   ddMenu.querySelector('.mpn-fs-close-btn')?.addEventListener('click', e => {
@@ -417,15 +432,29 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
     };
   });
 
-  ddMenu.querySelector('.mpn-footer-add-btn')?.addEventListener('click', e => {
+  addBtn?.addEventListener('click', e => {
     e.stopPropagation();
     uiState.open = true;
-    uiState.addExpanded = !uiState.addExpanded;
-    enhanceBuilderPhaseTabsForMobile(phaseTabsEl, opts);
-    if (uiState.addExpanded) {
-      phaseTabsEl.querySelector('.mpn-inline-add-wrap')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setAddSheetOpen(!uiState.addExpanded);
+  });
+
+  addBackdrop?.addEventListener('click', e => {
+    e.stopPropagation();
+    const t = e.target as HTMLElement | null;
+    if (e.target === addBackdrop || t?.closest('.mpn-add-sheet-close')) {
+      setAddSheetOpen(false);
     }
   });
+
+  if (addBackdrop && addSheet) {
+    bindAddSheetSwipeDismiss(
+      addBackdrop,
+      addSheet,
+      addSheetBody,
+      () => setAddSheetOpen(false),
+      () => { suppressNextClickUntil = Date.now() + 300; }
+    );
+  }
 
   ddMenu.querySelector('.mpn-footer-reset-btn')?.addEventListener('click', e => {
     e.stopPropagation();
@@ -436,6 +465,7 @@ export function enhanceBuilderPhaseTabsForMobile(phaseTabsEl: HTMLElement, opts:
   ddMenu.querySelectorAll<HTMLButtonElement>('[data-mpn-add-idx]').forEach(btn => {
     btn.onclick = e => {
       e.stopPropagation();
+      if (Date.now() < suppressNextClickUntil) return;
       const idx = parseInt(btn.getAttribute('data-mpn-add-idx') || '-1', 10);
       const item = plusItems[idx];
       closeMenu();

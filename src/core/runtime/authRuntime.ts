@@ -202,6 +202,8 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
         state.savedGames = [];
         state.rosterPlayers = [];
         state.gameRosterPlayers = [];
+        state.teamFilmLinks = [];
+        state.deletedTeamFilmIds = {};
       },
       getBadgeCounts: () => ({
         gamesCount: state.savedGames.length,

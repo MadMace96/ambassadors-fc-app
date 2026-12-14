@@ -178,7 +178,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       'Complete Profile Setup first in Settings → Signed-In Account (upload personal avatar & DOB).',
       'Check Calendar Next-Up and filter team schedules, then open Session Builder to search drills by Category and #Tags.',
       'Manage Game Day formations, live subs, and Set-Piece Lab from physically present squads.',
-      'Review Drills & Videos offline, then log 1–9 evaluations and printable 360° IDPs on Roster.'
+      'Review Drills & Film offline, then log 1–9 evaluations and printable 360° IDPs on Roster.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Swap in any age group, tactical theme, drills, or players for your actual squad.',
@@ -463,13 +463,13 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       },
       {
         id: 'hc-vid-library',
-        tabLabel: 'Videos',
-        stepLabel: 'Film Library',
-        pageName: 'Videos · Locked Inline Film',
+        tabLabel: 'Film',
+        stepLabel: 'Club Library',
+        pageName: 'Film · Club & Team Libraries',
         previewTab: 'videos',
-        targetSelectors: ['#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
+        targetSelectors: ['#filmLibrarySubTabs', '#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
         jumpTarget: 'videos',
-        jumpLabel: 'Open Videos',
+        jumpLabel: 'Open Film',
         headline: 'Watch & Share Locked Inline Video Clips',
         summary: 'Keep club instructional film gated behind team codes while playing Technical and Tactical clips smoothly inside the app.',
         actionPrompt: 'Search clips by title or #tag and preview inline demonstrations to verify cues before sending them to players.',
@@ -590,7 +590,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       'Start in Settings → Signed-In Account to upload your personal photo and Date of Birth.',
       'Open Calendar to check today’s Next-Up focus, then step into Session Builder to review station cues and Category / #Tag drill filters.',
       'Support Game Day rotations, halftime notes, and live subs alongside the Head Coach.',
-      'Reference Drills and Videos offline, and log 1–9 station observations on Master Roster.'
+      'Reference Drills and Film offline, and log 1–9 station observations on Master Roster.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Designed to show station observation flow rather than prescribe fixed drills.',
@@ -785,9 +785,9 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       },
       {
         id: 'ac-vid-grid',
-        tabLabel: 'Videos',
-        stepLabel: 'Film Cues',
-        pageName: 'Videos · Inline Coaching Film',
+        tabLabel: 'Film',
+        stepLabel: 'Club Library',
+        pageName: 'Film · Club & Team Libraries',
         previewTab: 'videos',
         targetSelectors: ['#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
         jumpTarget: 'videos',
@@ -1137,7 +1137,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
     whatItLooksLike: [
       'Complete Profile Setup first in Settings → Signed-In Account while carrying Club Admin / DEVELOPER access.',
       'Audit Calendar DOC themes and Session Builder Category → Subcategory → #Tag drill search workflows.',
-      'Manage Game Day tactical boards, Admin-only Bulk Import Links on Drills, Videos, and Roster 1–9 calibration.',
+      'Manage Game Day tactical boards, Admin-only Bulk Import Links on Drills, Film, and Roster 1–9 calibration.',
       'Govern all settings: 5-Role Preview Switcher, Onboarding Links, Approvals, Team Codes, Branding, Backups, and Version Log.'
     ],
     exampleDisclaimer:
@@ -1348,13 +1348,13 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       },
       {
         id: 'ca-vid-library',
-        tabLabel: 'Videos',
-        stepLabel: 'Video Library',
-        pageName: 'Videos · Club Film Governance',
+        tabLabel: 'Film',
+        stepLabel: 'Club & Team Film',
+        pageName: 'Film · Club & Team Film Governance',
         previewTab: 'videos',
-        targetSelectors: ['#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
+        targetSelectors: ['#filmLibrarySubTabs', '#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
         jumpTarget: 'videos',
-        jumpLabel: 'Open Videos',
+        jumpLabel: 'Open Film',
         headline: 'Verify Inline Film Playback & Category Filters',
         summary: 'Ensure club YouTube/Vimeo instructional film plays inline cleanly for authorized coaches and players.',
         actionPrompt: 'Search or filter any clip below to verify embedded video playback and tag organization.',
@@ -1493,7 +1493,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Track ratings across 1–3 (Below Standard), 4–6 (Standard / Developing), and 7–9 (Exceeding Standard) with superpowers and next-level priorities.'
       },
       {
-        title: 'Video Film Library',
+        title: 'Club & Team Film Libraries',
         description:
           'Watch assigned Technical and Tactical video demonstrations inline so patterns and body shape cues stick faster.'
       },
@@ -1507,7 +1507,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       'Start in Settings → Signed-In Account to upload your personal photo, Date of Birth, and School.',
       'Check Calendar or tap Open Learning Suite to see what your squad is working on before practice (Session Builder stays hidden).',
       'Submit a post-session reflection and inspect your 1–9 Progress & Coaching Feedback inside the Learning Suite.',
-      'Watch training film demos in Videos so footwork and body-shape cues stick before practice.'
+      'Watch training film demos and team review links in Film so footwork and body-shape cues stick before practice.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Sample player session preview and personal feedback card (Session Builder hidden).',
@@ -1573,7 +1573,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         jumpTarget: 'calendar',
         jumpLabel: 'Check Schedule',
         headline: 'Check Training Times, Matches & Focus Topics',
-        summary: 'See when your squad (like AFC-1112) trains or plays next. Only Calendar, Videos, and Settings appear—Session Builder stays locked out.',
+        summary: 'See when your squad (like AFC-1112) trains or plays next. Only Calendar, Film, and Settings appear—Session Builder stays locked out.',
         actionPrompt: 'Check the Next-Up banner above or click any practice on the calendar to preview your team’s topic before arrival.',
         bullets: [
           'Session Builder and coaching admin tabs remain hidden automatically.',
@@ -1618,9 +1618,9 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       },
       {
         id: 'pl-vid-film',
-        tabLabel: 'Videos',
-        stepLabel: 'Video Film',
-        pageName: 'Videos · Inline Training Clips',
+        tabLabel: 'Film',
+        stepLabel: 'Club & Team Film',
+        pageName: 'Film · Club & Team Review Clips',
         previewTab: 'videos',
         targetSelectors: ['#videoSearchInput', '#videoCategoryFilter', '#videoLibraryGrid'],
         jumpTarget: 'videos',

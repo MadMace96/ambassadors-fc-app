@@ -57,7 +57,8 @@ export function buildDefaultScrimmageSlots(
   part: Record<string, any> | null | undefined,
   rosterPlayers: PlayerRecord[] = []
 ): FormationSlot[] {
-  const form = FORMATIONS[formationName] ? formationName : '4-2-2';
+  const fallbackForm = sideKey === 'white' ? '4-4-2 Diamond' : '4-4-2 Flat';
+  const form = FORMATIONS[formationName] ? formationName : fallbackForm;
   const template = FORMATIONS[form];
   const slots: FormationSlot[] = template.map((slot, idx) => ({
     id: 'scrim_' + sideKey + '_' + idx,
@@ -136,10 +137,10 @@ export function ensureScrimmagePartState(
   part.scrimmageWhite = (Array.isArray(part.scrimmageWhite) ? part.scrimmageWhite : []).filter(n => availableNamesSet.has(n));
 
   if (!part.scrimmageNavyFormation || !FORMATIONS[part.scrimmageNavyFormation]) {
-    part.scrimmageNavyFormation = '4-2-2';
+    part.scrimmageNavyFormation = '4-4-2 Flat';
   }
   if (!part.scrimmageWhiteFormation || !FORMATIONS[part.scrimmageWhiteFormation]) {
-    part.scrimmageWhiteFormation = '4-2-2';
+    part.scrimmageWhiteFormation = '4-4-2 Diamond';
   }
   if (!part.scrimmageNavyColor || !SCRIMMAGE_PINNY_PALETTES.some(p => p.key === part.scrimmageNavyColor)) {
     part.scrimmageNavyColor = 'navy';
@@ -188,6 +189,11 @@ export function getScrimmagePinnyPalette(rawKey: unknown, defaultSide: 'navy' | 
   return SCRIMMAGE_PINNY_PALETTES.find(p => p.key === defaultSide) || SCRIMMAGE_PINNY_PALETTES[0];
 }
 
+export function normalizeScrimmageTitle(rawTitle: unknown): string {
+  const t = String(rawTitle || '').trim();
+  return !t || /^small[-\s]*sided\s+scrimmage$/i.test(t) ? 'Scrimmage' : t;
+}
+
 export function renderScrimmageSidePitchHtml(
   partIdx: number,
   sideKey: string,
@@ -215,7 +221,6 @@ export function renderScrimmageSidePitchHtml(
       '<div class="pitch-box-bottom"></div>' +
       '<div class="pitch-six-bottom"></div>' +
       '<div class="pitch-goal-bottom"></div>' +
-      '<div class="pitch-shape-badge">' + escapeHtml(palette.shortLabel) + ' • ' + escapeHtml(formationName) + '</div>' +
       slots
         .map((tok, sIdx) => {
           const hasPlayer = Boolean(tok.playerName && tok.playerName.trim());

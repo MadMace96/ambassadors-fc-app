@@ -353,9 +353,12 @@ function shiftMovablePhaseKey(
 ): void {
   if (key === 'attendance') return;
   const parts = ctx.getCurrentSessionParts();
+  const populatedTabKeys = new Set<string>(
+    parts.filter(p => p && typeof p === 'object').map(p => resolvePartTabKey(p))
+  );
   const hiddenSet = new Set<string>(typeof ctx.getHiddenBuilderPhases === 'function' ? ctx.getHiddenBuilderPhases() : []);
   const order = getReconciledSessionTabOrder(parts, ctx);
-  const visibleOrder = order.filter(k => !hiddenSet.has(k));
+  const visibleOrder = order.filter(k => populatedTabKeys.has(k) && !hiddenSet.has(k));
   const visIdx = visibleOrder.indexOf(key);
   if (visIdx < 0) return;
   const targetVisIdx = visIdx + delta;
@@ -681,14 +684,19 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   );
   const isReadOnly = isPlayerView || isSavedReadOnly;
 
+  const populatedTabKeys = new Set<string>(
+    parts.filter(p => p && typeof p === 'object').map(p => resolvePartTabKey(p))
+  );
   const hiddenPhasesList: MovableBuilderPhaseKey[] =
     typeof ctx.getHiddenBuilderPhases === 'function' ? ctx.getHiddenBuilderPhases() : [];
   const hiddenSet = new Set<string>(hiddenPhasesList);
   const orderedMovableKeys = getReconciledSessionTabOrder(parts, ctx);
-  const visibleMovableKeys = orderedMovableKeys.filter(k => !hiddenSet.has(k));
+  const visibleMovableKeys = orderedMovableKeys.filter(k => populatedTabKeys.has(k) && !hiddenSet.has(k));
 
   const phaseDefs: Array<{ key: string; label: string; locked?: boolean }> = isPlayerView
-    ? visibleMovableKeys.map(k => ({ key: k, label: getBuilderTabDisplayLabel(k, parts) }))
+    ? visibleMovableKeys.length > 0
+      ? visibleMovableKeys.map(k => ({ key: k, label: getBuilderTabDisplayLabel(k, parts) }))
+      : [{ key: 'teamtalk', label: 'Session Plan' }]
     : [
         { key: 'attendance', label: BUILDER_PHASE_LABELS.attendance, locked: true },
         ...visibleMovableKeys.map(k => ({ key: k, label: getBuilderTabDisplayLabel(k, parts) }))
@@ -697,7 +705,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   let activePhase: string =
     typeof ctx.getActiveBuilderPhaseTab === 'function' ? ctx.getActiveBuilderPhaseTab() : 'teamtalk';
   if (isPlayerView && activePhase === 'attendance') {
-    activePhase = visibleMovableKeys[0] || 'teamtalk';
+    activePhase = phaseDefs[0]?.key || 'teamtalk';
     if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(activePhase);
   } else if (!phaseDefs.some(def => def.key === activePhase)) {
     activePhase = visibleMovableKeys[0] || (isPlayerView ? 'teamtalk' : 'attendance');
@@ -713,8 +721,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
   closeBuilderPhaseAddDropdown();
   const phaseTabsEl = document.getElementById('builderPhaseTabsBar');
   if (phaseTabsEl) {
-    const movableIdxByKey = new Map<string, number>();
-    visibleMovableKeys.forEach((k, i) => movableIdxByKey.set(k, i));
     const hasCustomTabsOrder = !isPlayerView && isCustomMovablePhaseOrder(orderedMovableKeys);
     const canShowPlusMenu = !isReadOnly;
 
@@ -724,16 +730,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           const isActive = def.key === activePhase;
           const isLocked = Boolean(def.locked);
           const canMoveTabs = !isPlayerView && !isLocked;
-          const movableIdx = movableIdxByKey.get(def.key) ?? -1;
-          const canMoveLeft = canMoveTabs && movableIdx > 0;
-          const canMoveRight = canMoveTabs && movableIdx >= 0 && movableIdx < visibleMovableKeys.length - 1;
-          let badgeHtml = '';
-          if (def.key === 'attendance') {
-            const presentCnt = Array.isArray(ctx.rosterPlayers)
-              ? ctx.rosterPlayers.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'absent')) === 'present').length
-              : 0;
-            badgeHtml = '<span class="builder-phase-count-dot">' + presentCnt + '</span>';
-          }
           return (
             '<div class="builder-phase-tab-item' +
             (isActive ? ' active' : '') +
@@ -742,7 +738,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
             escapeHtml(def.key) +
             '"' +
             (canMoveTabs
-              ? ' draggable="true" title="Drag left/right or use arrows to reorder tab"'
+              ? ' draggable="true" title="Drag left or right to reorder tab"'
               : isLocked
                 ? ' title="Attendance tab stays pinned first"'
                 : '') +
@@ -755,26 +751,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
               escapeHtml(def.key) +
               '">' +
               escapeHtml(def.label) +
-              badgeHtml +
               '</button>' +
-              (canMoveTabs
-                ? '<span class="builder-phase-tab-arrows">' +
-                    '<button type="button" class="builder-tab-shift-btn" data-tab-key="' +
-                    escapeHtml(def.key) +
-                    '" data-tab-dir="-1" title="Move ' +
-                    escapeHtml(def.label) +
-                    ' tab left"' +
-                    (canMoveLeft ? '' : ' disabled') +
-                    '>&lsaquo;</button>' +
-                    '<button type="button" class="builder-tab-shift-btn" data-tab-key="' +
-                    escapeHtml(def.key) +
-                    '" data-tab-dir="1" title="Move ' +
-                    escapeHtml(def.label) +
-                    ' tab right"' +
-                    (canMoveRight ? '' : ' disabled') +
-                    '>&rsaquo;</button>' +
-                  '</span>'
-                : '') +
             '</div>'
           );
         })
@@ -798,17 +775,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         if (typeof ctx.setActiveBuilderPhaseTab === 'function') ctx.setActiveBuilderPhaseTab(nextTab);
         if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
         renderSessionPartsView(ctx);
-      };
-    });
-
-    phaseTabsEl.querySelectorAll('.builder-tab-shift-btn').forEach(node => {
-      const btn = node as HTMLButtonElement;
-      btn.onclick = e => {
-        e.stopPropagation();
-        const key = btn.getAttribute('data-tab-key');
-        const dir = parseInt(btn.getAttribute('data-tab-dir') || '0', 10);
-        if (!key || (dir !== -1 && dir !== 1)) return;
-        shiftMovablePhaseKey(key, dir, ctx);
       };
     });
 
@@ -913,84 +879,24 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
     engSummaryEl.style.display = !isPlayerView && activePhase === 'attendance' ? 'block' : 'none';
   }
 
-  const activePhasePartsCount = countByPhase[activePhase] || 0;
-
   let totalMins = 0;
 
-  const removeTabFromSession = (keyToRemove: string) => {
-    if (!keyToRemove || keyToRemove === 'attendance') return;
-    const removedLabel = getBuilderTabDisplayLabel(keyToRemove, parts);
-    for (let i = parts.length - 1; i >= 0; i--) {
-      if (resolvePartTabKey(parts[i]) === keyToRemove) {
-        parts.splice(i, 1);
-      }
-    }
-    if (isCustomPartTabKey(keyToRemove)) {
-      if (typeof ctx.setBuilderTabOrder === 'function') {
-        ctx.setBuilderTabOrder(orderedMovableKeys.filter(k => k !== keyToRemove));
-      }
-    } else {
-      const nextHidden = Array.from(
-        new Set<MovableBuilderPhaseKey>([...hiddenPhasesList, keyToRemove as MovableBuilderPhaseKey])
-      );
-      if (typeof ctx.setHiddenBuilderPhases === 'function') {
-        ctx.setHiddenBuilderPhases(nextHidden);
-      }
-    }
-    if (activePhase === keyToRemove) {
-      const curIdx = visibleMovableKeys.indexOf(keyToRemove);
-      const remainingVisible = visibleMovableKeys.filter(k => k !== keyToRemove);
-      const fallbackTab: string =
-        remainingVisible[curIdx] ||
-        remainingVisible[curIdx - 1] ||
-        remainingVisible[0] ||
-        (isPlayerView ? 'teamtalk' : 'attendance');
-      if (typeof ctx.setActiveBuilderPhaseTab === 'function') {
-        ctx.setActiveBuilderPhaseTab(fallbackTab);
-      }
-    }
-    ctx.markSessionDirty(true);
-    if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
-    renderSessionPartsView(ctx);
-    ctx.showToast(
-      'Removed "' + removedLabel + '" from today\'s session plan. Use + to add it back.'
-    );
-  };
-
   if (parts.length === 0) {
-    if (activePhase === 'attendance') {
-      container.innerHTML = '';
-    } else {
-      const activeLabel = getBuilderTabDisplayLabel(activePhase, parts);
-      container.innerHTML = isPlayerView
-        ? '<div class="card" style="margin-bottom:16px;padding:24px;text-align:center;border:1px solid #cbd5e1;background:#f8fafc;">' +
-            '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:4px;">No session activities posted for this session yet</div>' +
-            '<div style="font-size:0.78rem;color:#64748b;">Pick another training date above or check Calendar for upcoming sessions.</div>' +
-          '</div>'
-        : '<div class="card no-clean-preview" style="margin-bottom:16px;padding:24px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
-            '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No ' +
-            escapeHtml(activeLabel) +
-            ' block added yet</div>' +
-            '<div style="font-size:0.78rem;color:#64748b;margin-bottom:14px;">Add this phase block now, search the Drill Library, or load the Standard Template from the toolbar.</div>' +
+    container.innerHTML = isPlayerView
+      ? '<div class="card" style="margin-bottom:16px;padding:24px;text-align:center;border:1px solid #cbd5e1;background:#f8fafc;">' +
+          '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:4px;">No session activities posted for this session yet</div>' +
+          '<div style="font-size:0.78rem;color:#64748b;">Pick another training date above or check Calendar for upcoming sessions.</div>' +
+        '</div>'
+      : !isReadOnly
+        ? '<div class="card no-clean-preview" style="margin-bottom:16px;padding:18px;text-align:center;border:1px dashed #cbd5e1;">' +
+            '<div style="font-size:0.9rem;font-weight:800;margin-bottom:4px;">No activity blocks in this session yet</div>' +
+            '<div style="font-size:0.78rem;color:#64748b;margin-bottom:12px;">Use + to add sections, or load the Standard Template to start quickly.</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-              (activePhase === 'scrimmage'
-                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
-                : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
-                  escapeHtml(activePhase) +
-                  '">+ Add ' +
-                  escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
-                  ' Block</button>') +
-              '<button type="button" class="btn btn-primary btn-sm load-standard-template-inline-btn">&#128203; Load Standard Template</button>' +
-              (!isReadOnly
-                ? '<button type="button" class="btn btn-outline btn-sm remove-empty-phase-tab-btn" data-tab-key="' +
-                  escapeHtml(activePhase) +
-                  '">Remove ' +
-                  escapeHtml(activeLabel) +
-                  ' Tab</button>'
-                : '') +
+              '<button type="button" class="btn btn-emerald btn-sm empty-session-open-add-btn">+ Add Section</button>' +
+              '<button type="button" class="btn btn-primary btn-sm load-standard-template-inline-btn">Load Standard Template</button>' +
             '</div>' +
-          '</div>';
-    }
+          '</div>'
+        : '';
     if (totalEl) totalEl.textContent = '0';
     const inlineTplBtn = container.querySelector('.load-standard-template-inline-btn') as HTMLButtonElement | null;
     if (inlineTplBtn && !isPlayerView) {
@@ -998,21 +904,22 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         document.dispatchEvent(new CustomEvent('afc:apply-structure-template', { detail: { templateId: 'standard' } }));
       };
     }
-    container.querySelectorAll('.empty-phase-add-btn').forEach(node => {
-      const btn = node as HTMLButtonElement;
-      btn.onclick = () => {
-        const addType = btn.getAttribute('data-add-type') || activePhase;
-        const quickBtn = document.querySelector('.quick-add-part-btn[data-part-type="' + addType + '"]') as HTMLButtonElement | null;
-        if (quickBtn) quickBtn.click();
+    const openAddBtn = container.querySelector('.empty-session-open-add-btn') as HTMLButtonElement | null;
+    if (openAddBtn) {
+      openAddBtn.onclick = e => {
+        e.stopPropagation();
+        const desktopAddBtn = document.getElementById('builderPhaseAddMenuBtn') as HTMLButtonElement | null;
+        if (desktopAddBtn && desktopAddBtn.offsetParent !== null) {
+          desktopAddBtn.click();
+          return;
+        }
+        const mpnTrigger = phaseTabsEl?.querySelector('.mpn-dropdown-trigger') as HTMLButtonElement | null;
+        const mpnMenu = phaseTabsEl?.querySelector('.mpn-dropdown-menu') as HTMLElement | null;
+        if (mpnTrigger && mpnMenu && !mpnMenu.classList.contains('open')) mpnTrigger.click();
+        const mpnAddBtn = phaseTabsEl?.querySelector('.mpn-footer-add-btn') as HTMLButtonElement | null;
+        if (mpnAddBtn && !mpnAddBtn.classList.contains('active')) mpnAddBtn.click();
       };
-    });
-    container.querySelectorAll('.remove-empty-phase-tab-btn').forEach(node => {
-      const btn = node as HTMLButtonElement;
-      btn.onclick = () => {
-        const key = btn.getAttribute('data-tab-key') || activePhase;
-        removeTabFromSession(key);
-      };
-    });
+    }
     return;
   }
 
@@ -1045,7 +952,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       let bodyHtml = '';
       if (isTeamTalk) {
         bodyHtml = renderTeamTalkBodyHtml(part, idx, isReadOnly, goalsList);
-      } else {
+      } else if (!isScrimmage) {
         const notesLabel = isWarmup ? 'Dynamics' : 'Setup &amp; Rules';
         const partExtraLinksHtml = renderDrillExtraLinksHtml(part.extraLinks || '');
         const hasAnyMedia = Boolean(resolvedGif) || Boolean(partVidMeta);
@@ -1141,9 +1048,25 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         }
       }
 
-      const scrimmagePanelHtml = isScrimmage
-        ? renderScrimmagePanelHtml(part, idx, scrimmageReadOnly, ctx, canSaveScrimmageOnly)
-        : '';
+      if (isScrimmage) {
+        const scrimmagePanelHtml = renderScrimmagePanelHtml(
+          part,
+          idx,
+          scrimmageReadOnly,
+          ctx,
+          canSaveScrimmageOnly,
+          isReadOnly
+        );
+        return (
+          '<div class="session-part-card is-scrimmage-card' +
+          (isPhaseVisible ? '' : ' phase-hidden') +
+          '" data-part-idx="' +
+          idx +
+          '">' +
+            scrimmagePanelHtml +
+          '</div>'
+        );
+      }
 
       const roleStr = String(ctx.currentUserRole || '');
       const canModPartComments =
@@ -1151,7 +1074,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const hasLoggedInUser = Boolean(typeof ctx.getCurrentUser === 'function' ? ctx.getCurrentUser() : roleStr);
       const sessionScopeTag = ctx.currentEditingSessionId || 'draft';
       const partCommentsHtml =
-        !isTeamTalk && !isScrimmage
+        !isTeamTalk
           ? renderDrillCommentsPanelHtml({
               scopeKey: 'builder:' + sessionScopeTag + ':' + (part.id || idx),
               sessionId: ctx.currentEditingSessionId,
@@ -1184,113 +1107,34 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                 ? '<button type="button" class="btn btn-danger btn-sm remove-part-btn no-clean-preview" data-part-idx="' + idx + '" aria-label="Delete block">&times;</button>'
                 : '') +
             '</div>' +
-            '<div class="part-header-title-row">' +
-              (isReadOnly
-                ? '<div class="part-title-readonly">' + escapeHtml(part.title || getSessionPartTypeDisplayLabel(part.type)) + '</div>'
-                : '<input type="text" class="part-title-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.title || '') + '" placeholder="Block title">') +
+            '<div class="part-header-main-row">' +
+              '<div class="part-header-title-row">' +
+                (isReadOnly
+                  ? '<div class="part-title-readonly">' + escapeHtml(part.title || getSessionPartTypeDisplayLabel(part.type)) + '</div>'
+                  : '<input type="text" class="part-title-input" data-part-idx="' + idx + '" value="' + escapeHtml(part.title || '') + '" placeholder="Block title">') +
+              '</div>' +
+              '<div class="part-header-duration-row">' +
+                (isReadOnly
+                  ? '<span class="part-dur-readonly">' + (part.duration || 15) + ' min</span>'
+                  : '<label class="duration-pill part-duration-full"><span class="part-dur-label">Duration</span><span class="part-dur-input-group"><input type="number" class="part-dur-input" data-part-idx="' + idx + '" value="' + (part.duration || 15) + '" min="1" max="120"> <span>min</span></span></label>') +
+              '</div>' +
             '</div>' +
-            '<div class="part-header-duration-row">' +
-              (isReadOnly
-                ? '<span class="part-dur-readonly">Duration: ' + (part.duration || 15) + ' min</span>'
-                : '<label class="duration-pill part-duration-full"><span class="part-dur-label">Duration</span><span class="part-dur-input-group"><input type="number" class="part-dur-input" data-part-idx="' + idx + '" value="' + (part.duration || 15) + '" min="1" max="120"> <span>min</span></span></label>') +
-            '</div>' +
-            ((!isReadOnly && (!isScrimmage && !isTeamTalk || parts.length > 1))
+            ((!isReadOnly && !isTeamTalk)
               ? '<div class="part-header-actions-row no-clean-preview">' +
-                  (!isScrimmage && !isTeamTalk
-                    ? '<button type="button" class="btn btn-outline btn-sm pick-drill-for-part-btn" data-part-idx="' + idx + '">&#128218; Pick Drill</button>'
-                    : '') +
-                  (parts.length > 1
-                    ? '<span class="part-order-arrows">' +
-                        '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
-                        idx +
-                        '" data-part-dir="-1" title="Move piece earlier (left)"' +
-                        (idx === 0 ? ' disabled' : '') +
-                        '>&lsaquo;</button>' +
-                        '<button type="button" class="btn btn-outline btn-sm part-move-shift-btn" data-part-idx="' +
-                        idx +
-                        '" data-part-dir="1" title="Move piece later (right)"' +
-                        (idx === parts.length - 1 ? ' disabled' : '') +
-                        '>&rsaquo;</button>' +
-                      '</span>'
-                    : '') +
+                  '<button type="button" class="btn btn-outline btn-sm pick-drill-for-part-btn" data-part-idx="' + idx + '">&#128218; Pick Drill</button>' +
                 '</div>'
               : '') +
           '</div>' +
           bodyHtml +
           partCommentsHtml +
-          scrimmagePanelHtml +
         '</div>'
       );
     })
     .join('');
 
-  const activePhaseDisplayLabel = getBuilderTabDisplayLabel(activePhase, parts);
-  const emptyPhaseNoticeHtml =
-    activePhase !== 'attendance' && activePhasePartsCount === 0
-      ? '<div class="card no-clean-preview" style="margin-bottom:16px;padding:22px;text-align:center;border:2px dashed #cbd5e1;background:#f8fafc;">' +
-          '<div style="font-size:0.95rem;font-weight:800;color:#0A2647;margin-bottom:6px;">No ' +
-          escapeHtml(activePhaseDisplayLabel) +
-          ' activities in this session yet</div>' +
-          (isReadOnly
-            ? '<div style="font-size:0.78rem;color:#64748b;margin-bottom:10px;">Switch horizontal phase tabs above to view populated phases.</div>' +
-              (!document.body?.classList.contains('player-readonly-mode')
-                ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-unlock-edit-btn">&#9998; Edit Session</button>'
-                : '')
-            : '<div style="font-size:0.78rem;color:#64748b;margin-bottom:12px;">Add a ' +
-              escapeHtml(activePhaseDisplayLabel) +
-              ' block directly or pull a drill from the library.</div>' +
-              '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
-                (activePhase === 'scrimmage'
-                  ? '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="scrimmage">+ Add Scrimmage Board</button>'
-                  : '<button type="button" class="btn btn-emerald btn-sm empty-phase-add-btn" data-add-type="' +
-                    escapeHtml(activePhase) +
-                    '">+ Add ' +
-                    escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
-                    ' Block</button>') +
-                (activePhase !== 'teamtalk'
-                  ? '<button type="button" class="btn btn-primary btn-sm empty-phase-pick-drill-btn" data-preset-cat="' +
-                    escapeHtml(getSessionPartTypeDisplayLabel(activePhase)) +
-                    '">&#128218; Pick Drill From Library</button>'
-                  : '') +
-                '<button type="button" class="btn btn-outline btn-sm remove-empty-phase-tab-btn" data-tab-key="' +
-                escapeHtml(activePhase) +
-                '">Remove ' +
-                escapeHtml(activePhaseDisplayLabel) +
-                ' Tab</button>' +
-              '</div>') +
-        '</div>'
-      : '';
-
-  container.innerHTML = emptyPhaseNoticeHtml + cardsHtml;
+  container.innerHTML = cardsHtml;
 
   if (totalEl) totalEl.textContent = String(totalMins);
-
-  container.querySelectorAll('.empty-phase-unlock-edit-btn').forEach(node => {
-    (node as HTMLButtonElement).onclick = () => { document.getElementById('editSavedSessionBtn')?.click(); };
-  });
-
-  container.querySelectorAll('.empty-phase-add-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const addType = btn.getAttribute('data-add-type') || activePhase;
-      const quickBtn = document.querySelector('.quick-add-part-btn[data-part-type="' + addType + '"]') as HTMLButtonElement | null;
-      if (quickBtn) quickBtn.click();
-    };
-  });
-  container.querySelectorAll('.empty-phase-pick-drill-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const preset = btn.getAttribute('data-preset-cat') || '';
-      ctx.openInBuilderDrillDrawer({ targetPartIdx: -1, presetCategory: preset });
-    };
-  });
-  container.querySelectorAll('.remove-empty-phase-tab-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const key = btn.getAttribute('data-tab-key') || activePhase;
-      removeTabFromSession(key);
-    };
-  });
 
   if (!isReadOnly) {
     container.querySelectorAll('.part-bullet-mount').forEach(mountEl => {
@@ -1576,13 +1420,21 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const remIdx = parseInt(btn.dataset.partIdx || '-1', 10);
       const [removedPart] = remIdx >= 0 ? parts.splice(remIdx, 1) : [];
       const removedTabKey = removedPart ? resolvePartTabKey(removedPart) : '';
-      if (
-        removedTabKey &&
-        isCustomPartTabKey(removedTabKey) &&
-        !parts.some(p => resolvePartTabKey(p) === removedTabKey)
-      ) {
-        if (typeof ctx.setBuilderTabOrder === 'function') {
-          ctx.setBuilderTabOrder(orderedMovableKeys.filter(k => k !== removedTabKey));
+      const stillHasPartsInTab = Boolean(removedTabKey && parts.some(p => resolvePartTabKey(p) === removedTabKey));
+      let removedPhaseCompletely = false;
+      if (removedTabKey && !stillHasPartsInTab) {
+        removedPhaseCompletely = true;
+        if (isCustomPartTabKey(removedTabKey)) {
+          if (typeof ctx.setBuilderTabOrder === 'function') {
+            ctx.setBuilderTabOrder(orderedMovableKeys.filter(k => k !== removedTabKey));
+          }
+        } else if (removedTabKey !== 'attendance') {
+          const nextHidden = Array.from(
+            new Set<MovableBuilderPhaseKey>([...hiddenPhasesList, removedTabKey as MovableBuilderPhaseKey])
+          );
+          if (typeof ctx.setHiddenBuilderPhases === 'function') {
+            ctx.setHiddenBuilderPhases(nextHidden);
+          }
         }
         if (activePhase === removedTabKey) {
           const curIdx = visibleMovableKeys.indexOf(removedTabKey);
@@ -1598,7 +1450,18 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         }
       }
       ctx.markSessionDirty(true);
+      if (typeof ctx.updateEditingSessionUI === 'function') ctx.updateEditingSessionUI();
       ctx.renderSessionParts();
+      if (removedPart) {
+        const lbl = removedPhaseCompletely
+          ? getBuilderTabDisplayLabel(removedTabKey, [removedPart])
+          : String(removedPart.title || getSessionPartTypeDisplayLabel(removedPart.type));
+        ctx.showToast(
+          removedPhaseCompletely
+            ? 'Removed "' + lbl + '". Use + to add it back anytime.'
+            : 'Removed "' + lbl + '".'
+        );
+      }
     };
   });
 

@@ -76,8 +76,8 @@ export function appendDrillToCurrentSessionTask(
       scrimmageGuests: [],
       scrimmageNavy: [],
       scrimmageWhite: [],
-      scrimmageNavyFormation: '4-2-2',
-      scrimmageWhiteFormation: '4-2-2',
+      scrimmageNavyFormation: '4-4-2 Flat',
+      scrimmageWhiteFormation: '4-4-2 Diamond',
       scrimmageNavySlots: [],
       scrimmageWhiteSlots: []
     });
@@ -116,7 +116,7 @@ export function addSessionPartToBuilderTask(
     warmup: 'Warm-Up Activity',
     technical: 'Technical Practice',
     tactical: 'Tactical Game Shape',
-    scrimmage: 'Small-Sided Scrimmage',
+    scrimmage: 'Scrimmage',
     devotional: 'Team Devotional',
     fitness: 'Fitness & Conditioning'
   };
@@ -138,13 +138,13 @@ export function addSessionPartToBuilderTask(
       scrimmageGuests: [],
       scrimmageNavy: [],
       scrimmageWhite: [],
-      scrimmageNavyFormation: '4-2-2',
-      scrimmageWhiteFormation: '4-2-2',
+      scrimmageNavyFormation: '4-4-2 Flat',
+      scrimmageWhiteFormation: '4-4-2 Diamond',
       scrimmageNavySlots: [],
       scrimmageWhiteSlots: []
     };
-    newPartObj.scrimmageNavySlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'navy', [], newPartObj);
-    newPartObj.scrimmageWhiteSlots = ctx.buildDefaultScrimmageSlots('4-2-2', 'white', [], newPartObj);
+    newPartObj.scrimmageNavySlots = ctx.buildDefaultScrimmageSlots('4-4-2 Flat', 'navy', [], newPartObj);
+    newPartObj.scrimmageWhiteSlots = ctx.buildDefaultScrimmageSlots('4-4-2 Diamond', 'white', [], newPartObj);
   }
 
   const basePhaseKey = resolvePartPhaseKey(newPartObj) as MovableBuilderPhaseKey;
@@ -177,12 +177,18 @@ export function addSessionPartToBuilderTask(
       newPartObj.builderTabId = customKey;
       newPartObj.builderTabLabel = getSessionPartTypeDisplayLabel(typeVal);
       targetTabKey = customKey;
-      currentOrder = [customKey, ...currentOrder.filter(k => k !== customKey)];
+      const baseIdx = currentOrder.indexOf(basePhaseKey);
+      const filtered = currentOrder.filter(k => k !== customKey);
+      if (baseIdx >= 0) {
+        filtered.splice(baseIdx + 1, 0, customKey);
+      } else {
+        filtered.push(customKey);
+      }
+      currentOrder = filtered;
     } else {
       if (isPhaseHidden) {
         ctx.setHiddenBuilderPhases(hiddenList.filter(k => k !== basePhaseKey));
       }
-      currentOrder = [basePhaseKey, ...currentOrder.filter(k => k !== basePhaseKey)];
       targetTabKey = basePhaseKey;
     }
   } else {

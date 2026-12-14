@@ -35,8 +35,8 @@ export function createTeamTalkStandardPart(initialCoachingPoints = ''): Record<s
     scrimmageGuests: [],
     scrimmageNavy: [],
     scrimmageWhite: [],
-    scrimmageNavyFormation: '4-2-2',
-    scrimmageWhiteFormation: '4-2-2',
+    scrimmageNavyFormation: '4-4-2 Flat',
+    scrimmageWhiteFormation: '4-4-2 Diamond',
     scrimmageNavySlots: [],
     scrimmageWhiteSlots: []
   };

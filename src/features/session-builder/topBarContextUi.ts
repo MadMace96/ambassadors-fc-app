@@ -8,9 +8,14 @@ let registeredOpenRoleTutorial: () => void = () => {};
 export function syncTopBarBottomCssVar(): void {
   if (typeof document === 'undefined') return;
   const topBar = document.querySelector<HTMLElement>('.top-bar');
-  if (!topBar) return;
-  const h = Math.max(52, Math.round(topBar.getBoundingClientRect().height));
-  document.documentElement.style.setProperty('--top-bar-bottom', h + 'px');
+  if (topBar) {
+    const h = Math.max(52, Math.round(topBar.getBoundingClientRect().height));
+    document.documentElement.style.setProperty('--top-bar-bottom', h + 'px');
+  }
+  const bottomNav = document.getElementById('bottomPrimaryNavBar');
+  const bottomVisible = Boolean(bottomNav && window.getComputedStyle(bottomNav).display !== 'none');
+  const bottomH = bottomVisible && bottomNav ? Math.max(0, Math.round(bottomNav.getBoundingClientRect().height)) : 0;
+  document.documentElement.style.setProperty('--bottom-nav-height', bottomH + 'px');
 }
 
 export function initTopBarAndSheetControls(
@@ -24,9 +29,11 @@ export function initTopBarAndSheetControls(
   topBarObserverBound = true;
 
   const topBar = document.querySelector<HTMLElement>('.top-bar');
-  if (topBar && typeof ResizeObserver !== 'undefined') {
+  const bottomNav = document.getElementById('bottomPrimaryNavBar');
+  if ((topBar || bottomNav) && typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => syncTopBarBottomCssVar());
-    ro.observe(topBar);
+    if (topBar) ro.observe(topBar);
+    if (bottomNav) ro.observe(bottomNav);
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', syncTopBarBottomCssVar);
@@ -61,16 +68,6 @@ export function initTopBarAndSheetControls(
     });
   });
 
-  // Home / Calendar contextual bar shortcuts to Drill Library & Video Library
-  document.getElementById('homeBarDrillsBtn')?.addEventListener('click', () => {
-    closeAllStickyUpMenus();
-    registeredSwitchTab('drills');
-  });
-  document.getElementById('homeBarVideosBtn')?.addEventListener('click', () => {
-    closeAllStickyUpMenus();
-    registeredSwitchTab('videos');
-  });
-
   // Top-header Attendance tally calendar sheet toggle
   const attTrigger = document.getElementById('topBarAttTallyBtn');
   const attSheet = document.getElementById('playerAttendanceCalendarSheet');
@@ -103,12 +100,17 @@ export function syncPrimaryNavAndDeveloperUi(params: {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-afc-developer', params.isDeveloperAccount ? 'true' : 'false');
 
-  // Bottom bar tabs (Home, Roster, Game Day, Inbox)
+  // Bottom bar tabs (Home, Roster, Game Day, Film, Inbox)
   document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-tab') || '';
+    const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
     const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
     const hiddenInbox = tKey === 'inbox' && params.isInboxAllowed === false;
-    btn.style.display = hiddenForPlayer || hiddenInbox ? 'none' : 'flex';
+    const hiddenByDesktopPolicy = tKey === 'videos' && Boolean(desktopTab && desktopTab.style.display === 'none');
+    btn.style.display = hiddenForPlayer || hiddenInbox || hiddenByDesktopPolicy ? 'none' : 'flex';
+    if (tKey === 'videos') {
+      btn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));
+    }
     const isCombinedHomeCalendar =
       tKey === 'calendar' && (params.activeTabKey === 'calendar' || params.activeTabKey === 'home');
     btn.classList.toggle('active', isCombinedHomeCalendar || tKey === params.activeTabKey);
@@ -128,19 +130,6 @@ export function syncPrimaryNavAndDeveloperUi(params: {
     const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
     btn.style.display = isHidden ? 'none' : 'flex';
     btn.classList.toggle('active', tKey === params.activeTabKey);
-  });
-  (
-    [
-      ['homeBarDrillsBtn', 'drills'],
-      ['homeBarVideosBtn', 'videos']
-    ] as const
-  ).forEach(([btnId, tKey]) => {
-    const barBtn = document.getElementById(btnId);
-    const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
-    if (!barBtn) return;
-    const isHidden = (params.isPlayerRole && tKey === 'drills') || Boolean(desktopTab && desktopTab.style.display === 'none');
-    barBtn.style.display = isHidden ? 'none' : 'inline-flex';
-    barBtn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));
   });
   syncTopBarBottomCssVar();
 }

@@ -83,7 +83,7 @@ export function populateTeamDropdownsView(
   const hiddenSet = new Set(Array.isArray(calendarHiddenTeams) ? calendarHiddenTeams : []);
   const visibleTeams = userTeams.filter(t => !hiddenSet.has(t));
   const dropdownTeams = visibleTeams.length > 0 ? visibleTeams : userTeams;
-  const selects = ['sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect'];
+  const selects = ['sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect', 'teamFilmTeamSelect'];
   selects.forEach(id => {
     const sel = document.getElementById(id) as HTMLSelectElement | null;
     if (!sel) return;
@@ -160,7 +160,7 @@ export function updateWorkspaceBadgesView(ctx: SessionAccessContext): void {
   if (videoHeaderBadge && !isVideoFiltered) {
     const vCount = counts.videosCount;
     videoHeaderBadge.textContent = libAccess.videos
-      ? vCount + ' ' + (vCount === 1 ? 'Video' : 'Videos') + ' Loaded'
+      ? vCount + ' ' + (vCount === 1 ? 'Clip' : 'Clips') + ' Loaded'
       : 'Locked';
   }
   if (typeof ctx.refreshNotificationsBadge === 'function') ctx.refreshNotificationsBadge();
@@ -303,7 +303,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
       libBadge.textContent = isPendingApproval ? 'Awaiting Admin Approval' : 'Access Suspended';
       libBadge.className = 'badge ' + (isPendingApproval ? 'badge-amber' : 'badge-red');
     } else if (isPlayerView) {
-      libBadge.textContent = 'Player Access (Sessions, Goals & YouTube Film)';
+      libBadge.textContent = 'Player Access (Sessions, Goals & Film)';
       libBadge.className = 'badge badge-navy';
     } else if (isTeamManager && !userLibraryAccess.drills && !userLibraryAccess.videos) {
       libBadge.textContent = 'Team Manager (Attendance & Schedules)';

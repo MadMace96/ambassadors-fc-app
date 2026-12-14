@@ -14,7 +14,7 @@ import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import type { ClubActivityNotification, MatchStatTag } from '../shared/contracts.ts';
+import type { ClubActivityNotification, MatchStatTag, TeamFilmLinkRecord } from '../shared/contracts.ts';
 
 export interface AppState {
   // Sync / UI tracking flags
@@ -34,6 +34,7 @@ export interface AppState {
   deletedSessionIds: Record<string, number>;
   deletedGameIds: Record<string, number>;
   deletedPlayerIds: Record<string, number>;
+  deletedTeamFilmIds: Record<string, number>;
   drawerSessionAddedCount: number;
   hasUnsavedSessionChanges: boolean;
   hasUnsavedGameChanges: boolean;
@@ -71,6 +72,8 @@ export interface AppState {
   recentDrillTagsMemory: string[];
   drillLibrary: any[];
   videoLibrary: any[];
+  activeFilmSubTab: 'club' | 'team';
+  teamFilmLinks: TeamFilmLinkRecord[];
 
   // Governance & registries
   versionHistoryLog: VersionHistoryEntry[];
@@ -307,6 +310,7 @@ export function createInitialAppState(): AppState {
     deletedSessionIds: {},
     deletedGameIds: {},
     deletedPlayerIds: {},
+    deletedTeamFilmIds: {},
     drawerSessionAddedCount: 0,
     hasUnsavedSessionChanges: false,
     hasUnsavedGameChanges: false,
@@ -341,6 +345,8 @@ export function createInitialAppState(): AppState {
     recentDrillTagsMemory: loadRecentDrillTagsMemory(),
     drillLibrary,
     videoLibrary,
+    activeFilmSubTab: 'club',
+    teamFilmLinks: [],
 
     versionHistoryLog: loadAndUpgradeVersionHistoryLog(),
     clubTeamsRegistry,

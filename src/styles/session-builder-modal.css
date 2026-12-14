@@ -103,42 +103,44 @@ body.clean-preview-mode .sb-modal-box {
 
 .sb-banner-full {
   position: relative;
-  padding: 10px 14px !important;
+  padding: 0 !important;
   margin-bottom: 12px;
+  overflow: hidden;
 }
 
 .sb-banner-header-row {
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0;
+  width: 100%;
 }
 
 .sb-plan-toggle-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  flex: 0 1 auto;
-  min-height: 34px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.12);
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 800;
   line-height: 1.2;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .sb-plan-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sb-plan-toggle-label {
@@ -164,9 +166,9 @@ body.clean-preview-mode .sb-modal-box {
 }
 
 .sb-meta-collapsible {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin-top: 0;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .sb-meta-collapsible .session-meta-grid,
@@ -180,8 +182,7 @@ body.clean-preview-mode .sb-meta-collapsible {
 
 body.clean-preview-mode .sb-plan-toggle-btn {
   background: transparent;
-  border-color: transparent;
-  padding-left: 0;
+  border: none;
   cursor: default;
 }
 
@@ -190,15 +191,19 @@ body.clean-preview-mode .sb-plan-toggle-caret {
 }
 
 .sb-banner-close-x {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  min-height: 40px;
+  height: auto;
   padding: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1.25rem !important;
   line-height: 1;
-  border-radius: 8px;
+  border-radius: 0 !important;
+  border: none !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
+  background: transparent !important;
   flex-shrink: 0;
 }
 
@@ -236,32 +241,45 @@ html[data-resolved-theme="dark"] #sessionBuilderModal .sb-modal-header {
   }
 
   .sb-banner-full {
-    padding: 8px 10px !important;
+    margin: -12px -12px 12px !important;
+    width: calc(100% + 24px);
+    max-width: none;
+    border-radius: 0 !important;
+    border-left: none !important;
+    border-right: none !important;
+    padding: 0 !important;
   }
 
   .sb-banner-header-row {
-    gap: 6px;
+    gap: 0;
   }
 
   .sb-plan-toggle-btn {
-    padding: 5px 9px;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 12px;
     font-size: 0.84rem;
-    gap: 5px;
-    min-height: 31px;
+    gap: 6px;
+    min-height: 40px;
   }
 
   .sb-banner-top-right {
-    gap: 5px;
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 0;
   }
 
   .sb-duration-chip {
-    padding: 4px 8px;
-    font-size: 0.72rem;
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 8px 12px;
+    font-size: 0.74rem;
   }
 
   .sb-banner-close-x {
-    width: 30px;
-    height: 30px;
+    flex: 0 0 42px;
+    width: 42px;
+    min-height: 40px;
   }
 }
 
@@ -345,9 +363,20 @@ html[data-resolved-theme="dark"] #drawerDrillListBody {
   line-height: 1;
   border-radius: 8px;
 }
-.part-header-title-row,
-.part-header-duration-row {
+.part-header-main-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
   width: 100%;
+}
+.part-header-title-row {
+  min-width: 0;
+  width: 100%;
+}
+.part-header-duration-row {
+  width: auto;
+  flex-shrink: 0;
 }
 .part-header-title-row .part-title-input {
   width: 100%;
@@ -356,11 +385,13 @@ html[data-resolved-theme="dark"] #drawerDrillListBody {
   box-sizing: border-box;
 }
 .part-duration-full {
-  width: 100%;
+  width: auto;
   min-height: 38px;
-  padding: 5px 12px;
-  justify-content: space-between;
+  padding: 5px 10px;
+  gap: 6px;
+  justify-content: flex-end;
   box-sizing: border-box;
+  white-space: nowrap;
 }
 .part-dur-label {
   font-size: 0.78rem;
@@ -373,14 +404,14 @@ html[data-resolved-theme="dark"] #drawerDrillListBody {
   gap: 5px;
 }
 .part-duration-full input.part-dur-input {
-  width: 54px;
+  width: 52px;
   text-align: center;
   font-size: 0.9rem;
 }
 .part-header-actions-row {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
 }
@@ -390,12 +421,8 @@ html[data-resolved-theme="dark"] #drawerDrillListBody {
   min-height: 36px;
   font-size: 0.8rem;
 }
-.part-header-actions-row .part-move-shift-btn {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  font-weight: 900;
-  justify-content: center;
+@media (max-width: 440px) {
+  .part-dur-label { display: none; }
 }
 .open-teamtalk-video-picker-btn {
   width: 100%;

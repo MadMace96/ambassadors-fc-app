@@ -70,9 +70,9 @@ export function renderHomeWorkspaceView(ctx: HomeDashboardContext): void {
     },
     {
       key: 'videos',
-      title: 'Video Library',
+      title: 'Film',
       meta: ctx.userLibraryAccess.videos
-        ? ctx.videoCount + ' match & session videos'
+        ? ctx.videoCount + ' club clips · Club & Team libraries'
         : 'Unlock with team access code',
       hidden: ctx.currentUserRole === 'Team Manager' && !ctx.userLibraryAccess.videos
     }

@@ -19,7 +19,7 @@ import {
   openAfcDatabase
 } from './idb.ts';
 import { computeDataSignature, fastClone, sanitizeForFirestore } from './perf.ts';
-import { getTeamDocSlug, mergeTeamSnapshots } from './snapshotMerge.ts';
+import { buildNormalizedTeamSnapshot, getTeamDocSlug, mergeTeamSnapshots } from './snapshotMerge.ts';
 
 export interface OfflineSyncContext {
   activeTeamName: string;
@@ -64,6 +64,7 @@ export interface OfflineSyncContext {
   getClubDocRefs: () => any[];
   writeMergedTeamSnapshotToCloud: (teamName: string, payload: any, opts?: Record<string, any>) => Promise<boolean>;
   syncMasterRosterToGameDay: () => void;
+  renderActiveTeamTabOnly?: (tabKey: string) => void;
   renderCalendar: () => void;
   renderRoster: () => void;
   renderSessionParts: () => void;
@@ -211,13 +212,10 @@ export async function syncTeamSnapshotToIndexedDBTask(teamName: string, snapshot
   if (!teamName || !snapshot) return;
   const slug = getTeamDocSlug(teamName) || teamName;
   const teamSig = computeDataSignature({
-    sessions: snapshot.sessions,
-    games: snapshot.games,
-    roster: snapshot.roster,
-    gameRoster: snapshot.gameRoster,
-    deletedSessionIds: snapshot.deletedSessionIds,
-    deletedGameIds: snapshot.deletedGameIds,
-    deletedPlayerIds: snapshot.deletedPlayerIds
+    sessions: snapshot.sessions, games: snapshot.games, roster: snapshot.roster,
+    gameRoster: snapshot.gameRoster, teamFilmLinks: snapshot.teamFilmLinks,
+    deletedSessionIds: snapshot.deletedSessionIds, deletedGameIds: snapshot.deletedGameIds,
+    deletedPlayerIds: snapshot.deletedPlayerIds, deletedTeamFilmIds: snapshot.deletedTeamFilmIds
   });
   if (lastSyncedTeamIdbSig[slug] === teamSig) {
     return;
@@ -474,15 +472,8 @@ async function reconstructTeamSnapshotFromIdbStores(teamName: string): Promise<R
     return null;
   }
   return {
-    teamName,
-    teamSlug: slug,
-    sessions,
-    games,
-    roster,
-    gameRoster: fastClone(roster),
-    deletedSessionIds: {},
-    deletedGameIds: {},
-    deletedPlayerIds: {},
+    teamName, teamSlug: slug, sessions, games, roster, gameRoster: fastClone(roster), teamFilmLinks: [],
+    deletedSessionIds: {}, deletedGameIds: {}, deletedPlayerIds: {}, deletedTeamFilmIds: {},
     updatedAt: Math.max(0, ...roster.map(p => Number(p.updatedAt || 0)), ...sessions.map(s => Number(s.updatedAt || 0)), ...games.map(g => Number(g.updatedAt || 0)))
   };
 }
@@ -538,14 +529,7 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
   ctx.saveTeamSnapshotLocally(teamName, mergedSnap);
 
   if (ctx.activeTeamName === teamName) {
-    const normalizedSnap = {
-      ...mergedSnap,
-      sessions: fastClone(mergedSnap.sessions || []),
-      games: fastClone(mergedSnap.games || []),
-      roster: fastClone(mergedSnap.roster || []).map(normalizePlayerAttendanceModel),
-      gameRoster: fastClone(mergedSnap.gameRoster || mergedSnap.roster || []).map(normalizePlayerAttendanceModel)
-    };
-    ctx.onRecoverActiveTeamState(normalizedSnap);
+    ctx.onRecoverActiveTeamState(buildNormalizedTeamSnapshot(mergedSnap));
     if (ctx.currentUser) {
       ctx.syncMasterRosterToGameDay();
       ctx.renderCalendar();
@@ -553,6 +537,7 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
       ctx.renderSessionParts();
       ctx.renderGameRoster();
       ctx.renderGamePitch();
+      ctx.renderActiveTeamTabOnly?.('videos');
       ctx.updateWorkspaceBadges();
     }
   }
@@ -680,14 +665,7 @@ export async function hydrateStateFromIndexedDBTask(ctx: OfflineSyncContext): Pr
     if (!localSnap || mergedRes.cloudAddedOrUpdated || Number(mergedSnap.updatedAt || 0) > Number((localSnap && localSnap.updatedAt) || 0)) {
       ctx.saveTeamSnapshotLocally(entry.teamName, mergedSnap);
       if (entry.teamName === ctx.activeTeamName) {
-        const normalizedSnap = {
-          ...mergedSnap,
-          sessions: fastClone(mergedSnap.sessions || []),
-          games: fastClone(mergedSnap.games || []),
-          roster: fastClone(mergedSnap.roster || []).map(normalizePlayerAttendanceModel),
-          gameRoster: fastClone(mergedSnap.gameRoster || mergedSnap.roster || []).map(normalizePlayerAttendanceModel)
-        };
-        ctx.onRecoverActiveTeamState(normalizedSnap);
+        ctx.onRecoverActiveTeamState(buildNormalizedTeamSnapshot(mergedSnap));
         recoveredActiveTeam = true;
       }
     }
@@ -709,6 +687,7 @@ export async function hydrateStateFromIndexedDBTask(ctx: OfflineSyncContext): Pr
     ctx.renderSessionParts();
     ctx.renderGameRoster();
     ctx.renderGamePitch();
+    ctx.renderActiveTeamTabOnly?.('videos');
     ctx.updateWorkspaceBadges();
   }
 }

@@ -120,9 +120,11 @@ export function buildOfflineSyncContext(state: AppState, actions: SyncRuntimeAct
       state.savedGames = mergedSnap.games || [];
       state.rosterPlayers = mergedSnap.roster || [];
       state.gameRosterPlayers = mergedSnap.gameRoster || [];
+      state.teamFilmLinks = mergedSnap.teamFilmLinks || [];
       state.deletedSessionIds = Object.assign({}, mergedSnap.deletedSessionIds || {});
       state.deletedGameIds = Object.assign({}, mergedSnap.deletedGameIds || {});
       state.deletedPlayerIds = Object.assign({}, mergedSnap.deletedPlayerIds || {});
+      state.deletedTeamFilmIds = Object.assign({}, mergedSnap.deletedTeamFilmIds || {});
     },
     applyClubBrandingTheme: actions.applyClubBrandingTheme,
     saveGovernanceLocalStores: actions.saveGovernanceLocalStores,
@@ -132,6 +134,7 @@ export function buildOfflineSyncContext(state: AppState, actions: SyncRuntimeAct
     getClubDocRefs: () => getClubDocRefs(state.db),
     writeMergedTeamSnapshotToCloud: actions.writeMergedTeamSnapshotToCloud,
     syncMasterRosterToGameDay: actions.syncMasterRosterToGameDay,
+    renderActiveTeamTabOnly: actions.renderActiveTeamTabOnly,
     renderCalendar: actions.renderCalendar,
     renderRoster: actions.renderRoster,
     renderSessionParts: actions.renderSessionParts,
@@ -221,6 +224,7 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     getSavedGames: () => state.savedGames,
     getRosterPlayers: () => state.rosterPlayers,
     getGameRosterPlayers: () => state.gameRosterPlayers,
+    getTeamFilmLinks: () => state.teamFilmLinks,
     getCurrentSessionParts: () => state.currentSessionParts,
     setCurrentSessionParts: (parts: SessionPart[]) => {
       state.currentSessionParts = parts;
@@ -228,14 +232,17 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
     getDeletedSessionIds: () => state.deletedSessionIds,
     getDeletedGameIds: () => state.deletedGameIds,
     getDeletedPlayerIds: () => state.deletedPlayerIds,
+    getDeletedTeamFilmIds: () => state.deletedTeamFilmIds,
     applyResolvedTeamState: snap => {
       state.savedSessions = snap.sessions || [];
       state.savedGames = snap.games || [];
       state.rosterPlayers = snap.roster || [];
       state.gameRosterPlayers = snap.gameRoster || [];
+      state.teamFilmLinks = snap.teamFilmLinks || [];
       state.deletedSessionIds = Object.assign({}, snap.deletedSessionIds || {});
       state.deletedGameIds = Object.assign({}, snap.deletedGameIds || {});
       state.deletedPlayerIds = Object.assign({}, snap.deletedPlayerIds || {});
+      state.deletedTeamFilmIds = Object.assign({}, snap.deletedTeamFilmIds || {});
     },
     getClubTeamsRegistry: () => state.clubTeamsRegistry,
     getCoachInvitesRegistry: () => state.coachInvitesRegistry,

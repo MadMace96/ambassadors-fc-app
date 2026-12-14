@@ -229,7 +229,17 @@ html[data-resolved-theme="dark"] .settings-subsection-divider {
   .settings-accordion-summary { padding: 11px 12px; }
 }
 
-/* Bottom Nav & Desktop Nav Inbox Badge */
+/* Bottom Nav Labels, Lock State & Desktop/Mobile Nav Inbox Badge */
+.bottom-nav-btn > span:not(.bottom-nav-icon-wrap) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  line-height: 1.15;
+}
+.bottom-nav-btn.locked-tab {
+  opacity: 0.58;
+}
 .bottom-nav-icon-wrap {
   position: relative;
   display: inline-flex;

@@ -52,6 +52,33 @@ export function scoreGameRichness(game: any): number {
   return nonPlaceholder + ((h1 + h2) * 10) + (Array.isArray(game.subLogs) ? game.subLogs.length : 0);
 }
 
+export function scoreTeamFilmRichness(link: any): number {
+  if (!link) return -1;
+  return (
+    (String(link.url || '').trim() ? 100 : 0) +
+    (String(link.title || '').trim() ? 10 : 0) +
+    (String(link.playerName || '').trim() ? 5 : 0) +
+    (String(link.notes || '').trim().length > 0 ? 3 : 0)
+  );
+}
+
+export function buildNormalizedTeamSnapshot(snap: Record<string, any>): Record<string, any> {
+  const roster = fastClone(Array.isArray(snap.roster) ? snap.roster : []).map(normalizePlayerAttendanceModel);
+  const gameRoster = fastClone(Array.isArray(snap.gameRoster) ? snap.gameRoster : roster).map(normalizePlayerAttendanceModel);
+  return {
+    ...snap,
+    sessions: fastClone(Array.isArray(snap.sessions) ? snap.sessions : []),
+    games: fastClone(Array.isArray(snap.games) ? snap.games : []),
+    roster,
+    gameRoster,
+    teamFilmLinks: fastClone(Array.isArray(snap.teamFilmLinks) ? snap.teamFilmLinks : []),
+    deletedSessionIds: normalizeTombstoneMap(snap.deletedSessionIds),
+    deletedGameIds: normalizeTombstoneMap(snap.deletedGameIds),
+    deletedPlayerIds: normalizeTombstoneMap(snap.deletedPlayerIds),
+    deletedTeamFilmIds: normalizeTombstoneMap(snap.deletedTeamFilmIds)
+  };
+}
+
 export function mergeEntityArraysById<T extends Record<string, any>>(
   localArr: T[] | undefined,
   cloudArr: T[] | undefined,
@@ -273,6 +300,7 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
   const mergedDeletedSessions = unionTombstoneMaps(localObj.deletedSessionIds, cloudObj.deletedSessionIds);
   const mergedDeletedGames = unionTombstoneMaps(localObj.deletedGameIds, cloudObj.deletedGameIds);
   const mergedDeletedPlayers = unionTombstoneMaps(localObj.deletedPlayerIds, cloudObj.deletedPlayerIds);
+  const mergedDeletedTeamFilms = unionTombstoneMaps(localObj.deletedTeamFilmIds, cloudObj.deletedTeamFilmIds);
 
   const sessMerge = mergeEntityArraysById(
     localObj.sessions,
@@ -306,8 +334,18 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
     parentLocalTs,
     parentCloudTs
   );
+  const filmMerge = mergeEntityArraysById(
+    localObj.teamFilmLinks,
+    cloudObj.teamFilmLinks,
+    mergedDeletedTeamFilms,
+    parentLocalTs,
+    parentCloudTs,
+    scoreTeamFilmRichness,
+    'tfilm'
+  );
 
-  const hasLocalOverrides = sessMerge.localHasNewer || gameMerge.localHasNewer || rosterMerge.localHasNewer;
+  const hasLocalOverrides =
+    sessMerge.localHasNewer || gameMerge.localHasNewer || rosterMerge.localHasNewer || filmMerge.localHasNewer;
   const mergedUpdatedAt = Math.max(parentLocalTs, parentCloudTs, hasLocalOverrides ? Math.max(parentLocalTs, Date.now()) : 0);
   const merged = {
     teamName,
@@ -316,21 +354,25 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
     games: gameMerge.list,
     roster: rosterMerge.list,
     gameRoster: gameRosterMerge.list.length ? gameRosterMerge.list : fastClone(rosterMerge.list),
+    teamFilmLinks: filmMerge.list,
     deletedSessionIds: mergedDeletedSessions,
     deletedGameIds: mergedDeletedGames,
     deletedPlayerIds: mergedDeletedPlayers,
+    deletedTeamFilmIds: mergedDeletedTeamFilms,
     updatedAt: mergedUpdatedAt || Date.now()
   };
 
   const tombstonesDifferFromCloud =
     JSON.stringify(mergedDeletedSessions) !== JSON.stringify(normalizeTombstoneMap(cloudObj.deletedSessionIds)) ||
     JSON.stringify(mergedDeletedGames) !== JSON.stringify(normalizeTombstoneMap(cloudObj.deletedGameIds)) ||
-    JSON.stringify(mergedDeletedPlayers) !== JSON.stringify(normalizeTombstoneMap(cloudObj.deletedPlayerIds));
+    JSON.stringify(mergedDeletedPlayers) !== JSON.stringify(normalizeTombstoneMap(cloudObj.deletedPlayerIds)) ||
+    JSON.stringify(mergedDeletedTeamFilms) !== JSON.stringify(normalizeTombstoneMap(cloudObj.deletedTeamFilmIds));
 
   const localHasNewerChanges = Boolean(
     sessMerge.localHasNewer ||
     gameMerge.localHasNewer ||
     rosterMerge.localHasNewer ||
+    filmMerge.localHasNewer ||
     tombstonesDifferFromCloud
   );
 
@@ -339,6 +381,7 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
     sessMerge.list.length !== (Array.isArray(localObj.sessions) ? localObj.sessions.length : 0) ||
     gameMerge.list.length !== (Array.isArray(localObj.games) ? localObj.games.length : 0) ||
     rosterMerge.list.length !== (Array.isArray(localObj.roster) ? localObj.roster.length : 0) ||
+    filmMerge.list.length !== (Array.isArray(localObj.teamFilmLinks) ? localObj.teamFilmLinks.length : 0) ||
     parentCloudTs > parentLocalTs
   );
 

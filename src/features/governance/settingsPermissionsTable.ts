@@ -242,11 +242,11 @@ export function renderLivePermissionsTableSection(
 
     const libCell =
       isPrimary || isAdminRow
-        ? '<span class="badge badge-emerald">Drills + Videos</span>'
+        ? '<span class="badge badge-emerald">Drills + Film</span>'
         : isSuspendedRow || u.approvalStatus === 'pending' || u.approvalStatus === 'denied'
           ? '<span style="font-size:0.72rem;color:#dc2626;font-weight:700;">Locked</span>'
           : isPlayerRow
-            ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & YouTube tactical/technical videos">YouTube Tactical Videos (Read-Only)</span>'
+            ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & tactical/technical film">YouTube Tactical Film (Read-Only)</span>'
             : isTeamManagerRow && !u.libraryAccess.drills && !u.libraryAccess.videos
               ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
               : '<div style="display:flex;flex-wrap:wrap;">' +
@@ -268,7 +268,7 @@ export function renderLivePermissionsTableSection(
                   '" data-lib="videos"' +
                   (u.libraryAccess.videos ? ' checked' : '') +
                   '>' +
-                  '<span>Video Library</span>' +
+                  '<span>Club Library</span>' +
                 '</label>' +
                 '</div>';
 
@@ -516,7 +516,7 @@ export function renderLivePermissionsTableSection(
       ctx.renderDrillLibrary();
       ctx.renderVideoLibrary();
       rerenderSettings(ctx);
-      ctx.showToast((cb.checked ? 'Unlocked ' : 'Locked ') + (libKey === 'drills' ? 'Drill Library' : 'Video Library') + ' for ' + targetEmail);
+      ctx.showToast((cb.checked ? 'Unlocked ' : 'Locked ') + (libKey === 'drills' ? 'Drill Library' : 'Club Library') + ' for ' + targetEmail);
     };
   });
 

@@ -230,6 +230,17 @@ export function initMobilePreviewController(): void {
     if (iframe) iframe.src = 'about:blank';
   };
 
+  window.addEventListener('message', e => {
+    if (!e.data || e.data.type !== 'afc:mobile-preview-orientation') return;
+    const frameEl = document.getElementById(FRAME_ID) as HTMLIFrameElement | null;
+    const fromPreviewFrame = Boolean(frameEl && e.source === frameEl.contentWindow);
+    if (!fromPreviewFrame && e.origin !== window.location.origin) return;
+    if (e.data.orientation === 'portrait' && isLandscape) {
+      isLandscape = false;
+      syncLayout();
+    }
+  });
+
   const topBarBtn = document.getElementById('topBarMobilePreviewBtn');
   if (topBarBtn) topBarBtn.onclick = openOverlay;
 

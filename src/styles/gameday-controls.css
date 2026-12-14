@@ -476,6 +476,14 @@ html[data-resolved-theme="dark"] .lf-gd-match-meta,
 html[data-resolved-theme="dark"] .lf-gd-pane-hint,
 html[data-resolved-theme="dark"] .lf-rail-label { color: var(--dark-text-muted); }
 
+.scrimmage-large-modal-box.is-gameday-mode.is-portrait-mode .scrimmage-large-body.is-gameday-layout {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(220px, 56dvh) minmax(0, 1fr);
+}
+.scrimmage-large-modal-box.is-gameday-mode.is-portrait-mode .scrimmage-large-pitch-stage {
+  height: 100%;
+  min-height: 220px;
+}
 @media (max-width: 860px) and (orientation: portrait) {
   .scrimmage-large-body.is-gameday-layout {
     grid-template-columns: 1fr;

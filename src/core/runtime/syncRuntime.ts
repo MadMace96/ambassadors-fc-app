@@ -256,9 +256,11 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
         games: state.savedGames || [],
         roster: state.rosterPlayers || [],
         gameRoster: state.gameRosterPlayers || [],
+        teamFilmLinks: state.teamFilmLinks || [],
         deletedSessionIds: state.deletedSessionIds || {},
         deletedGameIds: state.deletedGameIds || {},
         deletedPlayerIds: state.deletedPlayerIds || {},
+        deletedTeamFilmIds: state.deletedTeamFilmIds || {},
         updatedAt: nowTs
       },
       syncTeamSnapshotToIndexedDB

@@ -378,17 +378,6 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
     };
   }
 
-  const cancelEditSavedSessionBtn = document.getElementById('cancelEditSavedSessionBtn');
-  if (cancelEditSavedSessionBtn) {
-    cancelEditSavedSessionBtn.onclick = () => {
-      ctx.setIsSessionReadOnlyView(true);
-      ctx.setScrimmageEditUnlocked?.(false);
-      ctx.updateEditingSessionUI();
-      ctx.updateStickyActionBar();
-      ctx.renderSessionParts();
-    };
-  }
-
   const saveAsNewSessionCopyBtn = document.getElementById('saveAsNewSessionCopyBtn');
   if (saveAsNewSessionCopyBtn) {
     saveAsNewSessionCopyBtn.onclick = () => {

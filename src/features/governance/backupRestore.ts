@@ -12,9 +12,11 @@ export function buildFullClubBackupPayload(params: {
   savedGames: Array<Record<string, any>>;
   rosterPlayers: Array<Record<string, any>>;
   gameRosterPlayers: Array<Record<string, any>>;
+  teamFilmLinks?: Array<Record<string, any>>;
   deletedSessionIds: Record<string, number>;
   deletedGameIds: Record<string, number>;
   deletedPlayerIds: Record<string, number>;
+  deletedTeamFilmIds?: Record<string, number>;
   clubTeamsRegistry: Array<Record<string, any>>;
   clubSecuritySettings: Record<string, any>;
   seasonsRegistry: Record<string, any>;
@@ -38,9 +40,11 @@ export function buildFullClubBackupPayload(params: {
     savedGames,
     rosterPlayers,
     gameRosterPlayers,
+    teamFilmLinks = [],
     deletedSessionIds,
     deletedGameIds,
     deletedPlayerIds,
+    deletedTeamFilmIds = {},
     clubTeamsRegistry,
     clubSecuritySettings,
     seasonsRegistry,
@@ -64,6 +68,11 @@ export function buildFullClubBackupPayload(params: {
       games: savedGames,
       roster: rosterPlayers,
       gameRoster: gameRosterPlayers,
+      teamFilmLinks,
+      deletedSessionIds,
+      deletedGameIds,
+      deletedPlayerIds,
+      deletedTeamFilmIds,
       updatedAt: Date.now()
     });
   }
@@ -92,9 +101,11 @@ export function buildFullClubBackupPayload(params: {
         games: JSON.parse(JSON.stringify(savedGames)),
         roster: JSON.parse(JSON.stringify(rosterPlayers)),
         gameRoster: JSON.parse(JSON.stringify(gameRosterPlayers)),
+        teamFilmLinks: JSON.parse(JSON.stringify(teamFilmLinks)),
         deletedSessionIds: Object.assign({}, deletedSessionIds),
         deletedGameIds: Object.assign({}, deletedGameIds),
         deletedPlayerIds: Object.assign({}, deletedPlayerIds),
+        deletedTeamFilmIds: Object.assign({}, deletedTeamFilmIds),
         updatedAt: Date.now()
       };
     }
@@ -299,9 +310,11 @@ export async function restoreFullClubBackupPayload(
       gameRoster: JSON.parse(
         JSON.stringify(Array.isArray(snap.gameRoster) ? snap.gameRoster : Array.isArray(snap.roster) ? snap.roster : [])
       ).map(normalizePlayerAttendanceModel),
+      teamFilmLinks: JSON.parse(JSON.stringify(Array.isArray(snap.teamFilmLinks) ? snap.teamFilmLinks : [])),
       deletedSessionIds: normalizeTombstoneMap(snap.deletedSessionIds),
       deletedGameIds: normalizeTombstoneMap(snap.deletedGameIds),
       deletedPlayerIds: normalizeTombstoneMap(snap.deletedPlayerIds),
+      deletedTeamFilmIds: normalizeTombstoneMap(snap.deletedTeamFilmIds),
       updatedAt: nowTs
     };
     ctx.saveTeamSnapshotLocally(tName, normalizedSnap);

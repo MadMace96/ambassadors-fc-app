@@ -4,3 +4,5 @@ export * from './sheetSync.ts';
 export * from './libraryView.ts';
 export * from './videoMigration.ts';
 export * from './videoMetadataModal.ts';
+export * from './teamFilmView.ts';
+

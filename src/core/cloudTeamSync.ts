@@ -60,9 +60,11 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
       games: fastClone(ctx.getSavedGames() || []),
       roster: localRosterClone,
       gameRoster: fastClone(ctx.getGameRosterPlayers() || []),
+      teamFilmLinks: fastClone(ctx.getTeamFilmLinks ? ctx.getTeamFilmLinks() : []),
       deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds()),
       deletedGameIds: Object.assign({}, ctx.getDeletedGameIds()),
       deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds()),
+      deletedTeamFilmIds: Object.assign({}, ctx.getDeletedTeamFilmIds ? ctx.getDeletedTeamFilmIds() : {}),
       updatedAt: effectiveLocalTs
     };
   } else {
@@ -85,9 +87,11 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
       games: fastClone(mergedState.games || []),
       roster: fastClone(mergedState.roster || []).map(normalizePlayerAttendanceModel),
       gameRoster: fastClone(mergedState.gameRoster || mergedState.roster || []).map(normalizePlayerAttendanceModel),
+      teamFilmLinks: fastClone(mergedState.teamFilmLinks || []),
       deletedSessionIds: Object.assign({}, mergedState.deletedSessionIds || {}),
       deletedGameIds: Object.assign({}, mergedState.deletedGameIds || {}),
-      deletedPlayerIds: Object.assign({}, mergedState.deletedPlayerIds || {})
+      deletedPlayerIds: Object.assign({}, mergedState.deletedPlayerIds || {}),
+      deletedTeamFilmIds: Object.assign({}, mergedState.deletedTeamFilmIds || {})
     });
 
     if (prevEditingSess) {
@@ -139,7 +143,7 @@ export function applyCloudTeamDataTask(teamName: string, cloud: Record<string, a
     }
 
     ctx.syncMasterRosterToGameDay();
-    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday']);
+    ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'videos']);
     ctx.renderActiveTeamTabOnly(ctx.activeTabKey);
     ctx.dirtyTabTracker.consumeDirty(ctx.activeTabKey);
     ctx.updateWorkspaceBadges();
@@ -264,6 +268,8 @@ export function loadTeamStateFromStorageTask(
     const prevSessions = ctx.getSavedSessions() || [];
     const prevGames = ctx.getSavedGames() || [];
     const prevGameRoster = ctx.getGameRosterPlayers() || [];
+    const prevTeamFilms = ctx.getTeamFilmLinks ? ctx.getTeamFilmLinks() : [];
+    const prevDeletedFilms = ctx.getDeletedTeamFilmIds ? ctx.getDeletedTeamFilmIds() : {};
     const hasPrevSavedKey = Boolean(localStorage.getItem('afc_team_state_' + prevTeam));
     const hasPrevContent =
       hadPendingPersist ||
@@ -271,9 +277,11 @@ export function loadTeamStateFromStorageTask(
       prevRoster.length > 0 ||
       prevSessions.length > 0 ||
       prevGames.length > 0 ||
+      prevTeamFilms.length > 0 ||
       Object.keys(ctx.getDeletedSessionIds() || {}).length > 0 ||
       Object.keys(ctx.getDeletedGameIds() || {}).length > 0 ||
-      Object.keys(ctx.getDeletedPlayerIds() || {}).length > 0;
+      Object.keys(ctx.getDeletedPlayerIds() || {}).length > 0 ||
+      Object.keys(prevDeletedFilms || {}).length > 0;
     if (hasPrevContent) {
       let prevStoredTs = 0;
       try {
@@ -288,9 +296,11 @@ export function loadTeamStateFromStorageTask(
         games: fastClone(prevGames),
         roster: fastClone(prevRoster),
         gameRoster: fastClone(prevGameRoster),
+        teamFilmLinks: fastClone(prevTeamFilms),
         deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds() || {}),
         deletedGameIds: Object.assign({}, ctx.getDeletedGameIds() || {}),
         deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds() || {}),
+        deletedTeamFilmIds: Object.assign({}, prevDeletedFilms || {}),
         updatedAt: hadPendingPersist ? Date.now() : prevStoredTs || Date.now()
       };
       saveTeamSnapshotLocallyTask(prevTeam, prevSnap, ctx.syncTeamSnapshotToIndexedDB);
@@ -348,9 +358,11 @@ export function loadTeamStateFromStorageTask(
   let nextGames: any[] = [];
   let nextRoster: any[] = [];
   let nextGameRoster: any[] = [];
+  let nextTeamFilmLinks: any[] = [];
   let nextDeletedSessions: Record<string, number> = {};
   let nextDeletedGames: Record<string, number> = {};
   let nextDeletedPlayers: Record<string, number> = {};
+  let nextDeletedTeamFilms: Record<string, number> = {};
 
   try {
     const raw = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
@@ -374,9 +386,11 @@ export function loadTeamStateFromStorageTask(
     nextGameRoster = fastClone(Array.isArray(mergedState.gameRoster) ? mergedState.gameRoster : nextRoster).map(
       normalizePlayerAttendanceModel
     );
+    nextTeamFilmLinks = fastClone(Array.isArray(mergedState.teamFilmLinks) ? mergedState.teamFilmLinks : []);
     nextDeletedSessions = normalizeTombstoneMap(mergedState.deletedSessionIds);
     nextDeletedGames = normalizeTombstoneMap(mergedState.deletedGameIds);
     nextDeletedPlayers = normalizeTombstoneMap(mergedState.deletedPlayerIds);
+    nextDeletedTeamFilms = normalizeTombstoneMap(mergedState.deletedTeamFilmIds);
     saveTeamSnapshotLocallyTask(teamName, mergedState, ctx.syncTeamSnapshotToIndexedDB);
   } else if (validLocalSnap) {
     foundSavedState = true;
@@ -386,9 +400,11 @@ export function loadTeamStateFromStorageTask(
     nextGameRoster = fastClone(
       Array.isArray(validLocalSnap.gameRoster) ? validLocalSnap.gameRoster : nextRoster
     ).map(normalizePlayerAttendanceModel);
+    nextTeamFilmLinks = fastClone(Array.isArray(validLocalSnap.teamFilmLinks) ? validLocalSnap.teamFilmLinks : []);
     nextDeletedSessions = normalizeTombstoneMap(validLocalSnap.deletedSessionIds);
     nextDeletedGames = normalizeTombstoneMap(validLocalSnap.deletedGameIds);
     nextDeletedPlayers = normalizeTombstoneMap(validLocalSnap.deletedPlayerIds);
+    nextDeletedTeamFilms = normalizeTombstoneMap(validLocalSnap.deletedTeamFilmIds);
   }
 
   if (!cloudSnap && nextRoster.length === 0 && Object.keys(nextDeletedPlayers).length === 0) {
@@ -441,9 +457,11 @@ export function loadTeamStateFromStorageTask(
     games: nextGames,
     roster: nextRoster,
     gameRoster: nextGameRoster,
+    teamFilmLinks: nextTeamFilmLinks,
     deletedSessionIds: nextDeletedSessions,
     deletedGameIds: nextDeletedGames,
-    deletedPlayerIds: nextDeletedPlayers
+    deletedPlayerIds: nextDeletedPlayers,
+    deletedTeamFilmIds: nextDeletedTeamFilms
   });
 
   ctx.syncMasterRosterToGameDay();
@@ -453,6 +471,7 @@ export function loadTeamStateFromStorageTask(
   ctx.renderSessionParts();
   ctx.renderGameRoster();
   ctx.renderGamePitch();
+  if (ctx.activeTabKey === 'videos') ctx.renderActiveTeamTabOnly('videos');
   ctx.updateWorkspaceBadges();
   ctx.updateStickyActionBar();
   if (typeof ctx.hydrateTeamFromIndexedDB === 'function') {

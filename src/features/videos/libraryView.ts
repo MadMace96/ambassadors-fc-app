@@ -106,12 +106,12 @@ export function renderVideoLibraryView(ctx: {
   const headingEl = document.querySelector('#videoLibraryContentCard h2');
   const subHeadingEl = document.querySelector('#videoLibraryContentCard .card-header p');
   if (headingEl) {
-    headingEl.textContent = isPlayerView ? 'Player Film Room • Tactical & Technical YouTube' : 'Video Library';
+    headingEl.textContent = isPlayerView ? 'Player Film Room • Tactical & Technical YouTube' : 'Club Library';
   }
   if (subHeadingEl) {
     subHeadingEl.textContent = isPlayerView
       ? 'Watch YouTube clips curated for tactical understanding and technical mastery. Read-only player access.'
-      : 'Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.';
+      : 'Club-wide film automatically synced across Google Sheet tabs. Browse, watch, and edit categories or #tags.';
   }
 
   const sourceVideos = isPlayerView
@@ -175,15 +175,15 @@ export function renderVideoLibraryView(ctx: {
     const totalCount = sourceVideos.length;
     videoCountBadgeEl.textContent =
       filtered.length !== totalCount
-        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded'
-        : totalCount + ' ' + (totalCount === 1 ? 'Video' : 'Videos') + ' Loaded';
+        ? filtered.length + ' of ' + totalCount + ' ' + (totalCount === 1 ? 'Clip' : 'Clips') + ' Loaded'
+        : totalCount + ' ' + (totalCount === 1 ? 'Clip' : 'Clips') + ' Loaded';
   }
 
   const displayedVideos = filtered.slice(0, ctx.videoVisibleLimit);
 
   grid.innerHTML =
     filtered.length === 0
-      ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">No videos match your filter.</div>'
+      ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">No club film clips match your filter.</div>'
       : displayedVideos
           .map((vid, idx) => {
             const tagsHtml = (Array.isArray(vid.tags) ? vid.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
@@ -219,7 +219,7 @@ export function renderVideoLibraryView(ctx: {
           .join('') +
         (filtered.length > displayedVideos.length
           ? '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 8px;">' +
-              '<span style="font-size:0.78rem;font-weight:700;color:#64748b;">Showing ' + displayedVideos.length + ' of ' + filtered.length + ' videos</span>' +
+              '<span style="font-size:0.78rem;font-weight:700;color:#64748b;">Showing ' + displayedVideos.length + ' of ' + filtered.length + ' clips</span>' +
               '<button type="button" id="showMoreVideosBtn" class="btn btn-outline btn-sm">Show 24 More</button>' +
             '</div>'
           : '');

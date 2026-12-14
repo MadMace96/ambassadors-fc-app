@@ -228,7 +228,7 @@
           Drills
         </button>
         <button type="button" class="nav-tab" data-tab="videos">
-          Videos
+          Film
         </button>
         <button type="button" class="nav-tab desktop-nav-inbox-btn" id="desktopNavInboxBtn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
           Inbox
@@ -262,27 +262,25 @@
         <div class="sticky-action-controls">
           <!-- Session Builder Modal Controls -->
           <div class="sticky-ctx-group" data-sticky-ctx="builder">
-            <span id="builderEditToolbarActions" class="sticky-edit-actions">
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit Session &#9662;</button>
-              <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; Create session with AI</button>
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn dev-only-preview-btn" id="toggleCleanPreviewBtn" title="Toggle Developer Preview">&#128065; Preview</button>
+            <span id="builderEditToolbarActions" class="sticky-edit-actions sticky-merged-action-bar">
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit<span class="sticky-hide-mobile"> Session</span> &#9662;</button>
+              <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; <span class="sticky-hide-mobile">Create session with </span>AI<span class="sticky-mobile-only-inline"> Plan</span></button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-icon-download-btn" id="stickyBuilderPrintBtn" title="Download PDF" aria-label="Download PDF"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg></button>
               <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
             </span>
+            <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
           </div>
 
           <!-- Home / Calendar Tab Controls -->
           <div class="sticky-ctx-group" data-sticky-ctx="calendar">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="homeBarDrillsBtn" title="Open Drill Library">&#128218; Drill Library</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="homeBarVideosBtn" title="Open Video Library">&#127909; Video Library</button>
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openMyPlayerProfileBtn" style="display:none;">&#127919; My Profile<span class="sticky-hide-mobile"> &amp; Goals</span></button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="openPlayerLearningSuiteBtn" style="display:none;">&#127891; <span class="sticky-hide-mobile">Open </span>Learning Suite</button>
           </div>
 
           <!-- Game Day Tab Controls -->
-          <div class="sticky-ctx-group" data-sticky-ctx="gameday">
+          <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="gameday">
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyGamedayMoreBtn" aria-expanded="false" aria-haspopup="dialog">More &#9662;</button>
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-desktop-only-btn" id="copyLastGameLineupBtn" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last<span class="sticky-hide-mobile"> Lineup</span></button>
@@ -291,7 +289,7 @@
           </div>
 
           <!-- Roster Tab Controls -->
-          <div class="sticky-ctx-group" data-sticky-ctx="roster">
+          <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="roster">
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog">Actions &#9662;</button>
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="openRosterLoadSummaryBtn" title="View team attendance summary, training volume &amp; matchday minutes">&#128202; <span class="sticky-hide-mobile">Attendance </span>Summary</button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-menu-trigger" id="stickyOpenAddPlayerBtn" aria-expanded="false" aria-haspopup="dialog">+ Add Player</button>
@@ -650,47 +648,64 @@
       </div>
     </section>
 
-    <!-- 5. VIDEO LIBRARY TAB (Gated by Team Code / Invite) -->
+    <!-- 5. FILM WORKSPACE TAB (Club Library + Team Library) -->
     <section id="tab-videos" class="workspace-section">
-      <div id="videoLibraryLockedPanel" style="display:none;">
-        <div class="locked-gate-card">
-          <div style="font-size:2rem;margin-bottom:8px;">&#128274;</div>
-          <span class="badge badge-red" style="margin-bottom:8px;">Video Library Locked</span>
-          <h2 style="margin:4px 0 8px;font-size:1.15rem;font-weight:900;color:#0A2647;">Authorized Coaching Access Required</h2>
-          <p style="margin:0 0 16px;font-size:0.82rem;color:#64748b;line-height:1.5;">
-            The Ambassadors FC Video Library is private to authorized club coaches. Enter a valid Team Join Code below or contact your Club Admin.
-          </p>
-          <div style="display:flex;gap:8px;max-width:340px;margin:0 auto;">
-            <input type="text" id="videoLockCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;text-align:center;font-weight:800;" placeholder="e.g. AFC-1112" />
-            <button type="button" id="videoLockUnlockBtn" class="btn btn-emerald">Unlock</button>
+      <div id="filmLibrarySubTabs" class="film-subtabs-bar" role="tablist" aria-label="Film Library Views">
+        <button type="button" id="filmSubTabClubBtn" class="film-subtab-btn active" data-film-subtab="club" role="tab" aria-selected="true">
+          <span>Club Library</span>
+          <span id="filmClubSubtabCount" class="film-subtab-count">0</span>
+        </button>
+        <button type="button" id="filmSubTabTeamBtn" class="film-subtab-btn" data-film-subtab="team" role="tab" aria-selected="false">
+          <span>Team Library</span>
+          <span id="filmTeamSubtabCount" class="film-subtab-count">0</span>
+        </button>
+      </div>
+
+      <div id="filmClubLibraryPane">
+        <div id="videoLibraryLockedPanel" style="display:none;">
+          <div class="locked-gate-card">
+            <div style="font-size:2rem;margin-bottom:8px;">&#128274;</div>
+            <span class="badge badge-red" style="margin-bottom:8px;">Club Library Locked</span>
+            <h2 style="margin:4px 0 8px;font-size:1.15rem;font-weight:900;color:#0A2647;">Authorized Coaching Access Required</h2>
+            <p style="margin:0 0 16px;font-size:0.82rem;color:#64748b;line-height:1.5;">
+              The Ambassadors FC Club Library is private to authorized club coaches. Enter a valid Team Join Code below or contact your Club Admin.
+            </p>
+            <div style="display:flex;gap:8px;max-width:340px;margin:0 auto;">
+              <input type="text" id="videoLockCodeInput" class="input" style="font-family:monospace;text-transform:uppercase;text-align:center;font-weight:800;" placeholder="e.g. AFC-1112" />
+              <button type="button" id="videoLockUnlockBtn" class="btn btn-emerald">Unlock</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="videoLibraryContentCard" class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <h2 id="videoLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Club Library</h2>
+                <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Clips Loaded</span>
+              </div>
+              <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Club-wide film automatically synced across Google Sheet tabs. Browse, watch, and edit categories or #tags.</p>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+              <input type="text" id="videoSearchInput" class="input" style="max-width:250px;" placeholder="Search club film or tags...">
+              <select id="videoCategoryFilter" class="select" style="max-width:190px;">
+                <option value="ALL">All Categories</option>
+              </select>
+              <select id="videoSubCategoryFilter" class="select" style="max-width:190px;">
+                <option value="ALL">All Sub-Categories</option>
+              </select>
+            </div>
+
+            <div id="videoLibraryGrid" class="library-grid"></div>
           </div>
         </div>
       </div>
 
-      <div id="videoLibraryContentCard" class="card" style="margin-bottom:18px;">
-        <div class="card-header">
-          <div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-              <h2 id="videoLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Video Library</h2>
-              <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Videos Loaded</span>
-            </div>
-            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Automatically synced across all Google Sheet tabs. Browse, watch, and edit video categories or #tags.</p>
-          </div>
-        </div>
-
-        <div class="card-body">
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-            <input type="text" id="videoSearchInput" class="input" style="max-width:250px;" placeholder="Search videos or tags...">
-            <select id="videoCategoryFilter" class="select" style="max-width:190px;">
-              <option value="ALL">All Categories</option>
-            </select>
-            <select id="videoSubCategoryFilter" class="select" style="max-width:190px;">
-              <option value="ALL">All Sub-Categories</option>
-            </select>
-          </div>
-
-          <div id="videoLibraryGrid" class="library-grid"></div>
-        </div>
+      <div id="filmTeamLibraryPane" style="display:none;">
+        <div id="teamFilmLibraryMount"></div>
       </div>
     </section>
 
@@ -1335,7 +1350,7 @@
                       <option value="Assistant Coach">Assistant Coach</option>
                       <option value="Head Coach">Head Coach</option>
                       <option value="Team Manager">Team Manager (Attendance, Session &amp; Game Day Only)</option>
-                      <option value="Player">Player (Read-Only Sessions, Goals &amp; Tactical Videos)</option>
+                      <option value="Player">Player (Read-Only Sessions, Goals &amp; Tactical Film)</option>
                       <option value="Club Admin">Club Admin</option>
                     </select>
                   </div>
@@ -1579,7 +1594,7 @@
 
   </main>
 
-  <!-- Dedicated Persistent Bottom Navigation Bar (3 Primary Destinations: Home/Calendar, Roster, Game Day) -->
+  <!-- Dedicated Persistent Bottom Navigation Bar (Home/Calendar, Roster, Game Day, Film, Inbox) -->
   <nav id="bottomPrimaryNavBar" class="bottom-primary-nav" aria-label="Primary Workspace Navigation">
     <div class="bottom-primary-nav-inner">
       <button type="button" class="bottom-nav-btn active" data-tab="calendar" title="Home &amp; Team Calendar" aria-label="Home and Team Calendar">
@@ -1606,6 +1621,13 @@
         </svg>
         <span>Game Day</span>
       </button>
+      <button type="button" class="bottom-nav-btn" data-tab="videos" title="Film Library" aria-label="Film">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+        </svg>
+        <span>Film</span>
+      </button>
       <button type="button" id="navNotificationsBtn" class="bottom-nav-btn bottom-nav-inbox-btn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
         <span class="bottom-nav-icon-wrap">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1618,6 +1640,11 @@
       </button>
     </div>
   </nav>
+
+  <!-- Full-Width Clean Preview Bar (Docked Just Above Bottom Navigation Bar on Mobile / Bottom on Desktop) -->
+  <div id="builderPreviewBarRow" class="builder-dev-preview-bar">
+    <button type="button" class="builder-dev-preview-btn" id="toggleCleanPreviewBtn" title="Open Clean Session Preview">&#128065; Preview</button>
+  </div>
 
   <!-- Top-Anchored Drop-Down Sheets -->
   <div id="topBarMenuSheet" class="sticky-sheet-backdrop topbar-popout-sheet-backdrop" aria-hidden="true">
@@ -1642,7 +1669,7 @@
           <span>Settings &amp; Account</span>
         </button>
         <button type="button" id="topBarMenuDrillsBtn" class="sticky-up-menu-item" data-topmenu-tab="drills" role="menuitem">&#128218; Drill Library</button>
-        <button type="button" id="topBarMenuVideosBtn" class="sticky-up-menu-item" data-topmenu-tab="videos" role="menuitem">&#127909; Video Library</button>
+        <button type="button" id="topBarMenuVideosBtn" class="sticky-up-menu-item" data-topmenu-tab="videos" role="menuitem">&#127909; Film</button>
         <button type="button" id="topBarMenuRoleTutorialBtn" class="sticky-up-menu-item" role="menuitem">&#127891; Role Tutorial</button>
         <div class="sticky-up-menu-divider"></div>
         <button type="button" id="topBarMenuSignOutBtn" class="sticky-up-menu-item sticky-up-menu-item-danger" role="menuitem">&#128682; Sign Out</button>
@@ -1661,7 +1688,6 @@
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="sticky-sheet-options" id="stickyEditSessionMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item" id="cancelEditSavedSessionBtn" role="menuitem" title="Return to clean read-only session view">&#10003; Done / View Clean</button>
         <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
         <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
         <button type="button" class="sticky-up-menu-item" id="saveAsNewSessionCopyBtn" role="menuitem" title="Save current plan as a separate new session instead of overwriting">&#128196; Save as New Copy</button>
@@ -1793,7 +1819,6 @@
               <span class="sb-plan-toggle-caret" aria-hidden="true">&#9662;</span>
             </button>
             <div class="sb-banner-top-right">
-              <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
               <div class="sb-duration-chip">
                 Total Duration: <span id="totalSessionMinutes">15</span> min
               </div>
@@ -2884,7 +2909,7 @@
       </div>
       <div id="plsModalBody" class="pls-modal-body"></div>
       <div class="pls-modal-footer">
-        <span style="font-size:0.74rem;color:#64748b;">Read-only Player Hub &bull; Videos &amp; reflections sync automatically with your coach.</span>
+        <span style="font-size:0.74rem;color:#64748b;">Read-only Player Hub &bull; Film &amp; reflections sync automatically with your coach.</span>
         <button type="button" class="btn btn-primary btn-sm" id="donePlayerLearningSuiteBtn">Done</button>
       </div>
     </div>

@@ -6,6 +6,7 @@ export * from './aiSynthesis.ts';
 export * from './pickerModals.ts';
 export * from './teamTalkPanel.ts';
 export * from './scrimmageDragDrop.ts';
+export * from './scrimmageTabsUi.ts';
 export * from './scrimmageBoard.ts';
 export * from './partsEditor.ts';
 export * from './sessionStatusUi.ts';
@@ -13,5 +14,6 @@ export * from './stickyBarPopovers.ts';
 export * from './builderDomHandlers.ts';
 export * from './sessionPartActions.ts';
 export * from './largeFieldModal.ts';
+export * from './largeFieldPortraitUi.ts';
 export * from './topBarContextUi.ts';
 

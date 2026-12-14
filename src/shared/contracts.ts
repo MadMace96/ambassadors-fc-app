@@ -298,6 +298,20 @@ export interface VideoRecord {
   updatedAt?: number;
 }
 
+export interface TeamFilmLinkRecord {
+  id: string;
+  title: string;
+  url: string;
+  playerName?: string;
+  category?: string;
+  eventDate?: string;
+  notes?: string;
+  createdByName?: string;
+  createdByEmail?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface DocCurriculumTheme {
   monthKey: string;
   title: string;
@@ -319,9 +333,11 @@ export interface TeamSnapshot {
   games: GameRecord[];
   roster: PlayerRecord[];
   gameRoster: PlayerRecord[];
+  teamFilmLinks?: TeamFilmLinkRecord[];
   deletedSessionIds: Record<string, number>;
   deletedGameIds: Record<string, number>;
   deletedPlayerIds: Record<string, number>;
+  deletedTeamFilmIds?: Record<string, number>;
   updatedAt: number;
 }
 
