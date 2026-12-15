@@ -220,17 +220,22 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     myProfileBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
   }
 
+  const showMobilePreviewBtn = Boolean(isClubAdmin && !isPendingApproval && !isDeniedApproval);
+  const topBarMobileBtn = document.getElementById('topBarMobilePreviewBtn');
+  if (topBarMobileBtn) topBarMobileBtn.style.display = showMobilePreviewBtn ? 'inline-flex' : 'none';
+  const settingsMobileBtn = document.getElementById('openMobilePreviewFromSettingsBtn');
+  if (settingsMobileBtn) settingsMobileBtn.style.display = showMobilePreviewBtn ? 'inline-flex' : 'none';
+
   const isPrimaryAdminEmail = String(currentUser.email || '').trim().toLowerCase() === CLUB_ADMIN_EMAIL.toLowerCase();
   const previewBanner = document.getElementById('adminRolePreviewBanner');
   if (previewBanner) {
     const activePreviewRole = getEffectiveAdminPreviewRole(ctx.adminViewModePrefs);
     const showPreviewBanner = isPrimaryAdminEmail;
-    previewBanner.style.display = showPreviewBanner ? 'flex' : 'none';
+    previewBanner.style.display = showPreviewBanner ? 'inline-flex' : 'none';
     if (showPreviewBanner) {
       previewBanner.innerHTML =
         '<div class="admin-role-preview-inner">' +
-        '<span class="dev-preview-select-label">Select Role</span>' +
-        '<div id="adminPreviewDropdownHost" class="dev-preview-dropdown-host"></div></div>';
+        '<div id="adminPreviewDropdownHost" class="dev-preview-dropdown-host" title="Preview App Role"></div></div>';
 
       const ddHost = document.getElementById('adminPreviewDropdownHost');
       if (ddHost) {
@@ -702,6 +707,12 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   if (overlay) overlay.style.display = 'flex';
   const indicator = document.getElementById('navSignedInIndicator');
   if (indicator) indicator.style.display = 'none';
+  const previewBanner = document.getElementById('adminRolePreviewBanner');
+  if (previewBanner) previewBanner.style.display = 'none';
+  const topBarMobileBtn = document.getElementById('topBarMobilePreviewBtn');
+  if (topBarMobileBtn) topBarMobileBtn.style.display = 'none';
+  const settingsMobileBtn = document.getElementById('openMobilePreviewFromSettingsBtn');
+  if (settingsMobileBtn) settingsMobileBtn.style.display = 'none';
   syncInboxTriggerControls(false, true);
   closeTransientOverlayModals();
   ctx.updateStickyActionBar(); syncMobileNavDrawerState();

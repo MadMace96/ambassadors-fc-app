@@ -193,15 +193,15 @@ html[data-resolved-theme="dark"] .mpn-floating-drag-item.active { background: #1
 .mpn-footer-add-btn.active { background: #047857; border-color: #047857; color: #ffffff; }
 .mpn-add-bar-plus { font-size: 1.4rem; font-weight: 900; line-height: 1; }
 .mpn-footer-reset-btn { flex: 0 0 auto; width: auto; min-height: 46px; padding: 8px 14px; font-size: 0.82rem; white-space: nowrap; }
-.mpn-add-drawer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mpn-add-drawer { display: flex; flex-direction: column; gap: 6px; }
 .mpn-add-drawer-item {
-  border: 1px solid #cbd5e1; background: #f8fafc; color: #0A2647; border-radius: 9px;
-  min-height: 44px; padding: 8px 12px; font-family: inherit; font-size: 0.86rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+  width: 100%; border: 1px solid #cbd5e1; background: #f8fafc; color: #0A2647; border-radius: 9px;
+  min-height: 40px; padding: 8px 14px; font-family: inherit; font-size: 0.86rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.mpn-add-drawer-hint { font-size: 0.74rem; font-weight: 700; color: #64748b; flex-shrink: 0; }
 .mpn-add-drawer-item:hover { background: #eff6ff; border-color: #60a5fa; }
-.mpn-add-drawer-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 html[data-resolved-theme="dark"] .mpn-dropdown-trigger { background: #1e4e8c; border-color: #3b82f6; }
 html[data-resolved-theme="dark"] .mpn-dropdown-menu { background: var(--dark-bg-surface); border-color: var(--dark-border-strong); }
@@ -215,7 +215,8 @@ html[data-resolved-theme="dark"] .mpn-dropdown-item:hover { background: var(--da
 html[data-resolved-theme="dark"] .mpn-dropdown-menu.mpn-fullscreen .mpn-dropdown-item.active,
 html[data-resolved-theme="dark"] .mpn-dropdown-item.active { background: #1e4e8c; border-color: #3b82f6; color: #ffffff; }
 html[data-resolved-theme="dark"] .mpn-drag-grip,
-html[data-resolved-theme="dark"] .mpn-row-locked-tag { color: var(--dark-text-muted); }
+html[data-resolved-theme="dark"] .mpn-row-locked-tag,
+html[data-resolved-theme="dark"] .mpn-add-drawer-hint { color: var(--dark-text-muted); }
 html[data-resolved-theme="dark"] .mpn-footer-action-btn,
 html[data-resolved-theme="dark"] .mpn-add-drawer-item {
   background: var(--dark-bg-elevated);

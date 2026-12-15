@@ -16,6 +16,10 @@ export function syncTopBarBottomCssVar(): void {
   const bottomVisible = Boolean(bottomNav && window.getComputedStyle(bottomNav).display !== 'none');
   const bottomH = bottomVisible && bottomNav ? Math.max(0, Math.round(bottomNav.getBoundingClientRect().height)) : 0;
   document.documentElement.style.setProperty('--bottom-nav-height', bottomH + 'px');
+  const previewBar = document.getElementById('builderPreviewBarRow');
+  const previewVisible = Boolean(previewBar && window.getComputedStyle(previewBar).display !== 'none');
+  const previewH = previewVisible && previewBar ? Math.max(0, Math.round(previewBar.getBoundingClientRect().height)) : 0;
+  document.documentElement.style.setProperty('--builder-bar-height', previewH + 'px');
 }
 
 export function initTopBarAndSheetControls(
@@ -30,10 +34,12 @@ export function initTopBarAndSheetControls(
 
   const topBar = document.querySelector<HTMLElement>('.top-bar');
   const bottomNav = document.getElementById('bottomPrimaryNavBar');
-  if ((topBar || bottomNav) && typeof ResizeObserver !== 'undefined') {
+  const previewBar = document.getElementById('builderPreviewBarRow');
+  if ((topBar || bottomNav || previewBar) && typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => syncTopBarBottomCssVar());
     if (topBar) ro.observe(topBar);
     if (bottomNav) ro.observe(bottomNav);
+    if (previewBar) ro.observe(previewBar);
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('resize', syncTopBarBottomCssVar);

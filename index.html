@@ -218,14 +218,14 @@
         <button type="button" class="nav-tab active" data-tab="calendar" title="Home &amp; Team Calendar">
           Home
         </button>
-        <button type="button" class="nav-tab" data-tab="roster">
-          Roster
+        <button type="button" class="nav-tab" data-tab="videos">
+          Club Hub
         </button>
         <button type="button" class="nav-tab" data-tab="gameday">
           Game Day
         </button>
-        <button type="button" class="nav-tab" data-tab="videos">
-          Club Hub
+        <button type="button" class="nav-tab" data-tab="roster">
+          Roster
         </button>
         <button type="button" class="nav-tab desktop-nav-inbox-btn" id="desktopNavInboxBtn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
           Inbox
@@ -234,7 +234,8 @@
       </nav>
 
       <div class="top-bar-utils">
-        <button type="button" id="topBarMobilePreviewBtn" class="nav-tab top-bar-mobile-btn" title="Preview how this app formats on a mobile screen">
+        <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
+        <button type="button" id="topBarMobilePreviewBtn" class="nav-tab top-bar-mobile-btn" style="display:none;" title="Preview how this app formats on a mobile screen">
           &#128241; Mobile View
         </button>
         <button type="button" id="topBarMenuBtn" class="top-bar-menu-icon-btn sticky-menu-trigger" aria-label="Open menu and settings" aria-expanded="false" aria-haspopup="dialog" aria-controls="topBarMenuSheet" title="Account, Settings &amp; Libraries">
@@ -246,8 +247,6 @@
         </button>
       </div>
     </div>
-    <!-- Developer-Only Sticky Admin Role Preview Bar -->
-    <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
 
     <!-- Context-Aware Contextual Action Bar (Anchored Inside Top Header) -->
     <div id="stickyBottomActionBar" class="sticky-action-bar">
@@ -1277,7 +1276,7 @@
                     <button type="button" class="btn btn-primary btn-sm theme-mode-option-btn" data-theme-option="system">&#9680; Auto</button>
                     <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="light">&#9728; Light</button>
                     <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="dark">&#127769; Dark</button>
-                    <button type="button" id="openMobilePreviewFromSettingsBtn" class="btn btn-outline btn-sm top-bar-mobile-btn">&#128241; Mobile</button>
+                    <button type="button" id="openMobilePreviewFromSettingsBtn" class="btn btn-outline btn-sm top-bar-mobile-btn" style="display:none;">&#128241; Mobile</button>
                   </div>
                 </div>
               </div>
@@ -1661,14 +1660,12 @@
         </svg>
         <span>Home</span>
       </button>
-      <button type="button" class="bottom-nav-btn" data-tab="roster">
+      <button type="button" class="bottom-nav-btn" data-tab="videos" title="Club Hub" aria-label="Club Hub">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
         </svg>
-        <span>Roster</span>
+        <span>Club Hub</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-tab="gameday">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1678,12 +1675,14 @@
         </svg>
         <span>Game Day</span>
       </button>
-      <button type="button" class="bottom-nav-btn" data-tab="videos" title="Club Hub" aria-label="Club Hub">
+      <button type="button" class="bottom-nav-btn" data-tab="roster">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
-        <span>Club Hub</span>
+        <span>Roster</span>
       </button>
       <button type="button" id="navNotificationsBtn" class="bottom-nav-btn bottom-nav-inbox-btn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
         <span class="bottom-nav-icon-wrap">
@@ -1698,9 +1697,14 @@
     </div>
   </nav>
 
-  <!-- Full-Width Clean Preview Bar (Docked Just Above Bottom Navigation Bar on Mobile / Bottom on Desktop) -->
+  <!-- Full-Width Clean Preview Bar (Docked Above Bottom Nav on Mobile / Consolidated Desktop Builder Bar) -->
   <div id="builderPreviewBarRow" class="builder-dev-preview-bar">
-    <button type="button" class="builder-dev-preview-btn" id="toggleCleanPreviewBtn" title="Open Clean Session Preview">&#128065; Preview</button>
+    <div class="builder-preview-bar-inner" id="builderPreviewBarInner">
+      <div class="builder-preview-bar-left" id="builderPreviewBarLeft">
+        <button type="button" class="builder-dev-preview-btn" id="toggleCleanPreviewBtn" title="Open Clean Session Preview">&#128065; Preview</button>
+      </div>
+      <div class="builder-preview-bar-right" id="builderPreviewBarRight"></div>
+    </div>
   </div>
 
   <!-- Top-Anchored Drop-Down Sheets -->
@@ -1914,42 +1918,45 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
               aria-controls="sessionPlanMetaDrawer"
               title="Tap to show or hide Session Title, Team, Date, Time, and Coach"
             >
-              <span id="sessionBannerHeadingTitle" class="sb-plan-toggle-label">Session Plan</span>
+              <span class="sb-plan-heading-stack">
+                <span id="sessionBannerHeadingTitle" class="sb-plan-toggle-label">Session Plan</span>
+                <span id="sessionCreatorMetaLabel" class="sb-banner-creator-meta"></span>
+              </span>
               <span class="sb-plan-toggle-caret" aria-hidden="true">&#9662;</span>
             </button>
+
+            <div id="sessionPlanMetaDrawer" class="sb-meta-collapsible" hidden>
+              <div class="session-meta-grid" id="sessionEditableMetaGrid">
+                <div>
+                  <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
+                  <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
+                </div>
+                <div>
+                  <label class="session-meta-label" for="sessionTeamSelect">Team</label>
+                  <select id="sessionTeamSelect"></select>
+                </div>
+                <div>
+                  <label class="session-meta-label" for="sessionDateInput">Date</label>
+                  <input type="date" id="sessionDateInput">
+                </div>
+                <div>
+                  <label class="session-meta-label" for="sessionTimeInput">Time</label>
+                  <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
+                </div>
+                <div>
+                  <label class="session-meta-label" for="sessionCoachInput">Coach</label>
+                  <input type="text" id="sessionCoachInput" value="" placeholder="Coach Name">
+                </div>
+              </div>
+              <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
+            </div>
+
             <div class="sb-banner-top-right">
               <div class="sb-duration-chip">
                 Total Duration: <span id="totalSessionMinutes">15</span> min
               </div>
               <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
             </div>
-          </div>
-
-          <div id="sessionPlanMetaDrawer" class="sb-meta-collapsible" hidden>
-            <div class="session-meta-grid" id="sessionEditableMetaGrid">
-              <div>
-                <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
-                <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
-              </div>
-              <div>
-                <label class="session-meta-label" for="sessionTeamSelect">Team</label>
-                <select id="sessionTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-              </div>
-              <div>
-                <label class="session-meta-label" for="sessionDateInput">Date</label>
-                <input type="date" id="sessionDateInput">
-              </div>
-              <div>
-                <label class="session-meta-label" for="sessionTimeInput">Time</label>
-                <input type="text" id="sessionTimeInput" value="" placeholder="e.g. 5:30 PM">
-              </div>
-              <div>
-                <label class="session-meta-label" for="sessionCoachInput">Coach</label>
-                <input type="text" id="sessionCoachInput" value="" placeholder="Coach Name">
-              </div>
-            </div>
-            <div id="sessionReadOnlyHeaderSummary" class="session-readonly-meta-grid" style="display:none;"></div>
-            <div id="sessionCreatorMetaLabel" class="sb-actions-meta" style="margin-top:8px;"></div>
           </div>
         </div>
 
@@ -2023,16 +2030,6 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
               <label class="label" style="margin-bottom:3px;">Insertion Mode</label>
               <select id="drawerInsertTargetSelect" class="select" style="font-weight:700;">
                 <option value="NEW">Add as New Activity Block</option>
-              </select>
-            </div>
-            <div>
-              <label class="label" style="margin-bottom:3px;">Station Prefix (Optional)</label>
-              <select id="drawerStationLabelSelect" class="select">
-                <option value="">No Station Prefix (Standard Title)</option>
-                <option value="Station 1">Station 1 — [Drill Title]</option>
-                <option value="Station 2">Station 2 — [Drill Title]</option>
-                <option value="Station 3">Station 3 — [Drill Title]</option>
-                <option value="Station 1 / Station 2">Station 1 / Station 2 — [Drill Title]</option>
               </select>
             </div>
             <div>

@@ -9,18 +9,26 @@ export interface MobileAddSectionOption {
 }
 
 function renderAddOptionsGridHtml(items: MobileAddSectionOption[]): string {
+  const partIndices: number[] = [];
+  const templateIndices: number[] = [];
+  items.forEach((item, idx) => {
+    if (item.action === 'template') templateIndices.push(idx);
+    else partIndices.push(idx);
+  });
+  const renderRow = (idx: number) => {
+    const item = items[idx];
+    return (
+      '<button type="button" class="mpn-add-drawer-item" data-mpn-add-idx="' + idx + '" role="menuitem">' +
+        '<span>' + escapeHtml(item.label) + '</span>' +
+        (item.hint ? '<span class="mpn-add-drawer-hint">' + escapeHtml(item.hint) + '</span>' : '') +
+      '</button>'
+    );
+  };
   return (
     '<div class="mpn-add-drawer">' +
-      items
-        .map((item, idx) => {
-          const text = item.hint ? item.label + ' · ' + item.hint : item.label;
-          return (
-            '<button type="button" class="mpn-add-drawer-item" data-mpn-add-idx="' + idx + '" role="menuitem">' +
-              '<span>' + escapeHtml(text) + '</span>' +
-            '</button>'
-          );
-        })
-        .join('') +
+      partIndices.map(renderRow).join('') +
+      (partIndices.length > 0 && templateIndices.length > 0 ? '<div class="sticky-up-menu-divider"></div>' : '') +
+      templateIndices.map(renderRow).join('') +
     '</div>'
   );
 }

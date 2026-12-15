@@ -110,7 +110,8 @@
   gap: 12px;
   margin-top: 14px;
 }
-.session-meta-grid input {
+.session-meta-grid input,
+.session-meta-grid select {
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.24);
   color: #ffffff;
@@ -120,7 +121,9 @@
   font-size: 0.85rem;
   font-weight: 600;
   width: 100%;
+  box-sizing: border-box;
 }
+.session-meta-grid select { font-weight: 700; cursor: pointer; }
 .session-meta-grid input::placeholder { color: #94a3b8; }
 .session-meta-label {
   font-size: 0.68rem;
@@ -349,20 +352,6 @@
   transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
   position: relative;
 }
-.session-part-card.part-dragging {
-  opacity: 0.48;
-  transform: scale(0.99);
-  box-shadow: 0 12px 28px rgba(10, 38, 71, 0.18);
-  border-color: #0A2647;
-}
-.session-part-card.drag-over-top {
-  box-shadow: inset 0 4px 0 #059669, 0 4px 14px rgba(5, 150, 105, 0.16);
-  border-top-color: #059669;
-}
-.session-part-card.drag-over-bottom {
-  box-shadow: inset 0 -4px 0 #059669, 0 4px 14px rgba(5, 150, 105, 0.16);
-  border-bottom-color: #059669;
-}
 .part-header {
   background: #f1f5f9;
   border-bottom: 1px solid #cbd5e1;
@@ -372,30 +361,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  cursor: grab;
-  user-select: none;
 }
-.part-header:active { cursor: grabbing; }
 .part-header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 240px; }
-.part-drag-handle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: grab;
-  padding: 2px 4px 2px 2px;
-  border-radius: 8px;
-  transition: background 0.15s;
-  touch-action: none;
-}
-.part-drag-handle:hover { background: rgba(10, 38, 71, 0.08); }
-.part-drag-handle:active { cursor: grabbing; }
-.part-drag-grip {
-  color: #64748b;
-  font-size: 0.95rem;
-  font-weight: 900;
-  letter-spacing: -1px;
-  line-height: 1;
-}
 .part-title-input {
   font-family: inherit;
   font-size: 0.95rem;
@@ -454,6 +421,24 @@
 .builder-phase-tab-item:not(.is-locked) {
   cursor: grab;
 }
+.builder-phase-tab-item:not(.is-locked):active {
+  cursor: grabbing;
+}
+.builder-phase-tab-grip {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 6px;
+  color: #64748b;
+  font-size: 0.84rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 1;
+  touch-action: none;
+  user-select: none;
+}
+.builder-phase-tab-item.active .builder-phase-tab-grip {
+  color: #cbd5e1;
+}
 .builder-phase-tab-item:hover {
   background: #eff6ff;
   border-color: #93c5fd;
@@ -484,7 +469,7 @@
   background: transparent;
   color: #334155;
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 5px 10px 5px 4px;
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 800;

@@ -406,13 +406,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
       selectedDateIso: selectedMobileCalendarDateIso || todayIso,
       todayIso,
       activeTeamName: ctx.activeTeamName,
-      hasActiveTeam: Boolean(ctx.activeTeamName || visibleTeams.length > 0 || ctx.userTeams.length > 0),
       onJumpToToday: () => {
         selectedMobileCalendarDateIso = todayIso;
         ctx.calendarCursorDate.setTime(new Date().getTime());
         renderCalendarView(ctx);
       },
-      onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind),
       onOpenEvent: (ev, scrollToAttendance) =>
         openCalendarEventRecord(
           ev.kind,

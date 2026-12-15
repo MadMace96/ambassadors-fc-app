@@ -34,6 +34,7 @@ import {
   renderSessionDocThemeBannerView,
   renderSessionGameNotesBannerView,
   renderSessionPartsView,
+  resolveAssignableCoachesForSession,
   resolvePartPhaseKey,
   showSessionCloudConflictBannerView,
   syncLiveSessionAttendanceSnapshotTask,
@@ -640,23 +641,11 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderSessionParts,
       showToast,
       getSelectedBenchPlayer: () => state.selectedScrimmageBenchPlayer,
-      setSelectedBenchPlayer: (name: string | null) => {
-        state.selectedScrimmageBenchPlayer = name;
-      },
+      setSelectedBenchPlayer: (name: string | null) => { state.selectedScrimmageBenchPlayer = name; },
       getSelectedBenchPartIdx: () => state.selectedScrimmageBenchPartIdx,
-      setSelectedBenchPartIdx: (idx: number) => {
-        state.selectedScrimmageBenchPartIdx = idx;
-      },
-      openTrialPlayerModal: (partIdx: number) => {
-        if (typeof (window as any).openTrialPlayerModal === 'function') {
-          (window as any).openTrialPlayerModal(partIdx);
-        }
-      },
-      openClubCallUpModal: (mode: string, partIdx: number) => {
-        if (typeof (window as any).openClubCallUpModal === 'function') {
-          (window as any).openClubCallUpModal(mode, partIdx);
-        }
-      },
+      setSelectedBenchPartIdx: (idx: number) => { state.selectedScrimmageBenchPartIdx = idx; },
+      openTrialPlayerModal: (partIdx: number) => (window as any).openTrialPlayerModal?.(partIdx),
+      openClubCallUpModal: (mode: string, partIdx: number) => (window as any).openClubCallUpModal?.(mode, partIdx),
       syncMasterRosterToGameDay: (opts?: Record<string, any>) => deps.syncMasterRosterToGameDay(opts),
       persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
       renderRoster: () => deps.renderRoster(),
@@ -672,17 +661,12 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       currentEditingSessionId: state.currentEditingSessionId,
       savedSessions: state.savedSessions,
       getActiveBuilderPhaseTab: () => state.activeBuilderPhaseTab,
-      setActiveBuilderPhaseTab: (tab: string) => {
-        state.activeBuilderPhaseTab = tab;
-      },
+      setActiveBuilderPhaseTab: (tab: string) => { state.activeBuilderPhaseTab = tab; },
       getHiddenBuilderPhases: () => state.hiddenBuilderPhases,
-      setHiddenBuilderPhases: (phases: MovableBuilderPhaseKey[]) => {
-        state.hiddenBuilderPhases = Array.isArray(phases) ? phases : [];
-      },
+      setHiddenBuilderPhases: (phases: MovableBuilderPhaseKey[]) => { state.hiddenBuilderPhases = Array.isArray(phases) ? phases : []; },
       getBuilderTabOrder: () => state.builderTabOrder,
-      setBuilderTabOrder: (order: string[]) => {
-        state.builderTabOrder = Array.isArray(order) ? order : [];
-      },
+      setBuilderTabOrder: (order: string[]) => { state.builderTabOrder = Array.isArray(order) ? order : []; },
+      getAssignableCoaches: () => resolveAssignableCoachesForSession(state),
       onAddPartFromPlusMenu: (partType: string) => {
         if (state.isSessionReadOnlyView) state.isSessionReadOnlyView = false;
         addSessionPartToBuilderTask(partType, { fromPlusMenu: true }, {

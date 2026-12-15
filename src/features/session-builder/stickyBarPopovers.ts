@@ -109,6 +109,16 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       closeAllStickyUpMenus();
     });
   }
+  if (typeof window !== 'undefined') {
+    let resizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        opts.updateStickyActionBar();
+      });
+    });
+  }
 
   document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page], #stickyGamedayDesktopPages [data-gameday-page]').forEach(el => {
     el.addEventListener('click', () => {

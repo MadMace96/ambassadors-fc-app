@@ -10,7 +10,6 @@ import {
 import { createTeamTalkStandardPart, getSessionPartTypeDisplayLabel } from './templates.ts';
 
 export interface AppendDrillOptions {
-  stationPrefix?: string;
   targetPartIdx?: number;
 }
 
@@ -24,8 +23,7 @@ export function appendDrillToCurrentSessionTask(
   }
 ): boolean {
   if (!d) return false;
-  const stationPrefix = String(options.stationPrefix || '').trim();
-  const formattedTitle = stationPrefix ? stationPrefix + ' — ' + d.title : d.title;
+  const formattedTitle = d.title;
   const targetPartIdx = typeof options.targetPartIdx === 'number' ? options.targetPartIdx : -1;
 
   const clonedVariations = Array.isArray(d.videoVariations)

@@ -74,18 +74,6 @@
   color: var(--afc-text-subtle, #64748b);
 }
 
-.cal-top-agenda-quick-add {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-}
-
-.cal-top-agenda-quick-add .btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .cal-top-agenda-body {
   display: flex;
   flex-direction: column;
@@ -190,15 +178,6 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--afc-text-subtle, #64748b);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
-.cal-top-agenda-empty-hint {
-  color: #475569;
-  font-weight: 700;
 }
 
 .cal-top-agenda-nextup-wrap {
@@ -228,10 +207,6 @@
   }
   .cal-top-agenda-row {
     padding: 12px;
-  }
-  .cal-top-agenda-quick-add {
-    width: 100%;
-    justify-content: flex-start;
   }
   .cal-top-agenda-row-actions {
     width: 100%;
@@ -279,10 +254,6 @@ html[data-resolved-theme="dark"] .cal-top-agenda-meta,
 html[data-resolved-theme="dark"] .cal-top-agenda-empty,
 html[data-resolved-theme="dark"] .cal-top-agenda-nextup-heading {
   color: var(--dark-text-muted, #949ba4);
-}
-
-html[data-resolved-theme="dark"] .cal-top-agenda-empty-hint {
-  color: var(--dark-text-secondary, #dbdee1);
 }
 
 html[data-resolved-theme="dark"] .cal-top-agenda-row {

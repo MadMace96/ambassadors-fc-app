@@ -14,6 +14,7 @@ import { bindTeamTalkPanelEvents, getActiveRosterGoalsSummary, renderTeamTalkBod
 import { openCustomPromptModal } from '../../core/uiFeedback.ts';
 import { deleteWarmupPresetTemplate, getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, loadHiddenBuiltinWarmupIds, restoreHiddenBuiltinWarmups, saveCustomWarmupTemplate } from './templates.ts';
 import { detectActiveStructureTemplateId } from './sessionStructureTemplates.ts';
+import { bindPartCoachAssignmentEvents, renderPartCoachAssignmentHtml, type AssignableCoachOption } from './coachAssignment.ts';
 
 export type BuilderPhaseTabKey =
   | 'attendance' | 'devotional' | 'teamtalk' | 'warmup' | 'technical' | 'tactical' | 'scrimmage' | 'fitness';
@@ -55,6 +56,7 @@ export interface SessionPartsEditorContext extends TeamTalkContext, ScrimmageBoa
     uniqueWatchers: number;
   };
   drillLibrary?: Array<Record<string, any>>;
+  getAssignableCoaches?: () => AssignableCoachOption[];
   getClubEngagement?: () => ClubEngagementStore;
   setClubEngagement?: (next: ClubEngagementStore) => void;
   getCurrentUser?: () => Record<string, any> | null;
@@ -130,7 +132,6 @@ const BUILDER_PLUS_MENU_ITEMS: Array<
   | { action: 'part'; partType: string; label: string }
 > = [
   { action: 'template', templateId: 'standard', label: 'Template', hint: 'Standard' },
-  { action: 'template', templateId: 'groups', label: 'Template', hint: 'Groups' },
   { action: 'template', templateId: 'stations', label: 'Template', hint: 'Stations' },
   { action: 'template', templateId: 'playing_session', label: 'Template', hint: 'Playing' },
   { action: 'part', partType: 'devotional', label: 'Devotional' },
@@ -142,14 +143,20 @@ const BUILDER_PLUS_MENU_ITEMS: Array<
   { action: 'part', partType: 'fitness', label: 'Fitness' }
 ];
 
-const MOBILE_SECTION_ADD_ITEMS: Array<{ action: 'part'; partType: string; label: string }> = [
+const MOBILE_SECTION_ADD_ITEMS: Array<
+  | { action: 'template'; templateId: string; label: string; hint: string }
+  | { action: 'part'; partType: string; label: string }
+> = [
   { action: 'part', partType: 'teamtalk', label: 'Team Talk' },
   { action: 'part', partType: 'warmup', label: 'Warm-Up' },
   { action: 'part', partType: 'technical', label: 'Technical' },
   { action: 'part', partType: 'tactical', label: 'Tactical' },
   { action: 'part', partType: 'scrimmage', label: 'Scrimmage' },
   { action: 'part', partType: 'devotional', label: 'Devotional' },
-  { action: 'part', partType: 'fitness', label: 'Fitness' }
+  { action: 'part', partType: 'fitness', label: 'Fitness' },
+  { action: 'template', templateId: 'standard', label: 'Template', hint: 'Standard' },
+  { action: 'template', templateId: 'stations', label: 'Template', hint: 'Stations' },
+  { action: 'template', templateId: 'playing_session', label: 'Template', hint: 'Playing' }
 ];
 
 function closeBuilderPhaseAddDropdown(): void {
@@ -179,8 +186,11 @@ function positionBuilderPhaseAddDropdown(anchorBtn: HTMLElement, menuEl: HTMLEle
 
 function executePlusMenuSelection(action: string, templateId: string, partType: string, onSelectPartType?: (partType: string) => void): void {
   if (action === 'template') {
-    const tplBtn = document.querySelector('[data-structure-template="' + (templateId || 'standard') + '"]') as HTMLButtonElement | null;
-    if (tplBtn) tplBtn.click();
+    document.dispatchEvent(
+      new CustomEvent('afc:apply-structure-template', {
+        detail: { templateId: templateId || 'standard' }
+      })
+    );
     return;
   }
   if (action === 'part' && partType) {
@@ -743,6 +753,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                 ? ' title="Attendance tab stays pinned first"'
                 : '') +
             '>' +
+              (canMoveTabs ? '<span class="builder-phase-tab-grip" aria-hidden="true">&#8942;&#8942;</span>' : '') +
               '<button type="button" class="builder-phase-tab-btn' +
               (isActive ? ' active' : '') +
               '" role="tab" aria-selected="' +
@@ -850,6 +861,43 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           );
           reorderMovablePhaseKey(fromKey, tabKey, insertAfter, ctx);
         });
+        const gripEl = itemEl.querySelector('.builder-phase-tab-grip') as HTMLElement | null;
+        if (gripEl) {
+          let touchTargetKey: string | null = null;
+          let touchAfter = false;
+          gripEl.addEventListener('touchstart', () => {
+            draggedPhaseTabKey = tabKey;
+            touchTargetKey = null;
+            itemEl.classList.add('tab-dragging');
+          }, { passive: true });
+          gripEl.addEventListener('touchmove', e => {
+            if (!draggedPhaseTabKey) return;
+            const pt = (e as TouchEvent).touches && (e as TouchEvent).touches[0];
+            if (!pt) return;
+            e.preventDefault();
+            const hovered = document.elementFromPoint(pt.clientX, pt.clientY)?.closest('.builder-phase-tab-item:not(.is-locked)') as HTMLElement | null;
+            phaseTabsEl.querySelectorAll('.builder-phase-tab-item').forEach(el => el.classList.remove('drag-over-left', 'drag-over-right'));
+            const toKey = hovered?.getAttribute('data-builder-phase') || '';
+            if (hovered && toKey && toKey !== tabKey && toKey !== 'attendance') {
+              const rect = hovered.getBoundingClientRect();
+              touchAfter = pt.clientX >= rect.left + rect.width / 2;
+              touchTargetKey = toKey;
+              hovered.classList.add(touchAfter ? 'drag-over-right' : 'drag-over-left');
+              return;
+            }
+            touchTargetKey = null;
+          }, { passive: false });
+          gripEl.addEventListener('touchend', () => {
+            const targetKey = touchTargetKey;
+            const insertAfter = touchAfter;
+            draggedPhaseTabKey = null;
+            touchTargetKey = null;
+            phaseTabsEl.querySelectorAll('.builder-phase-tab-item').forEach(el =>
+              el.classList.remove('tab-dragging', 'drag-over-left', 'drag-over-right')
+            );
+            if (targetKey && targetKey !== tabKey) reorderMovablePhaseKey(tabKey, targetKey, insertAfter, ctx);
+          });
+        }
       });
     }
 
@@ -925,6 +973,7 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
   const canSaveScrimmageOnly = !isPlayerView && isSavedReadOnly;
   const scrimmageReadOnly = isPlayerView;
+  const assignableCoaches = typeof ctx.getAssignableCoaches === 'function' ? ctx.getAssignableCoaches() : [];
 
   const cardsHtml = parts
     .map((part: SessionPart & Record<string, any>, idx: number) => {
@@ -1093,13 +1142,10 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         '" data-part-idx="' +
         idx +
         '">' +
-          '<div class="part-header part-header-stacked"' + (isReadOnly ? ' style="cursor:default;"' : ' draggable="true" data-part-idx="' + idx + '" title="Drag header or type badge to reorder this part"') + '>' +
+          '<div class="part-header part-header-stacked">' +
             '<div class="part-header-top-row">' +
               '<div class="part-header-badges">' +
-                '<span class="' + (isReadOnly ? '' : 'part-drag-handle') + '" data-part-idx="' + idx + '" style="display:inline-flex;align-items:center;gap:6px;">' +
-                  (!isReadOnly ? '<span class="part-drag-grip" aria-hidden="true">&#8942;&#8942;</span>' : '') +
-                  '<span class="badge badge-navy">' + escapeHtml(getSessionPartTypeDisplayLabel(part.type)) + '</span>' +
-                '</span>' +
+                '<span class="badge badge-navy">' + escapeHtml(getSessionPartTypeDisplayLabel(part.type)) + '</span>' +
                 (partVidMeta ? '<span class="badge badge-red">' + partVidMeta.badgeText + '</span>' : '') +
                 partCreatorTagHtml +
               '</div>' +
@@ -1119,6 +1165,14 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                   : '<label class="duration-pill part-duration-full"><span class="part-dur-label">Duration</span><span class="part-dur-input-group"><input type="number" class="part-dur-input" data-part-idx="' + idx + '" value="' + (part.duration || 15) + '" min="1" max="120"> <span>min</span></span></label>') +
               '</div>' +
             '</div>' +
+            (!isTeamTalk
+              ? renderPartCoachAssignmentHtml({
+                  part,
+                  partIdx: idx,
+                  isReadOnly,
+                  coaches: assignableCoaches
+                })
+              : '') +
             ((!isReadOnly && !isTeamTalk)
               ? '<div class="part-header-actions-row no-clean-preview">' +
                   '<button type="button" class="btn btn-outline btn-sm pick-drill-for-part-btn" data-part-idx="' + idx + '">&#128218; Pick Drill</button>' +
@@ -1159,124 +1213,9 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
         }
       });
     });
-
-    const clearPartDropHighlights = () => {
-      container.querySelectorAll('.session-part-card').forEach(c => {
-        c.classList.remove('drag-over-top', 'drag-over-bottom', 'part-dragging');
-      });
-    };
-
-    container.querySelectorAll('.part-header').forEach(node => {
-      const headerEl = node as HTMLElement;
-      const partIdx = parseInt(headerEl.dataset.partIdx || '-1', 10);
-      const cardEl = headerEl.closest('.session-part-card');
-      if (!cardEl) return;
-
-      headerEl.addEventListener('mousedown', e => {
-        const target = e.target as HTMLElement | null;
-        const isInteractiveControl = Boolean(target && target.closest('button, select, input, textarea, a, [contenteditable="true"]'));
-        headerEl.setAttribute('draggable', isInteractiveControl ? 'false' : 'true');
-      });
-      headerEl.addEventListener('mouseup', () => headerEl.setAttribute('draggable', 'true'));
-      headerEl.addEventListener('dragstart', e => {
-        const target = e.target as HTMLElement | null;
-        if (target && target.closest && target.closest('button, select, input, textarea, [contenteditable="true"]')) {
-          e.preventDefault();
-          return;
-        }
-        ctx.setDraggedPartIdx(partIdx);
-        const dt = (e as DragEvent).dataTransfer;
-        if (dt) {
-          dt.effectAllowed = 'move';
-          dt.setData('application/x-afc-session-part', String(partIdx));
-          if (typeof dt.setDragImage === 'function') {
-            try { dt.setDragImage(cardEl, 28, 22); } catch { /* ignore */ }
-          }
-        }
-        requestAnimationFrame(() => cardEl.classList.add('part-dragging'));
-      });
-      headerEl.addEventListener('dragend', () => {
-        ctx.setDraggedPartIdx(null);
-        headerEl.setAttribute('draggable', 'true');
-        clearPartDropHighlights();
-      });
-    });
-
-    container.querySelectorAll('.part-drag-handle').forEach(node => {
-      const handleEl = node as HTMLElement;
-      const fromIdx = parseInt(handleEl.dataset.partIdx || '-1', 10);
-      let touchHoverIdx: number | null = null;
-      let touchInsertAfter = false;
-      handleEl.addEventListener('touchstart', () => {
-        ctx.setDraggedPartIdx(fromIdx);
-        touchHoverIdx = null;
-        const cardEl = handleEl.closest('.session-part-card');
-        if (cardEl) cardEl.classList.add('part-dragging');
-      }, { passive: true });
-      handleEl.addEventListener('touchmove', e => {
-        if (ctx.getDraggedPartIdx() === null) return;
-        const pt = (e as TouchEvent).touches && (e as TouchEvent).touches[0];
-        if (!pt) return;
-        e.preventDefault();
-        const elUnder = document.elementFromPoint(pt.clientX, pt.clientY);
-        const hoveredCard = elUnder && (elUnder.closest('.session-part-card') as HTMLElement | null);
-        container.querySelectorAll('.session-part-card').forEach(c => c.classList.remove('drag-over-top', 'drag-over-bottom'));
-        if (hoveredCard) {
-          const toIdx = parseInt(hoveredCard.dataset.partIdx || '-1', 10);
-          if (!isNaN(toIdx) && toIdx !== fromIdx) {
-            const rect = hoveredCard.getBoundingClientRect();
-            touchInsertAfter = pt.clientY >= rect.top + rect.height / 2;
-            touchHoverIdx = toIdx;
-            hoveredCard.classList.add(touchInsertAfter ? 'drag-over-bottom' : 'drag-over-top');
-            return;
-          }
-        }
-        touchHoverIdx = null;
-      }, { passive: false });
-      handleEl.addEventListener('touchend', () => {
-        const targetIdx = touchHoverIdx;
-        const insertAfter = touchInsertAfter;
-        ctx.setDraggedPartIdx(null);
-        touchHoverIdx = null;
-        clearPartDropHighlights();
-        if (targetIdx !== null && targetIdx !== fromIdx) {
-          reorderSessionPartsTask(fromIdx, targetIdx, insertAfter, ctx);
-        }
-      });
-    });
-
-    container.querySelectorAll('.session-part-card').forEach(node => {
-      const cardEl = node as HTMLElement;
-      const toIdx = parseInt(cardEl.dataset.partIdx || '-1', 10);
-      cardEl.addEventListener('dragover', e => {
-        const dragged = ctx.getDraggedPartIdx();
-        if (dragged === null) return;
-        e.preventDefault();
-        if ((e as DragEvent).dataTransfer) (e as DragEvent).dataTransfer!.dropEffect = 'move';
-        if (dragged === toIdx) {
-          cardEl.classList.remove('drag-over-top', 'drag-over-bottom');
-          return;
-        }
-        const rect = cardEl.getBoundingClientRect();
-        const insertAfter = (e as DragEvent).clientY >= rect.top + rect.height / 2;
-        cardEl.classList.toggle('drag-over-bottom', insertAfter);
-        cardEl.classList.toggle('drag-over-top', !insertAfter);
-      });
-      cardEl.addEventListener('dragleave', e => {
-        if (ctx.getDraggedPartIdx() === null) return;
-        const rel = (e as DragEvent).relatedTarget as Node | null;
-        if (!rel || !cardEl.contains(rel)) cardEl.classList.remove('drag-over-top', 'drag-over-bottom');
-      });
-      cardEl.addEventListener('drop', e => {
-        const fromIdx = ctx.getDraggedPartIdx();
-        if (fromIdx === null) return;
-        e.preventDefault(); e.stopPropagation();
-        const rect = cardEl.getBoundingClientRect();
-        const insertAfter = (e as DragEvent).clientY >= rect.top + rect.height / 2;
-        ctx.setDraggedPartIdx(null);
-        clearPartDropHighlights();
-        reorderSessionPartsTask(fromIdx, toIdx, insertAfter, ctx);
-      });
+    bindPartCoachAssignmentEvents(container, parts, {
+      markSessionDirty: ctx.markSessionDirty,
+      renderSessionParts: ctx.renderSessionParts
     });
   }
 

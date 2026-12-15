@@ -112,8 +112,13 @@
 .team-film-editor-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 12px;
+}
+
+.team-film-editor-del-btn {
+  margin-left: auto;
 }
 
 .film-club-filter-bar {

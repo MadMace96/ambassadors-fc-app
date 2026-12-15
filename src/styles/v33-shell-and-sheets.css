@@ -440,44 +440,52 @@ html.mobile-preview-frame body:not(.player-readonly-mode) .top-bar .sticky-actio
   display: none;
 }
 
-/* Full-Width Developer / Club Admin Role Preview Bar */
+/* Compact Club Admin Role Preview Dropdown (Inline next to Mobile View) */
 .admin-role-preview-banner {
-  width: 100%;
+  width: auto;
   max-width: none;
   margin: 0;
-  background: rgba(245, 158, 11, 0.18);
-  border-top: 1px solid rgba(251, 191, 36, 0.42);
-  padding: 6px 16px;
-  color: #fef3c7;
-  display: flex;
+  padding: 0;
+  background: transparent;
+  border: none;
+  display: inline-flex;
   align-items: center;
-}
-.admin-role-preview-inner {
-  width: 100%;
-  max-width: 1220px;
-  margin: 0 auto;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.dev-preview-select-label {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #fde68a;
-  white-space: nowrap;
   flex-shrink: 0;
 }
-.dev-preview-dropdown-host {
-  flex: 1 1 auto;
-  max-width: 360px;
-  min-width: 0;
+.admin-role-preview-inner {
+  width: auto;
+  margin: 0;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
 }
-.admin-role-preview-banner .mpn-stepper-bar { display: flex; }
-.admin-role-preview-banner .mpn-dropdown-trigger { height: 30px; font-size: 0.78rem; }
-@media (max-width: 768px) {
-  .dev-preview-dropdown-host { max-width: none; }
+.dev-preview-dropdown-host {
+  flex: 0 0 auto;
+  min-width: 108px;
+  max-width: 142px;
+}
+.admin-role-preview-banner .mpn-stepper-bar { display: flex; width: auto; }
+.admin-role-preview-banner .mpn-dropdown-wrap { width: auto; flex: 0 0 auto; }
+.admin-role-preview-banner .mpn-dropdown-trigger {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 0.74rem;
+  border-radius: 8px;
+  gap: 5px;
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.5) !important;
+  color: #fde68a !important;
+}
+.admin-role-preview-banner .mpn-dropdown-menu {
+  left: auto;
+  right: 0;
+  min-width: 170px;
+  z-index: 260;
+}
+@media (max-width: 780px) {
+  .dev-preview-dropdown-host { min-width: 96px; max-width: 120px; }
+  .admin-role-preview-banner .mpn-dropdown-trigger { height: 28px; padding: 0 7px; font-size: 0.7rem; }
 }
 @media print {
   .admin-role-preview-banner { display: none !important; }

@@ -4,7 +4,7 @@ import { openCustomConfirmModal } from '../../core/uiFeedback.ts';
 import { DEFAULT_MOVABLE_PHASE_KEYS, type MovableBuilderPhaseKey } from './partsEditor.ts';
 import { buildDefaultScrimmageSlots } from './scrimmageHelpers.ts';
 
-export type SessionStructureTemplateId = 'standard' | 'groups' | 'stations' | 'playing_session';
+export type SessionStructureTemplateId = 'standard' | 'stations' | 'playing_session';
 
 export interface SessionStructureBlockSpec {
   type: string;
@@ -35,8 +35,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
     blocks: [
       {
         type: 'teamtalk',
-        title: 'Film Area',
-        builderTabLabel: 'Film Area',
+        title: 'Team Talk',
+        builderTabLabel: 'Team Talk',
         duration: 15,
         coachingPoints: '• Communicate\n• Inspire',
         notes: 'Review film clip and session focus before stepping onto the pitch.'
@@ -65,66 +65,11 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
       },
       {
         type: 'scrimmage',
-        title: 'Game',
-        builderTabLabel: 'Game',
+        title: 'Scrimmage',
+        builderTabLabel: 'Scrimmage',
         duration: 30,
         coachingPoints: '• Scrimmage—see topic in game\n• Encourage intensity',
         notes: 'Live scrimmage looking for the training topic at match intensity.'
-      },
-      {
-        type: 'devotional',
-        title: 'Devotion / Cool Down',
-        builderTabLabel: 'Devotion',
-        duration: 10,
-        coachingPoints: '• Cool Down\n• Devotion',
-        notes: 'Guided cool down and end-of-session team devotion.'
-      }
-    ]
-  },
-  {
-    id: 'groups',
-    label: 'Groups',
-    summary: '6 blocks · 100m',
-    hiddenPhaseTabs: ['fitness'],
-    tabOrder: ['teamtalk', 'warmup', 'technical', 'tactical', 'scrimmage', 'devotional', 'fitness'],
-    blocks: [
-      {
-        type: 'teamtalk',
-        title: 'Film Area',
-        builderTabLabel: 'Film Area',
-        duration: 15,
-        coachingPoints: '• Communicate\n• Inspire',
-        notes: 'Review film clip and outline positional group objectives.'
-      },
-      {
-        type: 'warmup',
-        title: 'Warm-Up',
-        duration: 15,
-        coachingPoints: '• Dynamics\n• Aerial / Ball work',
-        notes: 'Dynamic movement, aerial control, and progressive ball work.'
-      },
-      {
-        type: 'technical',
-        title: 'Technical',
-        duration: 5,
-        coachingPoints: '• Quick, explosive drills to get heart rate up\n• High energy, lots of ball work',
-        notes: 'Sharp, high-energy technical activation before splitting into groups.'
-      },
-      {
-        type: 'tactical',
-        title: 'Groups',
-        builderTabLabel: 'Groups',
-        duration: 25,
-        coachingPoints: '• Break into groups\n• Work specifically on positional needs',
-        notes: 'Split squad into positional or functional groups focused on role-specific habits.'
-      },
-      {
-        type: 'scrimmage',
-        title: 'Game',
-        builderTabLabel: 'Game',
-        duration: 30,
-        coachingPoints: '• Scrimmage—see topic in game\n• Encourage intensity',
-        notes: 'Bring groups back together in a full-intensity scrimmage.'
       },
       {
         type: 'devotional',
@@ -145,8 +90,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
     blocks: [
       {
         type: 'teamtalk',
-        title: 'Film Area',
-        builderTabLabel: 'Film Area',
+        title: 'Team Talk',
+        builderTabLabel: 'Team Talk',
         duration: 15,
         coachingPoints: '• Overview\n• Inspire',
         notes: 'Session overview, station rotation plan, and inspiring opener.'
@@ -194,8 +139,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
       },
       {
         type: 'scrimmage',
-        title: 'Game',
-        builderTabLabel: 'Game',
+        title: 'Scrimmage',
+        builderTabLabel: 'Scrimmage',
         duration: 30,
         coachingPoints: '• Scrimmage\n• Encourage intensity',
         notes: 'Live scrimmage applying station habits at game speed.'
@@ -219,8 +164,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
     blocks: [
       {
         type: 'teamtalk',
-        title: 'Film Area',
-        builderTabLabel: 'Film Area',
+        title: 'Team Talk',
+        builderTabLabel: 'Team Talk',
         duration: 15,
         coachingPoints: '• Overview Session\n• Inspire',
         notes: 'Overview of competitive playing session rules and energy.'
@@ -261,8 +206,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
       },
       {
         type: 'scrimmage',
-        title: 'Game',
-        builderTabLabel: 'Game',
+        title: 'Scrimmage',
+        builderTabLabel: 'Scrimmage',
         duration: 25,
         coachingPoints: '• Scrimmage\n• Encourage intensity',
         notes: 'Full scrimmage bringing 1v1/2v2/3v3 intensity into match play.'

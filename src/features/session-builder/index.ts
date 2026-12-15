@@ -16,4 +16,4 @@ export * from './sessionPartActions.ts';
 export * from './largeFieldModal.ts';
 export * from './largeFieldPortraitUi.ts';
 export * from './topBarContextUi.ts';
-
+export * from './coachAssignment.ts';

@@ -1,0 +1,104 @@
+/* Coach & Assistant Coach Assignment Row on Drill Blocks */
+.part-coach-assign-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+  width: 100%;
+}
+
+.part-coach-assign-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.part-coach-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.part-coach-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #0A2647;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.part-coach-tag-role {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: #1e40af;
+  opacity: 0.85;
+}
+
+.part-coach-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 0 2px;
+  min-width: 18px;
+  min-height: 18px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.part-coach-remove-btn:hover {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.part-coach-picker-wrap {
+  flex: 0 1 220px;
+  min-width: 175px;
+}
+
+.part-coach-add-select {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+html[data-resolved-theme="dark"] .part-coach-assign-label {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .part-coach-tag {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .part-coach-tag-role {
+  color: #93c5fd;
+}
+
+html[data-resolved-theme="dark"] .part-coach-remove-btn {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .part-coach-remove-btn:hover {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+}

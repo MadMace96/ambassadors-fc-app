@@ -91,12 +91,8 @@ export function renderScrimmagePanelHtml(
   const durationVal = Number(part.duration || 15);
 
   const headerHtml =
-    '<div class="part-header scrimmage-compact-header"' +
-      (isCardReadOnly ? '' : ' draggable="true" data-part-idx="' + idx + '" title="Drag header to reorder"') + '>' +
+    '<div class="part-header scrimmage-compact-header">' +
       '<div class="scrimmage-compact-title-wrap">' +
-        (!isCardReadOnly && partsCount > 1
-          ? '<span class="part-drag-handle" data-part-idx="' + idx + '"><span class="part-drag-grip" aria-hidden="true">&#8942;&#8942;</span></span>'
-          : '') +
         '<span class="scrimmage-compact-title">' + escapeHtml(displayTitle) + '</span>' +
         '<span class="scrimmage-compact-meta" aria-hidden="true">&middot;</span>' +
         '<span class="scrimmage-compact-meta">' + durationVal + ' min</span>' +

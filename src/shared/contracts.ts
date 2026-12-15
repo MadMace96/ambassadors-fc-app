@@ -146,6 +146,7 @@ export interface SessionPart {
   videoVariations?: DrillVideoVariation[];
   coachingPoints?: string;
   notes?: string;
+  assignedCoaches?: string[];
   tags?: string[];
   referenceLinks?: string[];
   comments?: DrillComment[];

@@ -217,15 +217,13 @@ function renderTeamFilmCardsMarkup(
           '</div>' +
           '<div class="team-film-card-actions">' +
             (embeddable
-              ? '<button type="button" class="btn btn-emerald btn-sm team-film-watch-btn" data-tf-id="' + idAttr + '">&#9654; Watch Inline</button>' +
-                '<a href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open Link &#8599;</a>'
+              ? '<button type="button" class="btn btn-emerald btn-sm team-film-watch-btn" data-tf-id="' + idAttr + '">&#9654; Watch</button>'
               : safeUrl
                 ? '<a href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Open Review Link &#8599;</a>'
                 : '') +
             (safeUrl ? '<button type="button" class="btn btn-outline btn-sm team-film-copy-btn" data-tf-id="' + idAttr + '">Copy</button>' : '') +
             (!isPlayerView
-              ? '<button type="button" class="btn btn-outline btn-sm team-film-edit-btn" data-tf-id="' + idAttr + '">Edit</button>' +
-                '<button type="button" class="btn btn-danger btn-sm team-film-del-btn" data-tf-id="' + idAttr + '">Delete</button>'
+              ? '<button type="button" class="btn btn-outline btn-sm team-film-edit-btn" data-tf-id="' + idAttr + '">Edit</button>'
               : '') +
           '</div>' +
         '</article>'
@@ -275,28 +273,7 @@ function bindTeamFilmCardHandlers(grid: HTMLElement, ctx: TeamFilmLibraryContext
     btn.onclick = () => {
       editingLinkId = btn.getAttribute('data-tf-id');
       renderTeamFilmLibraryView(ctx);
-    };
-  });
-  grid.querySelectorAll('.team-film-del-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const id = btn.getAttribute('data-tf-id') || '';
-      const link = links.find(l => l.id === id);
-      if (!link) return;
-      ctx.openCustomConfirmModal({
-        title: 'Delete Review Link',
-        message: 'Remove "' + (link.title || 'Review Link') + '" from ' + (ctx.activeTeamName || 'this team') + '?',
-        confirmBtnClass: 'btn btn-danger btn-sm',
-        confirmLabel: 'Delete',
-        onConfirm: () => {
-          ctx.deletedTeamFilmIds[id] = Date.now();
-          const idx = ctx.teamFilmLinks.findIndex(l => l.id === id);
-          if (idx >= 0) ctx.teamFilmLinks.splice(idx, 1);
-          if (editingLinkId === id) editingLinkId = null;
-          void ctx.onPersistTeamState();
-          ctx.onRefreshFilmTab();
-        }
-      });
+      document.getElementById('teamFilmEditorPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
   });
 }
@@ -362,6 +339,9 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
               '<div class="team-film-editor-actions">' +
                 '<button type="button" id="saveTeamFilmLinkBtn" class="btn btn-emerald btn-sm">Save Link</button>' +
                 '<button type="button" id="cancelTeamFilmLinkBtn" class="btn btn-outline btn-sm">Cancel</button>' +
+                (editingRecord
+                  ? '<button type="button" id="deleteTeamFilmLinkBtn" class="btn btn-danger btn-sm team-film-editor-del-btn">Delete</button>'
+                  : '') +
               '</div>' +
             '</div>'
           : '') +
@@ -389,6 +369,26 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
   if (addBtn) addBtn.onclick = () => { editingLinkId = editingLinkId === '__new__' ? null : '__new__'; renderTeamFilmLibraryView(ctx); };
   const cancelBtn = document.getElementById('cancelTeamFilmLinkBtn');
   if (cancelBtn) cancelBtn.onclick = () => { editingLinkId = null; renderTeamFilmLibraryView(ctx); };
+  const deleteBtn = document.getElementById('deleteTeamFilmLinkBtn');
+  if (deleteBtn && editingRecord) {
+    deleteBtn.onclick = () => {
+      const id = editingRecord.id;
+      ctx.openCustomConfirmModal({
+        title: 'Delete Review Link',
+        message: 'Remove "' + (editingRecord.title || 'Review Link') + '" from ' + (ctx.activeTeamName || 'this team') + '?',
+        confirmBtnClass: 'btn btn-danger btn-sm',
+        confirmLabel: 'Delete',
+        onConfirm: () => {
+          ctx.deletedTeamFilmIds[id] = Date.now();
+          const idx = ctx.teamFilmLinks.findIndex(l => l.id === id);
+          if (idx >= 0) ctx.teamFilmLinks.splice(idx, 1);
+          editingLinkId = null;
+          void ctx.onPersistTeamState();
+          ctx.onRefreshFilmTab();
+        }
+      });
+    };
+  }
   const saveBtn = document.getElementById('saveTeamFilmLinkBtn');
   if (saveBtn) {
     saveBtn.onclick = () => {

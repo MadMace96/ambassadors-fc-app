@@ -6,9 +6,7 @@ export interface CalendarTopAgendaCardParams {
   selectedDateIso: string;
   todayIso: string;
   activeTeamName: string;
-  hasActiveTeam: boolean;
   onJumpToToday: () => void;
-  onOpenAddEvent: (isoDate: string, kind: 'session' | 'game') => void;
   onOpenEvent: (ev: Record<string, any>, scrollToAttendance: boolean) => void;
 }
 
@@ -148,9 +146,7 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
     selectedDateIso,
     todayIso,
     activeTeamName,
-    hasActiveTeam,
     onJumpToToday,
-    onOpenAddEvent,
     onOpenEvent
   } = params;
 
@@ -190,9 +186,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
           '<span>No training sessions or games scheduled for ' +
           escapeHtml(selectedDateLabel) +
           '.</span>' +
-          (!isPlayerView && hasActiveTeam
-            ? '<span class="cal-top-agenda-empty-hint">Use + Session or + Game to schedule on this date.</span>'
-            : '') +
         '</div>' +
         (upcomingFallback
           ? '<div class="cal-top-agenda-nextup-wrap">' +
@@ -227,12 +220,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
             ? '<span class="cal-top-agenda-count tabular-nums">' + escapeHtml(countText) + '</span>'
             : '') +
         '</div>' +
-        (!isPlayerView && hasActiveTeam
-          ? '<div class="cal-top-agenda-quick-add">' +
-              '<button type="button" class="btn btn-primary btn-sm" id="calTopAddSessionBtn">+ Session</button>' +
-              '<button type="button" class="btn btn-emerald btn-sm" id="calTopAddGameBtn">+ Game</button>' +
-            '</div>'
-          : '') +
       '</div>' +
       '<div class="cal-top-agenda-body">' +
         rowsHtml +
@@ -241,12 +228,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
 
   const jumpBtn = document.getElementById('calTopAgendaTodayJumpBtn');
   if (jumpBtn) jumpBtn.onclick = () => onJumpToToday();
-
-  const addSessBtn = document.getElementById('calTopAddSessionBtn');
-  if (addSessBtn) addSessBtn.onclick = () => onOpenAddEvent(safeSelIso, 'session');
-
-  const addGameBtn = document.getElementById('calTopAddGameBtn');
-  if (addGameBtn) addGameBtn.onclick = () => onOpenAddEvent(safeSelIso, 'game');
 
   bannerEl.querySelectorAll('[data-agenda-open-btn="true"]').forEach(node => {
     const btn = node as HTMLButtonElement;
