@@ -5,21 +5,30 @@
 }
 .inbox-page-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 .inbox-page-title {
-  margin: 6px 0 2px;
+  margin: 0;
   font-size: 1.15rem;
   font-weight: 900;
   color: #0A2647;
 }
-.inbox-page-subtitle {
-  margin: 0;
-  font-size: 0.78rem;
-  color: #64748b;
+.inbox-phone-alerts-btn {
+  min-height: 32px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.inbox-phone-alerts-btn.is-enabled {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+.inbox-phone-alerts-btn.is-blocked {
+  opacity: 0.65;
 }
 .inbox-toolbar {
   display: flex;
@@ -170,7 +179,11 @@ html[data-resolved-theme="dark"] .inbox-select-all-control,
 html[data-resolved-theme="dark"] .inbox-row-title {
   color: var(--dark-text-primary, #f2f3f5);
 }
-html[data-resolved-theme="dark"] .inbox-page-subtitle,
+html[data-resolved-theme="dark"] .inbox-phone-alerts-btn.is-enabled {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
 html[data-resolved-theme="dark"] .inbox-row-time,
 html[data-resolved-theme="dark"] .inbox-row-meta,
 html[data-resolved-theme="dark"] .inbox-empty-state {

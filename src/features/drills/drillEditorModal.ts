@@ -23,6 +23,7 @@ import {
   resolveDrillMediaCandidates,
   sanitizeExternalHttpUrl
 } from '../../shared/utils/index.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { fetchDrillMediaMeta } from './curriculumAnalytics.ts';
 import { mountBulletEditor } from '../session-builder/bulletEditor.ts';
 
@@ -30,6 +31,7 @@ export interface DrillEditorModalContext {
   getIsClubAdmin: () => boolean;
   getCurrentUserRole?: () => string;
   getCurrentUserEmail?: () => string;
+  getActiveTeamName?: () => string;
   getDrillLibrary: () => any[];
   rememberRecentDrillTags: (tagsList: string[]) => void;
   getRecentDrillTags: () => string[];
@@ -37,6 +39,7 @@ export interface DrillEditorModalContext {
   switchTab?: (tabKey: string) => void;
   markHeadCoachDrillWritePending?: () => void;
   persistCurrentTeamState: (opts?: any) => void;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   renderDrillLibrary: () => void;
   renderInBuilderDrillDrawerList: () => void;
   updateWorkspaceBadges: () => void;
@@ -1073,19 +1076,15 @@ export function createDrillEditorController(ctx: DrillEditorModalContext) {
         ctx.getDrillLibrary().unshift(createdDrill);
         closeDrillEditor();
         ctx.persistCurrentTeamState({ immediate: true });
-        ctx.renderDrillLibrary();
-        ctx.renderInBuilderDrillDrawerList();
-        ctx.updateWorkspaceBadges();
+        const team = typeof ctx.getActiveTeamName === 'function' ? ctx.getActiveTeamName() : '';
+        const today = new Date().toISOString().slice(0, 10);
+        ctx.publishActivityNotification?.({ kind: 'drill_posted', teamName: team, entityId: String(createdDrill.id), entityType: 'drill', title: 'New Drill Posted: ' + createdDrill.title, eventDate: today, targetRoles: ['Club Admin', 'Head Coach', 'Assistant Coach'], requiredLibraryAccess: 'drills' });
+        if (savedVideoUrl) ctx.publishActivityNotification?.({ kind: 'video_posted', teamName: team, entityId: String(createdDrill.id), entityType: 'video', title: 'New Training Video: ' + createdDrill.title, eventDate: today, targetRoles: ['Player', 'Team Manager'], requiredLibraryAccess: 'videos' });
+        ctx.renderDrillLibrary(); ctx.renderInBuilderDrillDrawerList(); ctx.updateWorkspaceBadges();
         if (alsoAddToSession && typeof ctx.appendDrillToCurrentSession === 'function') {
           const added = ctx.appendDrillToCurrentSession(createdDrill);
-          if (added && typeof ctx.switchTab === 'function') {
-            ctx.switchTab('builder');
-          }
-          ctx.showToast(
-            added
-              ? 'Added "' + createdDrill.title + '" to Drill Library and Session Plan!'
-              : 'Added "' + createdDrill.title + '" to Drill Library!'
-          );
+          if (added && typeof ctx.switchTab === 'function') ctx.switchTab('builder');
+          ctx.showToast(added ? 'Added "' + createdDrill.title + '" to Drill Library and Session Plan!' : 'Added "' + createdDrill.title + '" to Drill Library!');
         } else {
           ctx.showToast('Added "' + createdDrill.title + '" to Drill Library!');
         }

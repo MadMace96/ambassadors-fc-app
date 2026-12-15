@@ -119,8 +119,8 @@
   align-items: center;
   gap: 6px;
   font-size: 0.73rem;
-  font-weight: 800;
-  color: #1e4e8c;
+  font-weight: 700;
+  color: var(--afc-text-subtle, #64748b);
 }
 
 .cal-top-agenda-row.is-game .cal-top-agenda-kicker {
@@ -137,14 +137,21 @@
 }
 
 .cal-top-agenda-team {
-  color: #0284c7;
+  color: inherit;
+}
+
+.cal-top-agenda-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
 }
 
 .cal-top-agenda-draft {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 800;
   color: #b45309;
-  margin-left: 2px;
+  white-space: nowrap;
 }
 
 .cal-top-agenda-title {
@@ -265,7 +272,7 @@ html[data-resolved-theme="dark"] .cal-top-agenda-row:hover {
 }
 
 html[data-resolved-theme="dark"] .cal-top-agenda-kicker {
-  color: #93c5fd;
+  color: var(--dark-text-muted, #949ba4);
 }
 
 html[data-resolved-theme="dark"] .cal-top-agenda-row.is-game .cal-top-agenda-kicker {
@@ -273,7 +280,7 @@ html[data-resolved-theme="dark"] .cal-top-agenda-row.is-game .cal-top-agenda-kic
 }
 
 html[data-resolved-theme="dark"] .cal-top-agenda-team {
-  color: #7dd3fc;
+  color: inherit;
 }
 
 html[data-resolved-theme="dark"] .cal-top-agenda-draft {

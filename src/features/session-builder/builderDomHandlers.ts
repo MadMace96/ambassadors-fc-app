@@ -12,7 +12,6 @@ import { createTeamTalkStandardPart, isTeamTalkPart } from './templates.ts';
 import {
   applySessionStructureTemplateInBuilder,
   closePreMadeTemplatesSheet,
-  openPreMadeTemplatesSheet,
   type SessionStructureTemplateId
 } from './sessionStructureTemplates.ts';
 import { closeAllStickyUpMenus } from './stickyBarPopovers.ts';
@@ -432,13 +431,6 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   }
 
   const tplCtx = { ...ctx, setIsSessionReadOnlyView: ctx.setIsSessionReadOnlyView, setScrimmageEditUnlocked: ctx.setScrimmageEditUnlocked };
-  const openTemplatesSheetBtn = document.getElementById('openPreMadeTemplatesSheetBtn');
-  if (openTemplatesSheetBtn) {
-    openTemplatesSheetBtn.onclick = () => {
-      closeAllStickyUpMenus();
-      openPreMadeTemplatesSheet(tplCtx);
-    };
-  }
   document.addEventListener('afc:apply-structure-template', (ev: Event) => {
     const customEv = ev as CustomEvent<{ templateId?: SessionStructureTemplateId }>;
     const tplId = customEv?.detail?.templateId || 'standard';

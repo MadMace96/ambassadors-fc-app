@@ -347,19 +347,46 @@ export type ClubNotificationKind =
   | 'session_plan_posted'
   | 'game_scheduled'
   | 'drill_comment_added'
-  | 'player_goals_updated';
+  | 'player_goals_updated'
+  | 'video_posted'
+  | 'drill_posted'
+  | 'player_review_added'
+  | 'player_film_posted';
+
+export type ClubNotificationEntityType = 'session' | 'game' | 'drill' | 'player' | 'video' | 'player_film';
+
+export interface PublishNotificationInput {
+  kind: ClubNotificationKind;
+  teamName: string;
+  entityId: string;
+  entityType: ClubNotificationEntityType;
+  title: string;
+  eventDate: string;
+  eventTime?: string;
+  location?: string;
+  targetRoles?: string[];
+  targetEmails?: string[];
+  targetPlayerId?: string;
+  targetPlayerName?: string;
+  requiredLibraryAccess?: 'videos' | 'drills';
+  dedupeId?: string;
+}
 
 export interface ClubActivityNotification {
   id: string;
   kind: ClubNotificationKind;
   teamName: string;
   entityId: string;
-  entityType: 'session' | 'game' | 'drill' | 'player';
+  entityType: ClubNotificationEntityType;
   title: string;
   eventDate: string;
   eventTime?: string;
   location?: string;
   targetRoles?: string[];
+  targetEmails?: string[];
+  targetPlayerId?: string;
+  targetPlayerName?: string;
+  requiredLibraryAccess?: 'videos' | 'drills';
   actorName: string;
   actorEmail?: string;
   createdAt: number;

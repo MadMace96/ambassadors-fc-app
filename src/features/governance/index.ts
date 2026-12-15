@@ -4,4 +4,6 @@ export * from './settingsView.ts';
 export * from './clubGovernanceState.ts';
 export * from './governanceDomHandlers.ts';
 export * from './seasonAndCallUpModals.ts';
+export * from './notificationFilter.ts';
+export * from './phonePushNotifications.ts';
 export * from './notificationsController.ts';

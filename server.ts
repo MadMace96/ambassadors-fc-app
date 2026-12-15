@@ -7,6 +7,7 @@ import { registerCalendarProxyRoutes } from './server/calendarProxyRoute.ts';
 import { PUBLIC_DRILLS_DIR, registerDrillMediaUploadRoutes } from './server/drillMediaUploadRoute.ts';
 import { registerDriveMediaRoutes } from './server/driveMediaRoute.ts';
 import { registerMediaMetaRoutes } from './server/mediaMetaRoute.ts';
+import { registerPushRoutes } from './server/pushRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,6 +64,7 @@ async function startServer() {
   registerCalendarProxyRoutes(app);
   registerDriveMediaRoutes(app);
   registerMediaMetaRoutes(app);
+  registerPushRoutes(app);
 
   app.get('/firebase-applet-config.json', (req, res, next) => {
     if (!isProduction && ('import' in req.query || 'raw' in req.query || 'url' in req.query)) {

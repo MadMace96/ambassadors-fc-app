@@ -299,29 +299,22 @@ export function renderInBuilderDrillDrawerListView(ctx: BuilderPickerContext): v
     }
   }
 
-  const examplesBar = document.getElementById('drawerSearchExamplesBar');
-  if (examplesBar) {
+  const resetBtn = document.getElementById('drawerResetFiltersBtn') as HTMLButtonElement | null;
+  if (resetBtn) {
     const hasActiveFilter = Boolean(query || cat !== 'ALL' || subCat !== 'ALL' || tagVal !== 'ALL');
     if (hasActiveFilter) {
-      examplesBar.style.display = 'flex';
-      examplesBar.innerHTML =
-        '<button type="button" class="btn btn-outline btn-sm" id="drawerResetFiltersBtn" style="font-size:0.7rem;padding:2px 8px;border-radius:7px;margin-left:auto;color:#dc2626;border-color:#fca5a5;">Reset Filters (' +
-        rankedEntries.length +
-        ')</button>';
-
-      const resetBtn = document.getElementById('drawerResetFiltersBtn');
-      if (resetBtn) {
-        resetBtn.onclick = () => {
-          if (searchEl) searchEl.value = '';
-          if (catEl) catEl.value = 'ALL';
-          if (subCatEl) subCatEl.value = 'ALL';
-          if (tagEl) tagEl.value = 'ALL';
-          renderInBuilderDrillDrawerListView(ctx);
-        };
-      }
+      resetBtn.style.display = 'inline-flex';
+      resetBtn.textContent = 'Reset Filters (' + rankedEntries.length + ')';
+      resetBtn.onclick = () => {
+        if (searchEl) searchEl.value = '';
+        if (catEl) catEl.value = 'ALL';
+        if (subCatEl) subCatEl.value = 'ALL';
+        if (tagEl) tagEl.value = 'ALL';
+        renderInBuilderDrillDrawerListView(ctx);
+      };
     } else {
-      examplesBar.style.display = 'none';
-      examplesBar.innerHTML = '';
+      resetBtn.style.display = 'none';
+      resetBtn.onclick = null;
     }
   }
 

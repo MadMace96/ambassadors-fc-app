@@ -1,6 +1,7 @@
-import type { PlayerRecord, TeamFilmLinkRecord } from '../../shared/contracts.ts';
+import type { PlayerRecord, PublishNotificationInput, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 import { isEmbeddableVideoSource, sanitizeExternalHttpUrl } from '../../shared/utils/media.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 import { getTacticalTechnicalYouTubeVideos, renderVideoLibraryView } from './libraryView.ts';
 
 const TEAM_FILM_CATEGORIES = ['Personal Review', 'Match Film', 'Training Clip', '1-on-1 Feedback'];
@@ -20,6 +21,8 @@ export interface TeamFilmLibraryContext {
   rosterPlayers: PlayerRecord[];
   teamFilmLinks: TeamFilmLinkRecord[];
   deletedTeamFilmIds: Record<string, number>;
+  userAccessRegistry?: Record<string, any>;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   onSelectTeam: (teamName: string) => void;
   onPersistTeamState: () => Promise<void> | void;
   onRefreshFilmTab: () => void;
@@ -402,15 +405,42 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
       const category = (document.getElementById('teamFilmCategorySelect') as HTMLSelectElement | null)?.value.trim() || 'Personal Review';
       const eventDate = (document.getElementById('teamFilmDateInput') as HTMLInputElement | null)?.value.trim() || getLocalTodayIso();
       const notes = (document.getElementById('teamFilmNotesInput') as HTMLTextAreaElement | null)?.value.trim() || '';
+      const wasNew = !editingRecord;
+      const prevPlayer = editingRecord ? String(editingRecord.playerName || '').trim() : '';
+      const savedId = editingRecord ? editingRecord.id : 'tf_' + now + '_' + Math.random().toString(36).slice(2, 7);
       if (editingRecord) {
         Object.assign(editingRecord, { title, url: safeUrl, playerName, category, eventDate, notes, updatedAt: now });
       } else {
         ctx.teamFilmLinks.unshift({
-          id: 'tf_' + now + '_' + Math.random().toString(36).slice(2, 7),
+          id: savedId,
           title, url: safeUrl, playerName, category, eventDate, notes,
           createdByName: String(ctx.currentUser?.displayName || '').trim(),
           createdByEmail: String(ctx.currentUser?.email || '').trim().toLowerCase(),
           createdAt: now, updatedAt: now
+        });
+      }
+      if (playerName && (wasNew || prevPlayer !== playerName)) {
+        const matched = ctx.rosterPlayers.find(p => p && String(p.name || '').trim().toLowerCase() === playerName.toLowerCase()) || { name: playerName };
+        notifyTargetedPlayer(ctx.publishActivityNotification, {
+          kind: 'player_film_posted',
+          entityType: 'player_film',
+          entityId: savedId,
+          title: 'New Film Posted for ' + playerName + ': ' + title,
+          teamName: ctx.activeTeamName,
+          player: matched,
+          userAccessRegistry: ctx.userAccessRegistry,
+          requiredLibraryAccess: 'videos',
+          eventDate
+        });
+      } else if (!playerName && wasNew) {
+        ctx.publishActivityNotification?.({
+          kind: 'video_posted',
+          teamName: ctx.activeTeamName || '',
+          entityId: savedId,
+          entityType: 'player_film',
+          title: 'New Team Film Posted: ' + title,
+          eventDate,
+          requiredLibraryAccess: 'videos'
         });
       }
       editingLinkId = null;

@@ -76,8 +76,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
         title: 'Devotion / Cool Down',
         builderTabLabel: 'Devotion',
         duration: 10,
-        coachingPoints: '• Cool Down\n• Devotion',
-        notes: 'Guided cool down and end-of-session team devotion.'
+        coachingPoints: '',
+        notes: ''
       }
     ]
   },
@@ -150,8 +150,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
         title: 'Devotion / Cool Down',
         builderTabLabel: 'Devotion',
         duration: 10,
-        coachingPoints: '• Cool Down\n• Devotion',
-        notes: 'Guided cool down and end-of-session team devotion.'
+        coachingPoints: '',
+        notes: ''
       }
     ]
   },
@@ -217,8 +217,8 @@ export const SESSION_STRUCTURE_TEMPLATES: SessionStructureTemplateDef[] = [
         title: 'Devotion / Cool Down',
         builderTabLabel: 'Devotion',
         duration: 10,
-        coachingPoints: '• Cool Down\n• Devotion',
-        notes: 'Guided cool down and end-of-session team devotion.'
+        coachingPoints: '',
+        notes: ''
       }
     ]
   }

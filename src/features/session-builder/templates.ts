@@ -112,44 +112,7 @@ export interface WarmupPresetTemplate {
 const CUSTOM_WARMUP_TEMPLATES_STORAGE_KEY = 'afc_custom_warmup_templates';
 const HIDDEN_BUILTIN_WARMUPS_STORAGE_KEY = 'afc_hidden_builtin_warmups';
 
-export const WARMUP_PRESET_TEMPLATES: WarmupPresetTemplate[] = [
-  {
-    id: 'warmup_dynamic_ball_mastery',
-    label: 'Dynamic Mobility & Ball Mastery (15m)',
-    title: 'Dynamic Mobility & Ball Mastery',
-    duration: 15,
-    coachingPoints:
-      '• Quality ankles/knees/hips activation before top speed\n• Keep head up between ball mastery touches\n• Progressive tempo from light rhythm to sharp cuts',
-    notes: '• 5 min FIFA 11+ mobility sequence\n• 5 min 2-cone toe taps, sole rolls & inside-outside weaves\n• 5 min acceleration bursts & decel checks'
-  },
-  {
-    id: 'warmup_rondo_activation',
-    label: 'Rondo & Passing Activation (15m)',
-    title: 'Rondo & Passing Activation',
-    duration: 15,
-    coachingPoints:
-      '• Open hips before ball arrives\n• Quick reactions on turnover to win ball in 5 seconds\n• Crisp 1-2 touch tempo with vocal support',
-    notes: '• 4v1 or 5v2 grids (10x10 yds)\n• Dynamic stretches between 90-second reps\n• Progress to 1-touch or split-pass bonus points'
-  },
-  {
-    id: 'warmup_saq_speed_agility',
-    label: 'SAQ Speed & Agility Primer (12m)',
-    title: 'SAQ Speed & Agility Primer',
-    duration: 12,
-    coachingPoints:
-      '• Drive knees and arms cleanly through first 3 steps\n• Drop hips on change of direction\n• Explosive reaction to visual coach cue',
-    notes: '• Ladder quick-feet + low hurdle hops\n• Mirror tag 1v1 over 8 yards\n• Finish with 2 x 15-yard reactive sprints'
-  },
-  {
-    id: 'warmup_technical_passing_primer',
-    label: 'Technical Y-Passing Primer (15m)',
-    title: 'Technical Y-Passing Primer',
-    duration: 15,
-    coachingPoints:
-      '• Check off cone right before pass is struck\n• Receive across back foot to play forward\n• Follow pass at match jog into next station',
-    notes: '• Y-shape passing diamond (12-15 yd legs)\n• Up-back-through pattern with dynamic lunge/skip return\n• Switch rotation direction at halfway mark'
-  }
-];
+export const WARMUP_PRESET_TEMPLATES: WarmupPresetTemplate[] = [];
 
 export function loadHiddenBuiltinWarmupIds(): string[] {
   try {

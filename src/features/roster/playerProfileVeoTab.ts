@@ -1,10 +1,15 @@
 import { EVAL_WINDOW_META, RUBRIC_MATRIX } from '../../shared/constants.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { resolveRubricRoleFromPositions } from '../../shared/utils/evaluation.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 
 export interface PlayerVeoTabDeps {
   player: Record<string, any>;
   currentUser: Record<string, any> | null;
+  activeTeamName?: string;
+  userAccessRegistry?: Record<string, any>;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   isReadOnlyForPlayer?: boolean;
   persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
   refreshModalHeader: () => void;
@@ -32,7 +37,17 @@ export function populatePlayerVeoSkillSuggestions(player: Record<string, any>): 
 }
 
 export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => void {
-  const { player, currentUser, isReadOnlyForPlayer = false, persistCurrentTeamState, refreshModalHeader, showToast } = deps;
+  const {
+    player,
+    currentUser,
+    activeTeamName = '',
+    userAccessRegistry,
+    publishActivityNotification,
+    isReadOnlyForPlayer = false,
+    persistCurrentTeamState,
+    refreshModalHeader,
+    showToast
+  } = deps;
 
   const renderPlayerVeoClips = () => {
     const listContainer = document.getElementById('playerVeoClipsList');
@@ -158,6 +173,16 @@ export function bindAndRenderPlayerVeoClipsTab(deps: PlayerVeoTabDeps): () => vo
       persistCurrentTeamState({ immediate: true });
       refreshModalHeader();
       renderPlayerVeoClips();
+      notifyTargetedPlayer(publishActivityNotification, {
+        kind: 'player_film_posted',
+        entityType: 'player',
+        entityId: 'veo',
+        title: 'New Veo Film Added to Your Profile: ' + titleVal,
+        teamName: activeTeamName,
+        player,
+        userAccessRegistry,
+        requiredLibraryAccess: 'videos'
+      });
       showToast("Saved Veo clip to " + player.name + "'s film repository!");
     };
   }

@@ -203,20 +203,21 @@ body.clean-preview-mode .sb-meta-collapsible { display: flex !important; }
 body.clean-preview-mode .sb-plan-toggle-btn { background: transparent; border: none; cursor: default; }
 body.clean-preview-mode .sb-plan-toggle-caret { display: none; }
 .sb-banner-close-x {
-  width: 44px;
+  width: 100%;
   min-height: 40px;
   height: auto;
-  padding: 0 !important;
+  padding: 8px 12px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem !important;
+  font-size: 0.79rem !important;
+  font-weight: 800 !important;
   line-height: 1;
   border-radius: 0 !important;
   border: none !important;
   border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
   background: transparent !important;
-  flex-shrink: 0;
+  white-space: nowrap;
 }
 html[data-resolved-theme="dark"] #sessionBuilderModal,
 html[data-resolved-theme="dark"] #sessionBuilderModal .sb-modal-box { background: var(--dark-bg-canvas); border: none; }
@@ -243,15 +244,15 @@ html[data-resolved-theme="dark"] #sessionBuilderModal .sb-modal-header { backgro
     padding: 0 !important;
   }
   .sb-banner-header-row { flex-wrap: wrap; gap: 0; }
-  .sb-plan-toggle-btn { order: 1; flex: 1 1 auto; min-width: 0; padding: 8px 12px; font-size: 0.84rem; gap: 6px; min-height: 40px; cursor: pointer; }
+  .sb-plan-toggle-btn { order: 1; flex: 1 1 100%; width: 100%; min-width: 0; padding: 8px 12px; font-size: 0.84rem; gap: 6px; min-height: 40px; cursor: pointer; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
   .sb-plan-toggle-btn:hover { background: rgba(255, 255, 255, 0.1); }
   .sb-plan-toggle-caret { display: inline-block; }
-  .sb-banner-top-right { order: 2; flex: 0 0 auto; min-width: 0; gap: 0; }
+  .sb-banner-top-right { order: 2; flex: 0 0 100%; width: 100%; min-width: 0; }
   .sb-meta-collapsible { order: 3; flex: 0 0 100%; width: 100%; display: block; padding: 12px 14px; border-left: none; border-top: 1px solid rgba(255, 255, 255, 0.16); }
   .sb-meta-collapsible[hidden] { display: none; }
   .sb-meta-collapsible .session-meta-grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
-  .sb-duration-chip { flex: 0 0 auto; min-width: 0; padding: 8px 12px; font-size: 0.74rem; }
-  .sb-banner-close-x { flex: 0 0 42px; width: 42px; min-height: 40px; }
+  .sb-duration-chip { min-width: 0; border-left: none; padding: 8px 10px; font-size: 0.75rem; }
+  .sb-banner-close-x { width: 100%; min-height: 40px; padding: 8px 10px !important; font-size: 0.75rem !important; }
 }
 
 .sb-picker-backdrop {
@@ -450,6 +451,23 @@ html[data-resolved-theme="dark"] .sb-session-actions-dropdown {
   background: var(--dark-bg-surface); border-color: var(--dark-border-strong); box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
 }
 html[data-resolved-theme="dark"] .sb-actions-meta { color: var(--dark-text-muted); border-bottom-color: var(--dark-border); }
+
+.drawer-more-filters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-items: end; }
+.drawer-filter-field { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.drawer-filter-field .label { margin-bottom: 0; font-size: 0.68rem; }
+.drawer-filter-field .select { min-height: 34px; padding: 5px 10px; font-size: 0.8rem; }
+.drawer-insert-select { font-weight: 700; }
+.drawer-tag-reset-field { grid-column: 1 / -1; }
+.drawer-tag-reset-row { display: flex; align-items: center; gap: 8px; }
+.drawer-tag-reset-row .select { flex: 1 1 auto; min-width: 0; }
+.drawer-reset-filters-btn { flex: 0 0 auto; min-height: 34px; padding: 0 11px; font-size: 0.74rem; font-weight: 700; white-space: nowrap; color: #dc2626; border-color: #fca5a5; }
+.drawer-reset-filters-btn:hover { background: #fef2f2; border-color: #ef4444; }
+html[data-resolved-theme="dark"] .drawer-reset-filters-btn { color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); background: rgba(127, 29, 29, 0.18); }
+html[data-resolved-theme="dark"] .drawer-reset-filters-btn:hover { background: rgba(127, 29, 29, 0.34); border-color: #f87171; }
+@media (min-width: 720px) {
+  .drawer-more-filters-grid { grid-template-columns: minmax(175px, 1.15fr) minmax(155px, 1fr) minmax(220px, 1.35fr); }
+  .drawer-tag-reset-field { grid-column: auto; }
+}
 
 @media print {
   body.clean-preview-mode { padding-top: 0 !important; }

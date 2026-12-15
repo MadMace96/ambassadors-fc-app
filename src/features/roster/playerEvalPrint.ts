@@ -1,4 +1,6 @@
 import { DEFAULT_CLUB_BRANDING, EVAL_WINDOW_META, RUBRIC_MATRIX } from '../../shared/constants.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
+import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 import {
   computeEvaluationAverage,
   countEvaluationNotObservedFields,
@@ -41,25 +43,16 @@ export interface EvalWorkspaceRenderContext {
   renderEvalWorkspace: () => void;
   populateVeoSkillSuggestions: () => void;
   showToast: (msg: string) => void;
+  userAccessRegistry?: Record<string, any>;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
 }
 
 export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): void {
   const {
-    player,
-    activeEvalWindowTab,
-    activeTeamName,
-    currentUser,
-    currentUserRole = '',
-    seasonsRegistry,
-    archivedSeasonSnapshots,
-    permanentPlayersRegistry,
-    computeDefaultSeasonCode,
-    ensurePlayerIdentityId,
-    persistCurrentTeamState,
-    refreshModalHeader,
-    renderEvalWorkspace,
-    populateVeoSkillSuggestions,
-    showToast
+    player, activeEvalWindowTab, activeTeamName, currentUser, currentUserRole = '', seasonsRegistry,
+    archivedSeasonSnapshots, permanentPlayersRegistry, computeDefaultSeasonCode, ensurePlayerIdentityId,
+    persistCurrentTeamState, refreshModalHeader, renderEvalWorkspace, populateVeoSkillSuggestions, showToast,
+    userAccessRegistry, publishActivityNotification
   } = ctx;
 
   const isPlayerViewOnly = currentUserRole === 'Player';
@@ -618,9 +611,11 @@ export function renderPlayerEvalWorkspaceBody(ctx: EvalWorkspaceRenderContext): 
       player.evaluations[activeEvalWindowTab] = JSON.parse(JSON.stringify(workingEval));
       player.rubricRole = workingEval.rubricRole; player.updatedAt = workingEval.updatedAt;
       persistCurrentTeamState({ immediate: true });
-      refreshModalHeader();
-      renderEvalWorkspace();
+      refreshModalHeader(); renderEvalWorkspace();
       const winMeta = EVAL_WINDOW_META.find(w => w.id === activeEvalWindowTab);
+      if (workingEval.scoreGateState !== 'draft_gated' && (countEvaluationRatedFields(workingEval) > 0 || countEvaluationNotObservedFields(workingEval) > 0)) {
+        notifyTargetedPlayer(publishActivityNotification, { kind: 'player_review_added', entityType: 'player', entityId: 'reviews', title: 'New Profile Review Posted: ' + (winMeta ? winMeta.label : 'Evaluation'), teamName: activeTeamName, player, userAccessRegistry });
+      }
       showToast('Saved ' + (winMeta ? winMeta.label : 'Review Window') + ' for ' + player.name + '!');
     };
   }

@@ -220,3 +220,58 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event && event.data ? event.data.json() : {};
+  } catch {
+    try {
+      payload = { body: event && event.data ? event.data.text() : '' };
+    } catch {
+      payload = {};
+    }
+  }
+  const data = (payload && typeof payload.data === 'object' && payload.data) || {};
+  const title = (payload && payload.title) || 'Ambassadors FC';
+  const options = {
+    body: (payload && payload.body) || 'New update in Ambassadors FC',
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
+    tag: (payload && payload.tag) || data.id || 'afc-alert',
+    renotify: true,
+    data
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = (event.notification && event.notification.data) || {};
+  const qs = new URLSearchParams();
+  if (data.id) qs.set('notifId', String(data.id));
+  if (data.kind) qs.set('notifKind', String(data.kind));
+  if (data.entityType) qs.set('notifEntityType', String(data.entityType));
+  if (data.entityId) qs.set('notifEntityId', String(data.entityId));
+  if (data.teamName) qs.set('notifTeam', String(data.teamName));
+  if (data.title) qs.set('notifTitle', String(data.title));
+  const targetUrl = '/?' + qs.toString();
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          try {
+            client.postMessage({ type: 'AFC_NOTIFICATION_CLICK', data });
+          } catch {}
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
+});
+

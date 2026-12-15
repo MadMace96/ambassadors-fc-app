@@ -1,99 +1,30 @@
 import type { ClubActivityNotification, ClubNotificationKind } from '../../shared/contracts.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  deleteNotificationsForUser,
+  doesNotificationMatchRecipient,
+  isNotificationDeleted,
+  isNotificationUnread,
+  loadReadNotificationsState,
+  markAllRelevantNotificationsReadForUser,
+  markNotificationReadForUser
+} from './notificationFilter.ts';
+import { showLocalOsNotification, updatePhoneAlertsButtonUi } from './phonePushNotifications.ts';
+
+export {
+  deleteNotificationsForUser,
+  getNotificationsReadStorageKey,
+  isNotificationDeleted,
+  isNotificationUnread,
+  loadReadNotificationsState,
+  markAllRelevantNotificationsReadForUser,
+  markNotificationReadForUser,
+  saveReadNotificationsState,
+  type UserNotificationsReadState
+} from './notificationFilter.ts';
 
 export const CLUB_NOTIFICATIONS_STORAGE_KEY = 'afc_club_notifications';
 const MAX_CLUB_NOTIFICATIONS = 60;
-
-export interface UserNotificationsReadState {
-  readIds: Record<string, number>;
-  readAllBeforeTs: number;
-  deletedIds: Record<string, number>;
-}
-
-export function getNotificationsReadStorageKey(email: string): string {
-  const clean = String(email || 'guest').trim().toLowerCase() || 'guest';
-  return 'afc_notifications_read_' + clean;
-}
-
-export function loadReadNotificationsState(email: string): UserNotificationsReadState {
-  try {
-    const raw = JSON.parse(localStorage.getItem(getNotificationsReadStorageKey(email)) || 'null');
-    if (raw && typeof raw === 'object') {
-      return {
-        readIds: raw.readIds && typeof raw.readIds === 'object' ? raw.readIds : {},
-        readAllBeforeTs: Number(raw.readAllBeforeTs || 0),
-        deletedIds: raw.deletedIds && typeof raw.deletedIds === 'object' ? raw.deletedIds : {}
-      };
-    }
-  } catch {
-    /* ignore */
-  }
-  return { readIds: {}, readAllBeforeTs: 0, deletedIds: {} };
-}
-
-export function saveReadNotificationsState(email: string, stateObj: UserNotificationsReadState): void {
-  try {
-    localStorage.setItem(getNotificationsReadStorageKey(email), JSON.stringify(stateObj));
-  } catch {
-    /* ignore */
-  }
-}
-
-export function isNotificationDeleted(
-  notif: ClubActivityNotification,
-  userEmail: string,
-  readState?: UserNotificationsReadState
-): boolean {
-  if (!notif || !notif.id) return false;
-  const rs = readState || loadReadNotificationsState(String(userEmail || '').trim().toLowerCase());
-  return Boolean(rs.deletedIds && rs.deletedIds[notif.id]);
-}
-
-export function isNotificationUnread(
-  notif: ClubActivityNotification,
-  userEmail: string,
-  readState?: UserNotificationsReadState
-): boolean {
-  const cleanEmail = String(userEmail || '').trim().toLowerCase();
-  const rs = readState || loadReadNotificationsState(cleanEmail);
-  if (rs.deletedIds && rs.deletedIds[notif.id]) return false;
-  if (rs.readIds && rs.readIds[notif.id]) return false;
-  if (rs.readAllBeforeTs > 0 && Number(notif.createdAt || 0) <= rs.readAllBeforeTs) return false;
-  return true;
-}
-
-export function markNotificationReadForUser(email: string, notificationId: string): void {
-  if (!notificationId) return;
-  const rs = loadReadNotificationsState(email);
-  rs.readIds[notificationId] = Date.now();
-  saveReadNotificationsState(email, rs);
-}
-
-export function markAllRelevantNotificationsReadForUser(
-  email: string,
-  notifications: ClubActivityNotification[]
-): void {
-  const rs = loadReadNotificationsState(email);
-  const nowTs = Date.now();
-  notifications.forEach(n => {
-    if (n && n.id) rs.readIds[n.id] = nowTs;
-  });
-  rs.readAllBeforeTs = Math.max(rs.readAllBeforeTs || 0, nowTs);
-  saveReadNotificationsState(email, rs);
-}
-
-export function deleteNotificationsForUser(email: string, notificationIds: string[]): void {
-  if (!Array.isArray(notificationIds) || notificationIds.length === 0) return;
-  const rs = loadReadNotificationsState(email);
-  const nowTs = Date.now();
-  notificationIds.forEach(id => {
-    if (id) {
-      rs.deletedIds[id] = nowTs;
-      rs.readIds[id] = nowTs;
-    }
-  });
-  saveReadNotificationsState(email, rs);
-}
 
 export function saveClubNotificationsLocal(list: ClubActivityNotification[]): void {
   try {
@@ -136,22 +67,22 @@ export function getRelevantClubNotifications(
   allNotifications: ClubActivityNotification[],
   userTeams: string[],
   isClubAdmin: boolean,
-  userRole?: string
+  userRole?: string,
+  userEmail?: string,
+  userLibraryAccess?: { drills?: boolean; videos?: boolean } | null,
+  playerNames?: string[]
 ): ClubActivityNotification[] {
-  const allowedTeams = new Set((Array.isArray(userTeams) ? userTeams : []).map(t => String(t || '').trim().toLowerCase()));
-  const effectiveRole = String(userRole || (isClubAdmin ? 'Club Admin' : '')).trim();
   return (Array.isArray(allNotifications) ? allNotifications : [])
-    .filter(n => {
-      if (!n || !n.id) return false;
-      const teamOk = isClubAdmin || !String(n.teamName || '').trim() || allowedTeams.has(String(n.teamName || '').trim().toLowerCase());
-      if (!teamOk) return false;
-      if (Array.isArray(n.targetRoles) && n.targetRoles.length > 0 && effectiveRole) {
-        if (!n.targetRoles.includes(effectiveRole)) {
-          return Boolean(isClubAdmin && n.targetRoles.includes('Club Admin'));
-        }
-      }
-      return true;
-    })
+    .filter(n =>
+      doesNotificationMatchRecipient(n, {
+        userTeams,
+        isClubAdmin,
+        userRole,
+        userEmail,
+        userLibraryAccess,
+        playerNames
+      })
+    )
     .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 }
 
@@ -172,42 +103,20 @@ export function formatNotificationRelativeTime(ts: number): string {
 }
 
 export function getNotificationKindLabel(kind: ClubNotificationKind): { badgeClass: string; label: string } {
-  if (kind === 'session_plan_posted') {
-    return { badgeClass: 'badge-emerald', label: 'Session Plan' };
-  }
-  if (kind === 'game_scheduled') {
-    return { badgeClass: 'badge-amber', label: 'Game Scheduled' };
-  }
-  if (kind === 'drill_comment_added') {
-    return { badgeClass: 'badge-amber', label: 'Drill Note' };
-  }
-  if (kind === 'player_goals_updated') {
-    return { badgeClass: 'badge-emerald', label: 'Player Goals' };
-  }
+  if (kind === 'session_plan_posted') return { badgeClass: 'badge-emerald', label: 'Session Plan' };
+  if (kind === 'game_scheduled') return { badgeClass: 'badge-amber', label: 'Game Scheduled' };
+  if (kind === 'drill_comment_added') return { badgeClass: 'badge-amber', label: 'Player / Drill Note' };
+  if (kind === 'player_goals_updated') return { badgeClass: 'badge-emerald', label: 'Player Goals' };
+  if (kind === 'video_posted') return { badgeClass: 'badge-navy', label: 'New Video' };
+  if (kind === 'drill_posted') return { badgeClass: 'badge-emerald', label: 'New Drill' };
+  if (kind === 'player_review_added') return { badgeClass: 'badge-emerald', label: 'Profile Review' };
+  if (kind === 'player_film_posted') return { badgeClass: 'badge-navy', label: 'New Player Film' };
   return { badgeClass: 'badge-navy', label: 'New Training' };
 }
 
 export function fireBrowserNotificationPopup(notif: ClubActivityNotification): void {
-  if (typeof window === 'undefined' || !('Notification' in window)) return;
-  if (Notification.permission !== 'granted') return;
-  try {
-    const meta = getNotificationKindLabel(notif.kind);
-    const title = meta.label + (notif.teamName ? ' • ' + notif.teamName : '');
-    const n = new Notification(title, {
-      body: notif.title || 'New update in Ambassadors FC',
-      tag: notif.id
-    });
-    n.onclick = () => {
-      try {
-        window.focus();
-      } catch {
-        /* ignore */
-      }
-      n.close();
-    };
-  } catch {
-    /* ignore */
-  }
+  const meta = getNotificationKindLabel(notif.kind);
+  void showLocalOsNotification(notif, meta.label);
 }
 
 export interface NotificationsModalContext {
@@ -215,6 +124,8 @@ export interface NotificationsModalContext {
   getCurrentUserRole?: () => string;
   getIsClubAdmin: () => boolean;
   getUserTeams: () => string[];
+  getUserLibraryAccess?: () => { drills: boolean; videos: boolean };
+  getCurrentPlayerNames?: () => string[];
   getActiveTeamName: () => string;
   getClubNotifications: () => ClubActivityNotification[];
   getSavedSessions: () => Array<Record<string, any>>;
@@ -226,6 +137,7 @@ export interface NotificationsModalContext {
   loadGameIntoPlanner: (game: Record<string, any>) => void;
   openPlayerProfileByIdx?: (idx: number, initialTab?: string) => void;
   openDrillLibraryWithFilter?: (searchTerm: string) => void;
+  openFilmSubTab?: (subtab: 'club' | 'team') => void;
   switchTab: (tabKey: string) => void;
   renderCalendar: () => void;
   showToast: (msg: string) => void;
@@ -236,13 +148,17 @@ export function updateNotificationsBadgeView(
   userTeams: string[],
   isClubAdmin: boolean,
   userEmail: string,
-  userRole?: string
+  userRole?: string,
+  userLibraryAccess?: { drills?: boolean; videos?: boolean } | null,
+  playerNames?: string[]
 ): void {
   const navBtn = document.getElementById('navNotificationsBtn');
   const desktopBtn = document.getElementById('desktopNavInboxBtn');
   const badgeIds = ['navNotificationCountBadge', 'desktopNavInboxBadge'];
   const isBlocked = !String(userEmail || '').trim() || Boolean(navBtn && navBtn.style.display === 'none');
-  const relevant = isBlocked ? [] : getRelevantClubNotifications(allNotifications, userTeams, isClubAdmin, userRole);
+  const relevant = isBlocked
+    ? []
+    : getRelevantClubNotifications(allNotifications, userTeams, isClubAdmin, userRole, userEmail, userLibraryAccess, playerNames);
   const rs = loadReadNotificationsState(userEmail);
   const unreadCount = isBlocked
     ? 0
@@ -271,6 +187,8 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
 
   const getEmail = () => String((ctx.getCurrentUser() && ctx.getCurrentUser()!.email) || '').trim().toLowerCase();
   const getRole = () => (typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : '');
+  const getLib = () => (typeof ctx.getUserLibraryAccess === 'function' ? ctx.getUserLibraryAccess() : null);
+  const getPlayers = () => (typeof ctx.getCurrentPlayerNames === 'function' ? ctx.getCurrentPlayerNames() : []);
 
   const syncSelectionControls = () => {
     const total = visibleIds.length;
@@ -307,19 +225,44 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
       else ctx.switchTab('gameday');
       return;
     }
-    if (target.entityType === 'drill' || target.kind === 'drill_comment_added') {
+    if (target.entityType === 'video' || target.kind === 'video_posted') {
+      if (typeof ctx.openFilmSubTab === 'function') ctx.openFilmSubTab('club');
+      else ctx.switchTab('videos');
+      return;
+    }
+    if (target.entityType === 'player_film') {
+      if (typeof ctx.openFilmSubTab === 'function') ctx.openFilmSubTab('team');
+      else ctx.switchTab('videos');
+      return;
+    }
+    if (target.entityType === 'drill' || target.kind === 'drill_comment_added' || target.kind === 'drill_posted') {
       const rawPrefix = String(target.title || '').split('—')[0].trim();
-      if (typeof ctx.openDrillLibraryWithFilter === 'function') ctx.openDrillLibraryWithFilter(rawPrefix);
+      if (typeof ctx.openDrillLibraryWithFilter === 'function') ctx.openDrillLibraryWithFilter(target.kind === 'drill_posted' ? '' : rawPrefix);
       else ctx.switchTab('drills');
       return;
     }
-    if (target.entityType === 'player' || target.kind === 'player_goals_updated') {
+    if (
+      target.entityType === 'player' ||
+      target.kind === 'player_goals_updated' ||
+      target.kind === 'player_review_added' ||
+      target.kind === 'player_film_posted'
+    ) {
       const players = typeof ctx.getRosterPlayers === 'function' ? ctx.getRosterPlayers() : [];
-      const eId = String(target.entityId || '').trim().toLowerCase();
+      const eId = String(target.targetPlayerId || target.entityId || '').trim().toLowerCase();
+      const pName = String(target.targetPlayerName || '').trim().toLowerCase();
       const idx = players.findIndex(
-        p => p && ((p.id && String(p.id).trim().toLowerCase() === eId) || (p.name && String(p.name).trim().toLowerCase() === eId))
+        p =>
+          p &&
+          ((p.id && String(p.id).trim().toLowerCase() === eId) ||
+            (p.name && (String(p.name).trim().toLowerCase() === eId || (pName && String(p.name).trim().toLowerCase() === pName))))
       );
-      if (idx >= 0 && typeof ctx.openPlayerProfileByIdx === 'function') ctx.openPlayerProfileByIdx(idx, 'idp');
+      const profileTab =
+        target.kind === 'player_film_posted'
+          ? 'veo'
+          : target.kind === 'player_review_added'
+            ? (target.entityId === 'feedback' ? 'feedback' : 'reviews')
+            : 'idp';
+      if (idx >= 0 && typeof ctx.openPlayerProfileByIdx === 'function') ctx.openPlayerProfileByIdx(idx, profileTab);
       else ctx.switchTab('roster');
       return;
     }
@@ -332,16 +275,22 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
   };
 
   const renderNotificationsList = () => {
+    updatePhoneAlertsButtonUi();
     const email = getEmail();
     const role = getRole();
+    const lib = getLib();
+    const pNames = getPlayers();
     const rs = loadReadNotificationsState(email);
     const visible = getRelevantClubNotifications(
       ctx.getClubNotifications(),
       ctx.getUserTeams(),
       ctx.getIsClubAdmin(),
-      role
+      role,
+      email,
+      lib,
+      pNames
     ).filter(n => !isNotificationDeleted(n, email, rs));
-    updateNotificationsBadgeView(ctx.getClubNotifications(), ctx.getUserTeams(), ctx.getIsClubAdmin(), email, role);
+    updateNotificationsBadgeView(ctx.getClubNotifications(), ctx.getUserTeams(), ctx.getIsClubAdmin(), email, role, lib, pNames);
 
     visibleIds = visible.map(n => n.id);
     const validSet = new Set(visibleIds);
@@ -354,7 +303,7 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
     if (visible.length === 0) {
       listEl.innerHTML =
         '<div class="inbox-empty-state">' +
-          'Your inbox is clear. New trainings, session plans, scheduled games, and coaching notes will appear here automatically.' +
+          'Your inbox is clear. New videos, drills, session plans, player comments, reviews, and film will appear here automatically.' +
         '</div>';
       return;
     }
@@ -447,7 +396,10 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
         ctx.getClubNotifications(),
         ctx.getUserTeams(),
         ctx.getIsClubAdmin(),
-        getRole()
+        getRole(),
+        email,
+        getLib(),
+        getPlayers()
       ).filter(n => !isNotificationDeleted(n, email, rs));
       markAllRelevantNotificationsReadForUser(email, visible);
       renderNotificationsList();
@@ -470,6 +422,23 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
   if (typeof window !== 'undefined') {
     window.addEventListener('afc:render-inbox', () => {
       renderNotificationsList();
+    });
+    window.addEventListener('afc:open-notification', (evt: Event) => {
+      const detail = (evt as CustomEvent).detail as Partial<ClubActivityNotification> | undefined;
+      if (!detail || !ctx.getCurrentUser()) return;
+      const found = detail.id ? ctx.getClubNotifications().find(x => x.id === detail.id) : null;
+      const fallback: ClubActivityNotification = found || {
+        id: String(detail.id || ''),
+        kind: (detail.kind || 'training_scheduled') as ClubNotificationKind,
+        teamName: String(detail.teamName || ''),
+        entityId: String(detail.entityId || ''),
+        entityType: (detail.entityType || 'session') as ClubActivityNotification['entityType'],
+        title: String(detail.title || ''),
+        eventDate: '',
+        actorName: '',
+        createdAt: Date.now()
+      };
+      openNotificationTarget(fallback, getEmail());
     });
   }
 

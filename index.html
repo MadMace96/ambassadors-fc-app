@@ -260,8 +260,8 @@
           <div class="sticky-ctx-group" data-sticky-ctx="builder">
             <span id="builderEditToolbarActions" class="sticky-edit-actions sticky-merged-action-bar">
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit<span class="sticky-hide-mobile"> Session</span> &#9662;</button>
-              <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; <span class="sticky-hide-mobile">Create session with </span>AI<span class="sticky-mobile-only-inline"> Plan</span></button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-icon-download-btn" id="stickyBuilderPrintBtn" title="Download PDF" aria-label="Download PDF"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg></button>
+              <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; <span class="sticky-hide-mobile">Create session with </span>AI<span class="sticky-mobile-only-inline"> Plan</span></button>
               <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
             </span>
             <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
@@ -1622,11 +1622,8 @@
     <section id="tab-inbox" class="workspace-section" aria-label="Inbox">
       <div class="card inbox-page-card">
         <div class="inbox-page-header">
-          <div>
-            <span class="badge badge-navy">&#128229; Inbox</span>
-            <h2 class="inbox-page-title">Team Activity Alerts</h2>
-            <p class="inbox-page-subtitle">Trainings, session plans, scheduled games, and coaching notes.</p>
-          </div>
+          <h2 class="inbox-page-title">Inbox</h2>
+          <button type="button" class="btn btn-outline btn-sm inbox-phone-alerts-btn" id="inboxPhoneAlertsBtn">Enable Phone Alerts</button>
         </div>
         <div class="inbox-toolbar">
           <label class="inbox-select-all-control" for="inboxSelectAllCheckbox">
@@ -1754,7 +1751,6 @@
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="sticky-sheet-options" id="stickyEditSessionMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item" id="openPreMadeTemplatesSheetBtn" role="menuitem" title="Choose a Pre-Made Session Template">&#128203; Pre-Made Templates</button>
         <button type="button" class="sticky-up-menu-item" id="duplicateCurrentSessionBtn" role="menuitem" title="Clone this session onto a new date with fresh attendance">&#128203; Duplicate Session</button>
         <button type="button" class="sticky-up-menu-item" id="saveAsNewSessionCopyBtn" role="menuitem" title="Save current plan as a separate new session instead of overwriting">&#128196; Save as New Copy</button>
         <button type="button" class="sticky-up-menu-item" id="newBlankSessionBtn" role="menuitem">&#10010; New Blank Session</button>
@@ -1955,7 +1951,7 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
               <div class="sb-duration-chip">
                 Total Duration: <span id="totalSessionMinutes">15</span> min
               </div>
-              <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">&times;</button>
+              <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">Close</button>
             </div>
           </div>
         </div>
@@ -2025,30 +2021,32 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
         </div>
         <div id="drawerCategoryChipsRow" class="drawer-category-chips-row" role="tablist" aria-label="Drill Categories"></div>
         <div id="drawerMoreFiltersPanel" class="drawer-more-filters-panel" style="display:none;">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:center;">
-            <div>
-              <label class="label" style="margin-bottom:3px;">Insertion Mode</label>
-              <select id="drawerInsertTargetSelect" class="select" style="font-weight:700;">
+          <div class="drawer-more-filters-grid">
+            <div class="drawer-filter-field">
+              <label class="label" for="drawerInsertTargetSelect">Insertion Mode</label>
+              <select id="drawerInsertTargetSelect" class="select drawer-insert-select">
                 <option value="NEW">Add as New Activity Block</option>
               </select>
             </div>
-            <div>
-              <label class="label" style="margin-bottom:3px;">Subcategory</label>
+            <div class="drawer-filter-field">
+              <label class="label" for="drawerDrillSubCategoryFilter">Subcategory</label>
               <select id="drawerDrillSubCategoryFilter" class="select">
                 <option value="ALL">All Subcategories</option>
               </select>
             </div>
-            <div>
-              <label class="label" style="margin-bottom:3px;">#Tag</label>
-              <select id="drawerDrillTagFilter" class="select">
-                <option value="ALL">All #Tags</option>
-              </select>
+            <div class="drawer-filter-field drawer-tag-reset-field">
+              <label class="label" for="drawerDrillTagFilter">#Tag</label>
+              <div class="drawer-tag-reset-row">
+                <select id="drawerDrillTagFilter" class="select">
+                  <option value="ALL">All #Tags</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm drawer-reset-filters-btn" id="drawerResetFiltersBtn" style="display:none;">Reset Filters</button>
+              </div>
             </div>
           </div>
           <select id="drawerDrillCategoryFilter" class="select" style="display:none;" aria-hidden="true">
             <option value="ALL">All Categories</option>
           </select>
-          <div id="drawerSearchExamplesBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;"></div>
         </div>
         <div id="drawerGameNotesBanner" style="display:none;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:8px 11px;font-size:0.76rem;color:#065f46;line-height:1.4;"></div>
       </div>

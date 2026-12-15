@@ -1,7 +1,6 @@
 import type { SessionPart } from '../../shared/contracts.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import { buildMergedUsersDirectory } from '../auth/permissions.ts';
-import { openCustomPromptModal } from '../../core/uiFeedback.ts';
 
 export interface AssignableCoachOption {
   name: string;
@@ -162,7 +161,6 @@ export function renderPartCoachAssignmentHtml(opts: {
   }
 
   const unassignedTeam = coaches.filter(c => c.isActiveTeam && !assignedSet.has(c.name.toLowerCase()));
-  const unassignedOther = coaches.filter(c => !c.isActiveTeam && !assignedSet.has(c.name.toLowerCase()));
 
   const buildOpts = (list: AssignableCoachOption[]) =>
     list
@@ -182,21 +180,22 @@ export function renderPartCoachAssignmentHtml(opts: {
     '<div class="part-coach-assign-row' +
     (assigned.length === 0 ? ' no-clean-preview' : '') +
     '">' +
-      '<span class="part-coach-assign-label">' + (assigned.length > 1 ? 'Coaches' : 'Coach') + '</span>' +
       (tagsHtml ? '<div class="part-coach-tag-list">' + tagsHtml + '</div>' : '') +
       '<div class="part-coach-picker-wrap no-clean-preview">' +
         '<select class="select part-coach-add-select" data-part-idx="' +
         partIdx +
-        '" aria-label="Assign coach or assistant coach">' +
-          '<option value="">+ Assign Coach / Assistant...</option>' +
-          (unassignedTeam.length > 0
-            ? '<optgroup label="Team Coaches & Assistants">' + buildOpts(unassignedTeam) + '</optgroup>'
-            : '') +
-          (unassignedOther.length > 0
-            ? '<optgroup label="Other Club Coaches">' + buildOpts(unassignedOther) + '</optgroup>'
-            : '') +
-          '<option value="__CUSTOM__">+ Enter Custom Name...</option>' +
+        '" aria-label="Assign Coach">' +
+          '<option value="">Assign Coach</option>' +
+          buildOpts(unassignedTeam) +
         '</select>' +
+        '<div class="part-coach-write-group">' +
+          '<input type="text" class="input part-coach-custom-input" data-part-idx="' +
+          partIdx +
+          '" placeholder="Type coach name(s)..." aria-label="Write in coach or coaches">' +
+          '<button type="button" class="btn btn-outline btn-sm part-coach-custom-add-btn" data-part-idx="' +
+          partIdx +
+          '">Add</button>' +
+        '</div>' +
       '</div>' +
     '</div>'
   );
@@ -210,11 +209,25 @@ export function bindPartCoachAssignmentEvents(
     renderSessionParts: () => void;
   }
 ): void {
-  const addCoachToPart = (partObj: SessionPart & Record<string, any>, coachName: string) => {
-    const next = normalizeAssignedCoaches([...(partObj.assignedCoaches || []), coachName]);
+  const addCoachesToPart = (partObj: SessionPart & Record<string, any>, coachNames: string[]) => {
+    const next = normalizeAssignedCoaches([...(partObj.assignedCoaches || []), ...coachNames]);
     partObj.assignedCoaches = next;
     callbacks.markSessionDirty(true);
     callbacks.renderSessionParts();
+  };
+
+  const commitWriteInInput = (inp: HTMLInputElement | null, partObj: (SessionPart & Record<string, any>) | undefined) => {
+    if (!inp || !partObj) return;
+    const raw = String(inp.value || '').trim();
+    if (!raw) return;
+    const names = raw
+      .split(/[,;]+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    inp.value = '';
+    if (names.length > 0) {
+      addCoachesToPart(partObj, names);
+    }
   };
 
   container.querySelectorAll('.part-coach-add-select').forEach(node => {
@@ -225,19 +238,36 @@ export function bindPartCoachAssignmentEvents(
       const val = String(sel.value || '').trim();
       sel.value = '';
       if (!partObj || !val) return;
-      if (val === '__CUSTOM__') {
-        openCustomPromptModal(
-          'Assign Coach or Assistant',
-          'Enter the coach or assistant coach name for "' + String(partObj.title || 'this drill') + '":',
-          '',
-          enteredName => {
-            const clean = String(enteredName || '').trim();
-            if (clean) addCoachToPart(partObj, clean);
-          }
-        );
-        return;
+      addCoachesToPart(partObj, [val]);
+    };
+  });
+
+  container.querySelectorAll('.part-coach-custom-input').forEach(node => {
+    const inp = node as HTMLInputElement;
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const pIdx = parseInt(inp.getAttribute('data-part-idx') || '-1', 10);
+        commitWriteInInput(inp, parts[pIdx]);
       }
-      addCoachToPart(partObj, val);
+    };
+    inp.onblur = () => {
+      const pIdx = parseInt(inp.getAttribute('data-part-idx') || '-1', 10);
+      commitWriteInInput(inp, parts[pIdx]);
+    };
+  });
+
+  container.querySelectorAll('.part-coach-custom-add-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onmousedown = e => {
+      e.preventDefault();
+    };
+    btn.onclick = () => {
+      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
+      const inp = container.querySelector(
+        '.part-coach-custom-input[data-part-idx="' + pIdx + '"]'
+      ) as HTMLInputElement | null;
+      commitWriteInInput(inp, parts[pIdx]);
     };
   });
 

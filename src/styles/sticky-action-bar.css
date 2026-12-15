@@ -366,10 +366,10 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
 
 /* Compact corner back/close controls inside Session Builder banner */
 .sb-banner-top-right {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: stretch;
-  gap: 0;
-  flex-wrap: nowrap;
   flex-shrink: 0;
 }
 
@@ -379,7 +379,7 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
   justify-content: center;
   gap: 4px;
   background: transparent;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-left: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 0;
   font-size: 0.79rem;
@@ -393,9 +393,9 @@ html[data-resolved-theme="dark"] .sticky-up-menu-meta {
   border: none !important;
   border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
   min-height: 40px;
-  padding: 0;
-  font-size: 0.85rem;
-  font-weight: 700;
+  padding: 8px 12px;
+  font-size: 0.79rem;
+  font-weight: 800;
 }
 
 .sb-banner-corner-btn:hover {

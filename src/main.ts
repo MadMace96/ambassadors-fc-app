@@ -14,9 +14,12 @@ import { closeExpandedCalendarDayModalView, initCalendarDomHandlers } from './fe
 import { initDrillsAndVideosDomHandlers } from './features/drills/index.ts';
 import { initGameDayDomHandlers, initWorkloadSummaryModal } from './features/gameday/index.ts';
 import {
+  bindPhonePushUiAndClickListeners,
+  consumeBootNotificationDeepLink,
   initGovernanceDomHandlers,
   initNotificationsModalController,
-  initSeasonAndCallUpModals
+  initSeasonAndCallUpModals,
+  resolveCurrentUserPlayerNames
 } from './features/governance/index.ts';
 import { initRosterDomHandlers } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
@@ -35,9 +38,7 @@ onDomReady(() => {
       getCurrentUser: () => state.currentUser,
       getIsDemoUser: () => state.isDemoUser,
       getIsRegisterMode: () => state.isRegisterMode,
-      setIsRegisterMode: val => {
-        state.isRegisterMode = val;
-      },
+      setIsRegisterMode: val => { state.isRegisterMode = val; },
       getActiveTabKey: () => state.activeTabKey,
       getActiveTeamName: () => state.activeTeamName,
       getUserTeams: () => state.userTeams,
@@ -72,9 +73,7 @@ onDomReady(() => {
     getClubTeamsRegistry: () => state.clubTeamsRegistry,
     getCoachInvitesRegistry: () => state.coachInvitesRegistry,
     getLatestGeneratedInviteUrl: () => state.latestGeneratedInviteUrl,
-    setLatestGeneratedInviteUrl: url => {
-      state.latestGeneratedInviteUrl = url;
-    },
+    setLatestGeneratedInviteUrl: url => { state.latestGeneratedInviteUrl = url; },
     ensureFirebaseAuthReady: rt.ensureFirebaseAuthReady,
     saveUserAccessProfile: rt.saveUserAccessProfile,
     buildSmartRegistrationInviteUrl: rt.buildSmartRegistrationInviteUrl,
@@ -91,13 +90,9 @@ onDomReady(() => {
       getActiveTeamName: () => state.activeTeamName,
       getActiveTabKey: () => state.activeTabKey,
       getLastResumeSyncAt: () => state.lastResumeSyncAt,
-      setLastResumeSyncAt: ts => {
-        state.lastResumeSyncAt = ts;
-      },
+      setLastResumeSyncAt: ts => { state.lastResumeSyncAt = ts; },
       getDrillsLiveSyncTimer: () => state.drillsLiveSyncTimer,
-      setDrillsLiveSyncTimer: t => {
-        state.drillsLiveSyncTimer = t;
-      },
+      setDrillsLiveSyncTimer: t => { state.drillsLiveSyncTimer = t; },
       persistTeamScheduler: rt.persistTeamScheduler,
       enterWorkspaceAsCoach: rt.enterWorkspaceAsCoach,
       prefetchClubSecurityAndTeamsOnBoot: rt.prefetchClubSecurityAndTeamsOnBoot,
@@ -443,6 +438,8 @@ onDomReady(() => {
     getCurrentUserRole: () => state.currentUserRole,
     getIsClubAdmin: () => state.isClubAdmin,
     getUserTeams: () => state.userTeams,
+    getUserLibraryAccess: () => state.userLibraryAccess,
+    getCurrentPlayerNames: () => resolveCurrentUserPlayerNames(state.currentUser, state.userAccessRegistry, state.rosterPlayers),
     getActiveTeamName: () => state.activeTeamName,
     getClubNotifications: () => state.clubNotifications,
     getSavedSessions: () => state.savedSessions,
@@ -460,10 +457,14 @@ onDomReady(() => {
       rt.switchTab('drills');
       rt.renderDrillLibrary();
     },
+    openFilmSubTab: sub => { state.activeFilmSubTab = sub; rt.switchTab('videos'); },
     switchTab: rt.switchTab,
     renderCalendar: rt.renderCalendar,
     showToast
   });
+  bindPhonePushUiAndClickListeners({ getSyncContext: rt.getPhonePushSyncContext, showToast });
+  const bootNotif = consumeBootNotificationDeepLink();
+  if (bootNotif && state.currentUser) window.dispatchEvent(new CustomEvent('afc:open-notification', { detail: bootNotif }));
 
   const openPlsBtn = document.getElementById('openPlayerLearningSuiteBtn');
   if (openPlsBtn) {

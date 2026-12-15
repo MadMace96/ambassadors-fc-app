@@ -6,6 +6,7 @@ import {
   saveClubNotificationsLocal,
   updateNotificationsBadgeView
 } from '../features/governance/notificationsController.ts';
+import { resolveCurrentUserPlayerNames } from '../features/governance/notificationFilter.ts';
 import {
   mergeDrillCommentArrays,
   mergeEngagementStores,
@@ -59,6 +60,8 @@ export interface CloudClubSyncContext {
   setClubEngagement?: (next: ClubEngagementStore) => void;
   getIsClubAdmin: () => boolean;
   getCurrentUserRole?: () => string;
+  getUserLibraryAccess?: () => { drills: boolean; videos: boolean };
+  getRosterPlayers?: () => Array<Record<string, any>>;
   ensureInviteToken: (inv: Record<string, any>) => string;
   getInviteTeamsArray: (inv: Record<string, any>) => string[];
   syncDrillsFromGoogleSheet: () => Promise<void> | void;
@@ -480,7 +483,9 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
     if (prevClubSig && newlyAdded.length > 0 && ctx.currentUser) {
       const currentEmail = String(ctx.currentUser.email || '').trim().toLowerCase();
       const userRole = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : '';
-      const relevantNew = getRelevantClubNotifications(newlyAdded, ctx.userTeams, ctx.getIsClubAdmin(), userRole).filter(
+      const libAcc = typeof ctx.getUserLibraryAccess === 'function' ? ctx.getUserLibraryAccess() : null;
+      const pNames = resolveCurrentUserPlayerNames(ctx.currentUser, userAccessRegistry, ctx.getRosterPlayers?.());
+      const relevantNew = getRelevantClubNotifications(newlyAdded, ctx.userTeams, ctx.getIsClubAdmin(), userRole, currentEmail, libAcc, pNames).filter(
         n =>
           String(n.actorEmail || '').trim().toLowerCase() !== currentEmail &&
           isNotificationUnread(n, currentEmail)
@@ -510,13 +515,11 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
   }
   if (ctx.currentUser) {
     ctx.applyAccessControlUI();
-    updateNotificationsBadgeView(
-      ctx.getClubNotifications(),
-      ctx.userTeams,
-      ctx.getIsClubAdmin(),
-      String(ctx.currentUser.email || '').trim().toLowerCase(),
-      typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : ''
-    );
+    const uEmail = String(ctx.currentUser.email || '').trim().toLowerCase();
+    const uRole = typeof ctx.getCurrentUserRole === 'function' ? ctx.getCurrentUserRole() : '';
+    const uLib = typeof ctx.getUserLibraryAccess === 'function' ? ctx.getUserLibraryAccess() : null;
+    const pNames = resolveCurrentUserPlayerNames(ctx.currentUser, userAccessRegistry, ctx.getRosterPlayers?.());
+    updateNotificationsBadgeView(ctx.getClubNotifications(), ctx.userTeams, ctx.getIsClubAdmin(), uEmail, uRole, uLib, pNames);
     ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'drills', 'videos', 'profile', 'settings', 'inbox']);
     ctx.renderActiveTeamTabOnly(ctx.activeTabKey);
     ctx.dirtyTabTracker.consumeDirty(ctx.activeTabKey);

@@ -68,6 +68,7 @@ import {
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
@@ -83,17 +84,7 @@ export interface MediaAndBuilderRuntimeDeps {
   loadSessionIntoBuilder?: (s: any) => void;
   cacheOfflineSidelineAssets?: () => Promise<any>;
   refreshPlayerLearningSuiteIfOpen?: () => void;
-  publishActivityNotification?: (input: {
-    kind: 'training_scheduled' | 'session_plan_posted' | 'game_scheduled' | 'drill_comment_added' | 'player_goals_updated';
-    teamName: string;
-    entityId: string;
-    entityType: 'session' | 'game' | 'drill' | 'player';
-    title: string;
-    eventDate: string;
-    eventTime?: string;
-    location?: string;
-    targetRoles?: string[];
-  }) => void;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
 }
 
 export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuilderRuntimeDeps) {
@@ -246,6 +237,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     getIsClubAdmin: () => state.isClubAdmin,
     getCurrentUserRole: () => state.currentUserRole,
     getCurrentUserEmail: () => String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase(),
+    getActiveTeamName: () => state.activeTeamName,
     getDrillLibrary: () => state.drillLibrary,
     rememberRecentDrillTags,
     getRecentDrillTags: () => state.recentDrillTagsMemory,
@@ -255,6 +247,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       state.hasPendingHeadCoachDrillWrite = true;
     },
     persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
+    publishActivityNotification: deps.publishActivityNotification,
     renderDrillLibrary,
     renderInBuilderDrillDrawerList,
     updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
@@ -409,7 +402,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderDrillLibrary,
       renderInBuilderDrillDrawerList,
       renderSessionParts,
-      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
+      publishActivityNotification: deps.publishActivityNotification
     });
     if (applyCachedMediaToDrillLibrary(state.drillLibrary)) {
       await deps.persistCurrentTeamState();
@@ -556,7 +550,8 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       renderDrillLibrary,
       renderInBuilderDrillDrawerList,
       renderInBuilderVideoPickerList,
-      updateWorkspaceBadges: () => deps.updateWorkspaceBadges()
+      updateWorkspaceBadges: () => deps.updateWorkspaceBadges(),
+      publishActivityNotification: deps.publishActivityNotification
     });
   }
 
@@ -567,6 +562,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     renderFilmWorkspaceView({
       activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
       currentUserRole: state.currentUserRole, rosterPlayers: state.rosterPlayers, teamFilmLinks: state.teamFilmLinks,
+      userAccessRegistry: state.userAccessRegistry, publishActivityNotification: deps.publishActivityNotification,
       deletedTeamFilmIds: state.deletedTeamFilmIds, activeFilmSubTab: state.activeFilmSubTab,
       setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; },
       canAccessDrills, drillsCount,

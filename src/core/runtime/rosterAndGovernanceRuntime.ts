@@ -9,19 +9,23 @@ import {
 import { hasVisibleDrillContent, openEnlargedDiagramModalView } from '../../features/drills/index.ts';
 import {
   applyClubBrandingThemeView,
+  buildClubNotificationRecord,
   buildFullClubBackupPayload as buildFullClubBackupPayloadBase,
   computeDefaultSeasonCode,
+  dispatchPushToServer,
   ensurePlayerIdentityId,
   markNotificationReadForUser,
   renderDocGovernanceSettingsView,
   renderSettingsPanelView,
+  resolveCurrentUserPlayerNames,
   restoreFullClubBackupPayload as restoreFullClubBackupPayloadBase,
   saveClubNotificationsLocal,
   saveGovernanceLocalStoresTask,
+  syncPhonePushSubscriptionIfGranted,
   syncPlayerToPermanentRegistryTask,
   updateNotificationsBadgeView
 } from '../../features/governance/index.ts';
-import type { ClubActivityNotification, ClubNotificationKind } from '../../shared/contracts.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { normalizeHexColor, saveCalendarHiddenTeams } from '../../features/calendar/index.ts';
 import {
   openPlayerProfileModalController,
@@ -123,53 +127,45 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     return recordEventAttendanceSnapshotBase(eventMeta, state.rosterPlayers, state.gameRosterPlayers);
   }
 
+  function getPhonePushSyncContext() {
+    return {
+      auth: state.auth,
+      ensureFirebaseAuthReady: () => deps.ensureFirebaseAuthReady(),
+      currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole,
+      isClubAdmin: state.isClubAdmin,
+      userTeams: state.userTeams,
+      userLibraryAccess: state.userLibraryAccess,
+      playerNames: resolveCurrentUserPlayerNames(state.currentUser, state.userAccessRegistry, state.rosterPlayers)
+    };
+  }
+
   function refreshNotificationsBadge() {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
+    const pNames = resolveCurrentUserPlayerNames(state.currentUser, state.userAccessRegistry, state.rosterPlayers);
     updateNotificationsBadgeView(
       state.clubNotifications,
       state.userTeams,
       state.isClubAdmin,
       email,
-      state.currentUserRole
+      state.currentUserRole,
+      state.userLibraryAccess,
+      pNames
     );
+    void syncPhonePushSubscriptionIfGranted(getPhonePushSyncContext());
   }
 
-  function publishActivityNotification(input: {
-    kind: ClubNotificationKind;
-    teamName: string;
-    entityId: string;
-    entityType: 'session' | 'game' | 'drill' | 'player';
-    title: string;
-    eventDate: string;
-    eventTime?: string;
-    location?: string;
-    targetRoles?: string[];
-  }) {
+  function publishActivityNotification(input: PublishNotificationInput) {
     if (!input || !input.title) return;
-    const actorEmail = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
-    const actorName = String((state.currentUser && state.currentUser.displayName) || (actorEmail ? actorEmail.split('@')[0] : 'Coaching Staff')).trim();
-    const nowTs = Date.now();
-    const notif: ClubActivityNotification = {
-      id: 'notif_' + nowTs + '_' + Math.random().toString(36).slice(2, 7),
-      kind: input.kind,
-      teamName: String(input.teamName || state.activeTeamName || '').trim(),
-      entityId: String(input.entityId || ''),
-      entityType: input.entityType,
-      title: String(input.title || 'Team Update').trim(),
-      eventDate: String(input.eventDate || ''),
-      eventTime: input.eventTime ? String(input.eventTime).trim() : '',
-      location: input.location ? String(input.location).trim() : '',
-      actorName,
-      actorEmail,
-      ...(Array.isArray(input.targetRoles) && input.targetRoles.length > 0 ? { targetRoles: input.targetRoles } : {}),
-      createdAt: nowTs
-    };
-    state.clubNotifications = [notif, ...(Array.isArray(state.clubNotifications) ? state.clubNotifications : [])].slice(0, 60);
+    const notifId = input.dedupeId ? String(input.dedupeId).trim() : '';
+    const existing = Array.isArray(state.clubNotifications) ? state.clubNotifications : [];
+    if (notifId && existing.some(n => n && n.id === notifId)) return;
+    const notif = buildClubNotificationRecord(input, state.currentUser);
+    state.clubNotifications = [notif, ...existing].slice(0, 60);
     saveClubNotificationsLocal(state.clubNotifications);
-    if (actorEmail) {
-      markNotificationReadForUser(actorEmail, notif.id);
-    }
+    if (notif.actorEmail) markNotificationReadForUser(notif.actorEmail, notif.id);
     refreshNotificationsBadge();
+    void dispatchPushToServer(notif, state.auth, () => deps.ensureFirebaseAuthReady());
     void deps.persistCurrentTeamState();
   }
 
@@ -231,6 +227,8 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
           );
         }
       },
+      userAccessRegistry: state.userAccessRegistry,
+      publishActivityNotification,
       onPlayerGoalsUpdated: (p, summaryText) => {
         publishActivityNotification({
           kind: 'player_goals_updated',
@@ -402,6 +400,15 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         });
         await deps.persistCurrentTeamState({ immediate: true });
         renderRoster();
+        publishActivityNotification({
+          kind: 'drill_comment_added',
+          teamName: state.activeTeamName || '',
+          entityId: String((player && (player.id || player.name)) || ''),
+          entityType: 'player',
+          title: playerLabel + ' — Player Reflection (' + confidence + '/5): ' + note.slice(0, 70),
+          eventDate: todayIso,
+          targetRoles: ['Club Admin', 'Head Coach', 'Assistant Coach']
+        });
         showToast('Reflection sent to your coach and added to your 360° log!');
       },
       onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
@@ -1442,6 +1449,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     closeRoleOnboarding,
     maybePromptRoleOnboarding,
     refreshNotificationsBadge,
-    publishActivityNotification
+    publishActivityNotification,
+    getPhonePushSyncContext
   };
 }

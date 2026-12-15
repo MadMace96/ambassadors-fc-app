@@ -208,7 +208,6 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
   const readonlyMetaGrid = document.getElementById('sessionReadOnlyHeaderSummary');
   const headingTitle = document.getElementById('sessionBannerHeadingTitle');
   const creatorMetaEl = document.getElementById('sessionCreatorMetaLabel');
-  const templatesSheetBtn = document.getElementById('openPreMadeTemplatesSheetBtn');
   const isPlayerView = ctx.currentUserRole === 'Player';
   const duplicateBtn = document.getElementById('duplicateCurrentSessionBtn');
   const newBlankBtn = document.getElementById('newBlankSessionBtn');
@@ -242,7 +241,6 @@ export function updateEditingSessionUIView(ctx: SessionStatusUiContext): void {
     editToolbarActions.style.display = isReadOnly ? 'none' : 'inline-flex';
     editToolbarActions.classList.toggle('active', !isReadOnly);
   }
-  if (templatesSheetBtn) templatesSheetBtn.style.display = isPlayerView || isReadOnly ? 'none' : 'flex';
   if (duplicateBtn) duplicateBtn.style.display = isPlayerView ? 'none' : 'flex';
   if (newBlankBtn) newBlankBtn.style.display = isPlayerView ? 'none' : 'flex';
   if (saveCopyBtn) saveCopyBtn.style.display = showSavedEditActions ? 'flex' : 'none';

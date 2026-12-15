@@ -8,8 +8,13 @@ import {
   parseHtmlTableIntoDrills
 } from './sheetSyncParsers.ts';
 
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
+import { getLocalTodayIso } from '../../shared/utils/text.ts';
+import { deterministicNotificationId } from '../governance/notificationFilter.ts';
+
 export { parseCsvMatrixRows, syncDrillsFromGitHubRepoTask };
 
+const KNOWN_SHEET_DRILLS_KEY = 'afc_known_sheet_drill_keys';
 let lastDrillsSheetSyncAt = 0;
 let lastDrillsSheetSyncId = '';
 
@@ -20,6 +25,7 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
   getDrillLibrary: () => Array<Record<string, any>>;
   setDrillLibrary: (next: Array<Record<string, any>>) => void;
   persistCurrentTeamState: () => unknown;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   renderDrillLibrary: () => void;
   renderInBuilderDrillDrawerList: () => void;
   renderSessionParts?: () => void;
@@ -256,6 +262,42 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
     lastDrillsSheetSyncId = ctx.drillsGoogleSheetId;
 
     if (sheetDrills.length > 0) {
+      const keyOf = (d: Record<string, any>) =>
+        (String(d.title || '').trim() + '|' + String(d.videoUrl || d.youtubeUrl || d.gifUrl || '').trim()).toLowerCase();
+      const allKeys = Array.from(new Set(sheetDrills.map(keyOf).filter(Boolean)));
+      try {
+        const rawKnown = localStorage.getItem(KNOWN_SHEET_DRILLS_KEY);
+        if (rawKnown === null) {
+          localStorage.setItem(KNOWN_SHEET_DRILLS_KEY, JSON.stringify(allKeys));
+        } else {
+          const parsed = JSON.parse(rawKnown);
+          const knownSet = new Set<string>(Array.isArray(parsed) ? parsed : []);
+          const added = sheetDrills.filter(d => {
+            const k = keyOf(d);
+            return Boolean(k && !knownSet.has(k));
+          });
+          if (added.length > 0) {
+            localStorage.setItem(KNOWN_SHEET_DRILLS_KEY, JSON.stringify(allKeys));
+            const newSeed = added.map(keyOf).sort().join('|');
+            ctx.publishActivityNotification?.({
+              dedupeId: deterministicNotificationId('drill_sheet', newSeed),
+              kind: 'drill_posted',
+              teamName: '',
+              entityId: String(added[0].id || added[0].title || ''),
+              entityType: 'drill',
+              title:
+                added.length === 1
+                  ? 'New Drill Posted: ' + (added[0].title || 'Training Drill')
+                  : added.length + ' New Drills Posted to Library',
+              eventDate: getLocalTodayIso(),
+              targetRoles: ['Club Admin', 'Head Coach', 'Assistant Coach'],
+              requiredLibraryAccess: 'drills'
+            });
+          }
+        }
+      } catch {
+        /* ignore storage errors */
+      }
       const { changed, merged } = mergeSyncedSheetDrills(drillLibrary, sheetDrills);
       const linkStats = linkDrillsAgainstDriveIndex(merged);
       if (changed || linkStats.updatedExistingCount > 0) {

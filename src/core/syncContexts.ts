@@ -311,6 +311,8 @@ export function buildCloudClubSyncContext(state: AppState, actions: SyncRuntimeA
       return state.currentUser;
     },
     getCurrentUserRole: () => state.currentUserRole,
+    getUserLibraryAccess: () => state.userLibraryAccess,
+    getRosterPlayers: () => state.rosterPlayers,
     get userTeams() {
       return state.userTeams;
     },

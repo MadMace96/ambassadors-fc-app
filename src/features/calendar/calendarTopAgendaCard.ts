@@ -63,17 +63,16 @@ function buildAgendaRowHtml(
   const isToday = ev.date === opts.todayIso;
   const isPast = String(ev.date || '') < opts.todayIso;
   const displayTeam = String(ev.team || ev.sourceTeam || opts.activeTeamName || '').trim();
-  const kindLabel = isGame ? 'Match Day' : 'Training Session';
 
   let contextLabel = '';
   if (opts.contextMode === 'nextup') {
     contextLabel = isToday
-      ? 'Today · ' + kindLabel
+      ? 'Today'
       : isPast
         ? 'Last Event · ' + formatShortIsoDate(String(ev.date || ''))
         : 'Next Up · ' + formatShortIsoDate(String(ev.date || ''));
-  } else {
-    contextLabel = (isToday ? 'Today · ' : '') + kindLabel;
+  } else if (isGame) {
+    contextLabel = 'Match Day';
   }
 
   const primaryBtnLabel = isGame
@@ -88,6 +87,12 @@ function buildAgendaRowHtml(
 
   const metaLine = buildEventMetaText(ev);
   const keyAttr = escapeHtml(String(ev.evKey || ''));
+  const kickerParts: string[] = [];
+  if (contextLabel) kickerParts.push('<span class="cal-top-agenda-kind">' + escapeHtml(contextLabel) + '</span>');
+  if (displayTeam) kickerParts.push('<span class="cal-top-agenda-team">' + escapeHtml(displayTeam) + '</span>');
+  const kickerHtml = kickerParts.length
+    ? '<div class="cal-top-agenda-kicker">' + kickerParts.join('<span class="cal-top-agenda-sep" aria-hidden="true">&middot;</span>') + '</div>'
+    : '';
 
   return (
     '<div class="cal-top-agenda-row' +
@@ -101,20 +106,12 @@ function buildAgendaRowHtml(
       '<div class="cal-top-agenda-row-main" role="button" tabindex="0" data-agenda-open="true" data-agenda-row-idx="' +
       opts.rowIndex +
       '">' +
-        '<div class="cal-top-agenda-kicker">' +
-          '<span class="cal-top-agenda-kind">' +
-          escapeHtml(contextLabel) +
-          '</span>' +
-          (displayTeam
-            ? '<span class="cal-top-agenda-sep" aria-hidden="true">&middot;</span>' +
-              '<span class="cal-top-agenda-team">' +
-              escapeHtml(displayTeam) +
-              '</span>'
-            : '') +
+        kickerHtml +
+        '<div class="cal-top-agenda-title-row">' +
+          '<div class="cal-top-agenda-title">' +
+            escapeHtml(String(ev.title || (isGame ? 'Match' : 'Training Session'))) +
+          '</div>' +
           (ev.isDraft ? '<span class="cal-top-agenda-draft">Plan Draft</span>' : '') +
-        '</div>' +
-        '<div class="cal-top-agenda-title">' +
-          escapeHtml(String(ev.title || (isGame ? 'Match' : 'Training Session'))) +
         '</div>' +
         '<div class="cal-top-agenda-meta tabular-nums">' +
           escapeHtml(metaLine) +

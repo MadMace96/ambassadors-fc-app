@@ -1,5 +1,10 @@
 import { GOOGLE_SHEET_ID } from '../../shared/constants.ts';
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
+import { getLocalTodayIso } from '../../shared/utils/text.ts';
 import { parseCsvMatrixRows } from '../drills/sheetSync.ts';
+import { deterministicNotificationId } from '../governance/notificationFilter.ts';
+
+const KNOWN_SHEET_VIDEOS_KEY = 'afc_known_sheet_video_keys';
 
 export function canonicalVideoKey(rawUrl: string, titleStr?: string): string {
   const u = String(rawUrl || '').trim();
@@ -22,6 +27,7 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
   mergeMigratedDrillsIntoDrillLibrary: (entries: Array<Record<string, any>>) => void;
   seedTechnicalVimeoDrills: Array<Record<string, any>>;
   persistCurrentTeamState: () => unknown;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   renderVideoLibrary: () => void;
   renderDrillLibrary: () => void;
   renderInBuilderDrillDrawerList: () => void;
@@ -374,6 +380,63 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
     lastVideosSheetSyncAt = Date.now();
 
     if (freshSheetVideos.length > 0) {
+      try {
+        const allKeys = Array.from(new Set(freshSheetVideos.map(v => canonicalVideoKey(v.url, v.title)).filter(Boolean)));
+        const rawKnown = localStorage.getItem(KNOWN_SHEET_VIDEOS_KEY);
+        if (rawKnown === null) {
+          localStorage.setItem(KNOWN_SHEET_VIDEOS_KEY, JSON.stringify(allKeys));
+        } else {
+          const parsed = JSON.parse(rawKnown);
+          const knownSet = new Set<string>(Array.isArray(parsed) ? parsed : []);
+          const added = freshSheetVideos.filter(v => !knownSet.has(canonicalVideoKey(v.url, v.title)));
+          if (added.length > 0) {
+            localStorage.setItem(KNOWN_SHEET_VIDEOS_KEY, JSON.stringify(allKeys));
+            const today = getLocalTodayIso();
+            const addedVids = added.filter(v => !ctx.isTechnicalVideoEntry(v));
+            const addedTech = added.filter(ctx.isTechnicalVideoEntry);
+            if (addedVids.length > 0) {
+              const seed = addedVids.map(v => canonicalVideoKey(v.url, v.title)).sort().join('|');
+              ctx.publishActivityNotification?.({
+                dedupeId: deterministicNotificationId('vid_sheet', seed),
+                kind: 'video_posted',
+                teamName: '',
+                entityId: String(addedVids[0].id || ''),
+                entityType: 'video',
+                title: addedVids.length === 1 ? 'New Video Posted: ' + (addedVids[0].title || 'Club Video') : addedVids.length + ' New Videos Posted',
+                eventDate: today,
+                requiredLibraryAccess: 'videos'
+              });
+            }
+            if (addedTech.length > 0) {
+              const tSeed = addedTech.map(v => canonicalVideoKey(v.url, v.title)).sort().join('|');
+              ctx.publishActivityNotification?.({
+                dedupeId: deterministicNotificationId('tech_drill_sheet', tSeed),
+                kind: 'drill_posted',
+                teamName: '',
+                entityId: String(addedTech[0].id || ''),
+                entityType: 'drill',
+                title: addedTech.length === 1 ? 'New Drill Posted: ' + (addedTech[0].title || 'Technical Drill') : addedTech.length + ' New Drills Posted',
+                eventDate: today,
+                targetRoles: ['Club Admin', 'Head Coach', 'Assistant Coach'],
+                requiredLibraryAccess: 'drills'
+              });
+              ctx.publishActivityNotification?.({
+                dedupeId: deterministicNotificationId('tech_vid_sheet', tSeed),
+                kind: 'video_posted',
+                teamName: '',
+                entityId: String(addedTech[0].id || ''),
+                entityType: 'video',
+                title: addedTech.length === 1 ? 'New Video Posted: ' + (addedTech[0].title || 'Technical Video') : addedTech.length + ' New Training Videos Posted',
+                eventDate: today,
+                targetRoles: ['Player', 'Team Manager'],
+                requiredLibraryAccess: 'videos'
+              });
+            }
+          }
+        }
+      } catch {
+        /* ignore storage errors */
+      }
       const movedTechnicalVideos = freshSheetVideos.filter(ctx.isTechnicalVideoEntry);
       const nonTechnicalVideos = freshSheetVideos.filter(v => !ctx.isTechnicalVideoEntry(v));
       ctx.setVideoLibrary(nonTechnicalVideos);

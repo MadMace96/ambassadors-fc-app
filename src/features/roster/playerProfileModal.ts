@@ -1,3 +1,4 @@
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { EVAL_WINDOW_META } from '../../shared/constants.ts';
 import {
   countEvaluationRatedFields,
@@ -53,6 +54,8 @@ export interface PlayerProfileModalContext {
   onStateSync: (playerIdx: number, tabKey: string) => void;
   onTabChange: (tabKey: string) => void;
   onCloseProfile?: () => void;
+  userAccessRegistry?: Record<string, any>;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
 }
 
 export function openPlayerProfileModalController(ctx: PlayerProfileModalContext): void {
@@ -90,7 +93,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     showToast,
     onStateSync,
     onTabChange,
-    onCloseProfile
+    onCloseProfile, userAccessRegistry, publishActivityNotification
   } = ctx;
 
   const player = rosterPlayers[playerIdx];
@@ -290,7 +293,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       refreshModalHeader,
       renderEvalWorkspace,
       populateVeoSkillSuggestions,
-      showToast
+      showToast, userAccessRegistry, publishActivityNotification
     });
   };
 
@@ -405,12 +408,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   populateVeoSkillSuggestions();
   renderEvalWorkspace();
   bindAndRenderPlayerVeoClipsTab({
-    player,
-    currentUser,
-    isReadOnlyForPlayer: isNotesReadOnly,
-    persistCurrentTeamState,
-    refreshModalHeader,
-    showToast
+    player, currentUser, activeTeamName, userAccessRegistry, publishActivityNotification,
+    isReadOnlyForPlayer: isNotesReadOnly, persistCurrentTeamState, refreshModalHeader, showToast
   });
   bindAndRenderPlayerIdpTab({
     player,
@@ -428,14 +427,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     showToast
   });
   bindAndRenderPlayerFeedbackAndAttendanceTabs({
-    player,
-    currentUser,
-    isReadOnlyForPlayer: isNotesReadOnly,
-    stats,
-    persistCurrentTeamState,
-    renderRoster,
-    openCustomPromptModal,
-    showToast,
+    player, currentUser, activeTeamName, userAccessRegistry, publishActivityNotification,
+    isReadOnlyForPlayer: isNotesReadOnly, stats, persistCurrentTeamState, renderRoster, openCustomPromptModal, showToast,
     reopenAttendanceTab: () => openPlayerProfileModalController({ ...ctx, initialTab: 'attendance', focusFieldId: undefined })
   });
 

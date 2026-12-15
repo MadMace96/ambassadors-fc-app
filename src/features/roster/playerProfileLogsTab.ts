@@ -1,4 +1,6 @@
+import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 import {
   mountRichTextTextarea,
   renderRichTextDisplayHtml,
@@ -9,6 +11,9 @@ import {
 export interface PlayerLogsTabDeps {
   player: Record<string, any>;
   currentUser: Record<string, any> | null;
+  activeTeamName?: string;
+  userAccessRegistry?: Record<string, any>;
+  publishActivityNotification?: (input: PublishNotificationInput) => void;
   isReadOnlyForPlayer?: boolean;
   stats: {
     rate: number;
@@ -29,6 +34,9 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
   const {
     player,
     currentUser,
+    activeTeamName = '',
+    userAccessRegistry,
+    publishActivityNotification,
     isReadOnlyForPlayer = false,
     stats,
     persistCurrentTeamState,
@@ -118,7 +126,17 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
       player.updatedAt = Date.now();
       persistCurrentTeamState({ immediate: true });
       renderFeedbackLog();
-      showToast('Logged ' + (fbCatSel ? fbCatSel.value : 'Coaching Feedback') + '!');
+      const catLabel = fbCatSel ? fbCatSel.value : 'Coaching Feedback';
+      notifyTargetedPlayer(publishActivityNotification, {
+        kind: 'player_review_added',
+        entityType: 'player',
+        entityId: 'feedback',
+        title: 'New Coaching Review (' + catLabel + ') posted to your profile',
+        teamName: activeTeamName,
+        player,
+        userAccessRegistry
+      });
+      showToast('Logged ' + catLabel + '!');
     };
   }
 

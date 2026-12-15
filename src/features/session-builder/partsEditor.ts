@@ -12,7 +12,7 @@ import { bindScrimmageBoardEvents, renderScrimmagePanelHtml } from './scrimmageB
 import type { TeamTalkContext } from './teamTalkPanel.ts';
 import { bindTeamTalkPanelEvents, getActiveRosterGoalsSummary, renderTeamTalkBodyHtml } from './teamTalkPanel.ts';
 import { openCustomPromptModal } from '../../core/uiFeedback.ts';
-import { deleteWarmupPresetTemplate, getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, loadHiddenBuiltinWarmupIds, restoreHiddenBuiltinWarmups, saveCustomWarmupTemplate } from './templates.ts';
+import { getAllWarmupTemplates, getSessionPartTypeDisplayLabel, isTeamTalkPart, saveCustomWarmupTemplate } from './templates.ts';
 import { detectActiveStructureTemplateId } from './sessionStructureTemplates.ts';
 import { bindPartCoachAssignmentEvents, renderPartCoachAssignmentHtml, type AssignableCoachOption } from './coachAssignment.ts';
 
@@ -990,11 +990,12 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const typeLower = String(part.type || '').toLowerCase();
       const isTeamTalk = isTeamTalkPart(part);
       const isScrimmage = typeLower === 'scrimmage';
+      const isDevotional = typeLower === 'devotional' || /devotional/i.test(typeLower);
       const isWarmup =
         typeLower === 'warmup' ||
         /warm[\s-]?up/i.test(typeLower) ||
         /warm[\s-]?up/i.test(String(part.title || ''));
-      const showMediaBox = !isTeamTalk && (Boolean(resolvedGif) || (!isScrimmage && !isWarmup));
+      const showMediaBox = !isTeamTalk && (Boolean(resolvedGif) || (!isScrimmage && !isWarmup && !isDevotional));
       const partVidMeta = !isTeamTalk ? getDrillVideoMeta(part) : null;
       const partCreatorTagHtml = !isTeamTalk ? renderDrillCreatorTagHtml(part) : '';
 
@@ -1002,7 +1003,8 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       if (isTeamTalk) {
         bodyHtml = renderTeamTalkBodyHtml(part, idx, isReadOnly, goalsList);
       } else if (!isScrimmage) {
-        const notesLabel = isWarmup ? 'Dynamics' : 'Setup &amp; Rules';
+        const pointsLabel = isDevotional ? 'Verse / Concept to Discuss' : isWarmup ? 'Ballwork' : 'Coaching Points';
+        const notesLabel = isDevotional ? 'Discussion Questions' : isWarmup ? 'Dynamics' : 'Setup &amp; Rules';
         const partExtraLinksHtml = renderDrillExtraLinksHtml(part.extraLinks || '');
         const hasAnyMedia = Boolean(resolvedGif) || Boolean(partVidMeta);
         const effectiveMediaBox = isReadOnly ? hasAnyMedia : showMediaBox || Boolean(partVidMeta);
@@ -1024,9 +1026,9 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
 
         const pointsSectionHtml = isReadOnly
           ? cpReadonlyHtml
-            ? '<div><label class="label">Coaching Points</label>' + cpReadonlyHtml + '</div>'
+            ? '<div><label class="label">' + pointsLabel + '</label>' + cpReadonlyHtml + '</div>'
             : ''
-          : '<div><label class="label">Coaching Points</label><div class="part-bullet-mount" data-part-idx="' + idx + '" data-field="coachingPoints"></div></div>';
+          : '<div><label class="label">' + pointsLabel + '</label><div class="part-bullet-mount" data-part-idx="' + idx + '" data-field="coachingPoints"></div></div>';
 
         const notesSectionHtml = isReadOnly
           ? notesReadonlyHtml
@@ -1034,7 +1036,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
             : ''
           : '<div><label class="label">' + notesLabel + '</label><div class="part-bullet-mount" data-part-idx="' + idx + '" data-field="notes"></div></div>';
 
-        const hiddenBuiltinCount = loadHiddenBuiltinWarmupIds().length;
         const warmupTemplateBarHtml =
           isWarmup && !isReadOnly
             ? '<div class="warmup-template-bar no-clean-preview">' +
@@ -1050,12 +1051,8 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
                     .join('') +
                 '</select>' +
                 '<button type="button" class="btn btn-outline btn-sm apply-warmup-template-btn" data-part-idx="' + idx + '">Apply Preset</button>' +
-                '<button type="button" class="btn btn-outline btn-sm clear-warmup-activity-btn" data-part-idx="' + idx + '" title="Clear current warm-up title, coaching points, and dynamics">Clear</button>' +
+                '<button type="button" class="btn btn-outline btn-sm clear-warmup-activity-btn" data-part-idx="' + idx + '" title="Clear current warm-up title, ballwork, and dynamics">Clear</button>' +
                 '<button type="button" class="btn btn-outline btn-sm save-warmup-template-btn" data-part-idx="' + idx + '">+ Save Preset</button>' +
-                '<button type="button" class="btn btn-outline btn-sm remove-warmup-template-btn" data-part-idx="' + idx + '" title="Remove selected custom or built-in warm-up preset" style="color:#dc2626;border-color:#fca5a5;">Remove Preset</button>' +
-                (hiddenBuiltinCount > 0
-                  ? '<button type="button" class="btn btn-outline btn-sm restore-warmup-presets-btn" title="Restore dismissed built-in warm-up presets">Restore Built-Ins (' + hiddenBuiltinCount + ')</button>'
-                  : '') +
               '</div>'
             : '';
 
@@ -1196,14 +1193,27 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
       const field = mountEl.getAttribute('data-field');
       const partObj = parts[pIdx];
       if (!partObj || !field) return;
-      const isDyn = (partObj.type || '').toLowerCase() === 'warmup' && field === 'notes';
+      const partTypeLower = String(partObj.type || '').toLowerCase();
+      const isDevotionalMount = partTypeLower === 'devotional' || /devotional/i.test(partTypeLower);
+      const isWarmupMount =
+        partTypeLower === 'warmup' ||
+        /warm[\s-]?up/i.test(partTypeLower) ||
+        /warm[\s-]?up/i.test(String(partObj.title || ''));
+      const isDyn = isWarmupMount && field === 'notes';
+      const isBallwork = isWarmupMount && field === 'coachingPoints';
       mountBulletEditor(mountEl as HTMLElement, partObj[field] || '', {
         placeholderMain:
           field === 'coachingPoints'
-            ? 'Add coaching point (e.g. Open body shape on first touch)...'
-            : isDyn
-              ? 'Add warm-up dynamic...'
-              : 'Add setup or rule...',
+            ? isDevotionalMount
+              ? 'Write the devotional verse or concept to discuss...'
+              : isBallwork
+                ? 'Add ballwork activity...'
+                : 'Add coaching point (e.g. Open body shape on first touch)...'
+            : isDevotionalMount
+              ? 'Add questions to prompt discussion...'
+              : isDyn
+                ? 'Add warm-up dynamic...'
+                : 'Add setup or rule...',
         placeholderSub: 'Add subpoint detail...',
         onChange: serializedVal => {
           if (parts[pIdx]) {
@@ -1327,30 +1337,6 @@ export function renderSessionPartsView(ctx: SessionPartsEditorContext): void {
           ctx.showToast('Warm-Up preset "' + cleanName + '" saved.');
         }
       );
-    };
-  });
-  container.querySelectorAll('.remove-warmup-template-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const pIdx = parseInt(btn.getAttribute('data-part-idx') || '-1', 10);
-      const sel = container.querySelector('.warmup-template-select[data-part-idx="' + pIdx + '"]') as HTMLSelectElement | null;
-      const tplId = sel ? sel.value : '';
-      if (!tplId) {
-        ctx.showToast('Select a warm-up preset in the dropdown first, then click Remove Preset.');
-        return;
-      }
-      const res = deleteWarmupPresetTemplate(tplId);
-      ctx.renderSessionParts();
-      if (res.removedCustom) ctx.showToast('Deleted custom warm-up preset.');
-      else if (res.hiddenBuiltin) ctx.showToast('Removed built-in preset from dropdown (you can Restore Built-Ins anytime).');
-    };
-  });
-  container.querySelectorAll('.restore-warmup-presets-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      restoreHiddenBuiltinWarmups();
-      ctx.renderSessionParts();
-      ctx.showToast('Restored built-in warm-up presets.');
     };
   });
   container.querySelectorAll('.remove-part-btn').forEach(node => {
