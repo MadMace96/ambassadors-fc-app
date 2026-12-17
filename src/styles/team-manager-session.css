@@ -1,0 +1,33 @@
+/* Team Manager Session Preview Lockout & Download Action Styling */
+body.team-manager-readonly-session #editSavedSessionBtn,
+body.team-manager-readonly-session #builderEditToolbarActions,
+body.team-manager-readonly-session #stickyBuilderEditSessionBtn,
+body.team-manager-readonly-session #openAiSynthesizeModalBtn,
+body.team-manager-readonly-session #saveSessionBtn,
+body.team-manager-readonly-session #duplicateCurrentSessionBtn,
+body.team-manager-readonly-session #saveAsNewSessionCopyBtn,
+body.team-manager-readonly-session #newBlankSessionBtn,
+body.team-manager-readonly-session #exitEditingSessionModeBtn,
+body.team-manager-readonly-session #deleteCurrentSessionBtn,
+body.team-manager-readonly-session #builderAddPartCard,
+body.team-manager-readonly-session #toggleCleanPreviewBtn,
+body.team-manager-readonly-session #sessionDocThemeBanner,
+body.team-manager-readonly-session #sessionGameNotesRecBanner {
+  display: none !important;
+}
+
+.sticky-tm-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sticky-tm-download-btn svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 780px) {
+  body.team-manager-readonly-session.sb-modal-open:not(.sb-has-preview-bar) #sessionBuilderModal {
+    padding-bottom: var(--bottom-nav-height, 0px);
+  }
+}

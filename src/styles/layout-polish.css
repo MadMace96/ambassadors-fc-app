@@ -1,0 +1,347 @@
+/* Layout Polish: Drill Library Bottom Bar, Session Header Stack, Mobile Top Bar & Grid Layouts */
+
+/* 1. Drill Library Floating Bottom Action Bar (strictly hidden outside Drills view) */
+.drill-add-bottom-bar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--bottom-nav-height, 0px);
+  z-index: 228;
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid var(--afc-border-strong, #cbd5e1);
+  box-shadow: 0 -4px 16px rgba(10, 38, 71, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.drill-add-bottom-bar.visible {
+  display: flex;
+  justify-content: center;
+}
+
+.drill-add-bottom-bar-inner {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.drill-add-bottom-btn {
+  min-height: 38px;
+  padding: 8px 16px;
+  font-weight: 800;
+}
+
+body.has-drill-add-bottom-bar .workspace-wrap {
+  padding-bottom: calc(var(--bottom-nav-height, 0px) + 72px) !important;
+}
+
+body.sb-modal-open .drill-add-bottom-bar,
+body.clean-preview-mode .drill-add-bottom-bar,
+body.large-field-fullbleed .drill-add-bottom-bar {
+  display: none !important;
+}
+
+html[data-resolved-theme="dark"] .drill-add-bottom-bar {
+  background: rgba(30, 31, 34, 0.96);
+  border-top-color: var(--dark-border, #3f4147);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 780px) {
+  .drill-add-bottom-bar {
+    padding: 8px 12px;
+  }
+  .drill-add-bottom-bar-inner {
+    justify-content: stretch;
+  }
+  .drill-add-bottom-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+html.mobile-preview-frame .drill-add-bottom-bar {
+  padding: 8px 12px;
+}
+html.mobile-preview-frame .drill-add-bottom-bar-inner {
+  justify-content: stretch;
+}
+html.mobile-preview-frame .drill-add-bottom-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@media print {
+  .drill-add-bottom-bar {
+    display: none !important;
+  }
+}
+
+/* 2. Session Builder Heading Stack, Creator Subtitle & Team Select Contrast */
+.sb-plan-heading-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sb-banner-creator-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.82);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-meta-grid select {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  width: 100%;
+}
+
+/* 3. Mobile Top Bar Brand Truncation & Anti-Collision Rules */
+.brand-group > div:last-child {
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 780px) {
+  .top-bar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .brand-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-title {
+    font-size: 0.82rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-bar-utils {
+    gap: 6px;
+    flex-shrink: 0;
+    max-width: 56%;
+  }
+  .admin-role-preview-banner .mpn-dropdown-trigger {
+    height: 28px;
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+}
+
+html.mobile-preview-frame .top-bar-inner {
+  padding: 8px 12px;
+  gap: 8px;
+}
+html.mobile-preview-frame .brand-group {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+  overflow: hidden;
+}
+html.mobile-preview-frame .brand-badge {
+  width: 34px;
+  height: 34px;
+}
+html.mobile-preview-frame .brand-title {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.mobile-preview-frame .top-bar-utils {
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 56%;
+}
+html.mobile-preview-frame .admin-role-preview-banner .mpn-dropdown-trigger {
+  height: 28px;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+}
+
+/* 4. Profile Two-Column Grid & Drill Picker More-Filters Grid */
+.profile-two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.drawer-more-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.drawer-filter-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drawer-tag-reset-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-tag-reset-row .select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (min-width: 769px) {
+  .sb-plan-toggle-btn { cursor: default; }
+  .sb-plan-toggle-btn:hover { background: transparent; }
+  .sb-plan-toggle-caret { display: none; }
+}
+
+html.mobile-preview-frame .cal-header-actions {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+html.mobile-preview-frame .cal-tools-group {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+html.mobile-preview-frame .cal-header-tool-btn {
+  padding: 5px 9px;
+  font-size: 0.74rem;
+  flex-shrink: 0;
+}
+
+html.mobile-preview-frame .cal-view-switcher {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.bottom-nav-btn span {
+  white-space: nowrap;
+}
+
+/* 5. Top-Bar Role Preview Switcher Dropdown Formatting */
+.admin-role-preview-banner,
+.admin-role-preview-inner,
+.dev-preview-dropdown-host,
+.admin-role-preview-banner .mpn-dropdown-wrap {
+  overflow: visible;
+}
+
+.admin-role-preview-banner .mpn-dropdown-trigger {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 10px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.admin-role-preview-banner .mpn-dropdown-menu {
+  left: auto;
+  right: 0;
+  top: calc(100% + 8px);
+  width: max-content;
+  min-width: 188px;
+  max-width: min(240px, calc(100vw - 24px));
+  padding: 6px;
+  gap: 3px;
+  border-radius: 12px;
+  z-index: 260;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.28);
+}
+
+.admin-role-preview-banner .mpn-dropdown-list {
+  width: 100%;
+  gap: 3px;
+}
+
+.admin-role-preview-banner .mpn-dropdown-item {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-role-preview-banner .mpn-item-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.admin-role-preview-banner .mpn-item-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-role-preview-banner .mpn-item-right:empty {
+  display: none;
+}
+
+.admin-role-preview-banner .mpn-dropdown-item.active::after {
+  content: "\2713";
+  font-size: 0.82rem;
+  font-weight: 900;
+  line-height: 1;
+  opacity: 0.95;
+  flex-shrink: 0;
+}
+
+html[data-resolved-theme="dark"] .admin-role-preview-banner .mpn-dropdown-menu {
+  background: var(--dark-bg-surface, #1e2024);
+  border-color: var(--dark-border-strong, #4b5563);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52);
+}
+
+html[data-resolved-theme="dark"] .admin-role-preview-banner .mpn-dropdown-item:hover {
+  background: var(--dark-bg-elevated, #2b2d31);
+}
+
+html[data-resolved-theme="dark"] .admin-role-preview-banner .mpn-dropdown-item.active {
+  background: #1e4e8c;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
