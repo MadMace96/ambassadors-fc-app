@@ -469,7 +469,7 @@ export function markCoachInviteAccepted(
     if (String(inv.email || '').trim().toLowerCase() === cleanEmail || tokenMatches) {
       if (!inv.accepted || !inv.redeemedAt) {
         inv.accepted = true;
-        inv.acceptedAt = inv.acceptedAt || todayStr;
+        inv.acceptedAt = inv.acceptedAt || todayStr; inv.acceptedAtMs = inv.acceptedAtMs || Date.now();
         inv.redeemedAt = inv.redeemedAt || todayStr;
         inv.redeemedByEmail = cleanEmail;
         if (displayName && (!inv.name || inv.name === cleanEmail.split('@')[0])) {

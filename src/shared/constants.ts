@@ -3,7 +3,7 @@ import { getRoleRubricCriteriaMap, POSITIONAL_RUBRIC_SECTIONS, type RubricSectio
 import { DRILL_QUICK_TAG_GROUPS_LIST } from './technicalTaxonomy.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
-export const APP_VERSION = '4.7.1';
+export const APP_VERSION = '4.8.8';
 export const GOOGLE_SHEET_ID = '1gdpFb4qxZpsMU9gX80SfMsXdhd_doKlUPOTRy2NHe8w';
 export const DRILLS_GOOGLE_SHEET_ID = '1MKB8hdLU_Vi_DBW4frUbDRec084x519yXw4IruDQhH4';
 export const DRILLS_DEFAULT_GIDS = ['1745720320', '0'];

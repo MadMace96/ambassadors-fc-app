@@ -1,0 +1,242 @@
+/* Mobile & Mobile-Preview Layout for Live User & Staff Permissions */
+.perm-role-mobile-picker {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.perm-role-mobile-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--afc-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.perm-role-mobile-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+html[data-resolved-theme="dark"] .perm-role-mobile-label {
+  color: var(--dark-text-muted);
+}
+
+/* Mobile Bottom-Sheet Backdrop & Floating Sheet */
+.perm-float-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 264;
+  background: rgba(9, 14, 26, 0.54);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.perm-float-menu.is-sheet {
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 76dvh !important;
+  z-index: 265;
+  border-radius: 16px 16px 0 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.34);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.perm-float-menu.is-sheet .perm-menu-header { padding: 12px 14px; }
+.perm-float-menu.is-sheet .perm-menu-title { font-size: 0.88rem; }
+.perm-float-menu.is-sheet .perm-menu-link-btn { min-height: 32px; padding: 4px 8px; font-size: 0.78rem; }
+.perm-float-menu.is-sheet .perm-menu-list { padding: 8px 10px; gap: 3px; }
+.perm-float-menu.is-sheet .perm-menu-group-label { font-size: 0.74rem; padding: 6px 8px 4px; }
+.perm-float-menu.is-sheet .perm-menu-check-item,
+.perm-float-menu.is-sheet .perm-menu-nav-item { min-height: 46px; padding: 8px 10px; font-size: 0.86rem; border-radius: 8px; }
+.perm-float-menu.is-sheet .perm-menu-check-item input.perm-team-cb { width: 18px; height: 18px; }
+.perm-float-menu.is-sheet .perm-menu-footer { padding: 10px 14px; }
+.perm-float-menu.is-sheet .perm-menu-done-btn { width: 100%; min-height: 42px; font-size: 0.84rem; justify-content: center; }
+html[data-resolved-theme="dark"] .perm-float-menu.is-sheet { box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.56); }
+
+@media (max-width: 720px) {
+  #tab-settings > .card > .card-body { padding: 10px 8px; }
+  #livePermissionsAccordion .settings-accordion-summary { padding: 10px 12px; gap: 6px; }
+  #livePermissionsAccordion .settings-accordion-body { padding: 4px 10px 10px; }
+  #livePermissionsAccordion .perm-hub-panel-box { padding: 10px; }
+  #permHubPanel-onboarding .input,
+  #permHubPanel-invites .input { min-width: 0 !important; }
+
+  #livePermissionsAccordion .perm-hub-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none !important;
+    gap: 2px;
+    margin: 0 -10px 8px;
+    padding: 0 10px;
+  }
+  #livePermissionsAccordion .perm-hub-tabs::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+  #livePermissionsAccordion .perm-hub-tab-btn { min-height: 38px; padding: 6px 10px; font-size: 0.77rem; margin-bottom: 0; }
+
+  .perm-role-tabs { display: none !important; }
+  .perm-role-mobile-picker { display: flex; }
+
+  .perm-team-panel-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--afc-border);
+    border-radius: 9px;
+    background: var(--afc-surface-muted);
+  }
+  .perm-team-panel-title-wrap { gap: 3px 6px; }
+  .perm-team-panel-name { font-size: 0.82rem; }
+  .perm-team-panel-scope,
+  .perm-team-panel-meta,
+  .perm-team-panel-code { font-size: 0.71rem; }
+  .perm-team-panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+  .perm-team-panel-actions .settings-team-cal-toggle,
+  .perm-team-panel-actions .perm-panel-edit-team-btn { justify-content: center; min-height: 34px; font-size: 0.75rem; }
+
+  /* Compact 3-row mobile user cards (Row 1: user+status, Row 2: role+teams, Row 3: library+action) */
+  .perm-table-wrap { overflow: visible; border: none !important; border-radius: 0; background: transparent !important; }
+  .perm-table,
+  .perm-table tbody { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .perm-table thead { display: none; }
+  .perm-table tbody tr.perm-user-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--afc-border-strong);
+    border-radius: 10px;
+    background: var(--afc-surface);
+  }
+  .perm-table tbody tr.perm-user-row > td { padding: 0; border: none !important; background: transparent !important; }
+  .perm-table tbody tr.perm-user-row:hover > td { background: transparent !important; }
+  .perm-table tbody tr.perm-user-row .badge { font-size: 0.62rem; padding: 2px 6px; line-height: 1.25; }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-user { display: block; flex: 1 1 56%; min-width: 0; order: 1; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-user .perm-user-name { font-size: 0.83rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-user .perm-user-email { font-size: 0.68rem; line-height: 1.2; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-status { display: block; flex: 0 0 auto; margin-left: auto; text-align: right; max-width: 44%; order: 2; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-status .badge { white-space: nowrap; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-status > div > div { font-size: 0.6rem !important; margin-top: 1px !important; line-height: 1.15; }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-role { display: flex; align-items: center; flex: 1 1 calc(50% - 4px); min-width: 118px; order: 3; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-role .perm-role-select {
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    min-height: 32px !important; padding: 4px 8px !important; font-size: 0.74rem !important;
+  }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-teams { display: flex; align-items: center; flex: 1 1 calc(50% - 4px); min-width: 118px; order: 4; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-teams:not(:has(.perm-team-picker-btn)) { justify-content: flex-end; text-align: right; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-teams .perm-team-picker-btn {
+    width: 100%; min-width: 0; max-width: none; min-height: 32px; padding: 4px 8px; font-size: 0.74rem;
+  }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-teams .badge,
+  .perm-table tbody tr.perm-user-row > td.perm-cell-library .badge { white-space: normal; text-align: left; }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-library { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; order: 5; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-library > div { gap: 4px; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-library .perm-mini-check { min-height: 28px; padding: 2px 7px; font-size: 0.68rem; margin: 0; }
+
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-left: auto; order: 6; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions:has(.approve-pending-user-btn) { flex: 1 0 100%; margin-left: 0; padding-top: 2px; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions > div { display: flex; width: 100%; gap: 6px !important; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions .approve-pending-user-btn,
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions .deny-pending-user-btn { flex: 1 1 0; justify-content: center; min-height: 32px !important; font-size: 0.74rem !important; }
+  .perm-table tbody tr.perm-user-row > td.perm-cell-actions .perm-remove-user-btn { min-height: 28px !important; padding: 3px 10px !important; font-size: 0.7rem !important; }
+
+  .settings-team-cal-toggle,
+  .settings-team-edit-btn { min-height: 30px; }
+
+  html[data-resolved-theme="dark"] #livePermissionsAccordion .perm-hub-tabs { scrollbar-width: none !important; }
+  html[data-resolved-theme="dark"] .perm-team-panel-header { background: var(--dark-bg-muted); border-color: var(--dark-border); }
+  html[data-resolved-theme="dark"] .perm-table-wrap .perm-table tbody tr.perm-user-row { background: var(--dark-bg-muted); border-color: var(--dark-border); }
+  html[data-resolved-theme="dark"] .perm-table-wrap .perm-table tbody tr.perm-user-row:hover > td { background: transparent !important; }
+}
+
+/* Mirror compact mobile layout inside the in-app Mobile Preview iframe */
+html.mobile-preview-frame #tab-settings > .card > .card-body { padding: 10px 8px; }
+html.mobile-preview-frame #livePermissionsAccordion .settings-accordion-summary { padding: 10px 12px; gap: 6px; }
+html.mobile-preview-frame #livePermissionsAccordion .settings-accordion-body { padding: 4px 10px 10px; }
+html.mobile-preview-frame #livePermissionsAccordion .perm-hub-panel-box { padding: 10px; }
+html.mobile-preview-frame #permHubPanel-onboarding .input,
+html.mobile-preview-frame #permHubPanel-invites .input { min-width: 0 !important; }
+html.mobile-preview-frame #livePermissionsAccordion .perm-hub-tabs {
+  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none !important; gap: 2px; margin: 0 -10px 8px; padding: 0 10px;
+}
+html.mobile-preview-frame #livePermissionsAccordion .perm-hub-tabs::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+html.mobile-preview-frame #livePermissionsAccordion .perm-hub-tab-btn { min-height: 38px; padding: 6px 10px; font-size: 0.77rem; margin-bottom: 0; }
+html.mobile-preview-frame .perm-role-tabs { display: none !important; }
+html.mobile-preview-frame .perm-role-mobile-picker { display: flex; }
+html.mobile-preview-frame .perm-team-panel-header {
+  flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; margin-bottom: 8px;
+  border: 1px solid var(--afc-border); border-radius: 9px; background: var(--afc-surface-muted);
+}
+html.mobile-preview-frame .perm-team-panel-title-wrap { gap: 3px 6px; }
+html.mobile-preview-frame .perm-team-panel-name { font-size: 0.82rem; }
+html.mobile-preview-frame .perm-team-panel-scope,
+html.mobile-preview-frame .perm-team-panel-meta,
+html.mobile-preview-frame .perm-team-panel-code { font-size: 0.71rem; }
+html.mobile-preview-frame .perm-team-panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+html.mobile-preview-frame .perm-team-panel-actions .settings-team-cal-toggle,
+html.mobile-preview-frame .perm-team-panel-actions .perm-panel-edit-team-btn { justify-content: center; min-height: 34px; font-size: 0.75rem; }
+html.mobile-preview-frame .perm-table-wrap { overflow: visible; border: none !important; border-radius: 0; background: transparent !important; }
+html.mobile-preview-frame .perm-table,
+html.mobile-preview-frame .perm-table tbody { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+html.mobile-preview-frame .perm-table thead { display: none; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px;
+  border: 1px solid var(--afc-border-strong); border-radius: 10px; background: var(--afc-surface);
+}
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td { padding: 0; border: none !important; background: transparent !important; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row:hover > td { background: transparent !important; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row .badge { font-size: 0.62rem; padding: 2px 6px; line-height: 1.25; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-user { display: block; flex: 1 1 56%; min-width: 0; order: 1; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-user .perm-user-name { font-size: 0.83rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-user .perm-user-email { font-size: 0.68rem; line-height: 1.2; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-status { display: block; flex: 0 0 auto; margin-left: auto; text-align: right; max-width: 44%; order: 2; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-status .badge { white-space: nowrap; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-status > div > div { font-size: 0.6rem !important; margin-top: 1px !important; line-height: 1.15; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-role { display: flex; align-items: center; flex: 1 1 calc(50% - 4px); min-width: 118px; order: 3; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-role .perm-role-select {
+  width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+  min-height: 32px !important; padding: 4px 8px !important; font-size: 0.74rem !important;
+}
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-teams { display: flex; align-items: center; flex: 1 1 calc(50% - 4px); min-width: 118px; order: 4; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-teams:not(:has(.perm-team-picker-btn)) { justify-content: flex-end; text-align: right; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-teams .perm-team-picker-btn {
+  width: 100%; min-width: 0; max-width: none; min-height: 32px; padding: 4px 8px; font-size: 0.74rem;
+}
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-teams .badge,
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-library .badge { white-space: normal; text-align: left; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-library { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; order: 5; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-library > div { gap: 4px; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-library .perm-mini-check { min-height: 28px; padding: 2px 7px; font-size: 0.68rem; margin: 0; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; margin-left: auto; order: 6; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions:has(.approve-pending-user-btn) { flex: 1 0 100%; margin-left: 0; padding-top: 2px; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions > div { display: flex; width: 100%; gap: 6px !important; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions .approve-pending-user-btn,
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions .deny-pending-user-btn { flex: 1 1 0; justify-content: center; min-height: 32px !important; font-size: 0.74rem !important; }
+html.mobile-preview-frame .perm-table tbody tr.perm-user-row > td.perm-cell-actions .perm-remove-user-btn { min-height: 28px !important; padding: 3px 10px !important; font-size: 0.7rem !important; }
+html.mobile-preview-frame .settings-team-cal-toggle,
+html.mobile-preview-frame .settings-team-edit-btn { min-height: 30px; }
+html.mobile-preview-frame[data-resolved-theme="dark"] #livePermissionsAccordion .perm-hub-tabs { scrollbar-width: none !important; }
+html.mobile-preview-frame[data-resolved-theme="dark"] .perm-team-panel-header { background: var(--dark-bg-muted); border-color: var(--dark-border); }
+html.mobile-preview-frame[data-resolved-theme="dark"] .perm-table-wrap .perm-table tbody tr.perm-user-row { background: var(--dark-bg-muted); border-color: var(--dark-border); }
+html.mobile-preview-frame[data-resolved-theme="dark"] .perm-table-wrap .perm-table tbody tr.perm-user-row:hover > td { background: transparent !important; }

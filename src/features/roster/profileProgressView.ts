@@ -20,6 +20,7 @@ import type { PlayerLearningSuiteContext } from './playerLearningSuite.ts';
 
 let activeSuiteEvalWindow: 'session_1' | 'session_2' | 'session_3' = 'session_1';
 let selectedProgressPlayerIdOrName = '';
+let lastAutoScopedTeam = '';
 
 export function resolveMatchedRosterPlayer(
   rosterPlayers: PlayerRecord[],
@@ -401,6 +402,7 @@ function renderMyProgressViewHtml(
 
 export function resetProfileProgressSelection(): void {
   selectedProgressPlayerIdOrName = '';
+  lastAutoScopedTeam = '';
 }
 
 export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteContext): void {
@@ -409,46 +411,42 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
   if (!card || !bodyEl) return;
 
   const role = String(ctx.currentUserRole || '');
-  const allowedRole =
-    role === 'Player' || role === 'Club Admin' || role === 'Head Coach' || role === 'Assistant Coach';
-  const teams = Array.isArray(ctx.userTeams) && ctx.userTeams.length ? ctx.userTeams : ctx.activeTeamName ? [ctx.activeTeamName] : [];
+  const isPlayer = role === 'Player';
+  const allowedRole = isPlayer || role === 'Club Admin' || role === 'Head Coach' || role === 'Assistant Coach';
+  const assignedTeams = Array.from(new Set((Array.isArray(ctx.userTeams) ? ctx.userTeams : []).filter(Boolean)));
+  const teams = assignedTeams.length > 0 ? assignedTeams : !isPlayer && ctx.activeTeamName ? [ctx.activeTeamName] : [];
   if (!ctx.currentUser || !allowedRole || teams.length === 0) {
     card.style.display = 'none';
     bodyEl.innerHTML = '';
     return;
   }
 
+  const scopedTeam = teams.includes(ctx.activeTeamName) ? ctx.activeTeamName : teams[0];
+  if (isPlayer && ctx.activeTeamName !== scopedTeam) {
+    bodyEl.innerHTML = '';
+    if (lastAutoScopedTeam !== scopedTeam) { lastAutoScopedTeam = scopedTeam; ctx.onSelectTeam(scopedTeam); }
+    return;
+  }
+  lastAutoScopedTeam = '';
+
   card.style.display = 'block';
   const subtitleEl = document.getElementById('profileProgressSubtitle');
   const teamSelectEl = document.getElementById('profileProgressTeamSelect') as HTMLSelectElement | null;
   if (teamSelectEl) {
-    teamSelectEl.style.display = teams.length > 1 ? 'inline-block' : 'none';
-    teamSelectEl.innerHTML = teams
-      .map(t => '<option value="' + escapeHtml(t) + '"' + (t === ctx.activeTeamName ? ' selected' : '') + '>' + escapeHtml(t) + '</option>')
-      .join('');
-    teamSelectEl.onchange = () => {
-      if (teamSelectEl.value && teamSelectEl.value !== ctx.activeTeamName) {
-        selectedProgressPlayerIdOrName = '';
-        ctx.onSelectTeam(teamSelectEl.value);
-      }
-    };
+    const showTeamSelect = !isPlayer && teams.length > 1;
+    teamSelectEl.style.display = showTeamSelect ? 'inline-block' : 'none';
+    teamSelectEl.innerHTML = showTeamSelect
+      ? teams.map(t => '<option value="' + escapeHtml(t) + '"' + (t === scopedTeam ? ' selected' : '') + '>' + escapeHtml(t) + '</option>').join('')
+      : '';
+    teamSelectEl.onchange = showTeamSelect
+      ? () => { if (teamSelectEl.value && teamSelectEl.value !== ctx.activeTeamName) { selectedProgressPlayerIdOrName = ''; ctx.onSelectTeam(teamSelectEl.value); } }
+      : null;
   }
 
-  const matchedPlayer = resolveMatchedRosterPlayer(
-    ctx.rosterPlayers,
-    ctx.currentUser,
-    selectedProgressPlayerIdOrName,
-    ctx.currentUserRole,
-    ctx.candidatePlayerNames
-  );
+  const matchedPlayer = resolveMatchedRosterPlayer(ctx.rosterPlayers, ctx.currentUser, selectedProgressPlayerIdOrName, ctx.currentUserRole, ctx.candidatePlayerNames);
   if (subtitleEl) {
-    subtitleEl.textContent =
-      (ctx.activeTeamName || 'Ambassadors FC') +
-      (matchedPlayer
-        ? ' • ' + formatPlayerShortName(matchedPlayer.name)
-        : role === 'Player' && ctx.currentUser && ctx.currentUser.displayName
-          ? ' • ' + ctx.currentUser.displayName
-          : '');
+    subtitleEl.textContent = (scopedTeam || 'Ambassadors FC') +
+      (matchedPlayer ? ' • ' + formatPlayerShortName(matchedPlayer.name) : isPlayer && ctx.currentUser.displayName ? ' • ' + ctx.currentUser.displayName : '');
   }
 
   bodyEl.innerHTML = renderMyProgressViewHtml(matchedPlayer, ctx.rosterPlayers, ctx);

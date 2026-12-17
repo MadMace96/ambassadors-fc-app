@@ -1434,7 +1434,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'Teams & Branding',
         pageName: 'Settings · Teams, Codes, Branding & DOC',
         previewTab: 'settings',
-        targetSelectors: ['#settingsAccessibleTeamsList', '#docGovernanceSettingsCard'],
+        targetSelectors: ['#livePermissionsAccordion', '#docGovernanceSettingsCard'],
         headline: 'Edit Team Codes, Club Branding Crest & DOC Themes',
         summary: 'Update team names and inline Team Codes (AFC-1112), upload your Club Crest directly from desktop/mobile, and set DOC monthly themes.',
         actionPrompt: 'Click any team row to edit its Team Code or color, or upload a custom Club Crest inside DOC & Branding.',

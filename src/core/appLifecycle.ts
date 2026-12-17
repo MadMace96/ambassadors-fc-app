@@ -488,6 +488,10 @@ export function bootstrapInitialWorkspaceState(
     }
   });
 
+  window.addEventListener('online', () => {
+    syncAllDrillSourcesQuietly();
+  });
+
   window.addEventListener('afterprint', () => {
     document.body.classList.remove('printing-player-profile');
   });

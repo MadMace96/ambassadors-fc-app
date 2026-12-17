@@ -1,12 +1,3 @@
-import {
-  getDrillMediaDriveConfig,
-  getDrillMediaDriveIndex,
-  getLocalDrillMediaFiles
-} from '../../core/drillMediaResolver.ts';
-import {
-  getConnectedDriveAccountEmail,
-  hasConnectedDriveToken
-} from '../auth/driveAuthClient.ts';
 import { syncThemeControlsUi } from '../../core/themeController.ts';
 import { APP_FEATURE_ROADMAP_CATEGORIES } from '../../core/versionLog.ts';
 import { APP_VERSION } from '../../shared/constants.ts';
@@ -331,6 +322,11 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
       .filter(prof => prof && prof.approvalStatus === 'pending');
     pendingBadgeEl.textContent = pendingUsers.length + ' Pending Approval';
     pendingBadgeEl.className = 'badge ' + (pendingUsers.length > 0 ? 'badge-red' : 'badge-emerald');
+    const hubApprovalsCount = document.getElementById('permHubApprovalsCount');
+    if (hubApprovalsCount) {
+      hubApprovalsCount.textContent = String(pendingUsers.length);
+      hubApprovalsCount.classList.toggle('has-pending', pendingUsers.length > 0);
+    }
     pendingQueueEl.innerHTML =
       pendingUsers.length === 0
         ? '<div style="font-size:0.75rem;color:#78350f;">No uninvited registrations waiting for approval right now.</div>'
@@ -517,50 +513,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
           '</div>'
       )
       .join('');
-  }
-  if (ctx.isClubAdmin) {
-    const driveUrlInput = document.getElementById('driveFolderUrlInput') as HTMLInputElement | null;
-    const driveBadge = document.getElementById('driveFolderSyncStatusBadge');
-    const localBadge = document.getElementById('localDrillMediaStatusBadge');
-    const connectDriveLabelEl = document.getElementById('connectGoogleDriveBtnLabel');
-    const cfg = getDrillMediaDriveConfig();
-    const localFiles = getLocalDrillMediaFiles();
-    const idxState = getDrillMediaDriveIndex();
-    const driveConnected = hasConnectedDriveToken();
-    const driveEmail = getConnectedDriveAccountEmail();
-
-    if (driveUrlInput && document.activeElement !== driveUrlInput) {
-      driveUrlInput.value = cfg.folderUrl;
-    }
-    if (localBadge) {
-      if (localFiles.length > 0) {
-        localBadge.className = 'badge badge-emerald';
-        localBadge.textContent = localFiles.length + ' Local GIFs Ready';
-      } else {
-        localBadge.className = 'badge badge-amber';
-        localBadge.textContent = '0 Local GIFs';
-      }
-    }
-    if (connectDriveLabelEl) {
-      connectDriveLabelEl.textContent = driveConnected
-        ? 'Drive Connected' + (driveEmail ? ' (' + driveEmail.split('@')[0] + ')' : '')
-        : 'Connect Google Drive';
-    }
-    if (driveBadge) {
-      if (idxState.accessState === 'ok') {
-        driveBadge.className = 'badge badge-emerald';
-        driveBadge.textContent = idxState.files.length + ' Drive GIFs Cached';
-      } else if (idxState.accessState === 'private') {
-        driveBadge.className = 'badge badge-red';
-        driveBadge.textContent = 'Drive Folder Private';
-      } else if (idxState.files.length > 0) {
-        driveBadge.className = 'badge badge-navy';
-        driveBadge.textContent = idxState.files.length + ' Cached (Offline Ready)';
-      } else {
-        driveBadge.className = 'badge badge-amber';
-        driveBadge.textContent = idxState.accessState === 'unreachable' ? 'Drive Unreachable' : 'Drive Ready';
-      }
-    }
   }
   ctx.renderDocGovernanceSettings();
 }

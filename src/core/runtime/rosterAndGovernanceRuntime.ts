@@ -332,7 +332,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       publishActivityNotification,
       getCurrentEditingSessionId: () => state.currentEditingSessionId,
       onSelectTeam: teamName => {
-        deps.loadTeamStateFromStorage(teamName);
+        if (state.currentUserRole === 'Player' && !state.isClubAdmin && !state.userTeams.includes(teamName)) return; deps.loadTeamStateFromStorage(teamName);
         refreshPlayerLearningSuiteIfOpen();
       },
       onSelectSession: sess => {

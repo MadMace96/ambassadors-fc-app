@@ -1,5 +1,22 @@
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import {
+  buildPermissionsRoleTabs,
+  renderPermissionsTabBarHtml,
+  renderRoleTabPanelHtml,
+  type PermissionsTabId
+} from './settingsPermissionsGroups.ts';
+import {
+  closePermissionsFloatingMenu,
+  renderTeamAccessTriggerHtml,
+  sanitizeSwatchColor
+} from './settingsTeamDropdowns.ts';
+import {
+  bindPermissionsTabBar,
+  createTeamAccessBindings,
+  type PendingMenuReopen
+} from './settingsPermissionsBindings.ts';
+import { bindTeamPanelHeaderActions } from './settingsInvitesAndTeams.ts';
 
 export interface SettingsViewContext {
   currentUser: { email?: string; displayName?: string } | null;
@@ -130,18 +147,93 @@ export function denyPendingUserAction(
   ctx.showToast('Declined access request for ' + clean + '.');
 }
 
+let activePermissionsTab: PermissionsTabId = 'admin';
+let activePermissionsHubTab = 'users';
+let pendingMenuReopen: PendingMenuReopen | null = null;
+
+function syncPermissionsHubTabs(): void {
+  const host = document.getElementById('livePermissionsAccordion');
+  if (!host) return;
+  const tabBtns = Array.from(host.querySelectorAll('.perm-hub-tab-btn')) as HTMLButtonElement[];
+  const panels = Array.from(host.querySelectorAll('.perm-hub-panel')) as HTMLElement[];
+  if (tabBtns.length === 0) return;
+
+  const applySelection = (focusSelected = false, scrollSelected = false) => {
+    tabBtns.forEach(btn => {
+      const id = btn.getAttribute('data-perm-hub-tab') || '';
+      const isActive = id === activePermissionsHubTab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.tabIndex = isActive ? 0 : -1;
+      if (isActive && focusSelected) btn.focus();
+      if (isActive && scrollSelected) btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    });
+    panels.forEach(panel => {
+      panel.hidden = (panel.getAttribute('data-perm-hub-panel') || '') !== activePermissionsHubTab;
+    });
+  };
+
+  (host as HTMLDetailsElement).ontoggle = () => {
+    if (!(host as HTMLDetailsElement).open) closePermissionsFloatingMenu({ flush: true });
+  };
+
+  tabBtns.forEach((btn, idx) => {
+    btn.onclick = () => {
+      const nextId = btn.getAttribute('data-perm-hub-tab') || 'users';
+      if (nextId === activePermissionsHubTab) return;
+      activePermissionsHubTab = nextId;
+      closePermissionsFloatingMenu({ flush: true });
+      applySelection(false, true);
+    };
+    btn.onkeydown = (e: KeyboardEvent) => {
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabBtns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabBtns.length) % tabBtns.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = tabBtns.length - 1;
+      if (nextIdx === -1) return;
+      e.preventDefault();
+      activePermissionsHubTab = tabBtns[nextIdx].getAttribute('data-perm-hub-tab') || 'users';
+      closePermissionsFloatingMenu({ flush: true });
+      applySelection(true, true);
+    };
+  });
+
+  if (!tabBtns.some(btn => btn.getAttribute('data-perm-hub-tab') === activePermissionsHubTab)) {
+    activePermissionsHubTab = 'users';
+  }
+  applySelection(false);
+}
+
 export function renderLivePermissionsTableSection(
   ctx: SettingsViewContext,
   rerenderSettings: (c: SettingsViewContext) => void
 ): void {
   const container = document.getElementById('livePermissionsTableContainer');
   const countBadge = document.getElementById('managedUsersCountBadge');
+  const hubUsersCount = document.getElementById('permHubUsersCount');
   if (!container || !ctx.isClubAdmin) return;
+
+  closePermissionsFloatingMenu({ flush: false });
+  syncPermissionsHubTabs();
 
   const users = ctx.buildMergedUsersDirectory();
   if (countBadge) {
     countBadge.textContent = users.length + ' User' + (users.length === 1 ? '' : 's');
   }
+  if (hubUsersCount) {
+    hubUsersCount.textContent = String(users.length);
+  }
+
+  const visibleCalTeams = new Set(ctx.getCalendarVisibleTeams());
+  const resolvedTeams = ctx.clubTeamsRegistry.map(t => ({
+    name: t.name,
+    code: t.code,
+    ageGroup: t.ageGroup,
+    gender: t.gender,
+    isCalendarVisible: visibleCalTeams.has(t.name),
+    color: sanitizeSwatchColor(t.color || ctx.getCalendarTeamAccent(t.name).border)
+  }));
 
   const ROLES_LIST = [
     'Assistant Coach',
@@ -198,7 +290,7 @@ export function renderLivePermissionsTableSection(
 
     const roleCell = isPrimary
       ? '<span class="badge badge-navy">Club Admin</span>'
-      : '<select class="select perm-role-select" data-email="' +
+      : '<select class="select perm-role-select" aria-label="Role for ' + escapeHtml(u.name || u.email) + '" data-email="' +
         escapeHtml(u.email) +
         '" style="padding:4px 8px;font-size:0.75rem;min-width:155px;">' +
         ROLES_LIST.map(
@@ -216,19 +308,12 @@ export function renderLivePermissionsTableSection(
             ? '<span style="font-size:0.72rem;color:#92400e;font-weight:700;">Awaiting Approval (' +
               escapeHtml((u.requestedTeams || []).join(', ') || 'No team') +
               ')</span>'
-            : '<div style="display:flex;flex-wrap:wrap;">' +
-              ctx.clubTeamsRegistry
-                .map(t => {
-                  const hasTeam = userTeamsList.includes(t.name);
-                  return (
-                    '<label class="perm-mini-check' + (hasTeam ? ' checked' : '') + '">' +
-                    '<input type="checkbox" class="perm-team-cb" data-email="' + escapeHtml(u.email) +
-                    '" data-team="' + escapeHtml(t.name) + '"' + (hasTeam ? ' checked' : '') + '>' +
-                    '<span>' + escapeHtml(t.name) + '</span></label>'
-                  );
-                })
-                .join('') +
-              '</div>';
+            : renderTeamAccessTriggerHtml({
+                email: u.email,
+                userName: u.name,
+                selectedTeams: userTeamsList,
+                allTeams: resolvedTeams
+              });
 
     const libCell =
       isPrimary || isAdminRow
@@ -280,26 +365,26 @@ export function renderLivePermissionsTableSection(
           '" style="padding:3px 8px;font-size:0.7rem;">Remove</button>';
 
     return (
-      '<tr>' +
-        '<td>' +
-          '<div style="font-weight:800;color:#0A2647;">' + escapeHtml(u.name) + '</div>' +
-          '<div style="font-size:0.71rem;color:#64748b;">' + escapeHtml(u.email) + '</div>' +
+      '<tr class="perm-user-row">' +
+        '<td class="perm-cell-user">' +
+          '<div class="perm-user-name">' + escapeHtml(u.name) + '</div>' +
+          '<div class="perm-user-email" title="' + escapeHtml(u.email) + '">' + escapeHtml(u.email) + '</div>' +
         '</td>' +
-        '<td>' + inviteStatusHtml + '</td>' +
-        '<td>' + roleCell + '</td>' +
-        '<td>' + teamsCell + '</td>' +
-        '<td>' + libCell + '</td>' +
-        '<td>' + actionsCell + '</td>' +
+        '<td class="perm-cell-status">' + inviteStatusHtml + '</td>' +
+        '<td class="perm-cell-role" data-label="Role">' + roleCell + '</td>' +
+        '<td class="perm-cell-teams" data-label="Teams">' + teamsCell + '</td>' +
+        '<td class="perm-cell-library" data-label="Library">' + libCell + '</td>' +
+        '<td class="perm-cell-actions">' + actionsCell + '</td>' +
       '</tr>'
     );
   };
 
-  const renderGroupTableHtml = (groupUsers: Array<Record<string, any>>): string =>
+  const renderGroupTableHtml = (groupUsers: Array<Record<string, any>>, firstColLabel = 'Staff / User'): string =>
     '<div class="perm-table-wrap">' +
       '<table class="perm-table">' +
         '<thead>' +
           '<tr>' +
-            '<th>Staff / User</th>' +
+            '<th>' + escapeHtml(firstColLabel) + '</th>' +
             '<th>Invite Status</th>' +
             '<th>Role</th>' +
             '<th>Team Access</th>' +
@@ -313,118 +398,24 @@ export function renderLivePermissionsTableSection(
       '</table>' +
     '</div>';
 
-  const isPendingUser = (u: Record<string, any>): boolean =>
-    !u.isPrimaryAdmin &&
-    u.approvalStatus !== 'denied' &&
-    u.role !== 'Suspended / No Access' &&
-    (u.approvalStatus === 'pending' || !u.inviteAccepted);
+  const tabs = buildPermissionsRoleTabs(users, resolvedTeams);
+  if (!tabs.some(t => t.id === activePermissionsTab)) {
+    activePermissionsTab = 'admin';
+  }
 
-  const isClubAdminOrDev = (u: Record<string, any>): boolean =>
-    Boolean(u.isPrimaryAdmin || u.role === 'Club Admin');
+  const teamAccessBindings = createTeamAccessBindings({
+    users,
+    resolvedTeams,
+    computeUserPermissions: ctx.computeUserPermissions,
+    saveUserAccessProfile: ctx.saveUserAccessProfile,
+    persistCurrentTeamState: ctx.persistCurrentTeamState,
+    applyAccessControlUI: ctx.applyAccessControlUI,
+    rerender: () => rerenderSettings(ctx),
+    showToast: ctx.showToast,
+    setPendingReopen: next => { pendingMenuReopen = next; }
+  });
 
-  const assignedEmails = new Set<string>();
-  const clubWideAdmins = users.filter(u => isClubAdminOrDev(u));
-  clubWideAdmins.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
-
-  const teamCardsHtml = ctx.clubTeamsRegistry
-    .map(team => {
-      const teamName = String(team.name || '').trim();
-      const teamCode = String(team.code || '').trim();
-      const teamColor = String(team.color || '#0A2647').trim();
-
-      const activeMembers = users.filter(u => {
-        if (isClubAdminOrDev(u)) return false;
-        if (u.approvalStatus === 'denied' || u.role === 'Suspended / No Access') return false;
-        if (isPendingUser(u)) return false;
-        const uTeams = Array.isArray(u.teams) ? u.teams : [];
-        return uTeams.includes(teamName);
-      });
-
-      const pendingMembers = users.filter(u => {
-        if (isClubAdminOrDev(u)) return false;
-        if (!isPendingUser(u)) return false;
-        const reqTeams = Array.isArray(u.requestedTeams) ? u.requestedTeams : [];
-        const uTeams = Array.isArray(u.teams) ? u.teams : [];
-        return reqTeams.includes(teamName) || uTeams.includes(teamName);
-      });
-
-      activeMembers.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
-      pendingMembers.forEach(u => assignedEmails.add(String(u.email || '').toLowerCase()));
-
-      return (
-        '<div class="perm-team-group-card">' +
-          '<div class="perm-team-group-header">' +
-            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-              '<span style="width:10px;height:10px;border-radius:50%;background:' + escapeHtml(teamColor) + ';display:inline-block;flex-shrink:0;"></span>' +
-              '<strong style="font-size:0.88rem;color:#0A2647;">' + escapeHtml(teamName) + '</strong>' +
-              '<span class="badge badge-navy" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">Code: ' +
-                escapeHtml(teamCode || 'Unset') +
-              '</span>' +
-            '</div>' +
-            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-variant-numeric:tabular-nums;">' +
-              '<span class="badge badge-emerald">' + activeMembers.length + ' Active</span>' +
-              (pendingMembers.length > 0
-                ? '<span class="badge badge-amber">' + pendingMembers.length + ' Pending</span>'
-                : '<span class="badge" style="background:#f1f5f9;color:#64748b;">0 Pending</span>') +
-            '</div>' +
-          '</div>' +
-          '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:10px;">' +
-            '<div>' +
-              '<div class="perm-subgroup-hdr">Active Team Members (' + activeMembers.length + ')</div>' +
-              (activeMembers.length > 0
-                ? renderGroupTableHtml(activeMembers)
-                : '<div style="font-size:0.75rem;color:#64748b;padding:6px 2px;">No active team members assigned to ' + escapeHtml(teamName) + ' yet.</div>') +
-            '</div>' +
-            '<div>' +
-              '<div class="perm-subgroup-hdr">Pending Approvals &amp; Invites (' + pendingMembers.length + ')</div>' +
-              (pendingMembers.length > 0
-                ? renderGroupTableHtml(pendingMembers)
-                : '<div style="font-size:0.74rem;color:#64748b;padding:4px 2px;">No pending approvals or open invites for ' + escapeHtml(teamName) + '.</div>') +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    })
-    .join('');
-
-  const unassignedUsers = users.filter(u => !assignedEmails.has(String(u.email || '').toLowerCase()));
-  const unassignedActive = unassignedUsers.filter(u => !isPendingUser(u));
-  const unassignedPending = unassignedUsers.filter(u => isPendingUser(u));
-
-  const clubWideCardHtml =
-    '<div class="perm-team-group-card">' +
-      '<div class="perm-team-group-header">' +
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
-          '<strong style="font-size:0.88rem;color:#0A2647;">Club-Wide Directors &amp; Unassigned Accounts</strong>' +
-          '<span class="badge badge-navy">ALL CLUB TEAMS</span>' +
-        '</div>' +
-        '<span class="badge badge-emerald" style="font-variant-numeric:tabular-nums;">' +
-          (clubWideAdmins.length + unassignedUsers.length) +
-          ' Account' +
-          (clubWideAdmins.length + unassignedUsers.length === 1 ? '' : 's') +
-        '</span>' +
-      '</div>' +
-      '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:10px;">' +
-        (clubWideAdmins.length > 0 || unassignedActive.length > 0
-          ? '<div>' +
-              '<div class="perm-subgroup-hdr">Club Admins / Developers &amp; Suspended / Unassigned (' + (clubWideAdmins.length + unassignedActive.length) + ')</div>' +
-              renderGroupTableHtml([...clubWideAdmins, ...unassignedActive]) +
-            '</div>'
-          : '') +
-        (unassignedPending.length > 0
-          ? '<div>' +
-              '<div class="perm-subgroup-hdr">Unassigned Pending Approvals &amp; Invites (' + unassignedPending.length + ')</div>' +
-              renderGroupTableHtml(unassignedPending) +
-            '</div>'
-          : '') +
-      '</div>' +
-    '</div>';
-
-  container.innerHTML =
-    '<div style="display:flex;flex-direction:column;gap:12px;">' +
-      clubWideCardHtml +
-      teamCardsHtml +
-    '</div>';
+  const bindRowHandlers = (): void => {
 
   container.querySelectorAll('.perm-role-select').forEach(el => {
     const sel = el as HTMLSelectElement;
@@ -464,29 +455,7 @@ export function renderLivePermissionsTableSection(
     };
   });
 
-  container.querySelectorAll('.perm-team-cb').forEach(el => {
-    const cb = el as HTMLInputElement;
-    cb.onchange = () => {
-      const targetEmail = cb.getAttribute('data-email') || '';
-      const teamName = cb.getAttribute('data-team') || '';
-      const currentPerms = ctx.computeUserPermissions(targetEmail);
-      const uObj = users.find(x => x.email === targetEmail);
-      const nextTeams = new Set(currentPerms.teams);
-      if (cb.checked) nextTeams.add(teamName);
-      else nextTeams.delete(teamName);
-
-      ctx.saveUserAccessProfile(targetEmail, {
-        name: (uObj && uObj.name) || targetEmail.split('@')[0],
-        role: currentPerms.role,
-        teams: Array.from(nextTeams),
-        libraryAccess: currentPerms.libraryAccess
-      });
-      ctx.persistCurrentTeamState();
-      ctx.applyAccessControlUI();
-      rerenderSettings(ctx);
-      ctx.showToast((cb.checked ? 'Granted ' : 'Removed ') + teamName + ' for ' + targetEmail);
-    };
-  });
+  teamAccessBindings.bindButtons(container);
 
   container.querySelectorAll('.perm-lib-cb').forEach(el => {
     const cb = el as HTMLInputElement;
@@ -530,4 +499,41 @@ export function renderLivePermissionsTableSection(
       ctx.showToast('Removed access record for ' + targetEmail);
     };
   });
+  };
+
+  const renderTabbedPermissions = (focusSelector?: string): void => {
+    const activeIdx = Math.max(0, tabs.findIndex(t => t.id === activePermissionsTab));
+    const activeTab = tabs[activeIdx] || tabs[0];
+    container.innerHTML =
+      renderPermissionsTabBarHtml(tabs, activeTab.id) +
+      renderRoleTabPanelHtml({
+        tab: activeTab,
+        tabIndex: activeIdx,
+        renderGroupTableHtml
+      });
+
+    bindRowHandlers();
+    bindTeamPanelHeaderActions(container, ctx, rerenderSettings, next => { activePermissionsTab = 'team:' + next; rerenderSettings(ctx); });
+    bindPermissionsTabBar({
+      container,
+      tabs,
+      getActiveTab: () => activePermissionsTab,
+      setActiveTab: id => { activePermissionsTab = id; },
+      onRenderTab: renderTabbedPermissions,
+      setPendingReopen: next => { pendingMenuReopen = next; },
+      consumePendingReopen: () => {
+        const next = pendingMenuReopen;
+        pendingMenuReopen = null;
+        return next;
+      },
+      openTeamForRow: teamAccessBindings.openForRow
+    });
+
+    if (focusSelector) {
+      const focusedBtn = container.querySelector(focusSelector) as HTMLButtonElement | null;
+      if (focusedBtn) focusedBtn.focus();
+    }
+  };
+
+  renderTabbedPermissions();
 }

@@ -81,6 +81,7 @@ export function initInviteDomHandlers(ctx: InviteDomContext): void {
       updatedAt: nowInviteTs,
       accepted: Boolean(existingInv && existingInv.accepted),
       acceptedAt: (existingInv && existingInv.acceptedAt) || '',
+      acceptedAtMs: (existingInv && existingInv.acceptedAtMs) || 0,
       redeemedAt: (existingInv && existingInv.redeemedAt) || '',
       revoked: false
     };

@@ -16,6 +16,7 @@ import {
 import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
 import type { ClubActivityNotification } from '../shared/contracts.ts';
 import { sortDrillsByOrder } from '../features/drills/drillOrdering.ts';
+import { isClaimedInviteExpired } from '../features/auth/inviteExpiry.ts';
 import { getLocalTodayIso } from '../shared/utils/text.ts';
 import { computeDataSignature, sanitizeForFirestore } from './perf.ts';
 import { getDrillMediaDriveConfig, setDrillMediaDriveFolderUrl } from './drillMediaResolver.ts';
@@ -333,6 +334,7 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
   const isInviteTombstoned = (inv: Record<string, any> | null | undefined) => {
     if (!inv || !inv.email) return true;
     const em = String(inv.email || '').trim().toLowerCase();
+    if (isClaimedInviteExpired(inv, ctx.getUserAccessRegistry(), Date.now(), data.userAccessRegistry)) return true;
     const delTs = Number(removedTombstones[em] || 0);
     if (!delTs) return false;
     const invTs = Number(inv.updatedAt || inv.createdAt || Date.parse(inv.invitedAt || '') || 0);
@@ -727,7 +729,7 @@ export async function syncUserRegistrationToCloudTask(
       mergedInvites.push(JSON.parse(JSON.stringify(localInv)));
     } else if (localInv.accepted && !hit.accepted) {
       hit.accepted = true;
-      hit.acceptedAt = localInv.acceptedAt || todayIso;
+      hit.acceptedAt = localInv.acceptedAt || todayIso; hit.acceptedAtMs = hit.acceptedAtMs || localInv.acceptedAtMs || nowTs;
       hit.redeemedAt = localInv.redeemedAt || hit.acceptedAt;
       hit.redeemedByEmail = localInv.redeemedByEmail || cleanEmail;
     }
@@ -743,7 +745,7 @@ export async function syncUserRegistrationToCloudTask(
     if (tokMatch || emMatch) {
       inviteMatched = true;
       inv.accepted = true;
-      inv.acceptedAt = inv.acceptedAt || todayIso;
+      inv.acceptedAt = inv.acceptedAt || todayIso; inv.acceptedAtMs = inv.acceptedAtMs || nowTs;
       inv.redeemedAt = inv.redeemedAt || inv.acceptedAt;
       inv.redeemedByEmail = inv.redeemedByEmail || cleanEmail;
       inv.updatedAt = nowTs;

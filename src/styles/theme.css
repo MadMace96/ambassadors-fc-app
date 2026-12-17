@@ -1501,25 +1501,6 @@ html[data-resolved-theme="dark"] .veo-coaching-cue {
   border-left-color: #60a5fa !important;
   color: var(--dark-text-primary) !important;
 }
-html[data-resolved-theme="dark"] #adminDriveFolderSyncBar {
-  background: var(--dark-bg-muted) !important;
-  border-color: var(--dark-border-strong) !important;
-  color: var(--dark-text-primary) !important;
-}
-html[data-resolved-theme="dark"] #adminDriveFolderSyncBar [style*="color:#0A2647"] {
-  color: var(--dark-text-primary) !important;
-}
-html[data-resolved-theme="dark"] .drill-media-dropzone {
-  background: var(--dark-bg-surface);
-  border-color: var(--dark-border-strong);
-}
-html[data-resolved-theme="dark"] .drill-media-dropzone [style*="color:#475569"] {
-  color: var(--dark-text-secondary) !important;
-}
-html[data-resolved-theme="dark"] .drill-media-dropzone.drag-over {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: #34d399;
-}
 html[data-resolved-theme="dark"] #drillMediaMissingHelperBanner {
   background: rgba(120, 53, 15, 0.28) !important;
   border-color: rgba(245, 158, 11, 0.45) !important;

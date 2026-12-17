@@ -18,6 +18,9 @@
 @import "./v33-shell-and-sheets.css";
 @import "./v33-views.css";
 @import "./settings-revamp.css";
+@import "./settings-permissions.css";
+@import "./settings-team-dropdowns.css";
+@import "./settings-permissions-mobile.css";
 @import "./inbox.css";
 @import "./merged-action-bar.css";
 @import "./scrimmage-tabs.css";

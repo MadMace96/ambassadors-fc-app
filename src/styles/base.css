@@ -630,18 +630,6 @@ body.player-readonly-mode .edit-lib-video-tags-btn {
   justify-content: center;
 }
 
-.drill-media-dropzone {
-  border: 1.5px dashed #94a3b8;
-  border-radius: 9px;
-  padding: 8px 11px;
-  background: rgba(255, 255, 255, 0.72);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.drill-media-dropzone.drag-over {
-  border-color: var(--afc-accent);
-  background: rgba(16, 185, 129, 0.08);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

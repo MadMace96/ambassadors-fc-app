@@ -85,6 +85,11 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
   {
+    version: '4.8.8',
+    date: '2026-12-17',
+    note: 'v4.8.8 Release — Synced from GitHub main: Added web push notification alerts and service worker support, cloud session sync merge/conflict safeguards, live session presence & recovery modals, coach assignments per session block, Team Manager session/profile access updates, calendar top agenda card, Club Hub film sub-tabs, live match stats persistence, and mobile/scrimmage full-screen layout polish.'
+  },
+  {
     version: '4.7.1',
     date: '2026-12-10',
     note: 'v4.7.1 Release — Session Tab Ordering, Variation Combining, Instagram/Facebook Film Support & Mobile Polish: Added movable/hideable Session Builder phase tabs with the "+" Activity Block picker and variation drag-to-combine in the Drill Library; expanded Drill & Video URL auto-fill for Instagram Reels and Facebook Videos; added Google Drive GIF selector & magic-byte media proxy support; synced Player Grade profiles between Settings and Roster; reserved drill comments strictly for scheduled Session Plans; and preserved left-to-right Roster layout, clean nav headers, silent local/Drive drill auto-sync, and Head Coach drill creation.'
@@ -241,6 +246,11 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '4.7.1',
     date: '2026-12-10',
     note: 'v4.7.1 Release — Session Tab Ordering, Variation Combining, Instagram/Facebook Film Support & Mobile Polish: Added movable/hideable Session Builder phase tabs with the "+" Activity Block picker and variation drag-to-combine in the Drill Library; expanded Drill & Video URL auto-fill for Instagram Reels and Facebook Videos; added Google Drive GIF selector & magic-byte media proxy support; synced Player Grade profiles between Settings and Roster; reserved drill comments strictly for scheduled Session Plans; and preserved left-to-right Roster layout, clean nav headers, silent local/Drive drill auto-sync, and Head Coach drill creation.'
+  },
+  {
+    version: '4.8.8',
+    date: '2026-12-17',
+    note: 'v4.8.8 Release — Synced from GitHub main: Added web push notification alerts and service worker support, cloud session sync merge/conflict safeguards, live session presence & recovery modals, coach assignments per session block, Team Manager session/profile access updates, calendar top agenda card, Club Hub film sub-tabs, live match stats persistence, and mobile/scrimmage full-screen layout polish.'
   }
 ];
 

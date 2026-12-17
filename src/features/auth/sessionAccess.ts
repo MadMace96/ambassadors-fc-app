@@ -273,12 +273,14 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
 
   const adminPanel = document.getElementById('adminAccessPanel');
   const backupCard = document.getElementById('clubBackupRestoreCard');
+  const teamsCard = document.getElementById('settingsTeamsCard');
   const createTeamBtn = document.getElementById('createNewTeamFromSettingsBtn');
   const roleBadge = document.getElementById('settingsRoleBadge');
   const libBadge = document.getElementById('settingsLibraryBadge');
 
-  if (adminPanel) adminPanel.style.display = isClubAdmin ? 'block' : 'none';
+  if (adminPanel) adminPanel.style.display = isClubAdmin ? 'flex' : 'none';
   if (backupCard) backupCard.style.display = isClubAdmin && !isPendingApproval && !isDeniedApproval ? 'block' : 'none';
+  if (teamsCard) teamsCard.style.display = isClubAdmin ? 'none' : 'block';
   if (createTeamBtn) createTeamBtn.style.display = isClubAdmin ? 'inline-flex' : 'none';
   const canAddNewDrills = Boolean(userLibraryAccess.drills && (isClubAdmin || currentUserRole === 'Head Coach'));
   const addNewDrillBtn = document.getElementById('adminAddNewDrillBtn');
