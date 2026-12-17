@@ -55,8 +55,13 @@
 
   <!-- Exit Clean Preview Bar -->
   <div id="exitCleanPreviewBar">
-    <span style="font-weight:800;font-size:0.85rem;">Clean Sideline Sheet Preview</span>
-    <div style="display:flex;gap:8px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;">
+      <span style="font-weight:800;font-size:0.85rem;">Clean Sideline Sheet Preview</span>
+      <span id="cleanPreviewSwapHint" class="clean-preview-swap-hint" style="display:none;">Tap 2 players to swap or drag to move</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline btn-sm" id="cleanPreviewBenchToggleBtn" style="display:none;">Bench &amp; Swaps</button>
+      <button type="button" class="btn btn-emerald btn-sm" id="cleanPreviewSaveSwapsBtn" style="display:none;">&#10003; Save Swaps</button>
       <button type="button" class="btn btn-emerald btn-sm" onclick="window.print()">Save PDF</button>
       <button type="button" class="btn btn-outline btn-sm" id="exitCleanPreviewBtn">Exit Preview</button>
     </div>
@@ -461,8 +466,14 @@
                 <span class="gd-shape-picker-label">Formation:</span>
                 <select id="gameFormationSelect">
                   <optgroup label="Indoor &amp; Small-Sided Formations">
+                    <option value="4-3-2">4-3-2 (10v10)</option>
+                    <option value="4-2-3">4-2-3 (10v10)</option>
+                    <option value="4-4-1">4-4-1 (10v10)</option>
+                    <option value="3-4-2">3-4-2 (10v10)</option>
                     <option value="4-2-2">4-2-2 (9v9 Indoor)</option>
                     <option value="3-4-1">3-4-1 (9v9 Indoor)</option>
+                    <option value="3-3-1">3-3-1 (8v8)</option>
+                    <option value="3-2-2">3-2-2 (8v8)</option>
                     <option value="3-2-1">3-2-1 (7v7)</option>
                     <option value="2-3-1">2-3-1 (7v7)</option>
                     <option value="2-2-1">2-2-1 (6v6)</option>

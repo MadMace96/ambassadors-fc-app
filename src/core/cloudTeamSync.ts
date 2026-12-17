@@ -5,6 +5,7 @@ import { getLocalTodayIso, isHostedPreviewEnvironment, resolveEffectiveSessionCo
 import {
   executePersistCurrentTeamStateTask,
   getTeamDocRefs,
+  prepareWorkspaceForTeamSwitchTask,
   saveTeamSnapshotLocallyTask,
   writeMergedTeamSnapshotToCloudTask,
   type CloudTeamSyncContext
@@ -236,14 +237,17 @@ function findCloudSnapshotForTeam(
   teamName: string
 ): Record<string, any> | null {
   if (!snapshots || typeof snapshots !== 'object' || !teamName) return null;
-  if (snapshots[teamName] && typeof snapshots[teamName] === 'object') {
-    return snapshots[teamName];
-  }
   const expectedNorm = teamName.trim().toLowerCase();
+  const matchesTeam = (val: any): boolean => {
+    if (!val || typeof val !== 'object') return false;
+    const valNorm = val.teamName ? String(val.teamName).trim().toLowerCase() : '';
+    return !valNorm || valNorm === expectedNorm;
+  };
+  if (matchesTeam(snapshots[teamName])) return snapshots[teamName];
   const expectedSlug = getTeamDocSlug(teamName);
   for (const key of Object.keys(snapshots)) {
     const val = snapshots[key];
-    if (!val || typeof val !== 'object') continue;
+    if (!matchesTeam(val)) continue;
     if (String(key).trim().toLowerCase() === expectedNorm) return val;
     if (expectedSlug && getTeamDocSlug(key) === expectedSlug) return val;
   }
@@ -320,14 +324,7 @@ export function loadTeamStateFromStorageTask(
   }
 
   ctx.setActiveTeamName(teamName);
-  if (prevTeam && prevTeam !== teamName) {
-    const profileSec = document.getElementById('playerAttendanceModal');
-    if (profileSec && (profileSec.classList.contains('open') || profileSec.classList.contains('active'))) {
-      profileSec.classList.remove('open', 'active');
-      const activeSection = document.getElementById('tab-' + (ctx.activeTabKey || 'calendar'));
-      if (activeSection) activeSection.classList.add('active');
-    }
-  }
+  prepareWorkspaceForTeamSwitchTask(prevTeam, teamName, ctx);
   ctx.setCurrentEditingSessionId(null);
   ctx.setCurrentEditingGameId(null);
   ctx.setLoadedEditingSessionUpdatedAt(0);
@@ -341,7 +338,6 @@ export function loadTeamStateFromStorageTask(
   const postGameResetEl = document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null;
   if (talkResetEl) talkResetEl.value = '';
   if (postGameResetEl) postGameResetEl.value = '';
-  ctx.updateEditingSessionUI();
 
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');
@@ -472,6 +468,7 @@ export function loadTeamStateFromStorageTask(
     deletedPlayerIds: nextDeletedPlayers,
     deletedTeamFilmIds: nextDeletedTeamFilms
   });
+  ctx.updateEditingSessionUI();
 
   ctx.syncMasterRosterToGameDay();
   ctx.populateTeamDropdowns();

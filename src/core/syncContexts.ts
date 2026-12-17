@@ -250,6 +250,8 @@ export function buildCloudTeamSyncContext(state: AppState, actions: SyncRuntimeA
       state.deletedGameIds = Object.assign({}, snap.deletedGameIds || {});
       state.deletedPlayerIds = Object.assign({}, snap.deletedPlayerIds || {});
       state.deletedTeamFilmIds = Object.assign({}, snap.deletedTeamFilmIds || {});
+      state.selectedScrimmageBenchPlayer = null;
+      state.selectedScrimmageBenchPartIdx = -1;
     },
     getClubTeamsRegistry: () => state.clubTeamsRegistry,
     getCoachInvitesRegistry: () => state.coachInvitesRegistry,

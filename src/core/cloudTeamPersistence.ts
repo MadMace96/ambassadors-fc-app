@@ -1,4 +1,5 @@
 import type { ClubActivityNotification, SessionPart } from '../shared/contracts.ts';
+import { clearSelectedScrimmagePitchSwap } from '../features/session-builder/scrimmageSwapHelpers.ts';
 import { normalizePlayerAttendanceModel } from '../shared/utils/evaluation.ts';
 import { saveClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
 import { computeDataSignature, fastClone, sanitizeForFirestore } from './perf.ts';
@@ -421,4 +422,28 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
     ctx.setLastCloudSyncError('');
     await ctx.refreshSyncQueueCount();
   }
+}
+
+export function prepareWorkspaceForTeamSwitchTask(
+  prevTeam: string,
+  nextTeam: string,
+  ctx: CloudTeamSyncContext
+): void {
+  if (!prevTeam || prevTeam === nextTeam) return;
+  clearSelectedScrimmagePitchSwap();
+  const profileSec = document.getElementById('playerAttendanceModal');
+  if (profileSec && (profileSec.classList.contains('open') || profileSec.classList.contains('active'))) {
+    profileSec.classList.remove('open', 'active');
+    const activeSection = document.getElementById('tab-' + (ctx.activeTabKey || 'calendar'));
+    if (activeSection) activeSection.classList.add('active');
+  }
+  document.getElementById('largeFieldModal')?.classList.remove('open');
+  document.getElementById('playerLearningSuiteModal')?.classList.remove('open');
+  ctx.setIsSessionReadOnlyView(false);
+  ctx.setCurrentSessionParts([]);
+  const titleInp = document.getElementById('sessionTitleInput') as HTMLInputElement | null;
+  if (titleInp) titleInp.value = '';
+  const timeInp = document.getElementById('sessionTimeInput') as HTMLInputElement | null;
+  if (timeInp) timeInp.value = '';
+  ctx.dirtyTabTracker.markAllDirty(['calendar', 'roster', 'builder', 'gameday', 'videos']);
 }

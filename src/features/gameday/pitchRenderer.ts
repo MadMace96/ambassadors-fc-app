@@ -8,7 +8,9 @@ import {
   normalizePlayerAttendanceModel,
   normalizePlayerPosToken
 } from '../../shared/utils/evaluation.ts';
+import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
 
 export interface GameDayRendererContext {
   activeHalf: number;
@@ -292,14 +294,19 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
             const jNum = meta && meta.jerseyNumber ? meta.jerseyNumber : '';
             const isCallUpTok = Boolean(meta && meta.isCallUp);
             const isLimitedTok = Boolean(meta && meta.fitnessStatus === 'limited');
+            const isSwapSel = getSelectedGameSwapIdx(ctx.activeHalf) === idx;
+            const posLabel = getPositionFullLabel(tok.pos);
+            const tokTitle = hasPlayer ? tok.playerName + ' — ' + posLabel + ' (' + tok.pos + ')' : 'Open ' + posLabel + ' (' + tok.pos + ')';
             return (
               '<div class="pitch-token ' +
               (hasPlayer ? 'team-navy' : 'team-white') +
+              (isSwapSel ? ' is-swap-selected' : '') +
               '" data-tok-idx="' +
               idx +
               '"' +
-              (hasPlayer ? ' title="' + escapeHtml(tok.playerName) + '"' : '') +
-              ' style="left:' +
+              ' title="' +
+              escapeHtml(tokTitle) +
+              '" style="left:' +
               tok.x +
               '%;top:' +
               tok.y +
@@ -320,120 +327,6 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     '</div>';
 
   const pitch = document.getElementById('activeGamePitch');
-  if (pitch) {
-    pitch.style.cursor = 'pointer';
-    pitch.addEventListener('click', e => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.closest('.pitch-token')) return;
-      if (typeof ctx.openLargeGamePitchModal === 'function') {
-        ctx.openLargeGamePitchModal();
-      }
-    });
-    pitch.querySelectorAll('.pitch-token').forEach(node => {
-      const el = node as HTMLElement;
-      const idx = parseInt(el.getAttribute('data-tok-idx') || '0', 10);
-      let dragging = false;
-      let moved = false;
-      let startX = 0;
-      let startY = 0;
-
-      el.addEventListener('dragover', e => {
-        e.preventDefault();
-        el.style.transform = 'translate(-50%, -50%) scale(1.12)';
-        el.style.boxShadow = '0 0 0 4px #38bdf8, 0 6px 14px rgba(0,0,0,0.4)';
-      });
-      el.addEventListener('dragleave', () => {
-        el.style.transform = 'translate(-50%, -50%)';
-        el.style.boxShadow = '';
-      });
-      el.addEventListener('drop', e => {
-        e.preventDefault();
-        el.style.transform = 'translate(-50%, -50%)';
-        el.style.boxShadow = '';
-        const droppedPlayer = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
-        if (droppedPlayer) {
-          tokens.forEach(t => {
-            if (t.playerName === droppedPlayer) t.playerName = '';
-          });
-          tokens[idx].playerName = droppedPlayer;
-          ctx.markGameDirty(true);
-          renderGamePitchView(ctx);
-          ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + tokens[idx].pos);
-        }
-      });
-
-      const onPointerMove = (e: MouseEvent | TouchEvent) => {
-        if (!dragging) return;
-        const pt = 'touches' in e && e.touches.length ? e.touches[0] : (e as MouseEvent);
-        if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) moved = true;
-        const rect = pitch.getBoundingClientRect();
-        const pctX = Math.max(6, Math.min(94, ((pt.clientX - rect.left) / rect.width) * 100));
-        const pctY = Math.max(5, Math.min(95, ((pt.clientY - rect.top) / rect.height) * 100));
-        tokens[idx].x = Math.round(pctX * 10) / 10;
-        tokens[idx].y = Math.round(pctY * 10) / 10;
-        el.style.left = tokens[idx].x + '%';
-        el.style.top = tokens[idx].y + '%';
-      };
-
-      const finishDrag = () => {
-        if (!dragging) return;
-        dragging = false;
-        el.style.zIndex = '10';
-        if (moved) {
-          ctx.markGameDirty(true);
-        } else {
-          ctx.openCustomPromptModal(
-            'Assign Player to ' + tokens[idx].pos,
-            'Enter player name (leave blank to clear back to position placeholder):',
-            tokens[idx].playerName || '',
-            newName => {
-              tokens[idx].playerName = (newName || '').trim();
-              ctx.markGameDirty(true);
-              renderGamePitchView(ctx);
-            }
-          );
-        }
-      };
-
-      const onMouseUp = () => {
-        window.removeEventListener('mousemove', onPointerMove);
-        window.removeEventListener('mouseup', onMouseUp);
-        finishDrag();
-      };
-
-      const onTouchEnd = () => {
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('touchend', onTouchEnd);
-        finishDrag();
-      };
-
-      el.addEventListener('mousedown', e => {
-        dragging = true;
-        moved = false;
-        startX = e.clientX;
-        startY = e.clientY;
-        el.style.zIndex = '40';
-        window.addEventListener('mousemove', onPointerMove);
-        window.addEventListener('mouseup', onMouseUp);
-      });
-
-      el.addEventListener(
-        'touchstart',
-        e => {
-          dragging = true;
-          moved = false;
-          const pt = e.touches[0];
-          startX = pt.clientX;
-          startY = pt.clientY;
-          el.style.zIndex = '40';
-          window.addEventListener('touchmove', onPointerMove, { passive: true });
-          window.addEventListener('touchend', onTouchEnd);
-        },
-        { passive: true }
-      );
-    });
-  }
-
   const eligibleGameRoster = getEligibleGameDayPlayers(ctx.gameRosterPlayers, Boolean(ctx.includeTrainOnlyInGame));
   const onPitchNames = new Set(tokens.map(t => t.playerName).filter(Boolean));
   const benchPlayers = eligibleGameRoster.filter(
@@ -471,31 +364,22 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               .join('')
           : '<span style="font-size:0.75rem;color:#64748b;padding:8px 2px;">All available players assigned (or mark players Available below)</span>') +
       '</div>';
-
-    benchEl.querySelectorAll('.bench-chip').forEach(node => {
-      const chip = node as HTMLElement;
-      chip.addEventListener('dragstart', e => {
-        if (e.dataTransfer) e.dataTransfer.setData('text/plain', chip.getAttribute('data-player-name') || '');
-      });
-      chip.addEventListener('click', () => {
-        const pName = chip.getAttribute('data-player-name');
-        const pObj = benchPlayers.find(x => x.name === pName);
-        const pTags = pObj && Array.isArray(pObj.positions) ? pObj.positions : [];
-        const pGroups = pTags.map(normalizePlayerPosToken).filter(Boolean);
-        const exactMatchingSlot = tokens.find(t => !t.playerName && pTags.some((tag: string) => doesPosMatchExactChannel(tag, t.pos)));
-        const openMatchingSlot = exactMatchingSlot || tokens.find(t => !t.playerName && pGroups.includes(getSlotCanonicalRoleGroup(t.pos)));
-        const openSlot = openMatchingSlot || tokens.find(t => !t.playerName);
-        if (openSlot && pName) {
-          openSlot.playerName = pName;
-          ctx.markGameDirty(true);
-          renderGamePitchView(ctx);
-          ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + openSlot.pos);
-        } else if (pName) {
-          ctx.showToast('All pitch spots are filled — drag onto a player spot or tap a spot to swap.');
-        }
-      });
-    });
   }
+
+  bindGamePitchInteractions({
+    pitchEl: pitch,
+    benchEl,
+    tokens,
+    benchPlayers,
+    playerMetaByName,
+    formationName,
+    activeHalf: ctx.activeHalf,
+    markGameDirty: ctx.markGameDirty,
+    render: () => renderGamePitchView(ctx),
+    openCustomPromptModal: ctx.openCustomPromptModal,
+    openLargeGamePitchModal: ctx.openLargeGamePitchModal,
+    showToast: ctx.showToast
+  });
 
   if (subOffSel) {
     const assignedTokens = tokens.filter(t => t.playerName);

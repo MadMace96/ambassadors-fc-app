@@ -483,20 +483,22 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
   const slug = getTeamDocSlug(teamName);
   if (!slug) return false;
   const idb = await openAfcDatabase();
-  if (!idb) return false;
+  if (!idb || ctx.activeTeamName !== teamName) return false;
 
   const metaEntry = await idbGet('app_meta', 'team_snapshot_' + slug);
+  if (ctx.activeTeamName !== teamName) return false;
   let idbSnap: Record<string, any> | null = null;
   const expectedTeamNorm = teamName.trim().toLowerCase();
   if (metaEntry && metaEntry.snapshot && typeof metaEntry.snapshot === 'object') {
     const snapTeamNorm = String(metaEntry.snapshot.teamName || metaEntry.teamName || '').trim().toLowerCase();
     const snapSlug = String(metaEntry.snapshot.teamSlug || '');
-    if ((snapTeamNorm && snapTeamNorm === expectedTeamNorm) || (snapSlug && snapSlug === slug)) {
+    if ((!snapTeamNorm || snapTeamNorm === expectedTeamNorm) && (!snapSlug || snapSlug === slug)) {
       idbSnap = metaEntry.snapshot;
     }
   }
   if (!idbSnap) {
     const reconstructed = await reconstructTeamSnapshotFromIdbStores(teamName);
+    if (ctx.activeTeamName !== teamName) return false;
     if (reconstructed) {
       idbSnap = reconstructed;
     }
@@ -508,7 +510,7 @@ export async function hydrateTeamFromIndexedDBTask(teamName: string, ctx: Offlin
     const parsed = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
     const parsedTeamNorm = parsed && parsed.teamName ? String(parsed.teamName).trim().toLowerCase() : '';
     const parsedSlug = parsed && parsed.teamSlug ? String(parsed.teamSlug) : '';
-    if (parsed && ((parsedTeamNorm && parsedTeamNorm === expectedTeamNorm) || (parsedSlug && parsedSlug === slug))) {
+    if (parsed && (!parsedTeamNorm || parsedTeamNorm === expectedTeamNorm) && (!parsedSlug || parsedSlug === slug)) {
       localSnap = parsed;
     }
   } catch {

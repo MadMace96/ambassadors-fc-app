@@ -83,8 +83,9 @@ export function populateTeamDropdownsView(
   calendarHiddenTeams: string[] = []
 ): void {
   const hiddenSet = new Set(Array.isArray(calendarHiddenTeams) ? calendarHiddenTeams : []);
-  const visibleTeams = userTeams.filter(t => !hiddenSet.has(t));
+  const visibleTeams = userTeams.filter(t => !hiddenSet.has(t) || t === activeTeamName);
   const dropdownTeams = visibleTeams.length > 0 ? visibleTeams : userTeams;
+  const targetSelectedTeam = dropdownTeams.includes(activeTeamName) ? activeTeamName : dropdownTeams[0] || '';
   const selects = ['sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect', 'teamFilmTeamSelect'];
   selects.forEach(id => {
     const sel = document.getElementById(id) as HTMLSelectElement | null;
@@ -98,12 +99,15 @@ export function populateTeamDropdownsView(
                 '<option value="' +
                 escapeHtml(t) +
                 '"' +
-                (t === activeTeamName ? ' selected' : '') +
+                (t === targetSelectedTeam ? ' selected' : '') +
                 '>' +
                 escapeHtml(t) +
                 '</option>'
             )
             .join('');
+    if (dropdownTeams.length > 0 && targetSelectedTeam) {
+      sel.value = targetSelectedTeam;
+    }
   });
 
   const inviteBoxWrap = document.getElementById('inviteTeamsCheckboxesContainer');
