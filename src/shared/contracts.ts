@@ -127,11 +127,25 @@ export interface FormationSlot {
   playerName?: string;
 }
 
+export interface SessionEditorPresence {
+  userId: string;
+  deviceId: string;
+  displayName: string;
+  lastHeartbeatAt: number;
+}
+
 export interface SessionPart {
   id?: string;
   type: string;
   title: string;
   duration: number;
+  position?: number;
+  sortOrder?: number;
+  version?: number;
+  lastEditedByUserId?: string;
+  lastEditedByDeviceId?: string;
+  lastEditedAt?: number;
+  updatedAt?: number;
   builderTabId?: string;
   builderTabLabel?: string;
   category?: string;
@@ -176,6 +190,17 @@ export interface SessionRecord {
   tabOrder?: string[];
   attendanceSnapshot?: Array<{ name: string; status: AttendanceStatus; reason?: string }>;
   isDemoSeed?: boolean;
+  isPlaceholder?: boolean;
+  version?: number;
+  lastEditedByUserId?: string;
+  lastEditedByDeviceId?: string;
+  lastEditedAt?: number;
+  clientMutationId?: string;
+  duplicatedFromSessionId?: string | null;
+  activeEditors?: SessionEditorPresence[];
+  archived?: boolean;
+  deletedAt?: number;
+  deletedByUserId?: string;
   updatedAt?: number;
 }
 

@@ -33,6 +33,13 @@ export interface CloudTeamSyncContext {
   setCurrentEditingGameId: (id: string | null) => void;
   getLoadedEditingSessionUpdatedAt: () => number;
   setLoadedEditingSessionUpdatedAt: (ts: number) => void;
+  getLoadedEditingSessionVersion?: () => number;
+  setLoadedEditingSessionVersion?: (v: number) => void;
+  getLoadedEditingSessionBase?: () => Record<string, any> | null;
+  setLoadedEditingSessionBase?: (sess: Record<string, any> | null) => void;
+  setHiddenBuilderPhases?: (phases: any[]) => void;
+  setBuilderTabOrder?: (order: string[]) => void;
+  setSessionAutoMergeBannerText?: (msg: string) => void;
   getHasUnsavedSessionChanges: () => boolean;
   setHasUnsavedSessionChanges: (dirty: boolean) => void;
   getHasUnsavedGameChanges?: () => boolean;
@@ -89,7 +96,7 @@ export interface CloudTeamSyncContext {
   getClubDocRefs: () => any[];
   setCloudSyncBadge: (state: 'syncing' | 'error' | 'synced', label?: string) => void;
   hideSessionCloudConflictBanner: () => void;
-  showSessionCloudConflictBanner: (cloudSess: Record<string, any>) => void;
+  showSessionCloudConflictBanner: (cloudSess: Record<string, any>, conflicts?: string[], localDraft?: Record<string, any> | null) => void;
   updateEditingSessionUI: () => void;
   syncMasterRosterToGameDay: () => void;
   renderActiveTeamTabOnly: (tabKey: string) => void;

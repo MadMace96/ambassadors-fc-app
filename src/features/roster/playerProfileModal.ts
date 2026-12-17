@@ -192,10 +192,21 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   const fbComposerBox = document.getElementById('playerFeedbackComposerBox');
   const aiIdpBtn = document.getElementById('aiSynthesizePlayerIdpBtn');
 
+  const saveProfileBtn = document.getElementById('savePlayerProfileDetailsBtn') as HTMLButtonElement | null;
+  const profileEditTabBtn = document.querySelector('#playerAttendanceModal .profile-subtab-btn[data-profile-tab="profile"]') as HTMLElement | null;
+
   if (jerseyInp) {
     jerseyInp.disabled = isPlayerRole;
     jerseyInp.title = isPlayerRole ? 'Jersey # is assigned by your coach' : '';
   }
+  if (nameInp) nameInp.disabled = isPlayerRole;
+  if (dobInp) dobInp.disabled = isPlayerRole;
+  if (schoolInp) schoolInp.disabled = isPlayerRole;
+  if (gradeInp) gradeInp.disabled = isPlayerRole;
+  if (footSel) footSel.disabled = isPlayerRole;
+  if (posInp) posInp.disabled = isPlayerRole;
+  if (saveProfileBtn) saveProfileBtn.style.display = isPlayerRole ? 'none' : 'inline-flex';
+  if (profileEditTabBtn) profileEditTabBtn.style.display = isPlayerRole ? 'none' : '';
   if (fitRow) fitRow.style.display = isPlayerRole ? 'none' : 'block';
   if (fitNoteRow) {
     fitNoteRow.style.display =
@@ -252,11 +263,21 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     if (!posGrid || !posInp) return;
     const selected = new Set(getParsedPositions());
     posGrid.innerHTML = SIDE_SPECIFIC_POSITIONS.map(
-      pos => '<button type="button" class="profile-pos-toggle-btn' + (selected.has(pos) ? ' active' : '') + '" data-pos="' + pos + '">' + pos + '</button>'
+      pos =>
+        '<button type="button" class="profile-pos-toggle-btn' +
+        (selected.has(pos) ? ' active' : '') +
+        '" data-pos="' +
+        pos +
+        '"' +
+        (isPlayerRole ? ' disabled' : '') +
+        '>' +
+        pos +
+        '</button>'
     ).join('');
     posGrid.querySelectorAll('.profile-pos-toggle-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
       btn.onclick = () => {
+        if (isPlayerRole) return;
         const tag = btn.getAttribute('data-pos') || '';
         const arr = getParsedPositions();
         const idx = arr.indexOf(tag);
@@ -297,9 +318,9 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     });
   };
 
-  const saveProfileBtn = document.getElementById('savePlayerProfileDetailsBtn');
   if (saveProfileBtn) {
     saveProfileBtn.onclick = () => {
+      if (isPlayerRole) return;
       const nextName = (nameInp ? nameInp.value : '').replace(/\s+/g, ' ').trim();
       if (!nextName) {
         showToast('Player name cannot be blank.');
@@ -362,7 +383,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       if (canManageDepthChart(currentUserRole)) {
         player.depthRankings = readDepthRankingsFromDom();
       }
-      if (!isTeamManager) {
+      if (!isTeamManager && !isPlayerRole) {
         const superpowersInp = document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null;
         const focusInp = document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null;
         if (superpowersInp) player.superpowers = sanitizeRichTextHtml(superpowersInp.value);
@@ -415,7 +436,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     player,
     drillLibrary,
     isPlayerRole,
-    isReadOnlyNotes: isTeamManager,
+    isReadOnlyNotes: isNotesReadOnly,
+    isGoalsReadOnly: isTeamManager,
     hasVisibleDrillContent,
     matchDrillsForPlayerRubricGaps,
     appendDrillToCurrentSession,
@@ -454,8 +476,14 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   const closeBtn = document.getElementById('closePlayerAttModalBtn');
   const doneBtn = document.getElementById('donePlayerAttModalBtn');
-  if (closeBtn) closeBtn.innerHTML = returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
-  if (doneBtn) doneBtn.textContent = returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
+  if (closeBtn) {
+    closeBtn.innerHTML =
+      returnTab === 'profile' ? '&larr; Back to Profile' : returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
+  }
+  if (doneBtn) {
+    doneBtn.textContent =
+      returnTab === 'profile' ? 'Done / Back to Profile' : returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
+  }
 
   const resetTopScroll = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });

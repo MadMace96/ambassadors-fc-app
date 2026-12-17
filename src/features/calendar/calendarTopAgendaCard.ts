@@ -6,8 +6,10 @@ export interface CalendarTopAgendaCardParams {
   selectedDateIso: string;
   todayIso: string;
   activeTeamName: string;
+  canOpenReflections?: boolean;
   onJumpToToday: () => void;
   onOpenEvent: (ev: Record<string, any>, scrollToAttendance: boolean) => void;
+  onOpenReflections?: (ev: Record<string, any>) => void;
 }
 
 function formatReadableIsoDate(iso: string): string {
@@ -56,6 +58,7 @@ function buildAgendaRowHtml(
     todayIso: string;
     activeTeamName: string;
     isPlayerView: boolean;
+    canOpenReflections?: boolean;
     contextMode: 'selected' | 'nextup';
   }
 ): string {
@@ -80,7 +83,7 @@ function buildAgendaRowHtml(
       ? 'Match Info'
       : 'Open Game Day Lineups'
     : opts.isPlayerView
-      ? 'Open Learning Suite'
+      ? 'Open Session Plan'
       : ev.isDraft
         ? 'Build Session Plan'
         : 'Open Session Plan';
@@ -123,6 +126,11 @@ function buildAgendaRowHtml(
         '">' +
           escapeHtml(primaryBtnLabel) +
         '</button>' +
+        (!opts.isPlayerView && !isGame && opts.canOpenReflections && !ev.isDraft
+          ? '<button type="button" class="btn btn-outline btn-sm cal-top-refl-btn" data-agenda-refl-btn="true" data-agenda-row-idx="' +
+            opts.rowIndex +
+            '">Reflections</button>'
+          : '') +
         (!opts.isPlayerView
           ? '<button type="button" class="btn btn-outline btn-sm cal-top-att-btn" data-agenda-att-btn="true" data-agenda-row-idx="' +
             opts.rowIndex +
@@ -139,12 +147,14 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
 
   const {
     isPlayerView,
+    canOpenReflections,
     allEvents,
     selectedDateIso,
     todayIso,
     activeTeamName,
     onJumpToToday,
-    onOpenEvent
+    onOpenEvent,
+    onOpenReflections
   } = params;
 
   const safeSelIso = selectedDateIso || todayIso;
@@ -175,6 +185,7 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
               todayIso,
               activeTeamName,
               isPlayerView,
+              canOpenReflections,
               contextMode: entry.mode
             })
           )
@@ -192,6 +203,7 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
                 todayIso,
                 activeTeamName,
                 isPlayerView,
+                canOpenReflections,
                 contextMode: 'nextup'
               }) +
             '</div>'
@@ -243,6 +255,16 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
       const idx = Number(btn.getAttribute('data-agenda-row-idx') || -1);
       const entry = renderedEvents[idx];
       if (entry) onOpenEvent(entry.ev, true);
+    };
+  });
+
+  bannerEl.querySelectorAll('[data-agenda-refl-btn="true"]').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = e => {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute('data-agenda-row-idx') || -1);
+      const entry = renderedEvents[idx];
+      if (entry && typeof onOpenReflections === 'function') onOpenReflections(entry.ev);
     };
   });
 

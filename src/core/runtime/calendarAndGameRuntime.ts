@@ -114,7 +114,7 @@ export interface CalendarAndGameRuntimeDeps {
   syncAllClubTeamsFromCloud?: () => Promise<void>;
   openLargeFieldModal?: (opts: { mode: 'scrimmage' | 'gameday'; partIdx?: number; side?: 'navy' | 'white' }) => void;
   refreshLargeFieldModal?: () => void;
-  openPlayerLearningSuite?: (initialSession?: any, initialTab?: 'session' | 'progress') => void;
+  openPlayerLearningSuite?: (initialSession?: any) => void;
   recordEventAttendanceSnapshot?: (meta: any) => void;
 }
 
@@ -435,6 +435,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       switchTab: tabKey => deps.switchTab(tabKey),
       loadGameIntoPlanner,
       loadSessionIntoBuilder,
+      openSessionReflections: s => deps.openPlayerLearningSuite?.(s),
       openCalendarAddEventModal,
       setActiveBuilderPhaseTab: tab => {
         const next = String(tab || '').trim();
@@ -541,7 +542,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     if (!s || typeof s !== 'object') return;
     if (state.currentUserRole === 'Player' && typeof deps.openPlayerLearningSuite === 'function') {
       if (s && s.id) state.currentEditingSessionId = s.id;
-      deps.openPlayerLearningSuite(s || null, 'session');
+      deps.openPlayerLearningSuite(s || null);
       return;
     }
     if (state.activeTabKey && state.activeTabKey !== 'builder') {

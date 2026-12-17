@@ -1483,12 +1483,12 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
           'Check upcoming practice times, warm-up goals, and session focus areas before stepping onto the pitch.'
       },
       {
-        title: 'Player Learning Suite & Self-Reflections',
+        title: 'Session Plan & Reflections in Calendar',
         description:
           'Mark sessions reviewed, rate daily confidence (1–5), and send quick post-session reflections directly to your coach.'
       },
       {
-        title: 'My 1–9 Progress & Personal Goals',
+        title: 'Progress & Goals Under Profile',
         description:
           'Track ratings across 1–3 (Below Standard), 4–6 (Standard / Developing), and 7–9 (Exceeding Standard) with superpowers and next-level priorities.'
       },
@@ -1504,10 +1504,10 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       }
     ],
     whatItLooksLike: [
-      'Start in Settings → Signed-In Account to upload your personal photo, Date of Birth, and School.',
-      'Check Calendar or tap Open Learning Suite to see what your squad is working on before practice (Session Builder stays hidden).',
-      'Submit a post-session reflection and inspect your 1–9 Progress & Coaching Feedback inside the Learning Suite.',
-      'Watch training film demos and team review links in Film so footwork and body-shape cues stick before practice.'
+      'Start in Profile → Personal Profile to upload your photo, Date of Birth, and School.',
+      'Check Calendar and tap Open Session Plan to see what your squad is working on before practice (Session Builder stays hidden).',
+      'Submit post-session reflections inside Calendar → Session Plan & Reflections, and inspect Progress & Goals right underneath Profile.',
+      'Watch training film demos and team review links in Club Hub so footwork and body-shape cues stick before practice.'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Sample player session preview and personal feedback card (Session Builder hidden).',
@@ -1543,7 +1543,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       'Are your upcoming session goals and personal development priorities easy to read before practice?',
       'Do the 1–9 ratings and coaching notes give you clear steps to focus on next session?'
     ],
-    primaryActionLabel: 'Open Learning Suite',
+    primaryActionLabel: 'Open Session Plan',
     primaryActionTarget: 'learning-suite',
     stages: [
       {
@@ -1583,15 +1583,15 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       {
         id: 'pl-cal-suite',
         tabLabel: 'Calendar',
-        stepLabel: 'Learning Suite',
-        pageName: 'Calendar · Player Learning Suite',
+        stepLabel: 'Session Plan',
+        pageName: 'Calendar · Session Plan & Reflections',
         previewTab: 'calendar',
-        targetSelectors: ['#openPlayerLearningSuiteBtn', '#calendarNextUpBanner'],
+        targetSelectors: ['#calendarNextUpBanner', '#calendarGrid'],
         jumpTarget: 'learning-suite',
-        jumpLabel: 'Open Learning Suite',
-        headline: 'Preview Session Plans & Mark Reviewed',
-        summary: 'Open your read-only Learning Suite anytime to study practice themes, warm-up goals, and assigned skills ahead of training.',
-        actionPrompt: 'Click Open Learning Suite above to view today’s training plan in read-only mode and mark it reviewed for your coach.',
+        jumpLabel: 'Open Session Plan',
+        headline: 'Preview Session Plans & Send Reflections',
+        summary: 'Open any training session from Calendar anytime to study practice themes, diagrams, drills, and submit post-session reflections.',
+        actionPrompt: 'Click Open Session Plan on your session card to view today’s training plan in read-only mode, mark it reviewed, and share a reflection.',
         bullets: [
           'Keeps teammate references clean in First Name L. format (e.g. Jordan M.).',
           'Expand View Sample below to see how a 75-minute training flows.'
@@ -1600,19 +1600,19 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       },
       {
         id: 'pl-cal-growth',
-        tabLabel: 'Calendar',
-        stepLabel: '1–9 Growth',
-        pageName: 'Calendar · My 1–9 Progress & Reflections',
-        previewTab: 'calendar',
-        targetSelectors: ['#openPlayerLearningSuiteBtn', '#tab-calendar .card'],
-        jumpTarget: 'learning-suite',
-        jumpLabel: 'My 1–9 Progress',
-        headline: 'Track 1–9 Tiers & Send Post-Session Reflections',
-        summary: 'Review your 1–3 Below Standard, 4–6 Standard / Developing, and 7–9 Exceeding Standard ratings alongside coach focus notes.',
-        actionPrompt: 'After training, open Learning Suite to rate your daily confidence (1–5) and send a quick reflection note to your coach.',
+        tabLabel: 'Profile',
+        stepLabel: 'Progress & Goals',
+        pageName: 'Profile · Progress & Goals',
+        previewTab: 'profile',
+        targetSelectors: ['#profileProgressAndGoalsCard', '#userPersonalProfileSection'],
+        jumpTarget: 'profile',
+        jumpLabel: 'Open Progress & Goals',
+        headline: 'Track 1–9 Tiers & Season Goals Under Profile',
+        summary: 'Review your 1–3 Below Standard, 4–6 Standard / Developing, and 7–9 Exceeding Standard ratings, goals, and coaching notes right underneath Profile.',
+        actionPrompt: 'Open Profile anytime to view Progress & Goals, switch evaluation windows, or tap Edit My Goals & Profile.',
         bullets: [
           'Tap View Sample below to preview a personal 1–9 feedback card.',
-          'Reflections sync straight into your 360° player history.'
+          'Reflections from Calendar sync straight into your 360° player history.'
         ],
         variant: 'rubric-table'
       },
@@ -1642,7 +1642,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         targetSelectors: ['#settingsAccessibleTeamsList', '#settingsAppearanceAndAlertsRow'],
         headline: 'Check Team Codes, Appearance & Practice Alerts',
         summary: 'Verify your connected team (such as AFC-1112), pick Light / Dark / System mode, and keep schedule reminders active.',
-        actionPrompt: 'Check your theme and alert settings here, then tap Finish to launch your Player Learning Suite.',
+        actionPrompt: 'Check your theme and alert settings here, then tap Finish to jump into Session Plan & Reflections.',
         bullets: [
           'Expand Check-In Questions below for a quick readiness check.',
           'Reopen this walkthrough anytime from Settings.'

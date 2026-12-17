@@ -24,6 +24,7 @@ export interface CalendarRenderContext {
   getTeamState: (teamName: string) => { savedSessions: Array<Record<string, any>>; savedGames: Array<Record<string, any>> };
   loadGameIntoPlanner: (g: Record<string, any>) => void;
   loadSessionIntoBuilder: (s: Record<string, any>) => void;
+  openSessionReflections?: (s: Record<string, any>) => void;
   openCalendarAddEventModal: (isoDate: string, defaultKind: string) => void;
   setActiveBuilderPhaseTab?: (tab: string) => void;
   renderSettingsPanel: () => void;
@@ -399,9 +400,39 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     }
   };
 
+  const canOpenReflections = !isPlayerView && ctx.currentUserRole !== 'Team Manager' && typeof ctx.openSessionReflections === 'function';
+
+  const openCalendarEventReflections = (id: string | null, targetTeamName: string, evKey?: string | null) => {
+    const cleanKey = evKey ? String(evKey).trim() : '';
+    const cleanId = id == null ? '' : String(id).trim();
+    const matchedEv =
+      (cleanKey ? eventsByKey.get(cleanKey) : undefined) ||
+      sortedEvents.find(
+        x =>
+          x.kind === 'session' &&
+          ((cleanId && String(x.id || '').trim() === cleanId) ||
+            String(x.sourceTeam || x.team || '').trim().toLowerCase() === String(targetTeamName || '').trim().toLowerCase())
+      );
+    const rawTeam = (matchedEv && (matchedEv.sourceTeam || matchedEv.team)) || targetTeamName || ctx.activeTeamName;
+    const targetTeam = resolveCalendarTargetTeam(rawTeam, ctx.userTeams, ctx.activeTeamName, ctx.getShortCalendarTeamTag);
+    const canSwitch =
+      Boolean(targetTeam) &&
+      targetTeam.toLowerCase() !== String(ctx.activeTeamName || '').trim().toLowerCase() &&
+      (ctx.userTeams.length === 0 || ctx.userTeams.includes(targetTeam));
+    if (canSwitch) ctx.loadTeamStateFromStorage(targetTeam);
+    const { savedSessions } = ctx.getTeamState(targetTeam);
+    const s = findCalendarSourceRecord(savedSessions, cleanId, 'session', matchedEv);
+    if (s) {
+      ctx.openSessionReflections?.(s);
+    } else if (typeof ctx.showToast === 'function') {
+      ctx.showToast('Could not locate that session in team storage.');
+    }
+  };
+
   const renderTopAgenda = () => {
     renderCalendarTopAgendaCardView({
       isPlayerView,
+      canOpenReflections,
       allEvents: sortedEvents,
       selectedDateIso: selectedMobileCalendarDateIso || todayIso,
       todayIso,
@@ -418,6 +449,12 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           ev.sourceTeam || ev.team || ctx.activeTeamName,
           ev.evKey,
           scrollToAttendance
+        ),
+      onOpenReflections: ev =>
+        openCalendarEventReflections(
+          ev.id != null ? String(ev.id) : '',
+          ev.sourceTeam || ev.team || ctx.activeTeamName,
+          ev.evKey
         )
     });
   };
@@ -427,9 +464,11 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     const dayEvents = sortedEvents.filter(ev => ev.date === isoDate) as ExpandedDayEventItem[];
     openExpandedCalendarDayModalView(isoDate, dayEvents, {
       isPlayerView,
+      canOpenReflections,
       activeTeamName: ctx.activeTeamName,
       getCalendarTeamAccent: ctx.getCalendarTeamAccent,
       onOpenEvent: (kind, id, teamName, evKey) => openCalendarEventRecord(kind, id, teamName, evKey),
+      onOpenReflections: (_kind, id, teamName, evKey) => openCalendarEventReflections(id, teamName, evKey),
       onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind)
     });
   };

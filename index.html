@@ -227,6 +227,9 @@
         <button type="button" class="nav-tab" data-tab="roster">
           Roster
         </button>
+        <button type="button" class="nav-tab" id="desktopNavProfileBtn" data-tab="profile" style="display:none;" title="Profile">
+          Profile
+        </button>
         <button type="button" class="nav-tab desktop-nav-inbox-btn" id="desktopNavInboxBtn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
           Inbox
           <span class="tab-pill desktop-inbox-count-pill" id="desktopNavInboxBadge" style="display:none;">0</span>
@@ -1228,6 +1231,17 @@
           </div>
         </div>
       </div>
+
+      <div id="profileProgressAndGoalsCard" class="card" style="margin-bottom:18px;display:none;">
+        <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Progress &amp; Goals</h2>
+            <p id="profileProgressSubtitle" style="margin:2px 0 0;font-size:0.76rem;color:#64748b;"></p>
+          </div>
+          <select id="profileProgressTeamSelect" class="select" style="display:none;width:auto;padding:4px 10px;font-size:0.76rem;font-weight:700;" aria-label="Select Team for Progress &amp; Goals"></select>
+        </div>
+        <div id="profileProgressBody" class="card-body"></div>
+      </div>
     </section>
 
     <!-- 7. SETTINGS & PERMISSIONS TAB -->
@@ -1680,6 +1694,13 @@
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
         <span>Roster</span>
+      </button>
+      <button type="button" id="bottomNavProfileBtn" class="bottom-nav-btn" data-tab="profile" style="display:none;" title="Profile" aria-label="Profile">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span>Profile</span>
       </button>
       <button type="button" id="navNotificationsBtn" class="bottom-nav-btn bottom-nav-inbox-btn" data-tab="inbox" style="display:none;" title="Inbox &amp; Activity Alerts" aria-label="Inbox">
         <span class="bottom-nav-icon-wrap">
@@ -2884,30 +2905,26 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
     </div>
   </div>
 
-  <!-- Player Learning Suite Modal (v4.0) -->
+  <!-- Session Plan & Reflections Modal -->
   <div id="playerLearningSuiteModal" class="modal-backdrop">
-    <div class="modal-box pls-modal-box" role="dialog" aria-modal="true" aria-label="Player Learning Suite">
+    <div class="modal-box pls-modal-box" role="dialog" aria-modal="true" aria-label="Session Plan &amp; Reflections">
       <div class="pls-modal-header">
         <div style="min-width:0;flex:1;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="badge badge-emerald">Player Learning Suite</span>
+            <span class="badge badge-emerald">Session Plan &amp; Reflections</span>
             <select id="plsTeamSelect" class="select" style="display:none;width:auto;padding:3px 8px;font-size:0.75rem;font-weight:700;"></select>
           </div>
           <h2 id="plsModalTitle" style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Training Session Plan</h2>
           <div id="plsModalSubtitle" style="font-size:0.76rem;color:#64748b;margin-top:2px;"></div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="plsSubtabButtons" style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-sm btn-primary pls-subtab-btn" data-pls-tab="session">Session Plan &amp; Reflections</button>
-            <button type="button" class="btn btn-sm btn-outline pls-subtab-btn" data-pls-tab="progress">My 1–9 Progress &amp; Goals</button>
-          </div>
           <button type="button" class="btn btn-outline btn-sm" id="openRoleIntroFromPlsBtn">Player Guide</button>
-          <button type="button" class="btn btn-outline btn-sm" id="closePlayerLearningSuiteBtn" aria-label="Close Learning Suite">&times;</button>
+          <button type="button" class="btn btn-outline btn-sm" id="closePlayerLearningSuiteBtn" aria-label="Close Session Plan &amp; Reflections">&times;</button>
         </div>
       </div>
       <div id="plsModalBody" class="pls-modal-body"></div>
       <div class="pls-modal-footer">
-        <span style="font-size:0.74rem;color:#64748b;">Read-only Player Hub &bull; Film &amp; reflections sync automatically with your coach.</span>
+        <span style="font-size:0.74rem;color:#64748b;">Read-only Session Hub &bull; Film &amp; reflections sync automatically with your team.</span>
         <button type="button" class="btn btn-primary btn-sm" id="donePlayerLearningSuiteBtn">Done</button>
       </div>
     </div>

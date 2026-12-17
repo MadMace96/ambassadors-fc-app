@@ -92,6 +92,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     return {
       currentUser: state.currentUser,
       currentUserRole: state.currentUserRole,
+      isClubAdmin: state.isClubAdmin,
       userTeams: state.userTeams,
       activeTabKey: state.activeTabKey,
       activeFilmSubTab: state.activeFilmSubTab,

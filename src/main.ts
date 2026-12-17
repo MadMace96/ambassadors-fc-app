@@ -468,7 +468,7 @@ onDomReady(() => {
 
   const openPlsBtn = document.getElementById('openPlayerLearningSuiteBtn');
   if (openPlsBtn) {
-    openPlsBtn.onclick = () => rt.openPlayerLearningSuite(null, 'session');
+    openPlsBtn.onclick = () => rt.openPlayerLearningSuite(null);
   }
   const openMyProfileBtn = document.getElementById('openMyPlayerProfileBtn');
   if (openMyProfileBtn) {

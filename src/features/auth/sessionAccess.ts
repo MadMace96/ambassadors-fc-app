@@ -176,6 +176,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const isPlayerView = currentUserRole === 'Player';
   const isPendingApproval = perms.approvalStatus === 'pending';
   const isDeniedApproval = perms.approvalStatus === 'denied';
+  const isCoachOrAdmin = isClubAdmin || currentUserRole === 'Head Coach' || currentUserRole === 'Assistant Coach';
 
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('player-readonly-mode', isPlayerView);
@@ -212,13 +213,9 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   }
 
   const playerSuiteBtn = document.getElementById('openPlayerLearningSuiteBtn');
-  if (playerSuiteBtn) {
-    playerSuiteBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
-  }
+  if (playerSuiteBtn) playerSuiteBtn.style.display = 'none';
   const myProfileBtn = document.getElementById('openMyPlayerProfileBtn');
-  if (myProfileBtn) {
-    myProfileBtn.style.display = isPlayerView ? 'inline-flex' : 'none';
-  }
+  if (myProfileBtn) myProfileBtn.style.display = 'none';
 
   const showMobilePreviewBtn = Boolean(isClubAdmin && !isPendingApproval && !isDeniedApproval);
   const topBarMobileBtn = document.getElementById('topBarMobilePreviewBtn');
@@ -314,13 +311,14 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     bulkReplaceBtn.style.display = ctx.canManageMasterRosterDeletes() ? 'inline-flex' : 'none';
   }
 
-  const isCoachOrAdmin = isClubAdmin || currentUserRole === 'Head Coach' || currentUserRole === 'Assistant Coach';
   const gamedayNavBtn = document.querySelector('.nav-tab[data-tab="gameday"]') as HTMLElement | null;
   const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
+  const profileNavBtn = document.getElementById('desktopNavProfileBtn') as HTMLElement | null;
   const drillsSubBtn = document.getElementById('filmSubTabDrillsBtn');
   if (gamedayNavBtn) gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  if (profileNavBtn) profileNavBtn.style.display = isPlayerView && !isPendingApproval && !isDeniedApproval ? 'inline-flex' : 'none';
   if (drillsSubBtn) drillsSubBtn.style.display = isCoachOrAdmin ? 'inline-flex' : 'none';
   if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
   if (videoNavBtn) {

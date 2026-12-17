@@ -32,10 +32,7 @@ import {
   recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase,
   renderRosterView
 } from '../../features/roster/index.ts';
-import type {
-  LearningSuiteSubtab,
-  PlayerLearningSuiteContext
-} from '../../features/roster/playerLearningSuite.ts';
+import type { PlayerLearningSuiteContext } from '../../features/roster/playerLearningSuite.ts';
 import { getLocalTodayIso, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import {
   createBlankEvaluationWindow,
@@ -264,7 +261,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     });
   }
 
-  function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null) {
+  function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null, returnTab = 'calendar') {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
     const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
     const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
@@ -312,7 +309,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       showToast('No roster players are loaded on this team yet.');
       return;
     }
-    openPlayerAttendanceModal(idx, initialTab, undefined, 'calendar');
+    openPlayerAttendanceModal(idx, initialTab, undefined, returnTab);
   }
 
   function buildPlayerLearningSuiteContext(): PlayerLearningSuiteContext {
@@ -320,7 +317,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     const displayName = String((state.currentUser && state.currentUser.displayName) || (email ? email.split('@')[0] : 'Player')).trim();
     return {
       currentUser: state.currentUser,
-      currentUserRole: state.currentUserRole,
+      currentUserRole: state.isClubAdmin ? 'Club Admin' : state.currentUserRole,
       activeTeamName: state.activeTeamName,
       userTeams: state.userTeams,
       savedSessions: state.savedSessions as any[],
@@ -412,29 +409,34 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         showToast('Reflection sent to your coach and added to your 360° log!');
       },
       onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
-      onEditOwnProfile: matched => openMatchedPlayerOwnProfile('idp', matched as any),
+      onEditOwnProfile: matched => openMatchedPlayerOwnProfile('idp', matched as any, state.activeTabKey === 'profile' ? 'profile' : 'calendar'),
       onConnectGoogleDrive: typeof deps.connectAndSyncGoogleDrive === 'function' ? deps.connectAndSyncGoogleDrive : undefined,
       showToast
     };
   }
 
-  function openPlayerLearningSuite(initialSession?: any, initialTab: LearningSuiteSubtab = 'session') {
+  function openPlayerLearningSuite(initialSession?: any) {
+    const allowed = Boolean(state.currentUser && state.userTeams.length > 0 && (state.isClubAdmin || state.currentUserRole === 'Club Admin' || state.currentUserRole === 'Head Coach' || state.currentUserRole === 'Assistant Coach' || state.currentUserRole === 'Player'));
+    if (!allowed) { showToast('Session Plan & Reflections is only available to Club Admin, Coaches, and Players.'); return; }
     void import('../../features/roster/playerLearningSuite.ts').then(m =>
-      m.openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null, initialTab)
+      m.openPlayerLearningSuiteModal(buildPlayerLearningSuiteContext(), initialSession || null)
     );
   }
 
   function refreshPlayerLearningSuiteIfOpen() {
-    const modal = document.getElementById('playerLearningSuiteModal');
-    if (modal && modal.classList.contains('open')) {
-      void import('../../features/roster/playerLearningSuite.ts').then(m =>
-        m.renderPlayerLearningSuiteModal(buildPlayerLearningSuiteContext())
-      );
-    }
+    const modalOpen = Boolean(document.getElementById('playerLearningSuiteModal')?.classList.contains('open'));
+    const profileOpen = state.activeTabKey === 'profile';
+    if (!modalOpen && !profileOpen) return;
+    void import('../../features/roster/playerLearningSuite.ts').then(m => {
+      const ctx = buildPlayerLearningSuiteContext();
+      if (modalOpen) m.renderPlayerLearningSuiteModal(ctx);
+      if (profileOpen) m.renderProfileProgressAndGoalsSection(ctx);
+    });
   }
 
   function closePlayerLearningSuiteModal() {
     document.getElementById('playerLearningSuiteModal')?.classList.remove('open');
+    const mb = document.getElementById('plsModalBody'); if (mb) mb.innerHTML = '';
   }
 
   let lastReconciledProfilesSig = '';
@@ -735,7 +737,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       },
       onNavigateTarget: target => {
         if (target === 'learning-suite') {
-          openPlayerLearningSuite(null, 'session');
+          openPlayerLearningSuite(null);
           return;
         }
         if (typeof deps.switchTab === 'function') {
@@ -1339,6 +1341,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       copyTextToClipboard,
       showToast
     });
+    if (state.activeTabKey === 'profile') refreshPlayerLearningSuiteIfOpen();
   }
 
   function renderDocGovernanceSettings() {

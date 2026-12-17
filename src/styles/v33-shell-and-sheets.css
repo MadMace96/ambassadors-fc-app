@@ -432,12 +432,6 @@ html[data-resolved-theme="dark"] .home-dest-meta {
   }
   .cal-header-tool-btn { padding: 5px 10px; font-size: 0.78rem; flex-shrink: 0; }
   .cal-view-switcher { flex-shrink: 0; }
-  body:not(.player-readonly-mode) .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="calendar"].active) {
-    display: none;
-  }
-}
-html.mobile-preview-frame body:not(.player-readonly-mode) .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="calendar"].active) {
-  display: none;
 }
 
 /* Compact Club Admin Role Preview Dropdown (Inline next to Mobile View) */

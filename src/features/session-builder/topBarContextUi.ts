@@ -110,14 +110,15 @@ export function syncPrimaryNavAndDeveloperUi(params: {
   if (typeof document === 'undefined') return;
   document.documentElement.setAttribute('data-afc-developer', params.isDeveloperAccount ? 'true' : 'false');
 
-  // Bottom bar tabs (Home, Roster, Game Day, Film, Inbox)
+  // Bottom bar tabs (Home, Club Hub, Roster, Game Day, Profile [Player], Inbox)
   document.querySelectorAll<HTMLButtonElement>('#bottomPrimaryNavBar [data-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-tab') || '';
     const desktopTab = document.querySelector(`.nav-tab[data-tab="${tKey}"]`) as HTMLElement | null;
     const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
-    const hiddenInbox = tKey === 'inbox' && params.isInboxAllowed === false;
+    const hiddenForNonPlayer = !params.isPlayerRole && tKey === 'profile';
+    const hiddenInbox = (tKey === 'inbox' || tKey === 'profile') && params.isInboxAllowed === false;
     const hiddenByDesktopPolicy = tKey === 'videos' && Boolean(desktopTab && desktopTab.style.display === 'none');
-    btn.style.display = hiddenForPlayer || hiddenInbox || hiddenByDesktopPolicy ? 'none' : 'flex';
+    btn.style.display = hiddenForPlayer || hiddenForNonPlayer || hiddenInbox || hiddenByDesktopPolicy ? 'none' : 'flex';
     if (tKey === 'videos') {
       btn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));
     }
@@ -128,6 +129,7 @@ export function syncPrimaryNavAndDeveloperUi(params: {
 
   const profileBtn = document.getElementById('topBarProfileBtn');
   if (profileBtn) {
+    profileBtn.style.display = params.isPlayerRole ? 'none' : '';
     profileBtn.classList.toggle('active', params.activeTabKey === 'profile');
   }
   const settingsBtn = document.getElementById('topBarSettingsBtn');
@@ -136,7 +138,7 @@ export function syncPrimaryNavAndDeveloperUi(params: {
   }
   const menuBtn = document.getElementById('topBarMenuBtn');
   if (menuBtn) {
-    menuBtn.classList.toggle('active', params.activeTabKey === 'profile' || params.activeTabKey === 'settings');
+    menuBtn.classList.toggle('active', (!params.isPlayerRole && params.activeTabKey === 'profile') || params.activeTabKey === 'settings');
   }
   document.querySelectorAll<HTMLButtonElement>('#topBarMenuSheet [data-topmenu-tab]').forEach(btn => {
     const tKey = btn.getAttribute('data-topmenu-tab') || '';

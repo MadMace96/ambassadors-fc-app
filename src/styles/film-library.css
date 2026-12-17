@@ -47,6 +47,10 @@
   opacity: 0.82;
 }
 
+body.player-readonly-mode .film-subtab-count {
+  display: none;
+}
+
 .team-film-header {
   display: flex;
   flex-wrap: wrap;

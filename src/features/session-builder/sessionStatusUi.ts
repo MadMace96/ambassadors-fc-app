@@ -10,6 +10,7 @@ import { syncTopBarBottomCssVar } from './topBarContextUi.ts';
 export interface SessionStatusUiContext {
   currentUser: Record<string, any> | null;
   currentUserRole?: string;
+  isClubAdmin?: boolean;
   userTeams: string[];
   activeTabKey: string;
   activeFilmSubTab?: 'club' | 'team' | 'drills';
@@ -324,8 +325,6 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       activeCtx = 'profile';
     } else if (attendanceSummaryOpen) {
       activeCtx = '';
-    } else if (ctx.activeTabKey === 'calendar' && isPlayerView) {
-      activeCtx = 'calendar';
     } else if (ctx.activeTabKey === 'gameday' && !isPlayerView) {
       activeCtx = 'gameday';
     } else if (ctx.activeTabKey === 'roster' && !isPlayerView) {
