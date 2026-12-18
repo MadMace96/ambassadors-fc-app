@@ -309,6 +309,8 @@ onDomReady(() => {
     renderRoster: rt.renderRoster,
     updateMatchClockDisplay: rt.updateMatchClockDisplay,
     stopMatchClock: rt.stopMatchClock,
+    onEndActiveHalf: rt.endActiveHalf,
+    getGameCompletedHalves: () => state.gameCompletedHalves,
     resetGamePlannerToBlank: rt.resetGamePlannerToBlank,
     openDeleteCalendarEventModal: rt.openDeleteCalendarEventModal,
     recordEventAttendanceSnapshot: rt.recordEventAttendanceSnapshot,
@@ -463,6 +465,13 @@ onDomReady(() => {
     showToast
   });
   bindPhonePushUiAndClickListeners({ getSyncContext: rt.getPhonePushSyncContext, showToast });
+  (window as any).__afcOpenPlayerProfileByName = (playerName: string) => {
+    const key = String(playerName || '').trim().toLowerCase();
+    const idx = state.rosterPlayers.findIndex(p => String(p?.name || '').trim().toLowerCase() === key);
+    if (idx < 0) return showToast('Profile not found for ' + playerName + ' (call-up/guest player).');
+    document.getElementById('closeLargeFieldModalBtn')?.click();
+    rt.openPlayerAttendanceModal(idx, 'profile', undefined, 'gameday');
+  };
   const bootNotif = consumeBootNotificationDeepLink();
   if (bootNotif && state.currentUser) window.dispatchEvent(new CustomEvent('afc:open-notification', { detail: bootNotif }));
 

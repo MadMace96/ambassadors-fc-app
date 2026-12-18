@@ -361,7 +361,7 @@ export function loadTeamStateFromStorageTask(
   if (subEl) subEl.textContent = teamName;
   if (masterTitleEl) masterTitleEl.textContent = 'Roster';
   if (calTeamLbl) calTeamLbl.textContent = teamName;
-  if (gameRosterTitleEl) gameRosterTitleEl.textContent = teamName + ' Game Day Attendance & Availability';
+  if (gameRosterTitleEl) gameRosterTitleEl.textContent = teamName + ' Squad & Availability';
 
   const expectedTeamNorm = teamName.trim().toLowerCase();
   const expectedSlug = getTeamDocSlug(teamName);

@@ -1,0 +1,478 @@
+/* Persistent Game Day banner timer, bench drop affordance & live player playing time */
+
+.gd-banner-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.gd-banner-header-actions .gd-match-clock-box {
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 10px;
+  gap: 6px;
+}
+.gd-banner-header-actions .gd-match-clock-start-btn {
+  min-width: 68px;
+  padding: 5px 12px;
+}
+@media (max-width: 768px) {
+  .gd-banner-header-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .gd-banner-header-actions {
+    display: contents;
+  }
+  .gd-match-banner .gd-banner-title-block {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .gd-banner-header-actions .gd-banner-toggle-btn {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .gd-banner-header-actions .gd-match-clock-box {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+.drag-over-bench {
+  outline: 2px dashed #38bdf8;
+  outline-offset: 2px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.player-mins-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+  padding: 1px 4px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.65);
+  color: #6ee7b7;
+  flex-shrink: 0;
+}
+
+.gd-player-mins-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+}
+.gd-player-mins-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #0A2647;
+  margin-bottom: 8px;
+}
+.gd-player-mins-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+}
+.gd-player-mins-empty {
+  font-size: 0.74rem;
+  color: #94a3b8;
+  text-align: center;
+  padding: 6px 0;
+}
+.gd-player-mins-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 7px;
+}
+.gd-player-mins-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  font-size: 0.74rem;
+  min-width: 0;
+}
+.gd-player-mins-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.gd-player-mins-chip.is-on-field {
+  border-color: #6ee7b7;
+  background: #ecfdf5;
+}
+.gd-player-mins-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+.gd-player-mins-chip.is-on-field .gd-player-mins-dot {
+  background: #059669;
+}
+.gd-player-mins-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #0f172a;
+}
+.gd-player-mins-pct {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  padding: 1px 5px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.gd-player-mins-time {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  color: #0A2647;
+  flex-shrink: 0;
+}
+.gd-player-pos-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gd-player-pos-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #334155;
+}
+.gd-player-pos-code {
+  font-family: inherit;
+  font-weight: 900;
+  color: #0A2647;
+}
+html[data-resolved-theme="dark"] .gd-player-mins-box {
+  border-top-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-player-mins-head,
+html[data-resolved-theme="dark"] .gd-player-mins-name,
+html[data-resolved-theme="dark"] .gd-player-mins-time {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-player-mins-chip {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-player-mins-chip.is-on-field {
+  background: rgba(6, 95, 70, 0.28);
+  border-color: rgba(110, 231, 183, 0.45);
+}
+html[data-resolved-theme="dark"] .gd-player-mins-pct {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.2);
+}
+html[data-resolved-theme="dark"] .gd-player-pos-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+html[data-resolved-theme="dark"] .gd-player-pos-code {
+  color: #f8fafc;
+}
+
+/* Unified Squad & Availability header bar above full-width pitch */
+.game-lineup-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gd-squad-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gd-squad-sidebar-head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--afc-border);
+  border-radius: 11px;
+  background: #f8fafc;
+  padding: 6px 10px;
+  overflow: visible;
+}
+.gd-squad-title-wrap {
+  padding: 2px 4px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.gd-squad-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #0A2647;
+  line-height: 1.25;
+}
+.gd-squad-summary {
+  margin: 2px 0 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.3;
+}
+.gd-squad-sidebar-head .gd-attendance-actions-wrap {
+  width: auto;
+  flex: 0 0 auto;
+  border: 1px solid var(--afc-border);
+  border-radius: 8px;
+}
+.gd-squad-sidebar-head .gd-attendance-actions-trigger {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.gd-squad-sidebar-head .gd-attendance-actions-trigger[aria-expanded="true"] {
+  border-radius: 7px 7px 0 0;
+}
+.gd-squad-sidebar-head .gd-attendance-actions-menu {
+  left: auto;
+  right: 0;
+  min-width: 245px;
+}
+.gd-unified-squad-dock {
+  padding: 10px;
+  gap: 6px;
+}
+.gd-squad-list-wrap {
+  max-height: 620px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.gd-squad-list-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  .gd-squad-list-wrap {
+    max-height: 380px;
+  }
+}
+.gd-squad-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.76rem;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.gd-squad-row.is-bench {
+  cursor: grab;
+  border-color: #cbd5e1;
+}
+.gd-squad-row.is-bench:hover {
+  background: #eff6ff;
+  border-color: #0A2647;
+}
+.gd-squad-row.is-on-pitch {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  cursor: default;
+}
+.gd-squad-row.is-absent {
+  background: #fef2f2;
+  border-color: #fecaca;
+  cursor: default;
+}
+.gd-squad-row-main {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+.gd-squad-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #059669;
+  flex-shrink: 0;
+}
+.gd-squad-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gd-squad-row .pos-pill {
+  flex-shrink: 0;
+  font-size: 0.6rem;
+  padding: 1px 5px;
+}
+.gd-squad-row .pos-pill.is-assigned-pos {
+  background: #dcfce7;
+  color: #065f46;
+}
+.gd-squad-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.gd-squad-mini-tag {
+  font-size: 0.54rem !important;
+  padding: 1px 4px !important;
+  line-height: 1.25;
+}
+.gd-squad-att-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.gd-squad-att-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  padding: 0;
+}
+.gd-squad-remove-callup {
+  width: 22px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background: #ffffff;
+  color: #dc2626;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gd-squad-remove-callup:hover {
+  background: #fef2f2;
+}
+.gd-squad-reason-input {
+  width: 100%;
+  padding: 4px 7px;
+  font-size: 0.7rem;
+  background: #ffffff;
+  border-radius: 6px;
+}
+.gd-squad-section-label {
+  margin-top: 6px;
+  padding: 4px 2px 1px;
+  border-top: 1px solid #cbd5e1;
+  font-size: 0.65rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #047857;
+}
+.gd-squad-section-label.is-absent {
+  color: #b91c1c;
+}
+.gd-squad-empty {
+  font-size: 0.72rem;
+  color: #64748b;
+  padding: 6px 2px;
+}
+html[data-resolved-theme="dark"] .gd-squad-sidebar-head {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-squad-title,
+html[data-resolved-theme="dark"] .gd-squad-row-name {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-squad-summary {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .gd-squad-sidebar-head .gd-attendance-actions-wrap {
+  border-top-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-squad-row {
+  background: var(--dark-bg-elevated);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-squad-row.is-bench:hover {
+  background: var(--dark-bg-hover);
+  border-color: #60a5fa;
+}
+html[data-resolved-theme="dark"] .gd-squad-row.is-on-pitch {
+  background: rgba(6, 95, 70, 0.25);
+  border-color: rgba(110, 231, 183, 0.35);
+}
+html[data-resolved-theme="dark"] .gd-squad-row.is-absent {
+  background: rgba(127, 29, 29, 0.24);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+html[data-resolved-theme="dark"] .gd-squad-row .pos-pill.is-assigned-pos {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .gd-squad-remove-callup {
+  background: rgba(127, 29, 29, 0.3);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+html[data-resolved-theme="dark"] .gd-squad-reason-input {
+  background: var(--dark-bg-canvas);
+  border-color: var(--dark-border-strong);
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-squad-section-label {
+  border-top-color: var(--dark-border);
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .gd-squad-section-label.is-absent {
+  color: #fca5a5;
+}

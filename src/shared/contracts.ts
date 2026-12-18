@@ -237,6 +237,21 @@ export interface MatchStatTag {
   createdAt: number;
 }
 
+export type MatchNoteCategory = 'strength' | 'work_on' | 'sub_reason' | 'rotation' | 'team';
+
+export interface MatchCoachingNote {
+  id: string;
+  playerName: string;
+  category: MatchNoteCategory;
+  text: string;
+  minute: string;
+  half?: number;
+  position?: string;
+  tags?: string[];
+  authorName?: string;
+  createdAt: number;
+}
+
 export interface GameRecord {
   id: string;
   opponent: string;
@@ -246,6 +261,8 @@ export interface GameRecord {
   goalsFor?: number;
   goalsAgainst?: number;
   halfDurationMins?: number;
+  halfDurationsSeconds?: Record<number, number>;
+  completedHalves?: number[];
   formation?: string;
   opponentFormation?: string;
   showOpponentOverlay?: boolean;
@@ -253,8 +270,9 @@ export interface GameRecord {
   halftimeTalk?: string;
   postGameNotes?: string;
   lineups?: Record<number, FormationSlot[]>;
-  subLogs?: Array<{ minute: string; off: string; on: string; half?: number }>;
+  subLogs?: Array<{ minute: string; off: string; on: string; half?: number; timestampSeconds?: number; onTimestampSeconds?: number; kind?: 'sub' | 'pos'; offPos?: string; onPos?: string }>;
   matchStatTags?: MatchStatTag[];
+  matchNotes?: MatchCoachingNote[];
   includeTrainOnlyOverride?: boolean;
   updatedAt?: number;
 }

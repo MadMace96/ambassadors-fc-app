@@ -134,7 +134,7 @@ html[data-resolved-theme="dark"] .gd-lineup-actions-divider {
 }
 .gd-attendance-actions-wrap {
   position: relative;
-  z-index: 20;
+  z-index: 30;
   width: 100%;
   border-bottom: 1px solid var(--afc-border);
 }

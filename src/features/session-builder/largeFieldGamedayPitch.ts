@@ -1,6 +1,8 @@
 import { FORMATIONS } from '../../shared/constants.ts';
 import { getPositionFullLabel, inferPositionFromPitchCoords } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { bindMatchNoteTriggers, countNotesForPlayer, renderPlayerNoteBadgeHtml } from '../gameday/matchNotes.ts';
+import { bindPlayerHoldGesture, openPlayerHoldActionMenu } from '../gameday/playerHoldMenu.ts';
 import {
   clearSelectedGameSwap,
   getSelectedGameSwapIdx,
@@ -9,6 +11,7 @@ import {
   toastGamePlacementResult
 } from '../gameday/pitchInteractions.ts';
 import { isGameDayReadOnly } from '../gameday/gamedayBannerUi.ts';
+import { formatPlayingTime, type LivePlayerMinutesSummary } from '../gameday/playerMinutes.ts';
 import type { LargeFieldModalContext } from './largeFieldModal.ts';
 
 export function renderAndBindLargeGamePitch(params: {
@@ -19,12 +22,20 @@ export function renderAndBindLargeGamePitch(params: {
   oppFormation: string;
   showOverlay: boolean;
   playerMetaByName: Map<string, Record<string, any>>;
+  liveMins?: LivePlayerMinutesSummary | null;
   syncUnderlyingBoard: () => void;
   render: () => void;
 }): void {
-  const { ctx, pitchStage, tokens, formationName, oppFormation, showOverlay, playerMetaByName, syncUnderlyingBoard, render } = params;
+  const { ctx, pitchStage, tokens, formationName, oppFormation, showOverlay, playerMetaByName, liveMins, syncUnderlyingBoard, render } = params;
   const isReadOnly = isGameDayReadOnly();
   const activeHalf = ctx.getActiveHalf();
+  const renderMinsBadge = (rawName: string) => {
+    const key = String(rawName || '').trim().toLowerCase();
+    if (!key) return '';
+    const secs = liveMins?.secondsByKey.get(key) || 0;
+    const visStyle = liveMins?.hasClockOrSubs ? '' : ' style="display:none;"';
+    return '<span class="player-mins-badge" data-player-mins-badge="' + escapeHtml(key) + '"' + visStyle + '>' + formatPlayingTime(secs) + '</span>';
+  };
 
   const oppTokensHtml = showOverlay
     ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
@@ -64,7 +75,7 @@ export function renderAndBindLargeGamePitch(params: {
             return (
               '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + (isSwapSel ? ' is-swap-selected' : '') + '" data-tok-idx="' + idx + '" title="' + escapeHtml(tokTitle) + '" style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
                 '<span style="opacity:0.78;font-size:0.66rem;margin-right:4px;">' + escapeHtml(tok.pos) + '</span>' +
-                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
+                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) + renderMinsBadge(tok.playerName) + renderPlayerNoteBadgeHtml(tok.playerName, typeof ctx.getGameMatchNotes === 'function' ? ctx.getGameMatchNotes() : [], tok.pos) : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
                 (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
                 (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
               '</div>'
@@ -75,6 +86,23 @@ export function renderAndBindLargeGamePitch(params: {
   }
 
   const pitch = document.getElementById('largeGamePitchCanvas');
+  bindMatchNoteTriggers(pitch, (pName, pos) => ctx.onOpenMatchNote?.(pName, pos));
+  bindPlayerHoldGesture(
+    pitch,
+    '.pitch-token[data-tok-idx]',
+    el => {
+      const tok = tokens[parseInt(el.getAttribute('data-tok-idx') || '-1', 10)];
+      return tok && tok.playerName ? { playerName: tok.playerName, position: tok.pos } : null;
+    },
+    meta =>
+      openPlayerHoldActionMenu({
+        playerName: meta.playerName,
+        position: meta.position,
+        noteCount: countNotesForPlayer(meta.playerName, typeof ctx.getGameMatchNotes === 'function' ? ctx.getGameMatchNotes() : []),
+        onMakeNote: () => ctx.onOpenMatchNote?.(meta.playerName, meta.position),
+        onOpenProfile: () => ctx.onOpenPlayerProfile?.(meta.playerName)
+      })
+  );
   if (!pitch || isReadOnly) return;
 
   pitch.addEventListener('click', e => {
@@ -85,16 +113,18 @@ export function renderAndBindLargeGamePitch(params: {
     const rect = pitch.getBoundingClientRect();
     const pctX = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
     const pctY = Math.round(Math.max(5, Math.min(95, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+    const prevPos = tokens[swapIdx].pos;
     const zone = inferPositionFromPitchCoords(pctX, pctY);
     tokens[swapIdx].x = pctX;
     tokens[swapIdx].y = pctY;
     tokens[swapIdx].pos = zone.pos;
     const movedName = tokens[swapIdx].playerName || '';
     clearSelectedGameSwap();
+    const loggedPos = movedName && prevPos !== zone.pos && typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ kind: 'pos', off: movedName, offPos: prevPos, on: movedName, onPos: zone.pos }) : false;
     ctx.markGameDirty(true);
     syncUnderlyingBoard();
     render();
-    if (movedName) ctx.showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
+    if (movedName && !loggedPos) ctx.showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
   });
 
   pitch.addEventListener('dragover', e => {
@@ -112,6 +142,7 @@ export function renderAndBindLargeGamePitch(params: {
     const droppedPlayer = de.dataTransfer ? de.dataTransfer.getData('text/plain') : '';
     if (!droppedPlayer) return;
     clearSelectedGameSwap();
+    const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === droppedPlayer.trim().toLowerCase());
     const rect = pitch.getBoundingClientRect();
     const pctX = Math.round(Math.max(6, Math.min(94, ((de.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
     const pctY = Math.round(Math.max(5, Math.min(95, ((de.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
@@ -124,10 +155,11 @@ export function renderAndBindLargeGamePitch(params: {
       formationName,
       activeHalf
     });
+    const subLogged = !wasOnPitch && typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ on: droppedPlayer, onPos: res?.zoneInfo?.pos }) : false;
     ctx.markGameDirty(true);
     syncUnderlyingBoard();
     render();
-    toastGamePlacementResult(droppedPlayer, res, ctx.showToast);
+    if (!subLogged) toastGamePlacementResult(droppedPlayer, res, ctx.showToast);
   });
 
   pitch.querySelectorAll('.pitch-token').forEach(node => {
@@ -159,14 +191,22 @@ export function renderAndBindLargeGamePitch(params: {
       const droppedPlayer = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
       if (droppedPlayer && tokens[idx]) {
         clearSelectedGameSwap();
+        const prevOff = (tokens[idx].playerName || '').trim();
+        const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === droppedPlayer.trim().toLowerCase());
         tokens.forEach(t => {
           if (t.playerName === droppedPlayer) t.playerName = '';
         });
         tokens[idx].playerName = droppedPlayer;
+        const subLogged =
+          !wasOnPitch && typeof ctx.onLiveSubEvent === 'function'
+            ? ctx.onLiveSubEvent({ off: prevOff && prevOff !== droppedPlayer ? prevOff : undefined, offPos: tokens[idx].pos, on: droppedPlayer, onPos: tokens[idx].pos })
+            : false;
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
         render();
-        ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + getPositionFullLabel(tokens[idx].pos) + ' (' + tokens[idx].pos + ')');
+        if (!subLogged) {
+          ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + getPositionFullLabel(tokens[idx].pos) + ' (' + tokens[idx].pos + ')');
+        }
       }
     });
 
@@ -193,12 +233,14 @@ export function renderAndBindLargeGamePitch(params: {
         clearSelectedGameSwap();
         const elUnder = dropClient ? document.elementFromPoint(dropClient.x, dropClient.y) : null;
         if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && curTok.playerName) {
-          const removed = curTok.playerName;
+          const removed = curTok.playerName.trim();
+          const prevPos = curTok.pos;
           curTok.playerName = '';
+          const subLogged = typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ off: removed, offPos: prevPos }) : false;
           ctx.markGameDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
+          if (!subLogged) ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
           return;
         }
         let swapTargetIdx = -1;
@@ -217,22 +259,30 @@ export function renderAndBindLargeGamePitch(params: {
           const pA = (curTok.playerName || '').trim();
           const pB = (tokens[swapTargetIdx].playerName || '').trim();
           if (pA || pB) {
+            const posA = curTok.pos;
+            const posB = tokens[swapTargetIdx].pos;
             curTok.playerName = pB;
             tokens[swapTargetIdx].playerName = pA;
+            if (posA !== posB && typeof ctx.onLiveSubEvent === 'function') {
+              if (pA) ctx.onLiveSubEvent({ kind: 'pos', off: pA, offPos: posA, on: pA, onPos: posB });
+              if (pB) ctx.onLiveSubEvent({ kind: 'pos', off: pB, offPos: posB, on: pB, onPos: posA });
+            }
             ctx.markGameDirty(true);
             syncUnderlyingBoard();
             render();
             if (pA && pB) ctx.showToast('Swapped ' + formatPlayerShortName(pA) + ' & ' + formatPlayerShortName(pB));
-            else ctx.showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(tokens[swapTargetIdx].pos));
+            else ctx.showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(posB));
             return;
           }
         }
+        const prevPos = curTok.pos;
         const zone = inferPositionFromPitchCoords(curTok.x, curTok.y);
         curTok.pos = zone.pos;
+        const loggedPos = curTok.playerName && prevPos !== zone.pos && typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ kind: 'pos', off: curTok.playerName, offPos: prevPos, on: curTok.playerName, onPos: zone.pos }) : false;
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
         render();
-        if (curTok.playerName) {
+        if (curTok.playerName && !loggedPos) {
           ctx.showToast('Moved ' + formatPlayerShortName(curTok.playerName) + ' to ' + zone.label + ' (' + zone.pos + ')');
         }
       } else {
@@ -270,6 +320,10 @@ export function renderAndBindLargeGamePitch(params: {
           const pB = (curTok.playerName || '').trim();
           fromTok.playerName = pB;
           curTok.playerName = pA;
+          if (fromTok.pos !== curTok.pos && typeof ctx.onLiveSubEvent === 'function') {
+            if (pA) ctx.onLiveSubEvent({ kind: 'pos', off: pA, offPos: fromTok.pos, on: pA, onPos: curTok.pos });
+            if (pB) ctx.onLiveSubEvent({ kind: 'pos', off: pB, offPos: curTok.pos, on: pB, onPos: fromTok.pos });
+          }
           ctx.markGameDirty(true);
           syncUnderlyingBoard();
           render();
@@ -279,10 +333,10 @@ export function renderAndBindLargeGamePitch(params: {
       }
     };
 
-    const onMouseUp = () => {
+    const onMouseUp = (e: MouseEvent) => {
       window.removeEventListener('mousemove', onPointerMove);
       window.removeEventListener('mouseup', onMouseUp);
-      finishDrag();
+      finishDrag({ x: e.clientX, y: e.clientY });
     };
     const onTouchEnd = (e: TouchEvent) => {
       window.removeEventListener('touchmove', onPointerMove);

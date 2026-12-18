@@ -4,10 +4,12 @@ import { createDefaultSetPieces, getLocalTodayIso } from '../../shared/utils/ind
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
 import { syncGamedayBannerSummary, isGameDayReadOnly } from './gamedayBannerUi.ts';
+import { syncEndHalfButtonsView } from './endHalfWorkflow.ts';
 
 export interface SubLogContext {
   getGameSubLogs: () => any[];
   markGameDirty: (dirty: boolean) => void;
+  onSubLogChanged?: () => void;
 }
 
 export function renderSubLogListView(ctx: SubLogContext): void {
@@ -20,23 +22,53 @@ export function renderSubLogListView(ctx: SubLogContext): void {
       ? '<div style="font-size:0.78rem;color:#94a3b8;text-align:center;padding:10px;">No substitutions logged yet.</div>'
       : gameSubLogs
           .map(
-            (s, idx) =>
-              '<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:0.78rem;">' +
-              '<div><strong style="color:#0A2647;">' +
-              escapeHtml(s.minute) +
-              '</strong> • <span style="color:#dc2626;font-weight:700;">OFF: ' +
-              escapeHtml(formatPlayerShortName(s.off)) +
-              '</span> &rarr; <span style="color:#059669;font-weight:700;">ON: ' +
-              escapeHtml(formatPlayerShortName(s.on)) +
-              '</span></div>' +
-              (isReadOnly
-                ? ''
-                : '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
-                  idx +
-                  '" style="padding:1px 6px;">&times;</button>') +
-              '</div>'
+            (s, idx) => {
+              const offName = String(s?.off || '').trim();
+              const onName = String(s?.on || '').trim();
+              const posTag = (p?: string) => (p ? ' <span style="opacity:0.72;font-size:0.7rem;">(' + escapeHtml(String(p)) + ')</span>' : '');
+              const detailHtml =
+                s?.kind === 'pos'
+                  ? '<span style="color:#0369a1;font-weight:700;">POS: ' +
+                    escapeHtml(formatPlayerShortName(offName || onName)) +
+                    '</span> ' +
+                    escapeHtml(String(s.offPos || '')) +
+                    ' &rarr; <strong>' +
+                    escapeHtml(String(s.onPos || '')) +
+                    '</strong>'
+                  : offName && onName
+                    ? '<span style="color:#dc2626;font-weight:700;">OFF: ' +
+                      escapeHtml(formatPlayerShortName(offName)) +
+                      '</span>' + posTag(s.offPos) + ' &rarr; <span style="color:#059669;font-weight:700;">ON: ' +
+                      escapeHtml(formatPlayerShortName(onName)) +
+                      '</span>' + posTag(s.onPos)
+                    : offName
+                      ? '<span style="color:#dc2626;font-weight:700;">OFF: ' +
+                        escapeHtml(formatPlayerShortName(offName)) +
+                        '</span>' + posTag(s.offPos) + ' <span style="color:#64748b;">(to bench)</span>'
+                      : '<span style="color:#059669;font-weight:700;">ON: ' +
+                        escapeHtml(formatPlayerShortName(onName)) +
+                        '</span>' + posTag(s.onPos);
+              const halfTag = s?.half ? '<span style="color:#64748b;font-size:0.7rem;margin-right:4px;">H' + escapeHtml(String(s.half)) + '</span>' : '';
+              return (
+                '<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;font-size:0.78rem;">' +
+                '<div>' +
+                halfTag +
+                '<strong style="color:#0A2647;font-variant-numeric:tabular-nums;">' +
+                escapeHtml(s.minute) +
+                '</strong> • ' +
+                detailHtml +
+                '</div>' +
+                (isReadOnly
+                  ? ''
+                  : '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
+                    idx +
+                    '" style="padding:1px 6px;">&times;</button>') +
+                '</div>'
+              );
+            }
           )
           .join('');
+  if (typeof ctx.onSubLogChanged === 'function') ctx.onSubLogChanged();
   if (isReadOnly) return;
   list.querySelectorAll<HTMLElement>('.remove-sub-btn').forEach(btn => {
     btn.onclick = function () {
@@ -57,7 +89,10 @@ export function updateMatchClockDisplayView(
   const formatted = formatClockSeconds(matchClockSeconds);
   const isActiveOrElapsed = Boolean(matchClockInterval) || matchClockSeconds > 0;
   const prefixEl = document.getElementById('matchClockPrefixLabel');
-  if (prefixEl) prefixEl.textContent = isActiveOrElapsed ? 'TIMER:' : 'COUNT TO:';
+  if (prefixEl) {
+    prefixEl.style.display = isActiveOrElapsed ? 'none' : 'inline-block';
+    if (!isActiveOrElapsed) prefixEl.textContent = 'COUNT TO:';
+  }
   const displayEl = document.getElementById('matchClockDisplay');
   if (displayEl) {
     displayEl.textContent = formatted;
@@ -71,9 +106,19 @@ export function updateMatchClockDisplayView(
   }
   const readout = document.getElementById('statTaggerClockReadout');
   if (readout) readout.textContent = formatted;
+  const lfClockEl = document.getElementById('lfMatchClockDisplay');
+  if (lfClockEl) {
+    lfClockEl.textContent = formatted;
+    lfClockEl.classList.toggle('is-running', Boolean(matchClockInterval));
+  }
+  const lfToggleBtn = document.getElementById('lfMatchClockToggleBtn');
+  if (lfToggleBtn) {
+    lfToggleBtn.textContent = matchClockInterval ? 'Pause' : 'Start';
+    lfToggleBtn.className = 'btn btn-sm ' + (matchClockInterval ? 'btn-amber' : 'btn-emerald');
+  }
   const elapsedMins = Math.max(1, Math.ceil(Math.max(0, matchClockSeconds) / 60));
   const subMinEl = document.getElementById('subMinuteInput') as HTMLInputElement | null;
-  if (subMinEl && matchClockInterval) subMinEl.value = elapsedMins + "'";
+  if (subMinEl && matchClockInterval && document.activeElement !== subMinEl) subMinEl.value = formatted;
   const statMinEl = document.getElementById('statTaggerMinuteInput') as HTMLInputElement | null;
   if (statMinEl && matchClockInterval && document.activeElement !== statMinEl) {
     statMinEl.value = elapsedMins + "'";
@@ -91,6 +136,11 @@ export function stopMatchClockTask(
   }
   const toggleBtn = document.getElementById('toggleMatchClockBtn');
   if (toggleBtn) toggleBtn.textContent = 'Start';
+  const lfToggleBtn = document.getElementById('lfMatchClockToggleBtn');
+  if (lfToggleBtn) {
+    lfToggleBtn.textContent = 'Start';
+    lfToggleBtn.className = 'btn btn-emerald btn-sm';
+  }
   const statToggleBtn = document.getElementById('statTaggerClockToggleBtn');
   if (statToggleBtn) {
     statToggleBtn.textContent = 'Start';
@@ -108,6 +158,9 @@ export interface ResetGamePlannerContext {
   setGameLineups: (lineups: { 1: any[]; 2: any[] }) => void;
   setGameSubLogs: (logs: any[]) => void;
   setGameMatchStatTags?: (tags: MatchStatTag[]) => void;
+  setGameMatchNotes?: (notes: any[]) => void;
+  setGameHalfDurations?: (d: Record<number, number>) => void;
+  setGameCompletedHalves?: (h: number[]) => void;
   setIncludeTrainOnlyInGame?: (include: boolean) => void;
   markGameDirty: (dirty: boolean) => void;
   renderSubLogList: () => void;
@@ -162,10 +215,14 @@ export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void 
   });
   ctx.setGameSubLogs([]);
   if (typeof ctx.setGameMatchStatTags === 'function') ctx.setGameMatchStatTags([]);
+  if (typeof ctx.setGameMatchNotes === 'function') ctx.setGameMatchNotes([]);
+  if (typeof ctx.setGameHalfDurations === 'function') ctx.setGameHalfDurations({});
+  if (typeof ctx.setGameCompletedHalves === 'function') ctx.setGameCompletedHalves([]);
   if (typeof ctx.setIncludeTrainOnlyInGame === 'function') ctx.setIncludeTrainOnlyInGame(false);
   const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
   if (includeChk) includeChk.checked = false;
   ctx.markGameDirty(false);
+  syncEndHalfButtonsView(1, []);
   ctx.renderSubLogList();
   if (typeof ctx.renderGameRoster === 'function') ctx.renderGameRoster();
   ctx.renderGamePitch();

@@ -1,5 +1,5 @@
 import { FORMATIONS } from '../../shared/constants.ts';
-import type { MatchStatTag } from '../../shared/contracts.ts';
+import type { MatchCoachingNote, MatchStatTag } from '../../shared/contracts.ts';
 import { createDefaultSetPieces, getLocalTodayIso, normalizePlayerAttendanceModel } from '../../shared/utils/index.ts';
 import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
@@ -17,6 +17,9 @@ export interface LiveGameSyncContext {
   gameLineups: Record<number, any[]>;
   gameSubLogs: any[];
   gameMatchStatTags: MatchStatTag[];
+  gameMatchNotes?: MatchCoachingNote[];
+  gameHalfDurations?: Record<number, number>;
+  gameCompletedHalves?: number[];
   recordEventAttendanceSnapshot?: (meta: any) => void;
   markGameDirty?: (dirty: boolean) => void;
 }
@@ -96,6 +99,13 @@ export function readCurrentGameRecordFromDom(
     lineups: JSON.parse(JSON.stringify(ctx.gameLineups)),
     subLogs: JSON.parse(JSON.stringify(ctx.gameSubLogs || [])),
     matchStatTags: JSON.parse(JSON.stringify(ctx.gameMatchStatTags || [])),
+    matchNotes: JSON.parse(JSON.stringify(ctx.gameMatchNotes || (prevGame && prevGame.matchNotes) || [])),
+    halfDurationsSeconds: JSON.parse(JSON.stringify(ctx.gameHalfDurations || (prevGame && prevGame.halfDurationsSeconds) || {})),
+    completedHalves: Array.isArray(ctx.gameCompletedHalves)
+      ? ctx.gameCompletedHalves.slice()
+      : Array.isArray(prevGame?.completedHalves)
+        ? prevGame.completedHalves.slice()
+        : [],
     includeTrainOnlyOverride: includeTrainOnly,
     halftimeTalk: val('halftimeTalkInput', (prevGame && prevGame.halftimeTalk) || ''),
     postGameNotes: val('postGameNotesInput', (prevGame && prevGame.postGameNotes) || ''),
@@ -109,7 +119,7 @@ export function readCurrentGameRecordFromDom(
 
 export function syncLiveGameStatsToSavedGamesTask(
   ctx: LiveGameSyncContext,
-  opts?: { createIfMissing?: boolean; markClean?: boolean }
+  opts?: { createIfMissing?: boolean; forceSave?: boolean; markClean?: boolean }
 ): { saved: boolean; gameRecord: Record<string, any> | null } {
   if (!ctx.activeTeamName) return { saved: false, gameRecord: null };
   const curId = ctx.currentEditingGameId;
@@ -120,13 +130,18 @@ export function syncLiveGameStatsToSavedGamesTask(
   const gaVal = typeof document !== 'undefined'
     ? (parseInt((document.getElementById('gameGoalsAgainstInput') as HTMLInputElement | null)?.value || '0', 10) || 0)
     : 0;
+  const hasSavedHalfData =
+    Object.values(ctx.gameHalfDurations || {}).some(v => Number(v) > 0) ||
+    (Array.isArray(ctx.gameCompletedHalves) && ctx.gameCompletedHalves.length > 0);
   const hasAnyLiveStats =
     (Array.isArray(ctx.gameMatchStatTags) && ctx.gameMatchStatTags.length > 0) ||
+    (Array.isArray(ctx.gameMatchNotes) && ctx.gameMatchNotes.length > 0) ||
     gfVal > 0 ||
     gaVal > 0 ||
-    (Array.isArray(ctx.gameSubLogs) && ctx.gameSubLogs.length > 0);
+    (Array.isArray(ctx.gameSubLogs) && ctx.gameSubLogs.length > 0) ||
+    hasSavedHalfData;
 
-  if (existingIdx < 0 && (!opts?.createIfMissing || !hasAnyLiveStats)) {
+  if (existingIdx < 0 && !opts?.forceSave && (!opts?.createIfMissing || !hasAnyLiveStats)) {
     return { saved: false, gameRecord: null };
   }
 

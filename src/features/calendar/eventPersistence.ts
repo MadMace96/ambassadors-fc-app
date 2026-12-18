@@ -292,6 +292,9 @@ export interface LoadGamePlannerContext {
   setGameLineups: (lineups: Record<number, FormationSlot[]>) => void;
   setGameSubLogs: (logs: Array<{ minute: string; off: string; on: string; half?: number }>) => void;
   setGameMatchStatTags?: (tags: MatchStatTag[]) => void;
+  setGameMatchNotes?: (notes: any[]) => void;
+  setGameHalfDurations?: (durations: Record<number, number>) => void;
+  setGameCompletedHalves?: (halves: number[]) => void;
   setIncludeTrainOnlyInGame?: (include: boolean) => void;
   gameRosterPlayers: Array<PlayerRecord & Record<string, any>>;
   markGameDirty: (dirty: boolean) => void;
@@ -354,6 +357,19 @@ export function loadGameIntoPlannerView(
   ctx.setGameSubLogs(Array.isArray(g.subLogs) ? JSON.parse(JSON.stringify(g.subLogs)) : []);
   if (typeof ctx.setGameMatchStatTags === 'function') {
     ctx.setGameMatchStatTags(Array.isArray(g.matchStatTags) ? JSON.parse(JSON.stringify(g.matchStatTags)) : []);
+  }
+  if (typeof ctx.setGameMatchNotes === 'function') {
+    ctx.setGameMatchNotes(Array.isArray(g.matchNotes) ? JSON.parse(JSON.stringify(g.matchNotes)) : []);
+  }
+  if (typeof ctx.setGameHalfDurations === 'function') {
+    ctx.setGameHalfDurations(
+      g.halfDurationsSeconds && typeof g.halfDurationsSeconds === 'object'
+        ? JSON.parse(JSON.stringify(g.halfDurationsSeconds))
+        : {}
+    );
+  }
+  if (typeof ctx.setGameCompletedHalves === 'function') {
+    ctx.setGameCompletedHalves(Array.isArray(g.completedHalves) ? g.completedHalves.slice() : []);
   }
   if (typeof ctx.setIncludeTrainOnlyInGame === 'function') {
     ctx.setIncludeTrainOnlyInGame(Boolean(g.includeTrainOnlyOverride));

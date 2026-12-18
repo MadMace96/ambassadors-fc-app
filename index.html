@@ -288,13 +288,11 @@
 
           <!-- Game Day Tab Controls -->
           <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="gameday">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>Gameday Lineup</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
             <div class="gd-desktop-pages-tabs" id="stickyGamedayDesktopPages" role="tablist" aria-label="Game Day Pages">
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Lineup &amp; Pitch</button>
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="subs" role="tab" aria-selected="false">Sub Rotation</button>
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="notes" role="tab" aria-selected="false">Coaching Notes</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Gameday Lineup</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="stats" role="tab" aria-selected="false">Live Stats</button>
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="attendance" role="tab" aria-selected="false">Attendance</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="notes" role="tab" aria-selected="false">Coaching Notes</button>
             </div>
           </div>
 
@@ -396,47 +394,59 @@
 
     <!-- 2. GAME DAY LINEUPS TAB -->
     <section id="tab-gameday" class="workspace-section">
-      <!-- Page 1: Lineup & Pitch -->
-      <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
-        <div id="gdMatchInfoBanner" class="session-banner gd-match-banner">
-          <div class="gd-banner-single-row">
-            <div class="gd-banner-header-row">
-              <div class="gd-banner-title-block">
-                <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
-                <h1 class="gd-banner-heading">Game Day Lineups</h1>
+      <div id="gdMatchInfoBanner" class="session-banner gd-match-banner">
+        <div class="gd-banner-single-row">
+          <div class="gd-banner-header-row">
+            <div class="gd-banner-title-block">
+              <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
+              <h1 class="gd-banner-heading">Game Day Lineups</h1>
+            </div>
+            <div class="gd-banner-header-actions">
+              <div id="matchClockBox" class="gd-match-clock-box">
+                <span id="matchClockPrefixLabel" class="gd-match-clock-label">COUNT TO:</span>
+                <span id="matchClockDisplay" class="gd-match-clock-display" style="display:none;" aria-live="polite" title="Current elapsed match time">00:00</span>
+                <span id="matchClockSep" class="gd-match-clock-sep" style="display:none;" aria-hidden="true">/</span>
+                <input type="text" id="matchClockTargetInput" value="40:00" placeholder="40:00" aria-label="Time to count up to" title="Enter the time to count up to (e.g. 40:00)">
+                <button type="button" class="btn btn-emerald btn-sm gd-match-clock-start-btn" id="toggleMatchClockBtn">Start</button>
+                <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
               </div>
+              <button type="button" class="btn btn-sm gd-end-half-btn" id="endHalfBtn" title="End this half and save all sub rotations and logged stats">End 1st Half</button>
               <button type="button" id="gdBannerToggleBtn" class="gd-banner-toggle-btn" aria-expanded="true" aria-controls="gdBannerMetaGrid" aria-label="Hide match details" title="Hide match details">
                 <svg class="gd-banner-chevron" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                   <path d="M3.5 5.5 8 11l4.5-5.5H3.5z" />
                 </svg>
               </button>
             </div>
-            <div id="gdBannerCollapsedSummary" class="gd-banner-collapsed-summary"></div>
+          </div>
+          <div id="gdBannerCollapsedSummary" class="gd-banner-collapsed-summary"></div>
 
-            <div id="gdBannerMetaGrid" class="session-meta-grid gd-banner-meta-grid">
-              <div>
-                <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
-                <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
-              </div>
-              <div>
-                <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
-                <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
-              </div>
-              <div>
-                <label class="session-meta-label" for="gameDateInput">Match Date</label>
-                <input type="date" id="gameDateInput">
-              </div>
-              <div>
-                <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
-                <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
-              </div>
-              <div>
-                <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
-                <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
-              </div>
+          <div id="gdBannerMetaGrid" class="session-meta-grid gd-banner-meta-grid">
+            <div>
+              <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
+              <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameOpponentInput">Opponent</label>
+              <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameDateInput">Match Date</label>
+              <input type="date" id="gameDateInput">
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
+              <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
+            </div>
+            <div>
+              <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
+              <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Page 1: Gameday Lineup (Unified Squad/Attendance, Pitch & Sub Rotation) -->
+      <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
 
         <div class="card gd-lineup-card" id="gdLineupCard" style="margin-bottom:18px;">
           <div class="gd-lineup-actions-wrap" id="gdLineupActionsWrap">
@@ -514,39 +524,50 @@
           </div>
           <div class="card-body">
             <div class="game-lineup-layout">
-              <div id="gameBenchContainer"></div>
+              <div class="gd-squad-sidebar" id="gdSquadSidebar">
+                <div class="gd-squad-sidebar-head">
+                  <div class="gd-squad-title-wrap">
+                    <h3 class="gd-squad-title" id="gameRosterTitle">Squad &amp; Availability</h3>
+                    <p class="gd-squad-summary" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" id="openMatchNoteBtn" class="btn btn-emerald btn-sm gd-squad-note-trigger-btn no-clean-preview" title="Log a coaching note for the whole team">+ Team Note</button>
+                    <div id="gdAttendanceActionsWrap" class="gd-attendance-actions-wrap no-clean-preview">
+                    <button type="button" id="gdAttendanceActionsBtn" class="gd-attendance-actions-trigger" aria-expanded="false" aria-controls="gdAttendanceActionsMenu">
+                      <span>Roster Actions</span>
+                      <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
+                    </button>
+                    <div id="gdAttendanceActionsMenu" class="gd-attendance-actions-menu" hidden>
+                      <label class="gd-attendance-action-check" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
+                        <input type="checkbox" id="includeTrainOnlyGameCheckbox">
+                        <span>Include Train-Only Players</span>
+                      </label>
+                      <button type="button" class="gd-lineup-action-item" id="markAllGamePresentBtn">All Available</button>
+                      <button type="button" class="gd-lineup-action-item" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
+                      <button type="button" class="gd-lineup-action-item is-accent" id="openGameCallUpModalBtn" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
+                      <div class="gd-lineup-actions-divider"></div>
+                      <div class="gd-attendance-add-row">
+                        <input type="text" id="newGamePlayerNameInput" class="input" placeholder="e.g. Lucas Miller (GK)">
+                        <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add</button>
+                      </div>
+                    </div>
+                  </div>
+                  </div>
+                </div>
+              </div>
               <div id="gamePitchContainer"></div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Page 2: Substitution Tracker -->
-      <div class="gameday-subpage-panel" data-gameday-panel="subs">
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header">
             <div>
-              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Substitution Tracker</h3>
-              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Log subs to swap players on the active pitch.</p>
+              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Sub &amp; Position Log</h3>
+              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Subs and position changes made on the pitch are logged automatically.</p>
             </div>
           </div>
           <div class="card-body">
-            <div id="fitnessRotationPlannerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;"></div>
-            <div id="gdSubEntryForm" style="display:grid;grid-template-columns:72px 1fr 1fr auto;gap:6px;align-items:end;margin-bottom:12px;">
-              <div>
-                <label class="label" for="subMinuteInput">Min</label>
-                <input type="text" id="subMinuteInput" class="input" placeholder="15'" style="padding:7px 8px;">
-              </div>
-              <div>
-                <label class="label" for="subOffSelect">Player OFF</label>
-                <select id="subOffSelect" class="select" style="padding:7px 8px;"></select>
-              </div>
-              <div>
-                <label class="label" for="subOnSelect">Player ON</label>
-                <select id="subOnSelect" class="select" style="padding:7px 8px;"></select>
-              </div>
-              <button type="button" class="btn btn-emerald btn-sm" id="logSubBtn" style="height:35px;">+ Sub</button>
-            </div>
             <div id="subLogList" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;"></div>
           </div>
         </div>
@@ -554,6 +575,17 @@
 
       <!-- Page 3: Halftime & Post-Game Coaching Notes -->
       <div class="gameday-subpage-panel" data-gameday-panel="notes">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div>
+              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Live Player &amp; Team Notes</h3>
+              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Use <strong>+ Team Note</strong> for team-wide observations, or click and hold any player during a match to write a note or open their profile. Work-ons automatically guide next week&rsquo;s Session Plan.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="matchNotesFeedBox"></div>
+          </div>
+        </div>
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header">
             <div>
@@ -574,7 +606,7 @@
         </div>
       </div>
 
-      <!-- Page 4: Live Match Stat Tagging -->
+      <!-- Page 2: Live Match Stat Tagging -->
       <div class="gameday-subpage-panel" data-gameday-panel="stats">
         <div class="card stat-tagger-card" style="margin-bottom:20px;">
           <div class="card-header gd-stats-top-header">
@@ -583,14 +615,6 @@
               <p class="gd-stats-subtitle">Tap +1 for turnovers, shots, goal kicks &amp; corner kicks to mark where it happened on the field, and log goals &amp; assists by player.</p>
             </div>
             <div class="gd-banner-controls gd-stats-controls">
-              <div id="matchClockBox" class="gd-match-clock-box">
-                <span id="matchClockPrefixLabel" class="gd-match-clock-label">COUNT TO:</span>
-                <span id="matchClockDisplay" class="gd-match-clock-display" style="display:none;" aria-live="polite" title="Current elapsed match time">00:00</span>
-                <span id="matchClockSep" class="gd-match-clock-sep" style="display:none;" aria-hidden="true">/</span>
-                <input type="text" id="matchClockTargetInput" value="40:00" placeholder="40:00" aria-label="Time to count up to" title="Enter the time to count up to (e.g. 40:00)">
-                <button type="button" class="btn btn-emerald btn-sm gd-match-clock-start-btn" id="toggleMatchClockBtn">Start</button>
-                <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
-              </div>
               <div class="gd-score-box">
                 <span class="gd-score-label">SCORE:</span>
                 <div class="gd-score-values">
@@ -607,40 +631,6 @@
         </div>
       </div>
 
-      <!-- Page 5: Game Day Attendance & Availability -->
-      <div class="gameday-subpage-panel" data-gameday-panel="attendance">
-        <div class="card gd-attendance-card">
-          <div class="card-header">
-            <div>
-              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;" id="gameRosterTitle">Game Day Attendance &amp; Availability</h3>
-              <p style="margin:2px 0 0;font-size:0.75rem;color:#64748b;" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
-            </div>
-          </div>
-          <div id="gdAttendanceActionsWrap" class="gd-attendance-actions-wrap no-clean-preview">
-            <button type="button" id="gdAttendanceActionsBtn" class="gd-attendance-actions-trigger" aria-expanded="false" aria-controls="gdAttendanceActionsMenu">
-              <span>Attendance &amp; Roster Actions</span>
-              <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
-            </button>
-            <div id="gdAttendanceActionsMenu" class="gd-attendance-actions-menu" hidden>
-              <label class="gd-attendance-action-check" title="Temporarily show Train Only players in Game Day attendance &amp; lineup selection for this match">
-                <input type="checkbox" id="includeTrainOnlyGameCheckbox">
-                <span>Include Train-Only Players</span>
-              </label>
-              <button type="button" class="gd-lineup-action-item" id="markAllGamePresentBtn">All Available</button>
-              <button type="button" class="gd-lineup-action-item" id="copyTrainingRosterToGameBtn" title="Copy current Training Present/Not Present check-ins onto Game Day availability">Match Training Attendance</button>
-              <button type="button" class="gd-lineup-action-item is-accent" id="openGameCallUpModalBtn" title="Borrow a player from another Ambassadors FC squad">+ Call-Up Club Player</button>
-              <div class="gd-lineup-actions-divider"></div>
-              <div class="gd-attendance-add-row">
-                <input type="text" id="newGamePlayerNameInput" class="input" placeholder="e.g. Lucas Miller (GK)">
-                <button type="button" class="btn btn-primary btn-sm" id="addGamePlayerBtn">+ Add Player</button>
-              </div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div id="gameRosterGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;"></div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- 5. CLUB HUB WORKSPACE TAB (Club Library + Team Library + Coach/Admin Drill Library) -->
@@ -1770,16 +1760,14 @@
       <div class="sticky-sheet-header">
         <div>
           <h3 class="sticky-sheet-heading">Game Day Pages</h3>
-          <p class="sticky-sheet-sub">Switch between lineup, sub rotation, notes, live stats, and attendance.</p>
+          <p class="sticky-sheet-sub">Switch between gameday lineup (attendance &amp; sub rotation), live stats, and coaching notes.</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="sticky-sheet-options" id="stickyGamedayPagesMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">Lineup &amp; Pitch</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">Sub Rotation</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">Coaching Notes</button>
+        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">Gameday Lineup</button>
         <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">Live Stats</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">Attendance</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">Coaching Notes</button>
       </div>
     </div>
   </div>

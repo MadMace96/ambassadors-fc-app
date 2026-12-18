@@ -352,6 +352,16 @@ html[data-resolved-theme="dark"] .att-toggle-btn {
   color: var(--dark-text-primary);
   border-color: var(--dark-border-strong);
 }
+html[data-resolved-theme="dark"] .att-toggle-btn.present-active {
+  background: #059669;
+  border-color: #10b981;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .att-toggle-btn.absent-active {
+  background: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+}
 
 html[data-resolved-theme="dark"] .roster-filter-pill.active,
 html[data-resolved-theme="dark"] .profile-subtab-btn.active,

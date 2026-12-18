@@ -7,6 +7,7 @@ import {
 } from '../../shared/utils/pitchTacticalZones.ts';
 import { formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
+import type { LiveSubEventInput } from './playerMinutes.ts';
 
 let selectedGameSwap: { half: number; idx: number } | null = null;
 
@@ -93,6 +94,7 @@ export function bindGamePitchInteractions(params: {
   render: () => void;
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
   openLargeGamePitchModal?: () => void;
+  onLiveSubEvent?: (ev: LiveSubEventInput) => boolean;
   readOnly?: boolean;
   showToast: (msg: string) => void;
 }): void {
@@ -108,10 +110,19 @@ export function bindGamePitchInteractions(params: {
     render,
     openCustomPromptModal,
     openLargeGamePitchModal,
+    onLiveSubEvent,
     readOnly,
     showToast
   } = params;
   const isReadOnly = readOnly ?? isGameDayReadOnly();
+  const isPointInBench = (x: number, y: number): boolean => {
+    if (!benchEl) return false;
+    const target = benchEl.querySelector('.bench-dock') || benchEl;
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const pad = 10;
+    return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
+  };
 
   if (pitchEl) {
     pitchEl.style.cursor = typeof openLargeGamePitchModal === 'function' ? 'pointer' : 'default';
@@ -125,14 +136,16 @@ export function bindGamePitchInteractions(params: {
           const pctX = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
           const pctY = Math.round(Math.max(5, Math.min(95, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
           const zone = inferPositionFromPitchCoords(pctX, pctY);
+          const prevPos = tokens[swapIdx].pos;
           tokens[swapIdx].x = pctX;
           tokens[swapIdx].y = pctY;
           tokens[swapIdx].pos = zone.pos;
           const movedName = tokens[swapIdx].playerName || '';
           clearSelectedGameSwap();
+          const loggedPos = movedName && prevPos !== zone.pos && typeof onLiveSubEvent === 'function' ? onLiveSubEvent({ kind: 'pos', off: movedName, offPos: prevPos, on: movedName, onPos: zone.pos }) : false;
           markGameDirty(true);
           render();
-          if (movedName) showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
+          if (movedName && !loggedPos) showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
           return;
         }
       }
@@ -160,6 +173,7 @@ export function bindGamePitchInteractions(params: {
       const droppedPlayer = de.dataTransfer ? de.dataTransfer.getData('text/plain') : '';
       if (!droppedPlayer) return;
       clearSelectedGameSwap();
+      const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === droppedPlayer.trim().toLowerCase());
       const rect = pitchEl.getBoundingClientRect();
       const pctX = Math.round(Math.max(6, Math.min(94, ((de.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
       const pctY = Math.round(Math.max(5, Math.min(95, ((de.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
@@ -172,9 +186,10 @@ export function bindGamePitchInteractions(params: {
         formationName,
         activeHalf
       });
+      const subLogged = !wasOnPitch && typeof onLiveSubEvent === 'function' ? onLiveSubEvent({ on: droppedPlayer, onPos: res?.zoneInfo?.pos }) : false;
       markGameDirty(true);
       render();
-      toastGamePlacementResult(droppedPlayer, res, showToast);
+      if (!subLogged) toastGamePlacementResult(droppedPlayer, res, showToast);
     });
 
     pitchEl.querySelectorAll('.pitch-token').forEach(node => {
@@ -184,6 +199,8 @@ export function bindGamePitchInteractions(params: {
       let moved = false;
       let startX = 0;
       let startY = 0;
+      let lastX = 0;
+      let lastY = 0;
       let origX = Number(tokens[idx]?.x ?? 50);
       let origY = Number(tokens[idx]?.y ?? 50);
 
@@ -206,19 +223,32 @@ export function bindGamePitchInteractions(params: {
         const droppedPlayer = (e as DragEvent).dataTransfer ? (e as DragEvent).dataTransfer!.getData('text/plain') : '';
         if (!droppedPlayer || !tokens[idx]) return;
         clearSelectedGameSwap();
+        const prevOff = (tokens[idx].playerName || '').trim();
+        const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === droppedPlayer.trim().toLowerCase());
         tokens.forEach(t => {
           if (t.playerName === droppedPlayer) t.playerName = '';
         });
         tokens[idx].playerName = droppedPlayer;
+        const subLogged =
+          !wasOnPitch && typeof onLiveSubEvent === 'function'
+            ? onLiveSubEvent({ off: prevOff && prevOff !== droppedPlayer ? prevOff : undefined, offPos: tokens[idx].pos, on: droppedPlayer, onPos: tokens[idx].pos })
+            : false;
         markGameDirty(true);
         render();
-        showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + getPositionFullLabel(tokens[idx].pos) + ' (' + tokens[idx].pos + ')');
+        if (!subLogged) {
+          showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + getPositionFullLabel(tokens[idx].pos) + ' (' + tokens[idx].pos + ')');
+        }
       });
 
       const onPointerMove = (e: MouseEvent | TouchEvent) => {
         if (!dragging || !tokens[idx]) return;
         const pt = 'touches' in e && e.touches.length ? e.touches[0] : (e as MouseEvent);
+        lastX = pt.clientX;
+        lastY = pt.clientY;
         if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) moved = true;
+        if (benchEl && moved && tokens[idx].playerName) {
+          benchEl.classList.toggle('drag-over-bench', isPointInBench(pt.clientX, pt.clientY));
+        }
         const rect = pitchEl.getBoundingClientRect();
         const pctX = Math.max(6, Math.min(94, ((pt.clientX - rect.left) / rect.width) * 100));
         const pctY = Math.max(5, Math.min(95, ((pt.clientY - rect.top) / rect.height) * 100));
@@ -232,8 +262,22 @@ export function bindGamePitchInteractions(params: {
         if (!dragging) return;
         dragging = false;
         el.style.zIndex = '10';
+        benchEl?.classList.remove('drag-over-bench');
         const curTok = tokens[idx];
         if (!curTok) return;
+
+        if (moved && curTok.playerName && isPointInBench(lastX, lastY)) {
+          const removedName = curTok.playerName.trim();
+          curTok.playerName = '';
+          curTok.x = origX;
+          curTok.y = origY;
+          clearSelectedGameSwap();
+          const subLogged = typeof onLiveSubEvent === 'function' ? onLiveSubEvent({ off: removedName, offPos: curTok.pos }) : false;
+          markGameDirty(true);
+          render();
+          if (!subLogged) showToast('Moved ' + formatPlayerShortName(removedName) + ' to bench');
+          return;
+        }
 
         if (moved) {
           clearSelectedGameSwap();
@@ -254,21 +298,29 @@ export function bindGamePitchInteractions(params: {
             const pA = (curTok.playerName || '').trim();
             const pB = (tokens[swapTargetIdx].playerName || '').trim();
             if (pA || pB) {
+              const posA = curTok.pos;
+              const posB = tokens[swapTargetIdx].pos;
               curTok.playerName = pB;
               tokens[swapTargetIdx].playerName = pA;
+              if (posA !== posB && typeof onLiveSubEvent === 'function') {
+                if (pA) onLiveSubEvent({ kind: 'pos', off: pA, offPos: posA, on: pA, onPos: posB });
+                if (pB) onLiveSubEvent({ kind: 'pos', off: pB, offPos: posB, on: pB, onPos: posA });
+              }
               markGameDirty(true);
               render();
               if (pA && pB) showToast('Swapped ' + formatPlayerShortName(pA) + ' & ' + formatPlayerShortName(pB));
-              else showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(tokens[swapTargetIdx].pos));
+              else showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(posB));
               return;
             }
           }
 
+          const prevPos = curTok.pos;
           const zone = inferPositionFromPitchCoords(curTok.x, curTok.y);
           curTok.pos = zone.pos;
+          const loggedPos = curTok.playerName && prevPos !== zone.pos && typeof onLiveSubEvent === 'function' ? onLiveSubEvent({ kind: 'pos', off: curTok.playerName, offPos: prevPos, on: curTok.playerName, onPos: zone.pos }) : false;
           markGameDirty(true);
           render();
-          if (curTok.playerName) {
+          if (curTok.playerName && !loggedPos) {
             showToast('Moved ' + formatPlayerShortName(curTok.playerName) + ' to ' + zone.label + ' (' + zone.pos + ')');
           }
           return;
@@ -306,6 +358,10 @@ export function bindGamePitchInteractions(params: {
           const pB = (curTok.playerName || '').trim();
           fromTok.playerName = pB;
           curTok.playerName = pA;
+          if (fromTok.pos !== curTok.pos && typeof onLiveSubEvent === 'function') {
+            if (pA) onLiveSubEvent({ kind: 'pos', off: pA, offPos: fromTok.pos, on: pA, onPos: curTok.pos });
+            if (pB) onLiveSubEvent({ kind: 'pos', off: pB, offPos: curTok.pos, on: pB, onPos: fromTok.pos });
+          }
           markGameDirty(true);
           render();
           if (pA && pB) showToast('Swapped ' + formatPlayerShortName(pA) + ' & ' + formatPlayerShortName(pB));
@@ -330,6 +386,8 @@ export function bindGamePitchInteractions(params: {
         moved = false;
         startX = e.clientX;
         startY = e.clientY;
+        lastX = e.clientX;
+        lastY = e.clientY;
         origX = Number(tokens[idx]?.x ?? 50);
         origY = Number(tokens[idx]?.y ?? 50);
         el.style.zIndex = '40';
@@ -345,6 +403,8 @@ export function bindGamePitchInteractions(params: {
           const pt = e.touches[0];
           startX = pt.clientX;
           startY = pt.clientY;
+          lastX = pt.clientX;
+          lastY = pt.clientY;
           origX = Number(tokens[idx]?.x ?? 50);
           origY = Number(tokens[idx]?.y ?? 50);
           el.style.zIndex = '40';
@@ -362,10 +422,12 @@ export function bindGamePitchInteractions(params: {
       chip.addEventListener('dragstart', e => {
         if (e.dataTransfer) e.dataTransfer.setData('text/plain', chip.getAttribute('data-player-name') || '');
       });
-      chip.addEventListener('click', () => {
+      chip.addEventListener('click', e => {
+        if ((e.target as HTMLElement | null)?.closest('.att-toggle-btn, .remove-game-callup-btn, .game-absence-reason-input, [data-note-player]')) return;
         const pName = chip.getAttribute('data-player-name');
         if (!pName) return;
         clearSelectedGameSwap();
+        const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === pName.trim().toLowerCase());
         const pObj = benchPlayers.find(x => x.name === pName);
         const res = placeGameDayBenchPlayer({
           tokens,
@@ -374,9 +436,10 @@ export function bindGamePitchInteractions(params: {
           formationName,
           activeHalf
         });
+        const subLogged = !wasOnPitch && typeof onLiveSubEvent === 'function' ? onLiveSubEvent({ on: pName, onPos: res?.zoneInfo?.pos }) : false;
         markGameDirty(true);
         render();
-        toastGamePlacementResult(pName, res, showToast);
+        if (!subLogged) toastGamePlacementResult(pName, res, showToast);
       });
     });
   }

@@ -14,7 +14,7 @@ import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import type { ClubActivityNotification, MatchStatTag, TeamFilmLinkRecord } from '../shared/contracts.ts';
+import type { ClubActivityNotification, MatchCoachingNote, MatchStatTag, TeamFilmLinkRecord } from '../shared/contracts.ts';
 
 export interface AppState {
   // Sync / UI tracking flags
@@ -114,6 +114,7 @@ export interface AppState {
   gameLineups: { 1: any[]; 2: any[] };
   gameSubLogs: any[];
   gameMatchStatTags: MatchStatTag[];
+  gameMatchNotes: MatchCoachingNote[];
   includeTrainOnlyInGame: boolean;
   currentEditingSessionId: string | null;
   currentSessionParts: any[];
@@ -130,6 +131,8 @@ export interface AppState {
   matchClockSeconds: number;
   matchClockInitialSeconds: number;
   matchClockInterval: any;
+  gameHalfDurations: Record<number, number>;
+  gameCompletedHalves: number[];
   calendarCursorDate: Date;
   calendarViewMode: string;
   pendingDeleteCalEvent: any;
@@ -377,6 +380,7 @@ export function createInitialAppState(): AppState {
     gameLineups,
     gameSubLogs: [],
     gameMatchStatTags: [],
+    gameMatchNotes: [],
     includeTrainOnlyInGame: false,
     currentEditingSessionId: null,
     currentSessionParts: [],
@@ -393,6 +397,8 @@ export function createInitialAppState(): AppState {
     matchClockSeconds: 0,
     matchClockInitialSeconds: 40 * 60,
     matchClockInterval: null,
+    gameHalfDurations: {},
+    gameCompletedHalves: [],
     calendarCursorDate: new Date(),
     calendarViewMode: 'month',
     pendingDeleteCalEvent: null,

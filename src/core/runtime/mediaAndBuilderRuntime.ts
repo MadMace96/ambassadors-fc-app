@@ -17,6 +17,7 @@ import {
   syncDrillsFromGitHubRepoTask,
   syncDrillsFromGoogleSheetTask
 } from '../../features/drills/index.ts';
+import { createWholeScreenGamedayBridge } from '../../features/gameday/wholeScreenClockBridge.ts';
 import {
   appendCoachingLineToPartTask,
   buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase,
@@ -278,6 +279,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     return computeRecommendedDrillsFromSignals({
       liveHalftimeTalk: (document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null)?.value || '',
       livePostGameNotes: (document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null)?.value || '',
+      liveMatchNotes: state.gameMatchNotes,
       liveOpponent: (document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || '',
       currentEditingGameId: state.currentEditingGameId,
       savedGames: state.savedGames,
@@ -903,6 +905,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       if (typeof deps.markGameDirty === 'function') deps.markGameDirty(dirty);
       else state.hasUnsavedGameChanges = Boolean(dirty);
     },
+    ...createWholeScreenGamedayBridge(state, deps.markGameDirty, showToast),
     openCustomPromptModal,
     showToast
   });

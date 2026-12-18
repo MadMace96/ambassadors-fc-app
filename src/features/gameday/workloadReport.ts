@@ -1,6 +1,7 @@
 import { computeTeamEngagementStats, type ClubEngagementStore } from '../../core/engagementTracking.ts';
 import type { GameRecord, PlayerRecord, SessionRecord } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { computeLiveMatchPlayerMinutes } from './playerMinutes.ts';
 
 export interface PlayerWorkloadRow {
   name: string;
@@ -104,27 +105,20 @@ export function computeTeamWorkloadSummary(params: {
 
   rangeGames.forEach(g => {
     const halfMins = Number(g.halfDurationMins || 25);
-    const gameMinsByName = new Map<string, number>();
-    [1, 2].forEach(h => {
-      const slots = g.lineups && Array.isArray(g.lineups[h]) ? g.lineups[h] : [];
-      const subs = (Array.isArray(g.subLogs) ? g.subLogs : []).filter(sb => sb.half == null || Number(sb.half) === h);
-      const hMap = new Map<string, number>();
-      slots.forEach(sl => {
-        if (sl && sl.playerName) hMap.set(sl.playerName.trim(), halfMins);
-      });
-      subs.forEach(sb => {
-        const minVal = Math.max(1, Math.min(halfMins, parseInt(String(sb.minute || '15').replace(/\D+/g, ''), 10) || 15));
-        if (sb.off) hMap.set(sb.off.trim(), Math.min(hMap.get(sb.off.trim()) || halfMins, minVal));
-        if (sb.on) hMap.set(sb.on.trim(), (hMap.get(sb.on.trim()) || 0) + Math.max(1, halfMins - minVal));
-      });
-      hMap.forEach((mins, pName) => {
-        gameMinsByName.set(pName, (gameMinsByName.get(pName) || 0) + mins);
-      });
+    const savedH2Secs = Number(g.halfDurationsSeconds?.[2] || 0);
+    const live = computeLiveMatchPlayerMinutes({
+      gameLineups: g.lineups || {},
+      subLogs: Array.isArray(g.subLogs) ? g.subLogs : [],
+      activeHalf: 2,
+      matchClockSeconds: savedH2Secs > 0 ? savedH2Secs : halfMins * 60,
+      matchClockInitialSeconds: halfMins * 60,
+      halfDurationsSeconds: g.halfDurationsSeconds
     });
-    gameMinsByName.forEach((mins, pName) => {
-      const st = ensureStat(pName);
+    live.rows.forEach(row => {
+      if (row.seconds <= 0) return;
+      const st = ensureStat(row.name);
       if (st) {
-        st.matchMins += mins;
+        st.matchMins += Math.max(1, Math.round(row.seconds / 60));
         st.gamesPlayed++;
       }
     });

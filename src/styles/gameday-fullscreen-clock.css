@@ -1,0 +1,243 @@
+/* Whole Screen Game Day timer, inline card playing-time stats & mobile preview header alignment */
+
+html.mobile-preview-frame .gd-banner-header-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+html.mobile-preview-frame .gd-banner-header-actions {
+  display: contents;
+}
+html.mobile-preview-frame .gd-match-banner .gd-banner-title-block {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-banner-toggle-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-box {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Whole Screen header live match clock */
+.lf-gd-clock-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+.lf-gd-clock-display {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #0A2647;
+  min-width: 42px;
+  text-align: center;
+}
+.lf-gd-clock-display.is-running {
+  color: #059669;
+}
+.lf-gd-clock-box .btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+}
+html[data-resolved-theme="dark"] .lf-gd-clock-box {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .lf-gd-clock-display {
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .lf-gd-clock-display.is-running {
+  color: #6ee7b7;
+}
+
+/* Inline playing time %, total & position splits inside player cards */
+.gd-card-mins-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+.gd-card-mins-meta .gd-player-mins-pct {
+  font-size: 0.62rem;
+  padding: 0 5px;
+}
+.gd-card-mins-meta .gd-player-pos-pill {
+  font-size: 0.6rem;
+  padding: 0 4px;
+}
+.lf-gd-bench-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.lf-gd-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.lf-assigned-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.lf-assigned-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.lf-gd-onpitch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+@media (max-width: 720px) {
+  .lf-gd-clock-box {
+    padding: 2px 5px;
+    gap: 4px;
+  }
+  .lf-gd-clock-display {
+    font-size: 0.72rem;
+    min-width: 36px;
+  }
+  .lf-gd-clock-box .btn {
+    min-height: 24px;
+    padding: 1px 6px;
+    font-size: 0.66rem;
+  }
+}
+
+/* End Half & Save controls (keep Reset button comfortably visible on narrow screens) */
+.gd-end-half-btn,
+.lf-gd-end-half-btn {
+  background: #0A2647;
+  color: #f8fafc;
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.gd-end-half-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  border-radius: 9px;
+}
+.gd-end-half-btn:hover,
+.lf-gd-end-half-btn:hover {
+  background: #12365f;
+  color: #ffffff;
+}
+.gd-end-half-btn.is-half-saved,
+.lf-gd-end-half-btn.is-half-saved {
+  background: rgba(5, 150, 105, 0.2);
+  color: #065f46;
+  border-color: #10b981;
+}
+html[data-resolved-theme="dark"] .gd-end-half-btn,
+html[data-resolved-theme="dark"] .lf-gd-end-half-btn {
+  background: rgba(15, 23, 42, 0.85);
+  color: #6ee7b7;
+  border-color: rgba(110, 231, 183, 0.5);
+}
+html[data-resolved-theme="dark"] .gd-end-half-btn.is-half-saved,
+html[data-resolved-theme="dark"] .lf-gd-end-half-btn.is-half-saved {
+  background: rgba(16, 185, 129, 0.22);
+  color: #a7f3d0;
+  border-color: #34d399;
+}
+.gd-end-half-summary {
+  display: grid;
+  gap: 5px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .gd-banner-header-actions .gd-match-clock-box {
+    padding: 5px 8px;
+    gap: 5px;
+    overflow: hidden;
+  }
+  .gd-banner-header-actions .gd-match-clock-display {
+    font-size: 0.9rem;
+  }
+  .gd-banner-header-actions #matchClockTargetInput {
+    width: 54px;
+    font-size: 0.88rem;
+    padding: 3px 3px;
+  }
+  .gd-banner-header-actions .gd-match-clock-start-btn {
+    flex: 1 1 58px;
+    min-width: 56px;
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
+  .gd-banner-header-actions .gd-match-clock-reset-btn {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+  .gd-banner-header-actions .gd-end-half-btn {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    min-height: 36px;
+    justify-content: center;
+  }
+}
+
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-box {
+  padding: 5px 8px;
+  gap: 5px;
+  overflow: hidden;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-display {
+  font-size: 0.9rem;
+}
+html.mobile-preview-frame .gd-banner-header-actions #matchClockTargetInput {
+  width: 54px;
+  font-size: 0.88rem;
+  padding: 3px 3px;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-start-btn {
+  flex: 1 1 58px;
+  min-width: 56px;
+  padding: 5px 8px;
+  font-size: 0.74rem;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-reset-btn {
+  flex-shrink: 0;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+html.mobile-preview-frame .gd-banner-header-actions .gd-end-half-btn {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  width: 100%;
+  min-height: 36px;
+  justify-content: center;
+}

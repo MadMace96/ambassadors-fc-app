@@ -1,0 +1,416 @@
+/* Live player & team coaching notes modal, badges, and Coaching Notes tab feed */
+
+.gd-note-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(2px);
+}
+.gd-note-modal-backdrop.open {
+  display: flex;
+}
+.gd-note-modal-card {
+  width: min(490px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  overflow: hidden;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.28);
+}
+.gd-note-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.gd-note-modal-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.gd-note-modal-meta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #059669;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.gd-note-modal-body {
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+}
+.gd-note-field-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-top: 2px;
+}
+.gd-note-player-select {
+  width: 100%;
+  font-weight: 700;
+}
+.gd-note-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gd-note-cat-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 30px;
+}
+.gd-note-cat-btn.is-active.is-strength { background: #dcfce7; color: #065f46; border-color: #10b981; }
+.gd-note-cat-btn.is-active.is-work-on { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.gd-note-cat-btn.is-active.is-sub { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+.gd-note-cat-btn.is-active.is-rotation { background: #e0f2fe; color: #075985; border-color: #0284c7; }
+.gd-note-cat-btn.is-active.is-team { background: #dbeafe; color: #0A2647; border-color: #0A2647; }
+.gd-note-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gd-note-quick-tag {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 28px;
+}
+.gd-note-quick-tag.is-selected {
+  background: #0A2647;
+  color: #ffffff;
+  border-color: #0A2647;
+}
+.gd-note-textarea {
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.gd-note-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 11px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.gd-note-existing-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+}
+.gd-note-mini-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.gd-note-mini-time {
+  font-family: monospace;
+  font-size: 0.68rem;
+  color: #64748b;
+  flex-shrink: 0;
+}
+.gd-note-mini-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #1e293b;
+}
+.gd-note-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.gd-note-cat-pill.is-strength { background: #dcfce7; color: #065f46; }
+.gd-note-cat-pill.is-work-on { background: #fef3c7; color: #92400e; }
+.gd-note-cat-pill.is-sub { background: #fee2e2; color: #991b1b; }
+.gd-note-cat-pill.is-rotation { background: #e0f2fe; color: #075985; }
+.gd-note-cat-pill.is-team { background: #dbeafe; color: #0A2647; }
+.gd-note-del-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.gd-note-del-btn:hover { color: #dc2626; background: #fee2e2; }
+
+/* Clickable player name + count badge */
+.gd-note-name-btn {
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px dashed transparent;
+}
+.gd-note-name-btn:hover {
+  border-bottom-color: currentColor;
+}
+.gd-note-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.6rem;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1.5;
+  flex-shrink: 0;
+  margin-left: 3px;
+}
+.gd-squad-note-trigger-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Coaching Notes tab feed */
+.gd-notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.gd-notes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.gd-notes-filter-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 28px;
+}
+.gd-notes-filter-btn.is-active {
+  background: #0A2647;
+  color: #ffffff;
+  border-color: #0A2647;
+}
+.gd-notes-empty {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  color: #64748b;
+  font-size: 0.78rem;
+  text-align: center;
+}
+.gd-notes-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gd-note-feed-item {
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+.gd-note-feed-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.gd-note-feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.gd-note-feed-who {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0A2647;
+  cursor: pointer;
+}
+.gd-note-feed-who:hover { text-decoration: underline; }
+.gd-note-feed-pos {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.gd-note-feed-text {
+  font-size: 0.8rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+/* Dark theme */
+html[data-resolved-theme="dark"] .gd-note-modal-card {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-note-modal-head,
+html[data-resolved-theme="dark"] .gd-note-modal-foot {
+  border-color: var(--dark-border-strong);
+  background: rgba(15, 23, 42, 0.92);
+}
+html[data-resolved-theme="dark"] .gd-note-modal-title,
+html[data-resolved-theme="dark"] .gd-note-feed-who {
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .gd-note-cat-btn,
+html[data-resolved-theme="dark"] .gd-note-quick-tag,
+html[data-resolved-theme="dark"] .gd-notes-filter-btn {
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-note-quick-tag.is-selected,
+html[data-resolved-theme="dark"] .gd-notes-filter-btn.is-active {
+  background: #10b981;
+  color: #052e16;
+  border-color: #10b981;
+}
+html[data-resolved-theme="dark"] .gd-note-feed-item,
+html[data-resolved-theme="dark"] .gd-note-mini-item {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-note-feed-text,
+html[data-resolved-theme="dark"] .gd-note-mini-text {
+  color: #e2e8f0;
+}
+html[data-resolved-theme="dark"] .gd-notes-empty {
+  border-color: var(--dark-border-strong);
+  color: #94a3b8;
+}
+html[data-resolved-theme="dark"] .gd-note-count-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+/* Press-and-hold Player Action Menu */
+.is-hold-target {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.is-hold-pressing {
+  transform: scale(0.97);
+  opacity: 0.88;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.gd-hold-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10060;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(2px);
+}
+.gd-hold-menu-backdrop.open {
+  display: flex;
+}
+.gd-hold-menu-card {
+  width: min(320px, 100%);
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  overflow: hidden;
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.3);
+}
+.gd-hold-menu-head {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: center;
+}
+.gd-hold-menu-name {
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.gd-hold-menu-meta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 2px;
+}
+.gd-hold-menu-actions {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gd-hold-menu-actions .btn {
+  width: 100%;
+  min-height: 40px;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+html[data-resolved-theme="dark"] .gd-hold-menu-card {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-hold-menu-head {
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-hold-menu-name {
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .gd-hold-menu-meta {
+  color: #94a3b8;
+}

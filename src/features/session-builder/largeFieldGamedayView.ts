@@ -7,8 +7,13 @@ import {
   placeGameDayBenchPlayer,
   toastGamePlacementResult
 } from '../gameday/pitchInteractions.ts';
+import { buildWholeScreenClockBoxHtml } from '../gameday/endHalfWorkflow.ts';
 import { isGameDayReadOnly } from '../gameday/gamedayBannerUi.ts';
 import { getEligibleGameDayPlayers } from '../gameday/pitchRenderer.ts';
+import { formatPlayingTime, renderPlayerMinutesInlineMeta } from '../gameday/playerMinutes.ts';
+import { bindMatchNoteTriggers, countNotesForPlayer, renderPlayerNoteBadgeHtml } from '../gameday/matchNotes.ts';
+import { bindPlayerHoldGesture, formatHoldHintHtml, openPlayerHoldActionMenu } from '../gameday/playerHoldMenu.ts';
+import { bindSquadAttendanceHandlers, renderAttControls } from '../gameday/unifiedSquadPanel.ts';
 import { renderAndBindLargeGamePitch } from './largeFieldGamedayPitch.ts';
 import type { LargeFieldModalContext } from './largeFieldModal.ts';
 
@@ -130,8 +135,35 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
     document.getElementById('lfHalf2Btn')?.addEventListener('click', () => selectHalf(2));
   }
 
+  const clockState = typeof ctx.getMatchClockState === 'function' ? ctx.getMatchClockState() : null;
+  const liveMins = typeof ctx.getLiveMinutesSummary === 'function' ? ctx.getLiveMinutesSummary() : null;
+  const matchNotes = typeof ctx.getGameMatchNotes === 'function' ? ctx.getGameMatchNotes() : [];
+  const noteBadge = (name: string, pos = '') => renderPlayerNoteBadgeHtml(name, matchNotes, pos);
+  const openHoldMenu = (playerName: string, pos = '') => openPlayerHoldActionMenu({
+    playerName, position: pos, noteCount: countNotesForPlayer(playerName, matchNotes),
+    onMakeNote: () => ctx.onOpenMatchNote?.(playerName, pos),
+    onOpenProfile: () => ctx.onOpenPlayerProfile?.(playerName)
+  });
+  const renderMinsBadge = (rawName: string) => {
+    const key = String(rawName || '').trim().toLowerCase();
+    if (!key) return '';
+    const secs = liveMins?.secondsByKey.get(key) || 0;
+    const visStyle = liveMins?.hasClockOrSubs ? '' : ' style="display:none;"';
+    return (
+      '<span class="player-mins-badge" data-player-mins-badge="' +
+      escapeHtml(key) +
+      '"' +
+      visStyle +
+      '>' +
+      formatPlayingTime(secs) +
+      '</span>'
+    );
+  };
+
   if (toolbarEl) {
+    const clockHtml = clockState ? buildWholeScreenClockBoxHtml(clockState, activeHalf) : '';
     toolbarEl.innerHTML =
+      clockHtml +
       '<select id="lfGameFormationSelect" class="lf-gd-hdr-select" aria-label="Formation"' + (isReadOnly ? ' disabled' : '') + '>' +
         GAME_FORMATION_GROUPS.map(grp =>
           '<optgroup label="' + escapeHtml(grp.label) + '">' +
@@ -139,10 +171,18 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
           '</optgroup>'
         ).join('') +
       '</select>' +
+      '<button type="button" class="btn btn-emerald btn-sm" id="lfAddMatchNoteBtn" title="Log a coaching note for the whole team">+ Team Note</button>' +
       (isReadOnly
         ? ''
         : '<button type="button" class="btn btn-primary btn-sm" id="lfAutoFillGameBtn">&#9889; Auto-Fill</button>' +
           '<button type="button" class="btn btn-outline btn-sm" id="lfClearGameBtn">Clear</button>');
+    document.getElementById('lfAddMatchNoteBtn')?.addEventListener('click', () => ctx.onOpenMatchNote?.(''));
+
+    if (clockState) {
+      document.getElementById('lfMatchClockToggleBtn')?.addEventListener('click', () => ctx.onToggleMatchClock?.());
+      document.getElementById('lfMatchClockResetBtn')?.addEventListener('click', () => ctx.onResetMatchClock?.());
+      document.getElementById('lfEndHalfBtn')?.addEventListener('click', () => ctx.onEndActiveHalf?.());
+    }
 
     if (!isReadOnly) {
       const fSel = document.getElementById('lfGameFormationSelect') as HTMLSelectElement | null;
@@ -206,24 +246,59 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
     oppFormation,
     showOverlay,
     playerMetaByName,
+    liveMins,
     syncUnderlyingBoard,
     render
   });
 
+  const rawRoster = ctx.getGameRosterPlayers();
+  const rosterIdxByName = new Map<string, number>();
+  rawRoster.forEach((rp, i) => {
+    if (rp && rp.name) rosterIdxByName.set(String(rp.name).trim(), i);
+  });
   const onPitchNames = new Set(tokens.map(t => t.playerName).filter(Boolean));
   const benchPlayers = gameRoster.filter(
     p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present' && !onPitchNames.has(p.name)
   );
+  const absentPlayers = gameRoster.filter(
+    p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) !== 'present'
+  );
   const assignedTokens = tokens.filter(t => t.playerName);
+  const attHtml = (name: string, isPresent: boolean) => {
+    const idx = rosterIdxByName.get(String(name || '').trim()) ?? -1;
+    const pObj = idx >= 0 ? rawRoster[idx] : null;
+    return idx >= 0 && pObj ? renderAttControls({ p: pObj as any, idx, isPresent }, isReadOnly) : '';
+  };
 
   if (!sidebarEl) return;
+
+  const absentHtml = absentPlayers.length
+    ? '<div class="gd-squad-section-label is-absent">Not Available (' + absentPlayers.length + ')</div>' +
+      absentPlayers
+        .map(p => {
+          const idx = rosterIdxByName.get(String(p.name).trim()) ?? -1;
+          return (
+            '<div class="gd-squad-row is-absent" data-hold-player="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+              '<div class="gd-squad-row-main">' +
+                '<span class="gd-squad-row-name">' +
+                  (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
+                  escapeHtml(formatPlayerShortName(p.name)) +
+                '</span>' + noteBadge(p.name) +
+                attHtml(p.name, false) +
+              '</div>' +
+              '<input type="text" class="input game-absence-reason-input gd-squad-reason-input" data-idx="' + idx + '" value="' + escapeHtml(p.absenceReason || '') + '" placeholder="Absence reason..."' + (isReadOnly ? ' readonly disabled' : '') + ' />' +
+            '</div>'
+          );
+        })
+        .join('')
+    : '';
 
   sidebarEl.innerHTML =
     '<div class="lf-gd-roster-head">' +
       '<span class="lf-sidebar-heading lf-gd-roster-title">Bench / Roster</span>' +
-      '<span class="badge badge-emerald">' + benchPlayers.length + ' / ' + gameRoster.length + '</span>' +
+      '<span class="badge badge-emerald">' + (benchPlayers.length + assignedTokens.length) + ' / ' + gameRoster.length + '</span>' +
     '</div>' +
-    '<div class="lf-gd-pane-hint">' + (isReadOnly ? 'View only — coaches manage lineups.' : 'Drag onto a pitch spot or tap to place.') + '</div>' +
+    '<div class="lf-gd-pane-hint">' + (isReadOnly ? 'Hold a player for notes or profile.' : formatHoldHintHtml()) + '</div>' +
     '<div class="lf-gd-sidebar-scroll">' +
       '<div class="lf-gd-roster-cards">' +
         (benchPlayers.length
@@ -236,20 +311,22 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                       '</span>'
                     : '';
                 const callUpTag = p.isCallUp ? '<span class="callup-badge">CALL-UP</span>' : '';
-                const jerseyHtml = p.jerseyNumber
-                  ? '<span class="lf-gd-card-num">#' + escapeHtml(p.jerseyNumber) + '</span>'
-                  : '';
+                const jerseyHtml = p.jerseyNumber ? '<span class="lf-gd-card-num">#' + escapeHtml(p.jerseyNumber) + '</span>' : '';
                 return (
                   '<div class="bench-chip lf-game-bench-chip lf-gd-bench-card" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
-                    '<div class="lf-gd-card-name-wrap">' +
-                      jerseyHtml +
-                      '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(p.name || '')) + '</span>' +
+                    '<div class="lf-gd-card-top">' +
+                      '<div class="lf-gd-card-name-wrap">' +
+                        jerseyHtml +
+                        '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(p.name || '')) + '</span>' +
+                        renderMinsBadge(p.name) + noteBadge(p.name) +
+                      '</div>' +
+                      '<div class="lf-gd-card-tags">' +
+                        callUpTag + fitBadge +
+                        (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') +
+                        attHtml(p.name, true) +
+                      '</div>' +
                     '</div>' +
-                    '<div class="lf-gd-card-tags">' +
-                      callUpTag +
-                      fitBadge +
-                      (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') +
-                    '</div>' +
+                    renderPlayerMinutesInlineMeta(p.name, liveMins) +
                   '</div>'
                 );
               })
@@ -263,32 +340,63 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
             ? assignedTokens
                 .map(
                   t =>
-                    '<div class="lf-assigned-row">' +
-                      '<span class="lf-gd-onpitch-name" title="' + escapeHtml(t.playerName) + '">' +
-                        '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' + escapeHtml(formatPlayerShortName(t.playerName)) +
-                      '</span>' +
-                      (isReadOnly
-                        ? ''
-                        : '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:2px 8px;font-size:0.66rem;">Bench</button>') +
+                    '<div class="lf-assigned-row" data-hold-player="' + escapeHtml(t.playerName) + '" data-hold-pos="' + escapeHtml(t.pos) + '">' +
+                      '<div class="lf-assigned-top">' +
+                        '<span class="lf-gd-onpitch-name" title="' + escapeHtml(t.playerName) + '">' +
+                          '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' +
+                          '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(t.playerName)) + '</span>' +
+                          renderMinsBadge(t.playerName) + noteBadge(t.playerName, t.pos) +
+                        '</span>' +
+                        '<div class="gd-squad-att-actions">' +
+                          (isReadOnly ? '' : '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:2px 6px;font-size:0.64rem;">Bench</button>') +
+                          attHtml(t.playerName, true) +
+                        '</div>' +
+                      '</div>' +
+                      renderPlayerMinutesInlineMeta(t.playerName, liveMins) +
                     '</div>'
                 )
                 .join('')
             : '<div class="lf-gd-empty-muted">No starters assigned yet.</div>') +
         '</div>' +
       '</div>' +
+      absentHtml +
     '</div>';
 
+  bindMatchNoteTriggers(sidebarEl, (pName, pos) => ctx.onOpenMatchNote?.(pName, pos));
+  bindPlayerHoldGesture(
+    sidebarEl,
+    '.lf-game-bench-chip, .lf-assigned-row, .gd-squad-row.is-absent',
+    el => {
+      const pName = el.getAttribute('data-hold-player') || el.getAttribute('data-player-name') || '';
+      return pName ? { playerName: pName, position: el.getAttribute('data-hold-pos') || '' } : null;
+    },
+    meta => openHoldMenu(meta.playerName, meta.position)
+  );
   if (isReadOnly) return;
+
+  bindSquadAttendanceHandlers({
+    containerEl: sidebarEl,
+    gameRosterPlayers: rawRoster,
+    gameLineups: ctx.getGameLineups(),
+    markGameDirty: ctx.markGameDirty,
+    persistCurrentTeamState: ctx.persistCurrentTeamState,
+    onRefresh: () => { syncUnderlyingBoard(); render(); },
+    showToast: ctx.showToast
+  });
 
   sidebarEl.querySelectorAll('.lf-game-unassign-btn').forEach(node => {
     (node as HTMLButtonElement).onclick = () => {
       const tokId = node.getAttribute('data-tok-id') || '';
       const tok = tokens.find(t => t.id === tokId);
       if (tok) {
+        const removed = String(tok.playerName || '').trim();
+        const prevPos = tok.pos;
         tok.playerName = '';
+        const logged = removed && typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ off: removed, offPos: prevPos }) : false;
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
         render();
+        if (removed && !logged) ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
       }
     };
   });
@@ -296,6 +404,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
   const autoPlacePlayer = (pName: string, dropCoords?: { x: number; y: number } | null) => {
     if (!pName) return;
     clearSelectedGameSwap();
+    const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === pName.trim().toLowerCase());
     const pObj = benchPlayers.find(x => x.name === pName);
     const res = placeGameDayBenchPlayer({
       tokens,
@@ -305,10 +414,11 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
       formationName,
       activeHalf
     });
+    const subLogged = !wasOnPitch && typeof ctx.onLiveSubEvent === 'function' ? ctx.onLiveSubEvent({ on: pName, onPos: res?.zoneInfo?.pos }) : false;
     ctx.markGameDirty(true);
     syncUnderlyingBoard();
     render();
-    toastGamePlacementResult(pName, res, ctx.showToast);
+    if (!subLogged) toastGamePlacementResult(pName, res, ctx.showToast);
   };
 
   sidebarEl.querySelectorAll('.lf-game-bench-chip').forEach(node => {
@@ -318,7 +428,10 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
     chip.addEventListener('dragstart', e => {
       if (e.dataTransfer) e.dataTransfer.setData('text/plain', pName);
     });
-    chip.addEventListener('click', () => autoPlacePlayer(pName));
+    chip.addEventListener('click', e => {
+      if ((e.target as HTMLElement | null)?.closest('.att-toggle-btn, .remove-game-callup-btn, .game-absence-reason-input, [data-note-player]')) return;
+      autoPlacePlayer(pName);
+    });
 
     let active = false, moved = false, sx = 0, sy = 0;
     let ghost: HTMLDivElement | null = null;
@@ -356,12 +469,18 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
       if (tokUnder) {
         const idx = parseInt(tokUnder.getAttribute('data-tok-idx') || '-1', 10);
         if (tokens[idx] && pName) {
+          const prevOff = (tokens[idx].playerName || '').trim();
+          const wasOnPitch = tokens.some(t => (t.playerName || '').trim().toLowerCase() === pName.trim().toLowerCase());
           tokens.forEach(t => { if (t.playerName === pName) t.playerName = ''; });
           tokens[idx].playerName = pName;
+          const subLogged =
+            !wasOnPitch && typeof ctx.onLiveSubEvent === 'function'
+              ? ctx.onLiveSubEvent({ off: prevOff && prevOff !== pName ? prevOff : undefined, offPos: tokens[idx].pos, on: pName, onPos: tokens[idx].pos })
+              : false;
           ctx.markGameDirty(true);
           syncUnderlyingBoard();
           render();
-          ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + tokens[idx].pos);
+          if (!subLogged) ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + tokens[idx].pos);
         }
       } else {
         const pitchUnder = elUnder?.closest('#largeGamePitchCanvas') as HTMLElement | null;

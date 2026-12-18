@@ -7,11 +7,9 @@ export interface StickyBarPopoverHandlersOptions {
 }
 
 const GAMEDAY_SUBPAGE_LABELS: Record<string, string> = {
-  lineup: 'Lineup & Pitch',
-  subs: 'Sub Rotation',
-  notes: 'Coaching Notes',
+  lineup: 'Gameday Lineup',
   stats: 'Live Stats',
-  attendance: 'Attendance'
+  notes: 'Coaching Notes'
 };
 
 let gamedaySubpagesRestrictedForTM = false;
@@ -46,8 +44,8 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
   const sheetSub = document.querySelector('#stickyGamedayPagesSheet .sticky-sheet-sub');
   if (sheetSub) {
     sheetSub.textContent = isTeamManager
-      ? 'Switch between live stats, lineup, sub rotation, and attendance.'
-      : 'Switch between lineup, sub rotation, notes, live stats, and attendance.';
+      ? 'Switch between live stats and gameday lineup (attendance & sub rotation).'
+      : 'Switch between gameday lineup (attendance & sub rotation), live stats, and coaching notes.';
   }
 
   const actionsSheetSub = document.querySelector('#stickyGamedayActionsSheet .sticky-sheet-sub');
@@ -111,7 +109,8 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
 
 export function setActiveGamedaySubpage(rawPageKey: string): void {
   if (typeof document === 'undefined') return;
-  let pageKey = GAMEDAY_SUBPAGE_LABELS[rawPageKey] ? rawPageKey : gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup';
+  const normalized = rawPageKey === 'subs' || rawPageKey === 'attendance' ? 'lineup' : rawPageKey;
+  let pageKey = GAMEDAY_SUBPAGE_LABELS[normalized] ? normalized : gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup';
   if (gamedaySubpagesRestrictedForTM && pageKey === 'notes') {
     pageKey = 'stats';
   }
@@ -131,7 +130,7 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
 
   const pagesTrigger = document.getElementById('stickyGamedayPagesBtn');
   if (pagesTrigger) {
-    const label = GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Lineup & Pitch';
+    const label = GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Gameday Lineup';
     pagesTrigger.innerHTML =
       '<span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>' +
       label +
