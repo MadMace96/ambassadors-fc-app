@@ -605,6 +605,7 @@ interface MountedRichController {
   getValue: () => string;
   focus: () => void;
   setReadOnly: (readOnly: boolean) => void;
+  setPlaceholder: (placeholder: string) => void;
 }
 
 const textareaControllerMap = new WeakMap<HTMLTextAreaElement, MountedRichController>();
@@ -615,7 +616,7 @@ function createRichEditorInstance(
   initialValue: unknown,
   opts: BulletEditorOptions = {}
 ): MountedRichController {
-  const placeholderText = opts.placeholderMain || 'Type here...';
+  let placeholderText = opts.placeholderMain || 'Type here...';
   const minHeightPx = Math.max(48, Number(opts.minHeight || 82));
   const onChange = typeof opts.onChange === 'function' ? opts.onChange : () => {};
 
@@ -653,6 +654,10 @@ function createRichEditorInstance(
     toolbarEl.style.display = isReadOnly ? 'none' : '';
     surfaceEl.setAttribute('contenteditable', isReadOnly ? 'false' : 'true');
     surfaceEl.setAttribute('aria-readonly', isReadOnly ? 'true' : 'false');
+    surfaceEl.setAttribute('data-placeholder', isReadOnly ? 'No notes recorded.' : placeholderText);
+  };
+  const applyPlaceholder = (nextPlaceholder: string) => {
+    placeholderText = nextPlaceholder || 'Type here...';
     surfaceEl.setAttribute('data-placeholder', isReadOnly ? 'No notes recorded.' : placeholderText);
   };
 
@@ -800,7 +805,8 @@ function createRichEditorInstance(
     setValue: (raw: unknown) => applyInitialOrExternalValue(raw),
     getValue: () => sanitizeRichTextHtml(surfaceEl.innerHTML),
     focus: () => { if (!isReadOnly) surfaceEl.focus(); },
-    setReadOnly: applyReadOnly
+    setReadOnly: applyReadOnly,
+    setPlaceholder: applyPlaceholder
   };
 }
 
@@ -830,6 +836,8 @@ export function mountRichTextTextarea(
   textarea.readOnly = readOnly;
   textarea.disabled = readOnly;
   if (existingCtrl && textarea.dataset.richEnhanced === 'true') {
+    const nextPlaceholder = opts.placeholder || textarea.getAttribute('placeholder') || 'Type here...';
+    existingCtrl.setPlaceholder(nextPlaceholder);
     existingCtrl.setReadOnly(readOnly);
     existingCtrl.setValue(textarea.value);
     return textarea;

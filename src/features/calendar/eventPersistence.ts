@@ -257,19 +257,26 @@ export async function executeDeleteCalendarEventTask(
     }
   }
 
+  const wasBuilderOpen = isSessionBuilderModalOpen();
+  const activeTab = ctx.getActiveTabKey();
   closeDeleteCalendarEventModalView(ctx.state);
   ctx.markSessionDirty(false);
   ctx.markGameDirty(false);
+  ctx.renderCalendar();
+  ctx.updateWorkspaceBadges();
+  const shouldGoHome =
+    (kind === 'session' && wasBuilderOpen && !ctx.getCurrentEditingSessionId()) ||
+    (kind === 'game' && activeTab === 'gameday' && !ctx.getCurrentEditingGameId());
+  if (shouldGoHome) {
+    if (wasBuilderOpen) closeSessionBuilderModalView();
+    ctx.switchTab('calendar');
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }
   await ctx.persistCurrentTeamState({ immediate: true });
   ctx.renderCalendar();
   ctx.updateWorkspaceBadges();
-  const activeTab = ctx.getActiveTabKey();
-  if (kind === 'session' && isSessionBuilderModalOpen() && !ctx.getCurrentEditingSessionId()) {
-    closeSessionBuilderModalView();
-    ctx.switchTab(activeTab || 'calendar');
-  } else if (kind === 'game' && activeTab === 'gameday' && !ctx.getCurrentEditingGameId()) {
-    ctx.switchTab('calendar');
-  }
   ctx.showToast(
     'Deleted ' + removedCount + ' ' + (kind === 'game' ? 'game' : 'session') + (removedCount === 1 ? '' : 's') + ' from calendar.'
   );

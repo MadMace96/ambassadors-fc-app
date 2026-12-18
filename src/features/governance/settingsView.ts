@@ -1,4 +1,5 @@
 import { syncThemeControlsUi } from '../../core/themeController.ts';
+import { getPreviewedPlayer } from '../../core/playerPreview.ts';
 import { APP_FEATURE_ROADMAP_CATEGORIES } from '../../core/versionLog.ts';
 import { APP_VERSION } from '../../shared/constants.ts';
 import {
@@ -67,24 +68,53 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const gradeInput = document.getElementById('userProfileGradeInput') as HTMLInputElement | null;
   const bioInput = document.getElementById('userProfileBioInput') as HTMLTextAreaElement | null;
   const formattedNameEl = document.getElementById('userProfileFormattedNameLine') as HTMLElement | null;
-  const saveProfileBtn = document.getElementById('saveUserPersonalProfileBtn');
+  const saveProfileBtn = document.getElementById('saveUserPersonalProfileBtn') as HTMLButtonElement | null;
   const effectivePerms = cleanUserEmail ? ctx.computeUserPermissions(cleanUserEmail) : null;
+  const basePerms = cleanUserEmail ? ctx.computeUserPermissions(cleanUserEmail, { skipAdminPreview: true }) : null;
   const isPlayerProfile = Boolean(effectivePerms && effectivePerms.role === 'Player');
+  const previewTarget = isPlayerProfile ? getPreviewedPlayer() : null;
+  const isPreviewingPlayer = Boolean(previewTarget);
+  const canEditPreviewedPlayer = Boolean(isPreviewingPlayer && basePerms && basePerms.isAdmin);
+  const isProfileReadOnly = isPreviewingPlayer && !canEditPreviewedPlayer;
+  const matchedPlayerProf =
+    isPlayerProfile && typeof ctx.getMatchedSignedInPlayerProfile === 'function'
+      ? ctx.getMatchedSignedInPlayerProfile()
+      : null;
+
+  const previewPlayerEmail = isPreviewingPlayer
+    ? String((matchedPlayerProf && matchedPlayerProf.email) || (previewTarget && previewTarget.email) || '').trim().toLowerCase()
+    : '';
+  const activeProfileRecord = isPreviewingPlayer
+    ? (previewPlayerEmail ? (ctx.userAccessRegistry[previewPlayerEmail] || {}) : {})
+    : userProfileRecord;
+  const shownDisplayName = isPreviewingPlayer
+    ? String((matchedPlayerProf && matchedPlayerProf.name) || (previewTarget && previewTarget.name) || 'Player').trim()
+    : String((ctx.currentUser && ctx.currentUser.displayName) || 'Staff').trim();
+  const shownEmailText = isPreviewingPlayer
+    ? (previewPlayerEmail || (previewTarget && previewTarget.teamName ? previewTarget.teamName + ' · No email linked' : 'No email linked'))
+    : String((ctx.currentUser && ctx.currentUser.email) || 'Signed-In Staff');
+
+  if (nameEl) nameEl.textContent = shownDisplayName || 'Staff';
+  if (emailEl) emailEl.textContent = shownEmailText;
   if (schoolWrap) schoolWrap.style.display = isPlayerProfile ? 'block' : 'none';
   if (gradeWrap) gradeWrap.style.display = isPlayerProfile ? 'block' : 'none';
 
-  const shortDisplayName = formatPlayerShortName((ctx.currentUser && ctx.currentUser.displayName) || userProfileRecord.name || '');
+  const shortDisplayName = formatPlayerShortName(shownDisplayName || activeProfileRecord.name || '');
   if (formattedNameEl) {
     formattedNameEl.textContent =
-      isPlayerProfile && shortDisplayName && shortDisplayName !== String((ctx.currentUser && ctx.currentUser.displayName) || '').trim()
+      isPlayerProfile && shortDisplayName && shortDisplayName !== shownDisplayName
         ? 'Player Card Format: ' + shortDisplayName
         : isPlayerProfile && shortDisplayName
           ? 'Player Display: ' + shortDisplayName
           : '';
   }
 
-  const currentAvatarUrl = String(userProfileRecord.avatarUrl || '').trim();
-  const displayNameForInitials = String((ctx.currentUser && ctx.currentUser.displayName) || userProfileRecord.name || cleanUserEmail || '?').trim();
+  const currentAvatarUrl = isPreviewingPlayer
+    ? String((matchedPlayerProf && matchedPlayerProf.avatarUrl) || activeProfileRecord.avatarUrl || '').trim()
+    : String(userProfileRecord.avatarUrl || '').trim();
+  const displayNameForInitials = String(
+    shownDisplayName || activeProfileRecord.name || (isPreviewingPlayer ? previewPlayerEmail : cleanUserEmail) || '?'
+  ).trim();
   const avatarInitials = displayNameForInitials
     .split(/\s+/)
     .filter(Boolean)
@@ -105,11 +135,15 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     }
   }
   if (avatarStatusEl) {
-    avatarStatusEl.textContent = currentAvatarUrl ? 'Personal photo saved' : 'No personal photo uploaded';
+    avatarStatusEl.textContent = isPreviewingPlayer
+      ? (currentAvatarUrl ? 'Player profile photo' : 'No player photo uploaded')
+      : (currentAvatarUrl ? 'Personal photo saved' : 'No personal photo uploaded');
   }
+  if (uploadAvatarBtn) uploadAvatarBtn.style.display = isProfileReadOnly ? 'none' : 'inline-flex';
   if (removeAvatarBtn) {
-    removeAvatarBtn.style.display = currentAvatarUrl ? 'inline-flex' : 'none';
+    removeAvatarBtn.style.display = !isProfileReadOnly && currentAvatarUrl ? 'inline-flex' : 'none';
   }
+  if (saveProfileBtn) saveProfileBtn.style.display = isProfileReadOnly ? 'none' : 'inline-flex';
 
   const renderDobHint = (rawVal: string) => {
     if (!dobHintEl) return;
@@ -132,47 +166,63 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     if (!res.valid) {
       schoolHintEl.className = 'profile-validation-hint is-error';
       schoolHintEl.textContent = res.error || 'Invalid school name';
-    } else if (res.value) {
-      schoolHintEl.className = 'profile-validation-hint is-valid';
-      schoolHintEl.textContent = 'Formatted: ' + res.value;
     } else {
       schoolHintEl.className = 'profile-validation-hint';
       schoolHintEl.textContent = '';
     }
   };
 
-  const matchedPlayerProf =
-    isPlayerProfile && typeof ctx.getMatchedSignedInPlayerProfile === 'function'
-      ? ctx.getMatchedSignedInPlayerProfile()
-      : null;
+  const isEditingEl = (el: Element | null) => Boolean(el && document.activeElement === el);
 
   if (dobInput) {
-    dobInput.value = String(userProfileRecord.dob || (matchedPlayerProf && matchedPlayerProf.dob) || '');
+    if (!isEditingEl(dobInput)) {
+      dobInput.value = String((matchedPlayerProf && matchedPlayerProf.dob) || activeProfileRecord.dob || '');
+    }
+    dobInput.readOnly = isProfileReadOnly;
+    dobInput.disabled = isProfileReadOnly;
     renderDobHint(dobInput.value);
-    dobInput.oninput = () => renderDobHint(dobInput.value);
+    dobInput.oninput = isProfileReadOnly ? null : () => renderDobHint(dobInput.value);
   }
   if (schoolInput) {
-    schoolInput.value = isPlayerProfile
-      ? String(userProfileRecord.school || (matchedPlayerProf && matchedPlayerProf.school) || '')
-      : '';
+    if (!isEditingEl(schoolInput)) {
+      schoolInput.value = isPlayerProfile
+        ? String((matchedPlayerProf && matchedPlayerProf.school) || activeProfileRecord.school || '')
+        : '';
+    }
+    schoolInput.readOnly = isProfileReadOnly;
+    schoolInput.disabled = isProfileReadOnly;
     renderSchoolHint(schoolInput.value);
-    schoolInput.oninput = () => renderSchoolHint(schoolInput.value);
+    schoolInput.oninput = isProfileReadOnly ? null : () => renderSchoolHint(schoolInput.value);
   }
   if (gradeInput) {
-    gradeInput.value = isPlayerProfile
-      ? String(userProfileRecord.grade || (matchedPlayerProf && matchedPlayerProf.grade) || '')
-      : '';
+    if (!isEditingEl(gradeInput)) {
+      gradeInput.value = isPlayerProfile
+        ? String((matchedPlayerProf && matchedPlayerProf.grade) || activeProfileRecord.grade || '')
+        : '';
+    }
+    gradeInput.readOnly = isProfileReadOnly;
+    gradeInput.disabled = isProfileReadOnly;
   }
   if (bioInput) {
-    bioInput.value = String(userProfileRecord.bio || '');
+    const bioHostFocused = Boolean(
+      isEditingEl(bioInput) || (bioInput.nextElementSibling && bioInput.nextElementSibling.contains(document.activeElement))
+    );
+    if (!bioHostFocused) {
+      bioInput.value = isPreviewingPlayer
+        ? String(activeProfileRecord.bio || (matchedPlayerProf && matchedPlayerProf.bio) || '')
+        : String(userProfileRecord.bio || '');
+    }
     bioInput.placeholder = isPlayerProfile
       ? 'Playing position, goals, or personal note...'
       : 'Coaching background, licensing, or personal note...';
-    mountRichTextTextarea(bioInput, {
-      minHeight: 58,
-      compact: true,
-      placeholder: bioInput.placeholder
-    });
+    if (!bioHostFocused) {
+      mountRichTextTextarea(bioInput, {
+        minHeight: 58,
+        compact: true,
+        readOnly: isProfileReadOnly,
+        placeholder: bioInput.placeholder
+      });
+    }
   }
 
   const compressAvatarFile = (file: File): Promise<string> =>
@@ -208,6 +258,37 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
     });
 
   const persistPersonalProfilePatch = (patch: Record<string, any>, toastMsg: string) => {
+    if (isProfileReadOnly) {
+      ctx.showToast('Exit Player View to edit your personal profile.');
+      return;
+    }
+    if (canEditPreviewedPlayer) {
+      const targetEmail = previewPlayerEmail;
+      const existingProf = targetEmail ? (ctx.userAccessRegistry[targetEmail] || {}) : {};
+      const fullUpdates = Object.assign({ name: shownDisplayName, profileUpdatedAt: Date.now() }, patch);
+      if (targetEmail) {
+        ctx.saveUserAccessProfile(targetEmail, fullUpdates);
+        if (typeof ctx.syncUserRegistrationToCloud === 'function') {
+          void ctx.syncUserRegistrationToCloud(targetEmail, fullUpdates, '');
+        }
+      }
+      if (typeof ctx.onSyncPersonalProfileToRoster === 'function') {
+        ctx.onSyncPersonalProfileToRoster({
+          email: targetEmail,
+          displayName: shownDisplayName,
+          dob: 'dob' in fullUpdates ? String(fullUpdates.dob || '') : String((matchedPlayerProf && matchedPlayerProf.dob) || existingProf.dob || ''),
+          school: 'school' in fullUpdates ? String(fullUpdates.school || '') : String((matchedPlayerProf && matchedPlayerProf.school) || existingProf.school || ''),
+          grade: 'grade' in fullUpdates ? String(fullUpdates.grade || '') : String((matchedPlayerProf && matchedPlayerProf.grade) || existingProf.grade || ''),
+          avatarUrl: 'avatarUrl' in fullUpdates ? String(fullUpdates.avatarUrl || '') : String((matchedPlayerProf && matchedPlayerProf.avatarUrl) || existingProf.avatarUrl || ''),
+          bio: 'bio' in fullUpdates ? String(fullUpdates.bio || '') : String(existingProf.bio || (matchedPlayerProf && matchedPlayerProf.bio) || '')
+        });
+      }
+      ctx.applyAccessControlUI();
+      ctx.persistCurrentTeamState();
+      renderSettingsPanelView(ctx);
+      ctx.showToast("Saved " + shownDisplayName + "'s profile!");
+      return;
+    }
     if (!cleanUserEmail) {
       ctx.showToast('Sign in to save personal profile details.');
       return;
@@ -223,7 +304,8 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         dob: 'dob' in fullUpdates ? String(fullUpdates.dob || '') : existingProf.dob,
         school: 'school' in fullUpdates ? String(fullUpdates.school || '') : existingProf.school,
         grade: 'grade' in fullUpdates ? String(fullUpdates.grade || '') : existingProf.grade,
-        avatarUrl: 'avatarUrl' in fullUpdates ? String(fullUpdates.avatarUrl || '') : existingProf.avatarUrl
+        avatarUrl: 'avatarUrl' in fullUpdates ? String(fullUpdates.avatarUrl || '') : existingProf.avatarUrl,
+        bio: 'bio' in fullUpdates ? String(fullUpdates.bio || '') : existingProf.bio
       });
     }
     if (typeof ctx.syncUserRegistrationToCloud === 'function') {
@@ -276,17 +358,16 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
         bio: bioInput ? sanitizeRichTextHtml(bioInput.value) : ''
       };
       if (isPlayerProfile) {
-        const schoolCheck = normalizeSchoolName(schoolInput ? schoolInput.value : '');
+        const rawSchool = String(schoolInput ? schoolInput.value : '').trim();
+        const schoolCheck = normalizeSchoolName(rawSchool);
         if (!schoolCheck.valid) {
-          renderSchoolHint(schoolInput ? schoolInput.value : '');
+          renderSchoolHint(rawSchool);
           ctx.showToast(schoolCheck.error || 'Please enter a valid school name.');
           return;
         }
-        profilePatch.school = schoolCheck.value;
-        if (schoolInput) schoolInput.value = schoolCheck.value;
-        const cleanGrade = (gradeInput ? gradeInput.value : '').replace(/\s+/g, ' ').trim();
+        profilePatch.school = rawSchool;
+        const cleanGrade = String(gradeInput ? gradeInput.value : '').trim();
         profilePatch.grade = cleanGrade;
-        if (gradeInput) gradeInput.value = cleanGrade;
       }
       persistPersonalProfilePatch(profilePatch, 'Saved personal profile & synced roster!');
     };

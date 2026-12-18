@@ -919,6 +919,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     school?: string;
     grade?: string;
     avatarUrl?: string;
+    bio?: string;
   }) {
     const cleanEmail = String(patch.email || '').trim().toLowerCase();
     const displayName = String(patch.displayName || '').replace(/\s+/g, ' ').trim();
@@ -954,6 +955,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       if (typeof patch.school === 'string') matched.school = patch.school;
       if (typeof patch.grade === 'string') matched.grade = patch.grade.trim();
       if (typeof patch.avatarUrl === 'string') matched.avatarUrl = patch.avatarUrl;
+      if (typeof patch.bio === 'string') matched.bio = patch.bio;
       matched.updatedAt = Date.now();
     }
 

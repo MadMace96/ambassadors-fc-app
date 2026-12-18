@@ -24,7 +24,7 @@ import {
 } from '../../features/auth/index.ts';
 import { hasVisibleDrillContent } from '../../features/drills/index.ts';
 import { renderHomeWorkspaceView } from '../../features/home/index.ts';
-import { getTacticalTechnicalYouTubeVideos } from '../../features/videos/index.ts';
+import { getPositionScopedVideosForPlayer, resolveMatchedRosterPlayerForVideos } from '../../features/videos/index.ts';
 import type { AppState } from '../appState.ts';
 import { showToast } from '../uiFeedback.ts';
 
@@ -143,7 +143,17 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       drillCount: (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length,
       videoCount:
         state.currentUserRole === 'Player'
-          ? getTacticalTechnicalYouTubeVideos(state.videoLibrary, state.drillLibrary).length
+          ? (() => {
+              const matched = resolveMatchedRosterPlayerForVideos(state.currentUser, state.rosterPlayers, state.userAccessRegistry);
+              return getPositionScopedVideosForPlayer({
+                videoLibrary: state.videoLibrary,
+                drillLibrary: state.drillLibrary,
+                teamFilmLinks: state.teamFilmLinks,
+                activeTeamName: state.activeTeamName,
+                playerPositions: matched.positions,
+                playerName: matched.playerName
+              }).length;
+            })()
           : state.videoLibrary.length,
       onSwitchTab: tabKey => switchTab(tabKey),
       onOpenSession: sess => {
@@ -214,7 +224,17 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
         drillsCount: (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length,
         videosCount:
           state.currentUserRole === 'Player'
-            ? getTacticalTechnicalYouTubeVideos(state.videoLibrary, state.drillLibrary).length
+            ? (() => {
+                const matched = resolveMatchedRosterPlayerForVideos(state.currentUser, state.rosterPlayers, state.userAccessRegistry);
+                return getPositionScopedVideosForPlayer({
+                  videoLibrary: state.videoLibrary,
+                  drillLibrary: state.drillLibrary,
+                  teamFilmLinks: state.teamFilmLinks,
+                  activeTeamName: state.activeTeamName,
+                  playerPositions: matched.positions,
+                  playerName: matched.playerName
+                }).length;
+              })()
             : state.videoLibrary.length,
         rosterCount: state.rosterPlayers.length
       }),

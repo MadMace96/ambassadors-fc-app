@@ -281,13 +281,11 @@ function renderMyProgressViewHtml(
       '</div>' +
 
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">' +
+        renderSeasonGoalsCardHtml(goals, isPlayerViewer) +
         '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
-          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#059669;margin-bottom:5px;">Superpowers</div>' +
-          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.superpowers || '', 'No superpowers recorded yet.') + '</div>' +
-          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#1e4e8c;margin:10px 0 5px;">Next-Level Focus</div>' +
+          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#1e4e8c;margin-bottom:5px;">Next-Level Focus</div>' +
           '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.nextLevelFocus || '', 'No next-level focus set yet.') + '</div>' +
         '</div>' +
-        renderSeasonGoalsCardHtml(goals, isPlayerViewer) +
       '</div>' +
 
       '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:13px;">' +
@@ -412,10 +410,9 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
 
   const role = String(ctx.currentUserRole || '');
   const isPlayer = role === 'Player';
-  const allowedRole = isPlayer || role === 'Club Admin' || role === 'Head Coach' || role === 'Assistant Coach';
   const assignedTeams = Array.from(new Set((Array.isArray(ctx.userTeams) ? ctx.userTeams : []).filter(Boolean)));
-  const teams = assignedTeams.length > 0 ? assignedTeams : !isPlayer && ctx.activeTeamName ? [ctx.activeTeamName] : [];
-  if (!ctx.currentUser || !allowedRole || teams.length === 0) {
+  const teams = assignedTeams;
+  if (!ctx.currentUser || !isPlayer || teams.length === 0) {
     card.style.display = 'none';
     bodyEl.innerHTML = '';
     return;

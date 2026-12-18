@@ -128,23 +128,30 @@ export function syncPlayerPreviewBannerUi(onExit?: () => void): void {
   }
 
   let banner = document.getElementById('clubAdminPlayerPreviewBanner');
+  const host = document.querySelector<HTMLElement>('.top-bar') || document.body;
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'clubAdminPlayerPreviewBanner';
     banner.className = 'player-preview-banner';
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
-    document.body.appendChild(banner);
+  }
+  if (banner.parentElement !== host || (host !== document.body && host.firstElementChild !== banner)) {
+    host.insertBefore(banner, host.firstChild);
   }
   document.body.classList.add('is-previewing-player');
 
+  const teamSuffix = target.teamName
+    ? ' <span class="player-preview-banner-team">(' + escapeHtml(target.teamName) + ')</span>'
+    : '';
   banner.innerHTML =
     '<div class="player-preview-banner-inner">' +
       '<div class="player-preview-banner-copy">' +
         '<span class="player-preview-banner-dot" aria-hidden="true"></span>' +
-        '<span>Testing as <strong>' + escapeHtml(target.name) + '</strong>' +
-        (target.teamName ? ' <span class="player-preview-banner-team">(' + escapeHtml(target.teamName) + ')</span>' : '') +
-        ' &bull; Player View</span>' +
+        '<span class="player-preview-banner-text">Testing as <strong>' + escapeHtml(target.name) + '</strong>' +
+          teamSuffix +
+          '<span class="player-preview-banner-suffix"> &bull; Player View</span>' +
+        '</span>' +
       '</div>' +
       '<button type="button" id="exitPlayerPreviewBtn" class="btn btn-sm player-preview-exit-btn">Exit Player View</button>' +
     '</div>';

@@ -1,4 +1,4 @@
-import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts'; import { clearPreviewedPlayer } from '../../core/playerPreview.ts';
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts'; import { clearPreviewedPlayer, getPreviewedPlayer } from '../../core/playerPreview.ts';
 import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
@@ -188,19 +188,16 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     document.body.classList.toggle('team-manager-gameday-readonly', isTeamManager);
   }
 
+  const previewedPlayer = isPlayerView ? getPreviewedPlayer() : null;
   const badgeText = document.getElementById('navUserBadgeText');
-  if (badgeText) {
-    badgeText.textContent =
-      (currentUser.displayName || 'Staff') +
-      (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
-  }
+  if (badgeText) badgeText.textContent = previewedPlayer ? previewedPlayer.name + ' (Player View)' : (currentUser.displayName || 'Staff') + (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
   const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
   const loggedInCoachName = resolveLoggedInCoachName(currentUser);
   if (coachInputEl && loggedInCoachName && isPlaceholderCoachName(coachInputEl.value)) {
     coachInputEl.value = loggedInCoachName;
   }
 
-  const cleanEmailKey = String(currentUser.email || '').trim().toLowerCase();
+  const cleanEmailKey = String(previewedPlayer ? previewedPlayer.email || '' : currentUser.email || '').trim().toLowerCase();
   const userProf = cleanEmailKey ? ctx.userAccessRegistry[cleanEmailKey] : null;
   const userAvatarImg = document.getElementById('navUserAvatarImg') as HTMLImageElement | null;
   const userStatusDot = document.getElementById('navSignedInDot') as HTMLElement | null;

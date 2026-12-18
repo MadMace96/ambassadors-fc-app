@@ -1,5 +1,36 @@
 export type ClubHubSubTab = 'club' | 'team' | 'drills';
 
+const CLUB_HUB_SUBTAB_LABELS: Record<ClubHubSubTab, string> = {
+  club: 'Club Library',
+  team: 'Team Library',
+  drills: 'Drill Library',
+};
+
+let dropdownListenersBound = false;
+
+function setFilmDropdownOpen(open: boolean): void {
+  const trigger = document.getElementById('filmSubTabDropdownTrigger');
+  const menu = document.getElementById('filmSubTabDropdownMenu');
+  if (trigger) trigger.setAttribute('aria-expanded', String(open));
+  if (menu) menu.hidden = !open;
+}
+
+function ensureFilmDropdownListeners(): void {
+  if (dropdownListenersBound || typeof document === 'undefined') return;
+  dropdownListenersBound = true;
+
+  document.addEventListener('click', e => {
+    const target = e.target as Node | null;
+    const dropdown = document.querySelector('.film-subtab-dropdown');
+    if (dropdown && target && dropdown.contains(target)) return;
+    setFilmDropdownOpen(false);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setFilmDropdownOpen(false);
+  });
+}
+
 export function syncFilmSubTabsView(opts: {
   activeSubTab: ClubHubSubTab;
   canAccessDrills?: boolean;
@@ -8,6 +39,7 @@ export function syncFilmSubTabsView(opts: {
   drillsCount?: number;
   onSelectSubTab: (tab: ClubHubSubTab) => void;
 }): void {
+  ensureFilmDropdownListeners();
   const canDrills = Boolean(opts.canAccessDrills);
   let effectiveSub: ClubHubSubTab = opts.activeSubTab;
   if (!canDrills && effectiveSub === 'drills') effectiveSub = 'club';
@@ -52,7 +84,51 @@ export function syncFilmSubTabsView(opts: {
       if (canDrills && effectiveSub !== 'drills') opts.onSelectSubTab('drills');
     };
   }
+
+  const dropTrigger = document.getElementById('filmSubTabDropdownTrigger');
+  const dropMenu = document.getElementById('filmSubTabDropdownMenu');
+  const dropLabel = document.getElementById('filmSubTabDropdownLabel');
+  const dropCount = document.getElementById('filmSubTabDropdownCount');
+  const clubDropCount = document.getElementById('filmClubDropdownCount');
+  const teamDropCount = document.getElementById('filmTeamDropdownCount');
+  const drillsDropCount = document.getElementById('filmDrillsDropdownCount');
+
+  const countByTab: Record<ClubHubSubTab, number | undefined> = {
+    club: opts.clubCount,
+    team: opts.teamCount,
+    drills: opts.drillsCount,
+  };
+  if (dropLabel) dropLabel.textContent = CLUB_HUB_SUBTAB_LABELS[effectiveSub];
+  if (dropCount) {
+    const activeCount = countByTab[effectiveSub];
+    if (typeof activeCount === 'number') dropCount.textContent = String(activeCount);
+  }
+  if (clubDropCount) clubDropCount.textContent = String(opts.clubCount);
+  if (teamDropCount) teamDropCount.textContent = String(opts.teamCount);
+  if (drillsDropCount && typeof opts.drillsCount === 'number') {
+    drillsDropCount.textContent = String(opts.drillsCount);
+  }
+  if (dropTrigger && dropMenu) {
+    dropTrigger.onclick = e => {
+      e.stopPropagation();
+      setFilmDropdownOpen(Boolean(dropMenu.hidden));
+    };
+  }
+  document.querySelectorAll<HTMLButtonElement>('#filmSubTabDropdownMenu [data-film-subtab-opt]').forEach(optBtn => {
+    const optKey = optBtn.getAttribute('data-film-subtab-opt') as ClubHubSubTab;
+    const isVisible = optKey !== 'drills' || canDrills;
+    const isActive = isVisible && optKey === effectiveSub;
+    optBtn.style.display = isVisible ? 'flex' : 'none';
+    optBtn.classList.toggle('active', isActive);
+    optBtn.setAttribute('aria-selected', String(isActive));
+    optBtn.onclick = () => {
+      setFilmDropdownOpen(false);
+      if (isVisible && effectiveSub !== optKey) opts.onSelectSubTab(optKey);
+    };
+  });
+
   if (clubPane) clubPane.style.display = effectiveSub === 'club' ? 'block' : 'none';
   if (teamPane) teamPane.style.display = effectiveSub === 'team' ? 'block' : 'none';
   if (drillsPane) drillsPane.style.display = canDrills && effectiveSub === 'drills' ? 'block' : 'none';
 }
+

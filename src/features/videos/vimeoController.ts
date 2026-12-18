@@ -18,6 +18,14 @@ import {
   recordNaturalPlaybackProgress, resetWatchedPlaybackBuckets, setFirstWatchScrubLock,
   setTrackedVideoContext, setTrackedYoutubePlaybackInfo
 } from './videoWatchTracker.ts';
+import {
+  exitLandscapeFullscreen,
+  getFullscreenElement,
+  isFrameInFullscreen,
+  syncRotatedFullscreenOnResize,
+  toggleLandscapeFullscreen,
+  unlockScreenOrientation
+} from './fullscreenHelper.ts';
 
 export const SVG_ICON_PLAY =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
@@ -189,7 +197,7 @@ export function syncVimeoControlsUi(): void {
   if (volPctEl) volPctEl.textContent = Math.round(effectiveVol * 100) + '%';
   if (volEl) volEl.value = String(Math.round(effectiveVol * 100));
   if (fsBtn) {
-    const isFs = Boolean(document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame');
+    const isFs = isFrameInFullscreen(document.getElementById('embeddedVideoPlayerFrame'));
     fsBtn.innerHTML = isFs ? SVG_ICON_FULLSCREEN_EXIT : SVG_ICON_FULLSCREEN_ENTER;
   }
 }
@@ -226,13 +234,7 @@ export function teardownActiveVimeoPlayer(): void {
     variationsBar.style.display = 'none';
     variationsBar.innerHTML = '';
   }
-  if (document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame') {
-    try {
-      void document.exitFullscreen();
-    } catch {
-      // ignore fullscreen exit error
-    }
-  }
+  void exitLandscapeFullscreen(document.getElementById('embeddedVideoPlayerFrame'));
 }
 
 export function initVimeoGlobalListeners(): void {
@@ -248,10 +250,32 @@ export function initVimeoGlobalListeners(): void {
         setVimeoVolumePopoverOpen(false);
       }
     });
-    document.addEventListener('fullscreenchange', () => {
+    const handleFsChange = () => {
+      if (!getFullscreenElement()) {
+        unlockScreenOrientation();
+      }
       if (activeVimeoPlayerState.active) {
         syncVimeoControlsUi();
         revealVimeoControls(2400);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    const handleResizeOrRotate = () => {
+      const frame = document.getElementById('embeddedVideoPlayerFrame');
+      syncRotatedFullscreenOnResize(frame, () => {
+        if (activeVimeoPlayerState.active) syncVimeoControlsUi();
+      });
+    };
+    window.addEventListener('resize', handleResizeOrRotate);
+    window.addEventListener('orientationchange', handleResizeOrRotate);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      const frame = document.getElementById('embeddedVideoPlayerFrame');
+      if (frame && frame.classList.contains('is-rotated-fullscreen')) {
+        void exitLandscapeFullscreen(frame, () => {
+          if (activeVimeoPlayerState.active) syncVimeoControlsUi();
+        });
       }
     });
   }
@@ -699,20 +723,12 @@ export function openVideoModalViewer(
           });
         }
         if (fsBtn && playerFrame) {
-          fsBtn.onclick = () => {
-            if (document.fullscreenElement) {
-              try {
-                void document.exitFullscreen();
-              } catch {
-                // ignore
-              }
-            } else if (playerFrame.requestFullscreen) {
-              try {
-                void playerFrame.requestFullscreen();
-              } catch {
-                // ignore
-              }
-            }
+          fsBtn.onclick = e => {
+            e.stopPropagation();
+            void toggleLandscapeFullscreen(playerFrame, () => {
+              syncVimeoControlsUi();
+              revealVimeoControls(2400);
+            });
           };
         }
 

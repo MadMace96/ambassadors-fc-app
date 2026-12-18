@@ -1,35 +1,41 @@
 /* Club Admin Player View Preview Banner & Trigger */
 .player-preview-banner {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 4100;
-  background: #0A2647;
+  position: relative;
+  width: 100%;
+  background: #071d38;
   color: #f8fafc;
-  border-top: 2px solid #38bdf8;
-  box-shadow: 0 -8px 24px rgba(10, 38, 71, 0.28);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.55);
+  flex-shrink: 0;
 }
 
 .player-preview-banner-inner {
-  max-width: 1200px;
+  max-width: 1220px;
   margin: 0 auto;
-  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  padding: 6px 16px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
 }
 
 .player-preview-banner-copy {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
+  gap: 7px;
+  font-size: 0.78rem;
   font-weight: 600;
   color: #e2e8f0;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.player-preview-banner-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .player-preview-banner-copy strong {
@@ -43,8 +49,8 @@
 }
 
 .player-preview-banner-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: #38bdf8;
   flex-shrink: 0;
@@ -55,9 +61,11 @@
   color: #0A2647;
   border: 1px solid #cbd5e1;
   font-weight: 800;
-  min-height: 34px;
-  padding: 5px 14px;
+  font-size: 0.74rem;
+  min-height: 28px;
+  padding: 3px 10px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .player-preview-exit-btn:hover {
@@ -65,17 +73,13 @@
   border-color: #38bdf8;
 }
 
-body.is-previewing-player {
-  padding-bottom: 64px;
-}
-
 #previewAsPlayerBtn {
   white-space: nowrap;
 }
 
 html[data-resolved-theme="dark"] .player-preview-banner {
-  background: #1e293b;
-  border-top-color: #38bdf8;
+  background: #142235;
+  border-bottom-color: rgba(56, 189, 248, 0.5);
 }
 
 html[data-resolved-theme="dark"] .player-preview-exit-btn {
@@ -88,15 +92,49 @@ html[data-resolved-theme="dark"] .player-preview-exit-btn:hover {
   background: #7dd3fc;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .player-preview-banner-inner {
-    padding: 9px 12px max(10px, env(safe-area-inset-bottom));
+    padding: 6px 10px;
+    gap: 8px;
   }
   .player-preview-banner-copy {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
+  }
+  .player-preview-banner-suffix {
+    display: none;
   }
   .player-preview-exit-btn {
-    min-height: 36px;
-    padding: 6px 12px;
+    min-height: 28px;
+    padding: 3px 9px;
+    font-size: 0.72rem;
+  }
+}
+
+html.mobile-preview-frame .player-preview-banner-inner {
+  padding: 6px 10px;
+  gap: 8px;
+}
+
+html.mobile-preview-frame .player-preview-banner-copy {
+  font-size: 0.74rem;
+}
+
+html.mobile-preview-frame .player-preview-banner-suffix {
+  display: none;
+}
+
+html.mobile-preview-frame .player-preview-exit-btn {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+}
+
+body.clean-preview-mode .player-preview-banner {
+  display: none !important;
+}
+
+@media print {
+  .player-preview-banner {
+    display: none !important;
   }
 }

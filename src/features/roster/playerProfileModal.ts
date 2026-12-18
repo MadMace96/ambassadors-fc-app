@@ -344,9 +344,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const nextPos = getParsedPositions();
       player.name = nextName;
       player.dob = dobCheck.iso;
-      player.school = schoolCheck.value;
-      if (schoolInp) schoolInp.value = schoolCheck.value;
-      player.grade = (gradeInp ? gradeInp.value : '').replace(/\s+/g, ' ').trim();
+      player.school = String(schoolInp ? schoolInp.value : '').trim();
+      player.grade = String(gradeInp ? gradeInp.value : '').trim();
       player.jerseyNumber = nextJersey;
       player.positions = nextPos;
       if (posInp) posInp.value = nextPos.join(', ');

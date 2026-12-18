@@ -288,7 +288,7 @@
 
           <!-- Game Day Tab Controls -->
           <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="gameday">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch &#9662;</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>Lineup &amp; Pitch</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
             <div class="gd-desktop-pages-tabs" id="stickyGamedayDesktopPages" role="tablist" aria-label="Game Day Pages">
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Lineup &amp; Pitch</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="subs" role="tab" aria-selected="false">Sub Rotation</button>
@@ -645,19 +645,44 @@
 
     <!-- 5. CLUB HUB WORKSPACE TAB (Club Library + Team Library + Coach/Admin Drill Library) -->
     <section id="tab-videos" class="workspace-section">
-      <div id="filmLibrarySubTabs" class="film-subtabs-bar" role="tablist" aria-label="Club Hub Views">
-        <button type="button" id="filmSubTabClubBtn" class="film-subtab-btn active" data-film-subtab="club" role="tab" aria-selected="true">
-          <span>Club Library</span>
-          <span id="filmClubSubtabCount" class="film-subtab-count">0</span>
-        </button>
-        <button type="button" id="filmSubTabTeamBtn" class="film-subtab-btn" data-film-subtab="team" role="tab" aria-selected="false">
-          <span>Team Library</span>
-          <span id="filmTeamSubtabCount" class="film-subtab-count">0</span>
-        </button>
-        <button type="button" id="filmSubTabDrillsBtn" class="film-subtab-btn" data-film-subtab="drills" role="tab" aria-selected="false" style="display:none;">
-          <span>Drill Library</span>
-          <span id="filmDrillsSubtabCount" class="film-subtab-count">0</span>
-        </button>
+      <div id="filmLibrarySubTabs" class="film-subtabs-bar" aria-label="Club Hub Views">
+        <div class="film-subtabs-pills" role="tablist" aria-label="Club Hub Views">
+          <button type="button" id="filmSubTabClubBtn" class="film-subtab-btn active" data-film-subtab="club" role="tab" aria-selected="true">
+            <span>Club Library</span>
+            <span id="filmClubSubtabCount" class="film-subtab-count">0</span>
+          </button>
+          <button type="button" id="filmSubTabTeamBtn" class="film-subtab-btn" data-film-subtab="team" role="tab" aria-selected="false">
+            <span>Team Library</span>
+            <span id="filmTeamSubtabCount" class="film-subtab-count">0</span>
+          </button>
+          <button type="button" id="filmSubTabDrillsBtn" class="film-subtab-btn" data-film-subtab="drills" role="tab" aria-selected="false" style="display:none;">
+            <span>Drill Library</span>
+            <span id="filmDrillsSubtabCount" class="film-subtab-count">0</span>
+          </button>
+        </div>
+        <div class="film-subtab-dropdown">
+          <button type="button" id="filmSubTabDropdownTrigger" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="filmSubTabDropdownMenu">
+            <span class="film-subtab-dropdown-active">
+              <span id="filmSubTabDropdownLabel">Club Library</span>
+              <span id="filmSubTabDropdownCount" class="film-subtab-count">0</span>
+            </span>
+            <svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div id="filmSubTabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Club Hub Views" hidden>
+            <button type="button" class="film-subtab-dropdown-item active" data-film-subtab-opt="club" role="option" aria-selected="true">
+              <span>Club Library</span>
+              <span id="filmClubDropdownCount" class="film-subtab-count">0</span>
+            </button>
+            <button type="button" class="film-subtab-dropdown-item" data-film-subtab-opt="team" role="option" aria-selected="false">
+              <span>Team Library</span>
+              <span id="filmTeamDropdownCount" class="film-subtab-count">0</span>
+            </button>
+            <button type="button" class="film-subtab-dropdown-item" data-film-subtab-opt="drills" role="option" aria-selected="false" style="display:none;">
+              <span>Drill Library</span>
+              <span id="filmDrillsDropdownCount" class="film-subtab-count">0</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div id="filmClubLibraryPane">
@@ -1750,11 +1775,11 @@
         <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
       </div>
       <div class="sticky-sheet-options" id="stickyGamedayPagesMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">&#9917; Lineup &amp; Pitch</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">&#128260; Substitution Tracker</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">&#128221; Halftime &amp; Post-Game Notes</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">&#128202; Live Match Stat Tagging</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">&#128101; Attendance &amp; Availability</button>
+        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">Lineup &amp; Pitch</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="subs" role="menuitem">Sub Rotation</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">Coaching Notes</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">Live Stats</button>
+        <button type="button" class="sticky-up-menu-item" data-gameday-page="attendance" role="menuitem">Attendance</button>
       </div>
     </div>
   </div>

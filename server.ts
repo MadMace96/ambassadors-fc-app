@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerAiSynthesisRoutes } from './server/aiSynthesisRoute.ts';
+import { registerBulkImportRoutes } from './server/bulkImportRoute.ts';
 import { registerCalendarProxyRoutes } from './server/calendarProxyRoute.ts';
 import { PUBLIC_DRILLS_DIR, registerDrillMediaUploadRoutes } from './server/drillMediaUploadRoute.ts';
 import { registerDriveMediaRoutes } from './server/driveMediaRoute.ts';
@@ -64,6 +65,7 @@ async function startServer() {
   registerCalendarProxyRoutes(app);
   registerDriveMediaRoutes(app);
   registerMediaMetaRoutes(app);
+  registerBulkImportRoutes(app);
   registerPushRoutes(app);
 
   app.get('/firebase-applet-config.json', (req, res, next) => {

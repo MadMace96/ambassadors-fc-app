@@ -1,0 +1,287 @@
+/* Club Hub Mobile Dropdown & Matching Game Day Dropdown */
+.film-subtabs-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.film-subtab-dropdown {
+  display: none;
+  position: relative;
+  width: 100%;
+}
+
+.film-subtab-dropdown-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 10px 5px 5px;
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+  color: var(--afc-text-primary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.film-subtab-dropdown-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: var(--afc-radius-control);
+  background: var(--afc-primary);
+  color: #ffffff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hub-dropdown-chevron {
+  flex-shrink: 0;
+  color: var(--afc-text-secondary);
+  transition: transform 0.16s ease;
+}
+
+.film-subtab-dropdown-trigger[aria-expanded="true"] .hub-dropdown-chevron,
+#stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"] .hub-dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.film-subtab-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.16);
+}
+
+.film-subtab-dropdown-menu[hidden] {
+  display: none;
+}
+
+.film-subtab-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--afc-radius-control);
+  background: transparent;
+  color: var(--afc-text-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), color var(--afc-ease);
+}
+
+.film-subtab-dropdown-item:hover {
+  background: var(--afc-surface-muted);
+  color: var(--afc-primary);
+}
+
+.film-subtab-dropdown-item.active {
+  background: var(--afc-primary);
+  color: #ffffff;
+}
+
+@media (max-width: 780px) {
+  #filmLibrarySubTabs.film-subtabs-bar {
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+  }
+
+  .film-subtabs-pills {
+    display: none;
+  }
+
+  .film-subtab-dropdown {
+    display: block;
+  }
+}
+
+html.mobile-preview-frame #filmLibrarySubTabs.film-subtabs-bar {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+html.mobile-preview-frame .film-subtabs-pills {
+  display: none;
+}
+
+html.mobile-preview-frame .film-subtab-dropdown {
+  display: block;
+}
+
+/* Game Day Trigger — matches Club Hub mobile dropdown format */
+.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger,
+.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger:hover,
+.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"] {
+  justify-content: space-between !important;
+  padding: 5px 12px 5px 5px !important;
+  gap: 10px;
+  min-height: 44px;
+  background: var(--afc-surface) !important;
+  border: 1px solid var(--afc-border) !important;
+  border-radius: var(--afc-radius-surface) !important;
+  color: var(--afc-text-primary) !important;
+}
+
+#stickyGamedayPagesBtn.gd-mobile-pages-trigger .gd-trigger-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: var(--afc-radius-control);
+  background: var(--afc-primary);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Game Day Dropdown Menu — matches Club Hub dropdown aesthetic */
+#stickyGamedayPagesSheet.sticky-sheet-backdrop {
+  background: rgba(2, 6, 23, 0.28);
+  padding: 8px 18px 0;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+@media (max-width: 780px) {
+  #stickyGamedayPagesSheet.sticky-sheet-backdrop {
+    padding: 8px 12px 0;
+  }
+}
+
+html.mobile-preview-frame #stickyGamedayPagesSheet.sticky-sheet-backdrop {
+  padding: 8px 12px 0;
+}
+
+#stickyGamedayPagesSheet .sticky-popup-sheet {
+  width: 100%;
+  max-width: 520px;
+  padding: 5px;
+  background: var(--afc-surface);
+  color: var(--afc-text-primary);
+  border: 1px solid var(--afc-border);
+  border-radius: var(--afc-radius-surface);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.18);
+  animation: stickySheetDropDown 160ms ease-out forwards;
+}
+
+#stickyGamedayPagesSheet .sticky-sheet-handle,
+#stickyGamedayPagesSheet .sticky-sheet-header {
+  display: none;
+}
+
+#stickyGamedayPagesSheet .sticky-sheet-options {
+  gap: 4px;
+  padding-top: 0;
+}
+
+#stickyGamedayPagesMenu .sticky-up-menu-item {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--afc-radius-control);
+  background: transparent;
+  color: var(--afc-text-secondary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: background-color var(--afc-ease), color var(--afc-ease);
+}
+
+#stickyGamedayPagesMenu .sticky-up-menu-item:hover {
+  background: var(--afc-surface-muted);
+  border-color: transparent;
+  color: var(--afc-primary);
+}
+
+#stickyGamedayPagesMenu .sticky-up-menu-item.active {
+  background: var(--afc-primary);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* Dark Mode Parity */
+html[data-resolved-theme="dark"] .film-subtab-dropdown-trigger,
+html[data-resolved-theme="dark"] .film-subtab-dropdown-menu,
+html[data-resolved-theme="dark"] #stickyGamedayPagesSheet .sticky-popup-sheet {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-menu,
+html[data-resolved-theme="dark"] #stickyGamedayPagesSheet .sticky-popup-sheet {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-active,
+html[data-resolved-theme="dark"] #stickyGamedayPagesBtn.gd-mobile-pages-trigger .gd-trigger-label,
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item.active,
+html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item.active {
+  background: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .hub-dropdown-chevron {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item,
+html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item:hover,
+html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item:hover {
+  background: var(--dark-bg-elevated);
+  border-color: transparent;
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger,
+html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger:hover,
+html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"] {
+  background: var(--dark-bg-surface) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--dark-text-primary) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stickyGamedayPagesSheet .sticky-popup-sheet {
+    animation: none;
+  }
+
+  .hub-dropdown-chevron {
+    transition: none;
+  }
+}

@@ -131,8 +131,11 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
 
   const pagesTrigger = document.getElementById('stickyGamedayPagesBtn');
   if (pagesTrigger) {
+    const label = GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Lineup & Pitch';
     pagesTrigger.innerHTML =
-      '<span class="sticky-hide-mobile">Page: </span>' + (GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Lineup & Pitch') + ' &#9662;';
+      '<span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>' +
+      label +
+      '</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
   }
 }
 

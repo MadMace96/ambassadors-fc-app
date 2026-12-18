@@ -10,16 +10,45 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.vimeo-locked-frame:fullscreen {
+.vimeo-locked-frame:fullscreen,
+.vimeo-locked-frame:-webkit-full-screen {
   border-radius: 0;
   border: none;
   width: 100vw;
   height: 100vh;
 }
-.vimeo-locked-frame:fullscreen #embeddedVideoStage {
+.vimeo-locked-frame:fullscreen #embeddedVideoStage,
+.vimeo-locked-frame:-webkit-full-screen #embeddedVideoStage {
   flex: 1;
   aspect-ratio: auto !important;
   height: 100%;
+}
+body.vimeo-rotated-fs-open {
+  overflow: hidden;
+}
+.vimeo-locked-frame.is-rotated-fullscreen {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  width: 100dvh !important;
+  height: 100dvw !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  transform-origin: center center !important;
+  z-index: 99999 !important;
+  background: #000000 !important;
+}
+.vimeo-locked-frame.is-rotated-fullscreen #embeddedVideoStage {
+  flex: 1;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
 }
 .vimeo-shield-overlay {
   position: absolute;
