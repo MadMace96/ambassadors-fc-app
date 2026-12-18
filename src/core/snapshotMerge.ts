@@ -230,9 +230,11 @@ export function mergeRosterArrays<T extends Record<string, any>>(
     if (!merged.playerIdentityId && older.playerIdentityId) merged.playerIdentityId = older.playerIdentityId;
     if (!merged.superpowers && older.superpowers) merged.superpowers = older.superpowers;
     if (!merged.nextLevelFocus && older.nextLevelFocus) merged.nextLevelFocus = older.nextLevelFocus;
-    if ((!Array.isArray(merged.positions) || merged.positions.length === 0) && Array.isArray(older.positions)) {
+    const hasNewerPositionsEdit = Number(merged.positionsUpdatedAt || 0) > Number(older.positionsUpdatedAt || 0);
+    if ((!Array.isArray(merged.positions) || (merged.positions.length === 0 && !hasNewerPositionsEdit)) && Array.isArray(older.positions)) {
       merged.positions = [...older.positions];
     }
+    merged.positionsUpdatedAt = Math.max(Number(older.positionsUpdatedAt || 0), Number(merged.positionsUpdatedAt || 0));
     merged.updatedAt = Math.max(Number(older.updatedAt || 0), Number(newer.updatedAt || 0));
     return normalizePlayerAttendanceModel(merged);
   };

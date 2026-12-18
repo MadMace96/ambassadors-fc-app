@@ -12,15 +12,11 @@ import {
 import { escapeHtml } from '../../shared/utils/text.ts';
 import { renderDrillCreatorTagHtml } from '../drills/curriculumAnalytics.ts';
 import {
-  evaluateManualWatchEligibility,
-  getTrackedYoutubeMetrics,
-  getTrackedYoutubePlaybackState,
-  hasEarnedAutoCompletion,
-  markScrubOrJumpBreak,
-  recordNaturalPlaybackProgress,
-  resetWatchedPlaybackBuckets,
-  setTrackedVideoContext,
-  setTrackedYoutubePlaybackInfo
+  clampForwardSeek, consumeForwardScrubWarning,
+  getMaxReachedPlaybackSecond, getTrackedYoutubeMetrics, getTrackedYoutubePlaybackState,
+  hasEarnedAutoCompletion, isForwardScrubLocked, markScrubOrJumpBreak,
+  recordNaturalPlaybackProgress, resetWatchedPlaybackBuckets, setFirstWatchScrubLock,
+  setTrackedVideoContext, setTrackedYoutubePlaybackInfo
 } from './videoWatchTracker.ts';
 
 export const SVG_ICON_PLAY =
@@ -75,20 +71,8 @@ let activeVideoWatchStatusGetter:
   | ((item: Record<string, any>) => { watched: boolean; watchCount: number; totalClubWatches: number })
   | null = null;
 
-function getTrackedPlaybackMetrics(): { dur: number; cur: number } {
-  const directVid = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
-  if (directVid) {
-    return { dur: Number(directVid.duration) || 0, cur: Number(directVid.currentTime) || 0 };
-  }
-  if (activeVimeoPlayerState.active) {
-    return { dur: Number(activeVimeoPlayerState.duration) || 0, cur: Number(activeVimeoPlayerState.currentTime) || 0 };
-  }
-  return getTrackedYoutubeMetrics();
-}
-
 export function updateEmbeddedVideoWatchStatusUi(): void {
   const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
-  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
   if (!activeVideoItemForTracking) return;
   const st = activeVideoWatchStatusGetter
     ? activeVideoWatchStatusGetter(activeVideoItemForTracking)
@@ -105,15 +89,6 @@ export function updateEmbeddedVideoWatchStatusUi(): void {
       statusBadge.style.display = 'none';
     }
   }
-  if (markBtn) {
-    if (activeVideoCompletedInOpen) {
-      markBtn.textContent = '✓ Watch Counted';
-      markBtn.className = 'btn btn-outline btn-sm';
-    } else {
-      markBtn.textContent = '✓ Mark Watched Fully';
-      markBtn.className = 'btn btn-emerald btn-sm';
-    }
-  }
 }
 
 export function triggerActiveVideoCompleted(method: 'auto' | 'manual'): void {
@@ -123,10 +98,10 @@ export function triggerActiveVideoCompleted(method: 'auto' | 'manual'): void {
     return;
   }
   activeVideoCompletedInOpen = true;
-  if (typeof activeVideoCompletionHandler === 'function') {
-    activeVideoCompletionHandler(activeVideoItemForTracking, method);
-  }
+  setFirstWatchScrubLock(false);
+  if (typeof activeVideoCompletionHandler === 'function') { activeVideoCompletionHandler(activeVideoItemForTracking, method); }
   updateEmbeddedVideoWatchStatusUi();
+  if (activeVimeoPlayerState.active) syncVimeoControlsUi();
 }
 
 export function postVimeoPlayerCommand(method: string, value?: unknown): void {
@@ -185,27 +160,19 @@ export function syncVimeoControlsUi(): void {
   const fsBtn = document.getElementById('vimeoCtrlFullscreenBtn');
 
   const isPaused = Boolean(activeVimeoPlayerState.paused);
-  if (playerFrame) {
-    playerFrame.classList.toggle('is-paused', isPaused);
-    playerFrame.classList.toggle('is-scrubbing', Boolean(activeVimeoPlayerState.isScrubbing));
-  }
-  if (playBtn) {
-    playBtn.innerHTML = isPaused ? SVG_ICON_PLAY : SVG_ICON_PAUSE;
-    playBtn.setAttribute('aria-label', isPaused ? 'Play' : 'Pause');
-    playBtn.setAttribute('title', isPaused ? 'Play' : 'Pause');
-  }
-
+  const fwdLocked = isForwardScrubLocked();
+  if (playerFrame) { playerFrame.classList.toggle('is-paused', isPaused); playerFrame.classList.toggle('is-scrubbing', Boolean(activeVimeoPlayerState.isScrubbing)); playerFrame.classList.toggle('is-forward-locked', fwdLocked); }
+  if (playBtn) { playBtn.innerHTML = isPaused ? SVG_ICON_PLAY : SVG_ICON_PAUSE; playBtn.setAttribute('aria-label', isPaused ? 'Play' : 'Pause'); playBtn.setAttribute('title', isPaused ? 'Play' : 'Pause'); }
   const dur = Math.max(0, Number(activeVimeoPlayerState.duration) || 0);
   const cur = Math.min(dur || 999999, Math.max(0, Number(activeVimeoPlayerState.currentTime) || 0));
   const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
-
-  if (scrubEl && !activeVimeoPlayerState.isScrubbing) {
-    scrubEl.max = dur > 0 ? String(Math.floor(dur * 10) / 10) : '100';
-    scrubEl.value = dur > 0 ? String(cur) : '0';
-    scrubEl.disabled = dur <= 0;
-  }
+  if (scrubEl && !activeVimeoPlayerState.isScrubbing) { scrubEl.max = dur > 0 ? String(Math.floor(dur * 10) / 10) : '100'; scrubEl.value = dur > 0 ? String(cur) : '0'; scrubEl.disabled = dur <= 0; scrubEl.title = fwdLocked ? 'Watch through once before skipping ahead' : 'Seek video timeline'; }
+  const scrubReached = document.getElementById('vimeoScrubReached');
+  if (scrubReached) scrubReached.style.width = (fwdLocked && dur > 0 ? Math.min(100, Math.max(0, (getMaxReachedPlaybackSecond() / dur) * 100)) : 100) + '%';
   if (scrubFill) scrubFill.style.width = pct + '%';
   if (scrubThumb) scrubThumb.style.left = pct + '%';
+  const miniFill = document.getElementById('vimeoMiniProgressFill');
+  if (miniFill) miniFill.style.width = pct + '%';
   if (timeEl) {
     timeEl.textContent = formatPlaybackTime(cur) + ' / ' + (dur > 0 ? formatPlaybackTime(dur) : '--:--');
   }
@@ -248,9 +215,7 @@ export function teardownActiveVimeoPlayer(): void {
   const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
   if (statusBadge) statusBadge.style.display = 'none';
   const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
-  if (playerFrame) {
-    playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing');
-  }
+  if (playerFrame) { playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing', 'is-forward-locked'); }
   const controlsBar = document.getElementById('embeddedVideoControlsBar');
   if (controlsBar) {
     controlsBar.style.display = 'none';
@@ -318,15 +283,26 @@ export function initVimeoGlobalListeners(): void {
           }
         } else if (ytData.event === 'infoDelivery' && ytData.info && typeof ytData.info === 'object') {
           const stateNum = typeof ytData.info.playerState === 'number' ? ytData.info.playerState : null;
-          const dur = Number(ytData.info.duration || 0);
-          const cur = Number(ytData.info.currentTime || 0);
-          setTrackedYoutubePlaybackInfo(stateNum, dur, cur);
-          const isPlaying = getTrackedYoutubePlaybackState() === 1;
-          recordNaturalPlaybackProgress(cur, dur, false, !isPlaying);
-          const isEnded = ytData.info.playerState === 0;
-          if (hasEarnedAutoCompletion(cur, dur, isEnded)) {
-            triggerActiveVideoCompleted('auto');
+          const prevMetrics = getTrackedYoutubeMetrics();
+          const rawDur = Number(ytData.info.duration || 0);
+          const effectiveDur = rawDur > 0 ? rawDur : prevMetrics.dur;
+          const hasCur = typeof ytData.info.currentTime === 'number' && Number.isFinite(ytData.info.currentTime);
+          const cur = hasCur ? Number(ytData.info.currentTime) : prevMetrics.cur;
+          if (hasCur && isForwardScrubLocked() && stateNum !== -1) {
+            const { clamped, blocked } = clampForwardSeek(cur, 2.5);
+            if (blocked) {
+              const ytEl = document.getElementById('afcYoutubeEmbedIframe') as HTMLIFrameElement | null;
+              ytEl?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [clamped, true] }), '*');
+              markScrubOrJumpBreak();
+              const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning');
+              return;
+            }
           }
+          setTrackedYoutubePlaybackInfo(stateNum, effectiveDur, hasCur ? cur : undefined);
+          if (hasCur || stateNum !== null) {
+            recordNaturalPlaybackProgress(cur, effectiveDur, false, getTrackedYoutubePlaybackState() !== 1);
+          }
+          if (hasEarnedAutoCompletion(cur, effectiveDur, stateNum === 0)) triggerActiveVideoCompleted('auto');
         }
         return;
       }
@@ -419,6 +395,7 @@ export function openVideoModalViewer(
   item: Record<string, any> | null | undefined,
   options?: {
     previewOnly?: boolean;
+    enforceFirstWatchNoScrub?: boolean;
     variationIndex?: number;
     onRecordHistory?: (item: Record<string, any>) => void;
     onVideoCompleted?: (item: Record<string, any>, method: 'auto' | 'manual') => void;
@@ -465,18 +442,8 @@ export function openVideoModalViewer(
   activeVideoCompletedInOpen = false;
   activeVideoCompletionHandler = options && typeof options.onVideoCompleted === 'function' ? options.onVideoCompleted : null;
   activeVideoWatchStatusGetter = options && typeof options.getVideoWatchStatus === 'function' ? options.getVideoWatchStatus : null;
-  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
-  if (markBtn) {
-    markBtn.style.display = options && options.previewOnly ? 'none' : 'inline-flex';
-    markBtn.onclick = () => {
-      const check = evaluateManualWatchEligibility(activeVideoCompletedInOpen, getTrackedPlaybackMetrics());
-      if (!check.allowed) {
-        showToast(check.message || 'Watch through the clip without skipping ahead first.', 'warning');
-        return;
-      }
-      triggerActiveVideoCompleted('manual');
-    };
-  }
+  const alreadyWatched = Boolean(activeVideoWatchStatusGetter && activeVideoWatchStatusGetter(trackedItem)?.watched);
+  setFirstWatchScrubLock(Boolean(options?.enforceFirstWatchNoScrub) && !options?.previewOnly && !alreadyWatched);
   updateEmbeddedVideoWatchStatusUi();
 
   if (titleEl) titleEl.textContent = item.title || 'Training Video';
@@ -536,20 +503,12 @@ export function openVideoModalViewer(
     const directVidEl = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
     if (directVidEl) {
       directVidEl.muted = startMuted;
-      directVidEl.addEventListener('seeking', markScrubOrJumpBreak);
+      const clampDirectSeek = () => { const { clamped, blocked } = clampForwardSeek(directVidEl.currentTime, 1.25); if (blocked) { directVidEl.currentTime = clamped; const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning'); } return blocked; };
+      directVidEl.addEventListener('seeking', () => { markScrubOrJumpBreak(); clampDirectSeek(); });
       directVidEl.addEventListener('seeked', markScrubOrJumpBreak);
       directVidEl.addEventListener('pause', markScrubOrJumpBreak);
-      directVidEl.addEventListener('ended', () => {
-        if (hasEarnedAutoCompletion(directVidEl.duration || directVidEl.currentTime, directVidEl.duration, true)) {
-          triggerActiveVideoCompleted('auto');
-        }
-      });
-      directVidEl.addEventListener('timeupdate', () => {
-        recordNaturalPlaybackProgress(directVidEl.currentTime, directVidEl.duration, directVidEl.seeking, directVidEl.paused);
-        if (hasEarnedAutoCompletion(directVidEl.currentTime, directVidEl.duration, false)) {
-          triggerActiveVideoCompleted('auto');
-        }
-      });
+      directVidEl.addEventListener('ended', () => { if (!clampDirectSeek() && hasEarnedAutoCompletion(directVidEl.duration || directVidEl.currentTime, directVidEl.duration, true)) triggerActiveVideoCompleted('auto'); });
+      directVidEl.addEventListener('timeupdate', () => { if (clampDirectSeek()) return; recordNaturalPlaybackProgress(directVidEl.currentTime, directVidEl.duration, directVidEl.seeking, directVidEl.paused); if (hasEarnedAutoCompletion(directVidEl.currentTime, directVidEl.duration, false)) triggerActiveVideoCompleted('auto'); });
     }
   } else if (isVimeoSourceUrl(rawUrl)) {
     const vimeoMeta = extractVimeoMeta(rawUrl);
@@ -574,7 +533,8 @@ export function openVideoModalViewer(
         '<iframe id="afcVimeoEmbedIframe" src="' + escapeHtml(lockedEmbedSrc) + '" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block;pointer-events:none;"></iframe>' +
         '<div id="vimeoInteractionShield" class="vimeo-shield-overlay" oncontextmenu="return false;">' +
           '<div id="vimeoCenterPlayBadge" class="vimeo-center-play-badge">' + SVG_ICON_CENTER_PLAY + '</div>' +
-        '</div>';
+        '</div>' +
+        '<div class="vimeo-mini-progress" aria-hidden="true"><div id="vimeoMiniProgressFill" class="vimeo-mini-progress-fill"></div></div>';
 
       if (controlsBar) {
         controlsBar.style.display = 'flex';
@@ -583,6 +543,7 @@ export function openVideoModalViewer(
           '<div id="vimeoScrubOuter" class="vimeo-scrub-outer">' +
             '<div id="vimeoScrubHoverTip" class="vimeo-scrub-hover-tip">0:00</div>' +
             '<div class="vimeo-scrub-track">' +
+              '<div id="vimeoScrubReached" class="vimeo-scrub-reached"></div>' +
               '<div id="vimeoScrubFill" class="vimeo-scrub-fill"></div>' +
               '<div id="vimeoScrubThumb" class="vimeo-scrub-thumb"></div>' +
             '</div>' +
@@ -677,30 +638,33 @@ export function openVideoModalViewer(
         }
 
         if (scrubEl) {
+          const resolveScrubVal = () => {
+            const { clamped, blocked } = clampForwardSeek(Number(scrubEl.value) || 0, 0.5);
+            if (blocked) { scrubEl.value = String(clamped); const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning'); }
+            return clamped;
+          };
           scrubEl.addEventListener('input', () => {
-            activeVimeoPlayerState.isScrubbing = true;
-            markScrubOrJumpBreak();
-            const val = Number(scrubEl.value) || 0;
-            activeVimeoPlayerState.currentTime = val;
-            syncVimeoControlsUi();
+            activeVimeoPlayerState.isScrubbing = true; markScrubOrJumpBreak();
+            const val = resolveScrubVal();
+            activeVimeoPlayerState.currentTime = val; syncVimeoControlsUi();
             if (scrubHoverTip && activeVimeoPlayerState.duration > 0) {
-              const pct = Math.min(100, Math.max(0, (val / activeVimeoPlayerState.duration) * 100));
-              scrubHoverTip.textContent = formatPlaybackTime(val);
-              scrubHoverTip.style.left = pct + '%';
-              scrubHoverTip.classList.add('show');
+              scrubHoverTip.textContent = formatPlaybackTime(val); scrubHoverTip.style.left = Math.min(100, Math.max(0, (val / activeVimeoPlayerState.duration) * 100)) + '%'; scrubHoverTip.classList.add('show');
             }
             revealVimeoControls(3000);
           });
-          scrubEl.addEventListener('change', () => {
+          const finishScrub = () => {
+            if (!activeVimeoPlayerState.isScrubbing) return;
             markScrubOrJumpBreak();
-            const val = Number(scrubEl.value) || 0;
-            activeVimeoPlayerState.currentTime = val;
-            activeVimeoPlayerState.isScrubbing = false;
+            const val = resolveScrubVal();
+            activeVimeoPlayerState.currentTime = val; activeVimeoPlayerState.isScrubbing = false;
             if (scrubHoverTip) scrubHoverTip.classList.remove('show');
-            postVimeoPlayerCommand('setCurrentTime', val);
-            syncVimeoControlsUi();
-            revealVimeoControls(2400);
-          });
+            postVimeoPlayerCommand('setCurrentTime', val); syncVimeoControlsUi(); revealVimeoControls(2400);
+          };
+          scrubEl.addEventListener('change', finishScrub);
+          scrubEl.addEventListener('pointerup', finishScrub);
+          scrubEl.addEventListener('pointercancel', finishScrub);
+          scrubEl.addEventListener('touchend', finishScrub);
+          scrubEl.addEventListener('blur', finishScrub);
         }
 
         if (volBtn) {

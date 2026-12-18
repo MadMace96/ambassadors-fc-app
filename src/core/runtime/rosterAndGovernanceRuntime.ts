@@ -27,6 +27,8 @@ import {
 } from '../../features/governance/index.ts';
 import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { normalizeHexColor, saveCalendarHiddenTeams } from '../../features/calendar/index.ts';
+import { findPreviewedPlayerInRoster, getPreviewedPlayer } from '../playerPreview.ts';
+import { createPlayerPreviewController } from '../../features/roster/playerPreviewController.ts';
 import {
   openPlayerProfileModalController,
   recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase,
@@ -160,7 +162,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     const notif = buildClubNotificationRecord(input, state.currentUser);
     state.clubNotifications = [notif, ...existing].slice(0, 60);
     saveClubNotificationsLocal(state.clubNotifications);
-    if (notif.actorEmail) markNotificationReadForUser(notif.actorEmail, notif.id);
+    if (notif.actorEmail && !(input.kind === 'video_watched' && getPreviewedPlayer())) markNotificationReadForUser(notif.actorEmail, notif.id);
     refreshNotificationsBadge();
     void dispatchPushToServer(notif, state.auth, () => deps.ensureFirebaseAuthReady());
     void deps.persistCurrentTeamState();
@@ -240,26 +242,17 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       renderRoster,
       renderSessionParts: () => deps.renderSessionParts(),
       renderGameRoster: () => deps.renderGameRoster(),
-      renderGamePitch: () => deps.renderGamePitch(),
-      renderSubLogList: () => deps.renderSubLogList(),
-      openCustomPromptModal,
-      showToast,
-      onStateSync: (idx, tabKey) => {
-        state.activeAttendanceProfilePlayerIdx = idx;
-        state.activePlayerProfileTabKey = tabKey || 'profile';
-      },
+      renderGamePitch: () => deps.renderGamePitch(), renderSubLogList: () => deps.renderSubLogList(), openCustomPromptModal, showToast,
+      onStateSync: (idx, tabKey) => { state.activeAttendanceProfilePlayerIdx = idx; state.activePlayerProfileTabKey = tabKey || 'profile'; },
       onTabChange: switchPlayerProfileTab,
       onCloseProfile: () => {
-        const playerAttModal = document.getElementById('playerAttendanceModal');
-        if (playerAttModal) {
-          playerAttModal.classList.remove('open', 'active');
-        }
-        const targetTab = state.playerProfileReturnTab || 'roster';
-        if (typeof deps.switchTab === 'function') deps.switchTab(targetTab);
+        document.getElementById('playerAttendanceModal')?.classList.remove('open', 'active');
+        if (typeof deps.switchTab === 'function') deps.switchTab(state.playerProfileReturnTab || 'roster');
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       }
-    });
+    }); playerPreviewCtrl.bindPreviewButton(playerIdx);
   }
+  const playerPreviewCtrl = createPlayerPreviewController({ getCurrentUser: () => state.currentUser, getActiveTeamName: () => state.activeTeamName, getRosterPlayers: () => state.rosterPlayers, getPlayerProfileReturnTab: () => state.playerProfileReturnTab, getAdminViewModePrefs: () => state.adminViewModePrefs, computeUserPermissions: (em, opts) => deps.computeUserPermissions(em, opts), saveAdminViewModePrefs: () => deps.saveAdminViewModePrefs(), applyAccessControlUI: () => deps.applyAccessControlUI(), renderCalendar: () => deps.renderCalendar(), renderDrillLibrary: () => deps.renderDrillLibrary(), renderVideoLibrary: () => deps.renderVideoLibrary(), renderRoster, renderGameRoster: () => deps.renderGameRoster(), renderGamePitch: () => deps.renderGamePitch(), renderSettingsPanel, refreshNotificationsBadge, switchTab: deps.switchTab, showToast });
 
   function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null, returnTab = 'calendar') {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
@@ -446,6 +439,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   }
 
   function findMatchingRosterPlayer(candidateNames?: string[]): { player: Record<string, any> | null; index: number } {
+    if (state.currentUserRole === 'Player' && getPreviewedPlayer()) return findPreviewedPlayerInRoster(state.rosterPlayers);
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
     const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
     const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
@@ -979,6 +973,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     reconcileUserAccessProfilesToActiveRoster();
     renderRosterView({
       rosterPlayers: state.rosterPlayers,
+      getRosterPlayers: () => state.rosterPlayers,
       activeTeamName: state.activeTeamName,
       masterRosterStatusFilter: state.masterRosterStatusFilter,
       masterRosterPosFilter: state.masterRosterPosFilter,

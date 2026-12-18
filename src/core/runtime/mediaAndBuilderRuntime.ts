@@ -57,8 +57,8 @@ import {
   syncVideosFromGoogleSheetTask,
   teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
-import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
-import type { AppState } from '../appState.ts';
+import { connectGoogleDriveAccount } from '../driveOAuthClient.ts'; import type { AppState } from '../appState.ts';
+import { notifyPlayerVideoWatched } from '../../features/videos/index.ts';
 import {
   type ClubEngagementStore,
   getSessionReviewSummary,
@@ -185,6 +185,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   function openVideoItemInModal(item: any, options?: any) {
     openVideoModalViewer(item, {
       ...(options || {}),
+      enforceFirstWatchNoScrub: state.currentUserRole === 'Player',
       onRecordHistory: recordWatchedFilmInHistory,
       getVideoWatchStatus: targetItem => {
         const { email } = getActiveUserIdentity();
@@ -206,17 +207,10 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
           role,
           method
         });
-        state.clubEngagement = res.store;
-        void deps.persistCurrentTeamState();
-        renderVideoLibrary();
-        if (isSessionBuilderModalOpen()) renderSessionParts();
-        showToast(
-          (method === 'manual' ? 'Marked watched: ' : 'Completed video: ') +
-            (targetItem.title || 'Training Video') +
-            ' (' +
-            res.watchCount +
-            '×)'
-        );
+        state.clubEngagement = res.store; void deps.persistCurrentTeamState();
+        notifyPlayerVideoWatched({ role, email, displayName: name, teamName: state.activeTeamName || '', targetItem, method, watchCount: res.watchCount, rosterPlayers: state.rosterPlayers, userAccessRegistry: state.userAccessRegistry, publishActivityNotification: deps.publishActivityNotification });
+        renderVideoLibrary(); if (isSessionBuilderModalOpen()) renderSessionParts();
+        showToast((method === 'manual' ? 'Marked watched: ' : 'Completed video: ') + (targetItem.title || 'Training Video') + ' (' + res.watchCount + '×)');
       }
     });
   }
@@ -645,15 +639,14 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       openVideoMetadataModal,
       openSendVideoToPlayerModal: vidItem =>
         openSendLibraryVideoToPlayerModal(vidItem, {
-          activeTeamName: state.activeTeamName,
-          currentUser: state.currentUser,
-          rosterPlayers: state.rosterPlayers as any[],
-          teamFilmLinks: state.teamFilmLinks,
-          userAccessRegistry: state.userAccessRegistry,
+          activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
+          rosterPlayers: state.rosterPlayers as any[], teamFilmLinks: state.teamFilmLinks,
+          userAccessRegistry: state.userAccessRegistry, cloudSnapshots: state.latestCloudTeamSnapshots,
+          saveTeamSnapshotLocally: deps.saveTeamSnapshotLocally,
+          writeMergedTeamSnapshotToCloud: deps.writeMergedTeamSnapshotToCloud,
           publishActivityNotification: deps.publishActivityNotification,
           onPersistTeamState: () => deps.persistCurrentTeamState({ immediate: true }),
-          onRefreshFilmTab: () => renderVideoLibrary(),
-          showToast
+          onRefreshFilmTab: () => renderVideoLibrary(), showToast
         }),
       openCustomConfirmModal,
       copyTextToClipboard,

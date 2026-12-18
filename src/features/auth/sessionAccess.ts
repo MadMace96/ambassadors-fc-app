@@ -1,4 +1,4 @@
-import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts'; import { clearPreviewedPlayer } from '../../core/playerPreview.ts';
 import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
@@ -223,7 +223,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const myProfileBtn = document.getElementById('openMyPlayerProfileBtn');
   if (myProfileBtn) myProfileBtn.style.display = 'none';
 
-  const showMobilePreviewBtn = Boolean(isClubAdmin && !isPendingApproval && !isDeniedApproval);
+  const showMobilePreviewBtn = Boolean((isClubAdmin || isBaseAdmin) && !isPendingApproval && !isDeniedApproval);
   const topBarMobileBtn = document.getElementById('topBarMobilePreviewBtn');
   if (topBarMobileBtn) topBarMobileBtn.style.display = showMobilePreviewBtn ? 'inline-flex' : 'none';
   const settingsMobileBtn = document.getElementById('openMobilePreviewFromSettingsBtn');
@@ -250,7 +250,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
           canShowPlusMenu: false,
           hideArrows: true,
           onSelectPhase: nextRoleRaw => {
-            const nextRole = (nextRoleRaw || 'Club Admin') as AdminPreviewRole;
+            const nextRole = (nextRoleRaw || 'Club Admin') as AdminPreviewRole; clearPreviewedPlayer();
             ctx.adminViewModePrefs.previewRole = nextRole;
             ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
             if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();

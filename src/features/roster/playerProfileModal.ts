@@ -15,7 +15,7 @@ import { canManageDepthChart, normalizePositionTagList, readDepthRankingsFromDom
 import { getPlayerAttendanceStats } from './playerAttendance.ts';
 import { mountPositionMultiSelectDropdown } from './positionMultiSelect.ts';
 import { applyProfileInitialSectionState, bindPlayerAttendanceSheetForProfile } from './playerAttendanceSheet.ts';
-import { printPlayerFeedbackHandout, renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
+import { renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
 import { bindAndRenderPlayerFeedbackAndAttendanceTabs } from './playerProfileLogsTab.ts';
 import { bindAndRenderPlayerVeoClipsTab, populatePlayerVeoSkillSuggestions } from './playerProfileVeoTab.ts';
@@ -270,6 +270,17 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     onChange: nextPos => {
       if (posInp) posInp.value = nextPos.join(', ');
       renderPlayerDepthChartEditor({ player, positions: nextPos, currentUserRole });
+    },
+    onDone: finalPos => {
+      if (isPlayerRole) return;
+      const stamp = Date.now();
+      Object.assign(player, { positions: [...finalPos], positionsUpdatedAt: stamp, rubricRole: resolveRubricRoleFromPositions(finalPos), updatedAt: stamp });
+      if (posInp) posInp.value = finalPos.join(', ');
+      renderPlayerDepthChartEditor({ player, positions: finalPos, currentUserRole });
+      if (typeof syncPlayerToPermanentRegistry === 'function') syncPlayerToPermanentRegistry(player);
+      syncMasterRosterToGameDay(); persistCurrentTeamState({ immediate: true });
+      refreshModalHeader(); renderRoster(); renderGameRoster(); renderGamePitch();
+      showToast('Saved positions for ' + formatPlayerShortName(player.name) + (finalPos.length ? ': ' + finalPos.join(', ') : ' (Cleared)'));
     }
   });
   renderPlayerDepthChartEditor({ player, positions: initialPositions, currentUserRole });
@@ -339,7 +350,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       player.jerseyNumber = nextJersey;
       player.positions = nextPos;
       if (posInp) posInp.value = nextPos.join(', ');
-      player.updatedAt = Date.now();
+      player.positionsUpdatedAt = player.updatedAt = Date.now();
       const resolvedRole = resolveRubricRoleFromPositions(player.positions);
       player.rubricRole = resolvedRole;
       if (player.evaluations && typeof player.evaluations === 'object') {
@@ -436,11 +447,6 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     reopenAttendanceTab: () => openPlayerProfileModalController({ ...ctx, initialTab: 'attendance', focusFieldId: undefined })
   });
 
-  const printBtn = document.getElementById('printPlayerProfileBtn');
-  if (printBtn) {
-    printBtn.onclick = () => printPlayerFeedbackHandout({ player, stats, activeEvalWindowTab, activeTeamName, clubBranding });
-  }
-
   bindPlayerAttendanceSheetForProfile({
     player,
     isReadOnlyForPlayer: isNotesReadOnly,
@@ -456,15 +462,10 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.remove('active'));
   modal.classList.add('active', 'open');
 
-  const closeBtn = document.getElementById('closePlayerAttModalBtn');
   const doneBtn = document.getElementById('donePlayerAttModalBtn');
-  if (closeBtn) {
-    closeBtn.innerHTML =
-      returnTab === 'profile' ? '&larr; Back to Profile' : returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
-  }
   if (doneBtn) {
-    doneBtn.textContent =
-      returnTab === 'profile' ? 'Done / Back to Profile' : returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
+    doneBtn.innerHTML =
+      returnTab === 'profile' ? '&larr; Back to Profile' : returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
   }
 
   const resetTopScroll = () => {

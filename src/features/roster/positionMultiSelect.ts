@@ -8,7 +8,7 @@ export interface PositionGroupDef {
 export const POSITION_DROPDOWN_GROUPS: PositionGroupDef[] = [
   { label: 'Goalkeeper', positions: ['GK'] },
   { label: 'Center-Back', positions: ['CB', 'LCB', 'RCB'] },
-  { label: 'Wing-Back', positions: ['WB', 'LWB', 'RWB'] },
+  { label: 'Fullback', positions: ['WB', 'LWB', 'RWB'] },
   { label: 'Center Mid', positions: ['CM', 'LCM', 'RCM'] },
   { label: 'Attacking Mid', positions: ['AM', 'LAM', 'RAM'] },
   { label: 'Striker', positions: ['ST', 'LS', 'RS'] }
@@ -19,9 +19,9 @@ const POSITION_NAME_MAP: Record<string, string> = {
   CB: 'Center-Back',
   LCB: 'Left Center-Back',
   RCB: 'Right Center-Back',
-  WB: 'Wing-Back',
-  LWB: 'Left Wing-Back',
-  RWB: 'Right Wing-Back',
+  WB: 'Fullback',
+  LWB: 'Left Fullback',
+  RWB: 'Right Fullback',
   CM: 'Center Mid',
   LCM: 'Left Center Mid',
   RCM: 'Right Center Mid',
@@ -46,7 +46,7 @@ const SIDE_ROLE_SHORT_LABELS: Record<string, string> = {
   CB: 'Any Center-Back',
   LCB: 'Left Side',
   RCB: 'Right Side',
-  WB: 'Any Wing-Back',
+  WB: 'Any Fullback',
   LWB: 'Left Side',
   RWB: 'Right Side',
   CM: 'Any Center Mid',
@@ -90,36 +90,21 @@ export function closePositionMultiSelectMenu(restoreFocus = false): void {
   }
 }
 
-function positionPosMenu(anchorBtn: HTMLElement, menu: HTMLDivElement): void {
+function positionPosMenu(menu: HTMLDivElement): void {
   if (menu.classList.contains('is-sheet')) {
     menu.style.visibility = 'visible';
     return;
   }
-  const rect = anchorBtn.getBoundingClientRect();
-  const margin = 8;
-  const gap = 6;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const targetWidth = Math.min(Math.max(rect.width, 290), 360, vw - margin * 2);
+  const margin = 16;
+  const targetWidth = Math.min(720, Math.max(360, vw - margin * 2));
+  const maxHeight = Math.max(320, Math.min(760, vh - margin * 2));
   menu.style.width = Math.round(targetWidth) + 'px';
-  menu.style.visibility = 'hidden';
-  menu.style.top = '0px';
-  menu.style.left = '0px';
-
-  const measuredHeight = menu.getBoundingClientRect().height || 300;
-  const spaceBelow = vh - rect.bottom - margin - gap;
-  const spaceAbove = rect.top - margin - gap;
-  const openAbove = spaceBelow < Math.min(measuredHeight, 260) && spaceAbove > spaceBelow;
-  const availHeight = Math.max(180, Math.min(460, openAbove ? spaceAbove : spaceBelow));
-  menu.style.maxHeight = Math.round(availHeight) + 'px';
-
-  const finalHeight = Math.min(measuredHeight, availHeight);
-  const top = openAbove
-    ? Math.max(margin, rect.top - gap - finalHeight)
-    : Math.min(vh - margin - finalHeight, rect.bottom + gap);
-  const left = Math.max(margin, Math.min(rect.left, vw - margin - targetWidth));
-  menu.style.top = Math.round(top) + 'px';
-  menu.style.left = Math.round(left) + 'px';
+  menu.style.maxHeight = Math.round(maxHeight) + 'px';
+  menu.style.top = '50%';
+  menu.style.left = '50%';
+  menu.style.transform = 'translate(-50%, -50%)';
   menu.style.visibility = 'visible';
 }
 
@@ -130,9 +115,10 @@ export function openPositionMultiSelectMenu(opts: {
   disabled?: boolean;
   maxSelections?: number;
   onChange: (nextPositions: string[]) => void;
+  onDone?: (finalPositions: string[]) => void;
   onClose?: () => void;
 }): void {
-  const { anchorBtn, title = 'Select Positions', disabled = false, maxSelections, onChange, onClose } = opts;
+  const { anchorBtn, title = 'Select Positions', disabled = false, maxSelections, onChange, onDone, onClose } = opts;
   if (disabled) return;
   const wasSame = Boolean(activePosMenu && activePosMenu.anchorBtn === anchorBtn && activePosMenu.menu.isConnected);
   closePositionMultiSelectMenu(false);
@@ -170,32 +156,34 @@ export function openPositionMultiSelectMenu(opts: {
         '<button type="button" class="pos-dd-clear-btn"' + (currentList.length === 0 ? ' disabled' : '') + '>Clear</button>' +
       '</div>' +
       '<div class="pos-dd-scroll">' +
-        groups
-          .map(
-            g =>
-              '<div class="pos-dd-group">' +
-                '<div class="pos-dd-group-label">' + escapeHtml(g.label) + '</div>' +
-                '<div class="pos-dd-options-grid">' +
-                  g.positions
-                    .map((pos, posIdx) => {
-                      const isSel = selectedSet.has(pos);
-                      const fullDesc = POSITION_NAME_MAP[pos] || pos;
-                      const isThreeSplitGroup = g.positions.length === 3 && SIDE_ROLE_SHORT_LABELS[pos];
-                      const displayDesc = isThreeSplitGroup ? SIDE_ROLE_SHORT_LABELS[pos] : fullDesc;
-                      const isFullRow = g.positions.length === 1 || (g.positions.length === 3 && posIdx === 0);
-                      return (
-                        '<label class="pos-dd-option' + (isSel ? ' is-checked' : '') + (isFullRow ? ' is-full-row' : '') + '" title="' + escapeHtml(fullDesc) + '">' +
-                          '<input type="checkbox" class="pos-dd-cb" value="' + escapeHtml(pos) + '"' + (isSel ? ' checked' : '') + ' />' +
-                          '<span class="pos-dd-code">' + escapeHtml(pos) + '</span>' +
-                          '<span class="pos-dd-desc">' + escapeHtml(displayDesc) + '</span>' +
-                        '</label>'
-                      );
-                    })
-                    .join('') +
-                '</div>' +
-              '</div>'
-          )
-          .join('') +
+        '<div class="pos-dd-groups-grid">' +
+          groups
+            .map(
+              g =>
+                '<div class="pos-dd-group' + (g.label === 'Other' ? ' is-full-span' : '') + '">' +
+                  '<div class="pos-dd-group-label">' + escapeHtml(g.label) + '</div>' +
+                  '<div class="pos-dd-options-grid">' +
+                    g.positions
+                      .map((pos, posIdx) => {
+                        const isSel = selectedSet.has(pos);
+                        const fullDesc = POSITION_NAME_MAP[pos] || pos;
+                        const isThreeSplitGroup = g.positions.length === 3 && SIDE_ROLE_SHORT_LABELS[pos];
+                        const displayDesc = isThreeSplitGroup ? SIDE_ROLE_SHORT_LABELS[pos] : fullDesc;
+                        const isFullRow = g.positions.length === 1 || (g.positions.length === 3 && posIdx === 0);
+                        return (
+                          '<label class="pos-dd-option' + (isSel ? ' is-checked' : '') + (isFullRow ? ' is-full-row' : '') + '" title="' + escapeHtml(fullDesc) + '">' +
+                            '<input type="checkbox" class="pos-dd-cb" value="' + escapeHtml(pos) + '"' + (isSel ? ' checked' : '') + ' />' +
+                            '<span class="pos-dd-code">' + escapeHtml(pos) + '</span>' +
+                            '<span class="pos-dd-desc">' + escapeHtml(displayDesc) + '</span>' +
+                          '</label>'
+                        );
+                      })
+                      .join('') +
+                  '</div>' +
+                '</div>'
+            )
+            .join('') +
+        '</div>' +
       '</div>' +
       '<div class="pos-dd-footer">' +
         '<span class="pos-dd-hint">First selected = Primary position</span>' +
@@ -239,6 +227,7 @@ export function openPositionMultiSelectMenu(opts: {
     if (doneBtn) {
       doneBtn.onclick = e => {
         e.stopPropagation();
+        if (typeof onDone === 'function') onDone([...currentList]);
         closePositionMultiSelectMenu(true);
       };
     }
@@ -247,22 +236,19 @@ export function openPositionMultiSelectMenu(opts: {
   renderMenuBody();
 
   const isSheet = window.innerWidth <= 720 || document.documentElement.classList.contains('mobile-preview-frame');
-  let backdrop: HTMLDivElement | null = null;
-  if (isSheet) {
-    backdrop = document.createElement('div');
-    backdrop.className = 'pos-dd-backdrop';
-    backdrop.onclick = e => {
-      e.stopPropagation();
-      closePositionMultiSelectMenu(false);
-    };
-    document.body.appendChild(backdrop);
-    menu.classList.add('is-sheet');
-  }
+  const backdrop = document.createElement('div');
+  backdrop.className = 'pos-dd-backdrop';
+  backdrop.onclick = e => {
+    e.stopPropagation();
+    closePositionMultiSelectMenu(false);
+  };
+  document.body.appendChild(backdrop);
+  if (isSheet) menu.classList.add('is-sheet');
 
   document.body.appendChild(menu);
   anchorBtn.setAttribute('aria-expanded', 'true');
   anchorBtn.classList.add('is-open');
-  positionPosMenu(anchorBtn, menu);
+  positionPosMenu(menu);
 
   const onDocClick = (e: MouseEvent) => {
     const target = e.target as Node | null;
@@ -281,7 +267,16 @@ export function openPositionMultiSelectMenu(opts: {
       closePositionMultiSelectMenu(false);
       return;
     }
-    positionPosMenu(anchorBtn, menu);
+    const nextSheet = window.innerWidth <= 720 || document.documentElement.classList.contains('mobile-preview-frame');
+    menu.classList.toggle('is-sheet', nextSheet);
+    if (nextSheet) {
+      menu.style.transform = '';
+      menu.style.top = '';
+      menu.style.left = '';
+      menu.style.width = '';
+      menu.style.maxHeight = '';
+    }
+    positionPosMenu(menu);
   };
 
   setTimeout(() => document.addEventListener('click', onDocClick, true), 0);
@@ -318,6 +313,7 @@ export function mountPositionMultiSelectDropdown(
     compact?: boolean;
     maxSelections?: number;
     onChange: (nextPositions: string[]) => void;
+    onDone?: (finalPositions: string[]) => void;
   }
 ): MountedPositionMultiSelect {
   let current = Array.from(
@@ -375,6 +371,9 @@ export function mountPositionMultiSelectDropdown(
               cntEl.remove();
             }
             opts.onChange(next);
+          },
+          onDone: finalPos => {
+            if (typeof opts.onDone === 'function') opts.onDone(finalPos);
           }
         });
       };

@@ -306,8 +306,7 @@
           <!-- 360° Player Profile Controls -->
           <div class="sticky-ctx-group" data-sticky-ctx="profile">
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="donePlayerAttModalBtn">&larr; Back</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn top-att-tally-btn sticky-menu-trigger" id="topBarAttTallyBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="playerAttendanceCalendarSheet" title="View event attendance calendar">Att: 0/0 &#9662;</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="printPlayerProfileBtn" title="Generate 1-page printable player feedback handout">&#128424; <span class="sticky-hide-mobile">Print </span>Handout</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn top-att-tally-btn sticky-menu-trigger" id="topBarAttTallyBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="playerAttendanceCalendarSheet" title="View attendance calendar" aria-label="Attendance">0/0</button>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
           </div>
         </div>
@@ -780,7 +779,7 @@
                 <option value="ALL">Select Position</option>
                 <option value="GK">GK — Goalkeeper</option>
                 <option value="CB">CB — Center-Back</option>
-                <option value="WB">WB — Wing-Back</option>
+                <option value="WB">WB — Fullback</option>
                 <option value="CM">CM — Center Mid</option>
                 <option value="AM">AM — Attacking Mid</option>
                 <option value="ST">ST — Striker</option>
@@ -806,8 +805,8 @@
     <section id="playerAttendanceModal" class="workspace-section profile-fullpage-view" aria-label="360° Player Profile">
       <div class="card" style="margin-bottom:18px;">
         <div class="profile-fullpage-header">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-            <button type="button" class="btn btn-outline btn-sm" id="closePlayerAttModalBtn">&larr; Back to Roster</button>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;">
+            <button type="button" class="btn btn-primary btn-sm" id="previewAsPlayerBtn" style="display:none;" title="Switch into Player view as this player to see and test what they see">Preview as Player</button>
           </div>
           <div style="margin-top:12px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
@@ -1172,7 +1171,7 @@
             <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Profile</h2>
             <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Your personal account identity, photo, and bio.</p>
           </div>
-          <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.72rem;padding:3px 8px;">v4.7.1</span>
+          <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.72rem;padding:3px 8px;">v4.9.1</span>
         </div>
 
         <div class="card-body settings-revamp-body">
@@ -1563,7 +1562,7 @@
                   <span class="version-accordion-subtitle">Expand to view completed features by category &amp; release history</span>
                 </div>
                 <div class="version-accordion-meta">
-                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.7.1</span>
+                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.9.1</span>
                   <span id="adminFeatureCountBadge" class="badge badge-emerald">7 Categories</span>
                   <span class="version-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
@@ -2626,7 +2625,6 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <span id="embeddedVideoWatchedStatusBadge" class="badge badge-navy" style="display:none;"></span>
-          <button type="button" class="btn btn-emerald btn-sm" id="markVideoWatchedFullyBtn">&#10003; Mark Watched Fully</button>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="doneEmbeddedVideoBtn">Close Player</button>
       </div>
@@ -2905,27 +2903,31 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
     </div>
   </div>
 
-  <!-- Role-Based Guided Pop-Up Walkthrough (Anchored Coach-Mark Popover) -->
-  <div id="roleOnboardingModal" class="afc-tour-layer" role="dialog" aria-modal="false" aria-label="Guided Page Walkthrough Pop-Up">
+  <!-- Role-Based Guided Walkthrough (Sleek Non-Obstructive Corner Dock) -->
+  <div id="roleOnboardingModal" class="afc-tour-layer" role="region" aria-label="Quick Guide">
+    <button type="button" id="roleOnboardingMinimizedBtn" class="afc-tour-mini-pill" style="display:none;" aria-label="Expand Quick Guide">
+      <span id="roleIntroMiniLabel">Guide · 1/4</span>
+    </button>
     <div id="roleOnboardingPopover" class="afc-tour-popover">
-      <div id="roleIntroArrow" class="afc-tour-arrow" aria-hidden="true"></div>
       <div class="afc-tour-header">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1;">
-          <span class="badge badge-navy" id="roleIntroStepBadge" style="font-size:0.68rem;">Step 1 of 6</span>
-          <span id="roleIntroActiveBadge" style="font-size:0.7rem;font-weight:800;color:#059669;white-space:nowrap;"></span>
+        <div class="afc-tour-header-meta">
+          <span id="roleIntroStepBadge" class="afc-tour-step-meta">1 / 4</span>
           <select id="roleIntroRoleSelect" class="afc-tour-role-select" aria-label="Switch Role Guide" style="display:none;"></select>
         </div>
-        <button type="button" class="btn btn-outline btn-sm" id="closeRoleOnboardingModalBtn" aria-label="Close Guided Tour" style="padding:2px 8px;line-height:1.2;">&times;</button>
+        <div class="afc-tour-header-actions">
+          <button type="button" class="afc-tour-icon-btn" id="minimizeRoleOnboardingBtn" aria-label="Minimize guide" title="Minimize">&minus;</button>
+          <button type="button" class="afc-tour-icon-btn" id="closeRoleOnboardingModalBtn" aria-label="Close guide" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="afc-tour-progress-track" aria-hidden="true">
+        <div id="roleIntroProgressFill" class="afc-tour-progress-fill"></div>
       </div>
       <div id="roleIntroModalBody" class="afc-tour-body"></div>
       <div class="afc-tour-footer">
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn btn-outline btn-sm" id="roleIntroAcknowledgeBtn" style="padding:4px 9px;font-size:0.73rem;">Skip</button>
-          <button type="button" class="btn btn-outline btn-sm" id="roleIntroJumpPageBtn" style="display:none;padding:4px 9px;font-size:0.73rem;">Open</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn btn-outline btn-sm" id="roleIntroPrevBtn" style="padding:4px 10px;font-size:0.74rem;">&larr; Back</button>
-          <button type="button" class="btn btn-primary btn-sm" id="roleIntroNextBtn" style="padding:4px 12px;font-size:0.74rem;">Next &rarr;</button>
+        <button type="button" class="afc-tour-skip-btn" id="roleIntroAcknowledgeBtn">Skip</button>
+        <div class="afc-tour-nav-group">
+          <button type="button" class="btn btn-outline btn-sm" id="roleIntroPrevBtn">Back</button>
+          <button type="button" class="btn btn-primary btn-sm" id="roleIntroNextBtn">Next</button>
         </div>
       </div>
     </div>

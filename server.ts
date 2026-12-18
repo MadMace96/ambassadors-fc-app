@@ -23,7 +23,7 @@ function readAppVersion(): string {
   } catch {
     // ignore fallback
   }
-  return '4.7.1';
+  return '4.9.1';
 }
 
 function readProductionBuildId(distDir: string): string {

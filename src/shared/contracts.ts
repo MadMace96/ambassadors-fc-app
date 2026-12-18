@@ -382,7 +382,8 @@ export type ClubNotificationKind =
   | 'video_posted'
   | 'drill_posted'
   | 'player_review_added'
-  | 'player_film_posted';
+  | 'player_film_posted'
+  | 'video_watched';
 
 export type ClubNotificationEntityType = 'session' | 'game' | 'drill' | 'player' | 'video' | 'player_film';
 

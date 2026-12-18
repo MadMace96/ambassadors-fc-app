@@ -1,5 +1,6 @@
 import type { ClubActivityNotification, PublishNotificationInput } from '../../shared/contracts.ts';
 import { getLocalTodayIso } from '../../shared/utils/text.ts';
+import { getPreviewedPlayer } from '../../core/playerPreview.ts';
 
 export interface UserNotificationsReadState {
   readIds: Record<string, number>;
@@ -81,6 +82,8 @@ export function resolveCurrentUserPlayerNames(
   userAccessRegistry: Record<string, any> | null | undefined,
   rosterPlayers: Array<Record<string, any>> | null | undefined
 ): string[] {
+  const previewed = getPreviewedPlayer();
+  if (previewed && previewed.name) return [previewed.name];
   const email = String((currentUser && currentUser.email) || '').trim().toLowerCase();
   const displayName = String((currentUser && currentUser.displayName) || '').trim();
   const regProf = email && userAccessRegistry ? userAccessRegistry[email] : null;

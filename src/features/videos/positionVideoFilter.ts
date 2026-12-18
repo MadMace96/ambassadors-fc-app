@@ -1,6 +1,7 @@
 import type { PlayerRecord, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 import { isTrainOnlyPositionToken } from '../../shared/utils/evaluation.ts';
 import { extractYouTubeMeta, isEmbeddableVideoSource, sanitizeExternalHttpUrl } from '../../shared/utils/media.ts';
+import { findPreviewedPlayerInRoster } from '../../core/playerPreview.ts';
 
 export type PositionVideoCategory =
   | 'Culture'
@@ -79,8 +80,9 @@ export function resolveMatchedRosterPlayerForVideos(
     ? String(userAccessRegistry[email].name || '').trim().toLowerCase()
     : '';
 
-  let matched: (PlayerRecord & Record<string, any>) | null = null;
-  if (email) {
+  const previewMatch = findPreviewedPlayerInRoster(list);
+  let matched: (PlayerRecord & Record<string, any>) | null = previewMatch.player;
+  if (!matched && email) {
     matched = (list.find(p => p && String(p.email || '').trim().toLowerCase() === email) as any) || null;
   }
   const candidates = Array.from(new Set([regName, displayName].filter(Boolean)));

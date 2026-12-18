@@ -1,0 +1,102 @@
+/* Club Admin Player View Preview Banner & Trigger */
+.player-preview-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4100;
+  background: #0A2647;
+  color: #f8fafc;
+  border-top: 2px solid #38bdf8;
+  box-shadow: 0 -8px 24px rgba(10, 38, 71, 0.28);
+}
+
+.player-preview-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.player-preview-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  min-width: 0;
+}
+
+.player-preview-banner-copy strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.player-preview-banner-team {
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+.player-preview-banner-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #38bdf8;
+  flex-shrink: 0;
+}
+
+.player-preview-exit-btn {
+  background: #ffffff;
+  color: #0A2647;
+  border: 1px solid #cbd5e1;
+  font-weight: 800;
+  min-height: 34px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+
+.player-preview-exit-btn:hover {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+
+body.is-previewing-player {
+  padding-bottom: 64px;
+}
+
+#previewAsPlayerBtn {
+  white-space: nowrap;
+}
+
+html[data-resolved-theme="dark"] .player-preview-banner {
+  background: #1e293b;
+  border-top-color: #38bdf8;
+}
+
+html[data-resolved-theme="dark"] .player-preview-exit-btn {
+  background: #38bdf8;
+  color: #0f172a;
+  border-color: #7dd3fc;
+}
+
+html[data-resolved-theme="dark"] .player-preview-exit-btn:hover {
+  background: #7dd3fc;
+}
+
+@media (max-width: 600px) {
+  .player-preview-banner-inner {
+    padding: 9px 12px max(10px, env(safe-area-inset-bottom));
+  }
+  .player-preview-banner-copy {
+    font-size: 0.78rem;
+  }
+  .player-preview-exit-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+}

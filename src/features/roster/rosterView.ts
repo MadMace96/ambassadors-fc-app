@@ -16,6 +16,7 @@ export type MasterRosterSortKey = 'name' | 'jersey' | 'position' | 'school' | 'd
 
 export interface RosterViewContext {
   rosterPlayers: Array<PlayerRecord & Record<string, any>>;
+  getRosterPlayers?: () => Array<PlayerRecord & Record<string, any>>;
   activeTeamName: string;
   masterRosterStatusFilter: string;
   masterRosterPosFilter?: string;
@@ -59,6 +60,7 @@ function parseGradeSortRank(rawGrade: unknown): { num: number | null; text: stri
 export function renderRosterView(ctx: RosterViewContext): void {
   const {
     rosterPlayers,
+    getRosterPlayers,
     masterRosterPosFilter = 'ALL',
     masterRosterSortBy = 'name',
     masterRosterSortDir = 'asc',
@@ -370,31 +372,64 @@ export function renderRosterView(ctx: RosterViewContext): void {
       const i = parseInt(btn.dataset.idx || '-1', 10);
       const player = rosterPlayers[i];
       if (!player) return;
+      const targetId = player.id ? String(player.id) : '';
+      const targetNameLower = String(player.name || '').trim().toLowerCase();
+      const findLivePlayer = () => {
+        const list = typeof getRosterPlayers === 'function' ? getRosterPlayers() : rosterPlayers;
+        if (!Array.isArray(list)) return player;
+        return (
+          (targetId ? list.find(p => p && String(p.id || '') === targetId) : undefined) ||
+          (targetNameLower ? list.find(p => p && String(p.name || '').trim().toLowerCase() === targetNameLower) : undefined) ||
+          list[i] ||
+          player
+        );
+      };
       const cleanSelected = (Array.isArray(player.positions) ? player.positions : []).filter(
         (pos: string) => !isTrainOnlyPositionToken(pos)
       );
+      let latestPositions = [...cleanSelected];
       let changed = false;
+      let committedOnDone = false;
+      const commitPositions = (nextPos: string[], showConfirmation: boolean) => {
+        const livePlayer = findLivePlayer();
+        const stamp = Date.now();
+        livePlayer.positions = [...nextPos];
+        livePlayer.positionsUpdatedAt = stamp;
+        livePlayer.rubricRole = resolveRubricRoleFromPositions(nextPos);
+        livePlayer.updatedAt = stamp;
+        syncMasterRosterToGameDay();
+        persistCurrentTeamState({ immediate: true });
+        renderRoster();
+        renderGameRoster();
+        renderGamePitch();
+        if (showConfirmation) {
+          const shortName = formatPlayerShortName(livePlayer.name);
+          showToast('Saved positions for ' + shortName + (nextPos.length ? ': ' + nextPos.join(', ') : ' (Cleared)'));
+        }
+      };
       openPositionMultiSelectMenu({
         anchorBtn: btn,
         title: formatPlayerShortName(player.name) + ' • Positions',
         selected: cleanSelected,
         onChange: nextPos => {
           changed = true;
-          player.positions = nextPos;
-          player.rubricRole = resolveRubricRoleFromPositions(nextPos);
-          player.updatedAt = Date.now();
+          latestPositions = [...nextPos];
           const labelSpan = btn.querySelector('.pos-dd-inline-label');
           const nextLabel = nextPos.length ? nextPos.join('/') : (isTrainOnlyPlayer(player) ? 'Train Only' : 'Unassigned');
           if (labelSpan) labelSpan.textContent = nextLabel;
           btn.classList.toggle('is-empty', nextPos.length === 0);
-          syncMasterRosterToGameDay();
-          persistCurrentTeamState({ immediate: true });
+        },
+        onDone: finalPos => {
+          committedOnDone = true;
+          latestPositions = [...finalPos];
+          const isDiff = finalPos.join('|') !== cleanSelected.join('|');
+          if (changed || isDiff) {
+            commitPositions(finalPos, true);
+          }
         },
         onClose: () => {
-          if (changed) {
-            renderRoster();
-            renderGameRoster();
-            renderGamePitch();
+          if (changed && !committedOnDone) {
+            commitPositions(latestPositions, false);
           }
         }
       });

@@ -85,6 +85,11 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
   {
+    version: '4.9.1',
+    date: '2026-12-18',
+    note: 'v4.9.1 Release — Synced latest GitHub main: Added tactical stat pitch plotter, Game Day banner & pitch interactions, position multi-select and position video filters, Send Video modal, scrimmage swap helpers, invite expiry, pending approvals panel, and expanded settings/permissions controls.'
+  },
+  {
     version: '4.8.8',
     date: '2026-12-17',
     note: 'v4.8.8 Release — Synced from GitHub main: Added web push notification alerts and service worker support, cloud session sync merge/conflict safeguards, live session presence & recovery modals, coach assignments per session block, Team Manager session/profile access updates, calendar top agenda card, Club Hub film sub-tabs, live match stats persistence, and mobile/scrimmage full-screen layout polish.'
@@ -251,6 +256,11 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     version: '4.8.8',
     date: '2026-12-17',
     note: 'v4.8.8 Release — Synced from GitHub main: Added web push notification alerts and service worker support, cloud session sync merge/conflict safeguards, live session presence & recovery modals, coach assignments per session block, Team Manager session/profile access updates, calendar top agenda card, Club Hub film sub-tabs, live match stats persistence, and mobile/scrimmage full-screen layout polish.'
+  },
+  {
+    version: '4.9.1',
+    date: '2026-12-18',
+    note: 'v4.9.1 Release — Synced latest GitHub main: Added tactical stat pitch plotter, Game Day banner & pitch interactions, position multi-select and position video filters, Send Video modal, scrimmage swap helpers, invite expiry, pending approvals panel, and expanded settings/permissions controls.'
   }
 ];
 

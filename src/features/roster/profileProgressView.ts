@@ -15,8 +15,8 @@ import {
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
-import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts';
-import type { PlayerLearningSuiteContext } from './playerLearningSuite.ts';
+import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts'; import type { PlayerLearningSuiteContext } from './playerLearningSuite.ts';
+import { findPreviewedPlayerInRoster } from '../../core/playerPreview.ts';
 
 let activeSuiteEvalWindow: 'session_1' | 'session_2' | 'session_3' = 'session_1';
 let selectedProgressPlayerIdOrName = '';
@@ -32,7 +32,7 @@ export function resolveMatchedRosterPlayer(
   const list = Array.isArray(rosterPlayers) ? rosterPlayers : [];
   if (list.length === 0) return null;
 
-  const isPlayerViewer = viewerRole === 'Player';
+  const isPlayerViewer = viewerRole === 'Player'; if (isPlayerViewer) { const pm = findPreviewedPlayerInRoster(list); if (pm.player) return pm.player; }
   if (!isPlayerViewer && explicitOverride) {
     const byExplicit = list.find(
       p => p && (p.id === explicitOverride || String(p.name || '').toLowerCase() === explicitOverride.toLowerCase())
