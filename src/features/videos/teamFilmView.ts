@@ -3,16 +3,37 @@ import { isEmbeddableVideoSource, sanitizeExternalHttpUrl } from '../../shared/u
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 import { syncFilmSubTabsView, type ClubHubSubTab } from './clubHubSubTabs.ts';
-import { getTacticalTechnicalYouTubeVideos, renderVideoLibraryView } from './libraryView.ts';
+import { renderVideoLibraryView } from './libraryView.ts';
+import { getPositionScopedVideosForPlayer, resolveMatchedRosterPlayerForVideos } from './positionVideoFilter.ts';
 
-const TEAM_FILM_CATEGORIES = ['Personal Review', 'Match Film', 'Training Clip', '1-on-1 Feedback'];
+const TEAM_FILM_CATEGORIES = ['Team Film', 'Match Review', 'Personal Review'];
 
 let editingLinkId: string | null = null;
 let searchQuery = '';
-let playerFilter = 'ALL';
 let categoryFilter = 'ALL';
 let myClipsOnly = false;
 let myClipsAutoKey = '';
+let lastRenderedTeamName = '';
+
+function normalizeTeamFilmCategory(raw?: string): string {
+  const clean = String(raw || '').trim();
+  const lower = clean.toLowerCase();
+  if (!lower || lower === 'team film' || lower === 'training clip') return 'Team Film';
+  if (lower === 'match review' || lower === 'match film') return 'Match Review';
+  if (lower === 'personal review' || lower === '1-on-1 feedback') return 'Personal Review';
+  return clean;
+}
+
+function scopeTeamFilmLinks(links: TeamFilmLinkRecord[] | null | undefined, activeTeamName: string): TeamFilmLinkRecord[] {
+  const arr = Array.isArray(links) ? links : [];
+  const teamNorm = String(activeTeamName || '').trim().toLowerCase();
+  if (!teamNorm) return arr;
+  return arr.filter(link => {
+    if (!link) return false;
+    const linkTeamNorm = String(link.teamName || '').trim().toLowerCase();
+    return !linkTeamNorm || linkTeamNorm === teamNorm;
+  });
+}
 
 export interface TeamFilmLibraryContext {
   activeTeamName: string;
@@ -25,6 +46,7 @@ export interface TeamFilmLibraryContext {
   userAccessRegistry?: Record<string, any>;
   publishActivityNotification?: (input: PublishNotificationInput) => void;
   onSelectTeam: (teamName: string) => void;
+  onMoveLinkToTeam?: (link: TeamFilmLinkRecord, targetTeamName: string, fromTeamName: string) => Promise<void> | void;
   onPersistTeamState: () => Promise<void> | void;
   onRefreshFilmTab: () => void;
   openVideoItemInModal: (item: Record<string, any>) => void;
@@ -53,6 +75,7 @@ export interface FilmWorkspaceContext extends TeamFilmLibraryContext {
   videoVisibleLimit: number;
   setVideoVisibleLimit: (val: number) => void;
   openVideoMetadataModal: (item: Record<string, any>) => void;
+  openSendVideoToPlayerModal?: (item: Record<string, any>) => void;
   getVideoWatchCardStatus?: (item: Record<string, any>) => {
     userWatched: boolean;
     userCount: number;
@@ -106,12 +129,11 @@ function filterAndSortTeamLinks(
     .filter(link => {
       if (!link) return false;
       const pName = String(link.playerName || '').trim();
+      const cat = normalizeTeamFilmCategory(link.category);
       if (isPlayerView && myClipsOnly && matchedLower && pName.toLowerCase() !== matchedLower) return false;
-      if (playerFilter === '__TEAM__' && pName) return false;
-      if (playerFilter !== 'ALL' && playerFilter !== '__TEAM__' && pName !== playerFilter) return false;
-      if (categoryFilter !== 'ALL' && (link.category || 'Personal Review') !== categoryFilter) return false;
+      if (categoryFilter !== 'ALL' && cat !== categoryFilter) return false;
       if (!q) return true;
-      return [link.title, pName, link.category, link.notes, link.url].join(' ').toLowerCase().includes(q);
+      return [link.title, pName, cat, link.category, link.notes, link.url].join(' ').toLowerCase().includes(q);
     })
     .sort((a, b) => {
       const dateCmp = String(b.eventDate || '').localeCompare(String(a.eventDate || ''));
@@ -133,7 +155,7 @@ function renderTeamFilmCardsMarkup(
   if (totalCount === 0) {
     return (
       '<div class="team-film-empty">' +
-        '<p>No personal review links saved for ' + escapeHtml(ctx.activeTeamName) + ' yet.</p>' +
+        '<p>No review links saved for ' + escapeHtml(ctx.activeTeamName) + ' yet.</p>' +
         (!isPlayerView
           ? '<button type="button" id="teamFilmEmptyAddBtn" class="btn btn-emerald btn-sm">+ Add First Review Link</button>'
           : '') +
@@ -153,7 +175,7 @@ function renderTeamFilmCardsMarkup(
       const safeUrl = sanitizeExternalHttpUrl(link.url);
       const embeddable = Boolean(safeUrl && isEmbeddableVideoSource(safeUrl));
       const metaParts = [
-        link.category || 'Personal Review',
+        normalizeTeamFilmCategory(link.category),
         link.playerName || 'Whole Team',
         link.eventDate || '',
         extractUrlHost(safeUrl)
@@ -172,7 +194,6 @@ function renderTeamFilmCardsMarkup(
               : safeUrl
                 ? '<a href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Open Review Link &#8599;</a>'
                 : '') +
-            (safeUrl ? '<button type="button" class="btn btn-outline btn-sm team-film-copy-btn" data-tf-id="' + idAttr + '">Copy</button>' : '') +
             (!isPlayerView
               ? '<button type="button" class="btn btn-outline btn-sm team-film-edit-btn" data-tf-id="' + idAttr + '">Edit</button>'
               : '') +
@@ -195,7 +216,6 @@ function bindTeamFilmCardHandlers(grid: HTMLElement, ctx: TeamFilmLibraryContext
   if (clearBtn) {
     clearBtn.onclick = () => {
       searchQuery = '';
-      playerFilter = 'ALL';
       categoryFilter = 'ALL';
       myClipsOnly = false;
       renderTeamFilmLibraryView(ctx);
@@ -205,18 +225,15 @@ function bindTeamFilmCardHandlers(grid: HTMLElement, ctx: TeamFilmLibraryContext
     const btn = node as HTMLButtonElement;
     btn.onclick = () => {
       const link = links.find(l => l.id === btn.getAttribute('data-tf-id'));
-      if (link) ctx.openVideoItemInModal({ id: link.id, title: link.title, url: sanitizeExternalHttpUrl(link.url), category: link.category || 'Team Film', tags: [] });
-    };
-  });
-  grid.querySelectorAll('.team-film-copy-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
-      const link = links.find(l => l.id === btn.getAttribute('data-tf-id'));
-      const safe = link ? sanitizeExternalHttpUrl(link.url) : '';
-      if (!safe) return;
-      ctx.copyTextToClipboard(safe);
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+      if (link) {
+        ctx.openVideoItemInModal({
+          id: link.id,
+          title: link.title,
+          url: sanitizeExternalHttpUrl(link.url),
+          category: normalizeTeamFilmCategory(link.category),
+          tags: []
+        });
+      }
     };
   });
   grid.querySelectorAll('.team-film-edit-btn').forEach(node => {
@@ -233,9 +250,18 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
   const mount = document.getElementById('teamFilmLibraryMount');
   if (!mount) return;
 
+  const teamKey = String(ctx.activeTeamName || '').trim().toLowerCase();
+  if (teamKey !== lastRenderedTeamName) {
+    lastRenderedTeamName = teamKey;
+    editingLinkId = null;
+    searchQuery = '';
+    categoryFilter = 'ALL';
+    myClipsOnly = false;
+  }
+
   const isPlayerView = ctx.currentUserRole === 'Player';
   const hasTeam = Boolean(ctx.activeTeamName);
-  const links = Array.isArray(ctx.teamFilmLinks) ? ctx.teamFilmLinks : [];
+  const links = scopeTeamFilmLinks(ctx.teamFilmLinks, ctx.activeTeamName);
   const matchedPlayerName = isPlayerView ? resolveMatchedRosterName(ctx.currentUser, ctx.rosterPlayers) : '';
   const autoKey = (String(ctx.currentUser?.email || '') + '|' + ctx.activeTeamName).toLowerCase();
   if (isPlayerView && autoKey !== myClipsAutoKey) {
@@ -251,7 +277,10 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
   if (editingLinkId && editingLinkId !== '__new__' && !editingRecord) editingLinkId = null;
   const showEditor = Boolean(!isPlayerView && hasTeam && editingLinkId !== null);
   const rosterNames = buildRosterPlayerNames(ctx.rosterPlayers, editingRecord?.playerName || '');
-  const filterPlayers = Array.from(new Set([...rosterNames, ...links.map(l => String(l.playerName || '').trim()).filter(Boolean)])).sort((a, b) => a.localeCompare(b));
+  const editorCategory = editingRecord ? normalizeTeamFilmCategory(editingRecord.category) : 'Team Film';
+  const editorTeam = (editingRecord?.teamName && teamOptions.includes(editingRecord.teamName))
+    ? editingRecord.teamName
+    : ctx.activeTeamName;
   const filtered = filterAndSortTeamLinks(links, isPlayerView, matchedPlayerName);
 
   mount.innerHTML =
@@ -271,18 +300,23 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
           : '') +
       '</div>' +
       '<div class="card-body">' +
-        '<p class="team-film-sub">Team-specific Veo, match film, and 1-on-1 personal player review links.</p>' +
+        '<p class="team-film-sub">Team-specific match reviews, team film, and 1-on-1 personal player review links.</p>' +
         (showEditor
           ? '<div id="teamFilmEditorPanel" class="team-film-editor-card">' +
               '<div class="team-film-editor-title">' + (editingRecord ? 'Edit Review Link' : 'Add Review Link') + '</div>' +
               '<div class="team-film-editor-grid">' +
-                '<div><label class="label" for="teamFilmTitleInput">Title *</label><input type="text" id="teamFilmTitleInput" class="input" placeholder="e.g. Match vs Northside — Jordan M. Clip" value="' + escapeHtml(editingRecord?.title || '') + '" /></div>' +
+                '<div><label class="label" for="teamFilmTitleInput">Title *</label><input type="text" id="teamFilmTitleInput" class="input" placeholder="e.g. Match vs Northside — Highlights" value="' + escapeHtml(editingRecord?.title || '') + '" /></div>' +
                 '<div><label class="label" for="teamFilmUrlInput">Review URL *</label><input type="url" id="teamFilmUrlInput" class="input" placeholder="https://app.veo.co/... or YouTube / Vimeo / Drive" value="' + escapeHtml(editingRecord?.url || '') + '" /></div>' +
-                '<div><label class="label" for="teamFilmPlayerSelect">Player</label><select id="teamFilmPlayerSelect" class="select"><option value="">Whole Team / General</option>' +
-                  rosterNames.map(n => '<option value="' + escapeHtml(n) + '"' + ((editingRecord?.playerName || '') === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') +
-                '</select></div>' +
+                (teamOptions.length > 0
+                  ? '<div><label class="label" for="teamFilmEditorTeamSelect">Team</label><select id="teamFilmEditorTeamSelect" class="select">' +
+                      teamOptions.map(t => '<option value="' + escapeHtml(t) + '"' + (t === editorTeam ? ' selected' : '') + '>' + escapeHtml(t) + '</option>').join('') +
+                    '</select></div>'
+                  : '') +
                 '<div><label class="label" for="teamFilmCategorySelect">Category</label><select id="teamFilmCategorySelect" class="select">' +
-                  TEAM_FILM_CATEGORIES.map(c => '<option value="' + escapeHtml(c) + '"' + ((editingRecord?.category || 'Personal Review') === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') +
+                  TEAM_FILM_CATEGORIES.map(c => '<option value="' + escapeHtml(c) + '"' + (editorCategory === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') +
+                '</select></div>' +
+                '<div><label class="label" for="teamFilmPlayerSelect">Player (Optional)</label><select id="teamFilmPlayerSelect" class="select"><option value="">Whole Team / General</option>' +
+                  rosterNames.map(n => '<option value="' + escapeHtml(n) + '"' + ((editingRecord?.playerName || '') === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') +
                 '</select></div>' +
                 '<div><label class="label" for="teamFilmDateInput">Date</label><input type="date" id="teamFilmDateInput" class="input" value="' + escapeHtml(editingRecord?.eventDate || getLocalTodayIso()) + '" /></div>' +
               '</div>' +
@@ -298,11 +332,8 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
           : '') +
         (hasTeam && links.length > 0
           ? '<div class="team-film-filter-bar">' +
-              '<input type="text" id="teamFilmSearchInput" class="input team-film-search-input" placeholder="Search review links, players, notes..." value="' + escapeHtml(searchQuery) + '" />' +
-              '<select id="teamFilmPlayerFilter" class="select team-film-filter-select"><option value="ALL">All Players</option><option value="__TEAM__"' + (playerFilter === '__TEAM__' ? ' selected' : '') + '>Whole Team</option>' +
-                filterPlayers.map(n => '<option value="' + escapeHtml(n) + '"' + (playerFilter === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('') +
-              '</select>' +
-              '<select id="teamFilmCategoryFilter" class="select team-film-filter-select"><option value="ALL">All Categories</option>' +
+              '<input type="text" id="teamFilmSearchInput" class="input team-film-search-input" placeholder="Search review links, notes..." value="' + escapeHtml(searchQuery) + '" />' +
+              '<select id="teamFilmCategoryFilter" class="select team-film-filter-select" aria-label="Filter by review type"><option value="ALL">All Categories</option>' +
                 TEAM_FILM_CATEGORIES.map(c => '<option value="' + escapeHtml(c) + '"' + (categoryFilter === c ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') +
               '</select>' +
               (isPlayerView && matchedPlayerName
@@ -315,7 +346,14 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
     '</div>';
 
   const teamSel = document.getElementById('teamFilmTeamSelect') as HTMLSelectElement | null;
-  if (teamSel) teamSel.onchange = () => { if (teamSel.value) ctx.onSelectTeam(teamSel.value); };
+  if (teamSel) {
+    teamSel.onchange = () => {
+      if (teamSel.value) {
+        editingLinkId = null;
+        ctx.onSelectTeam(teamSel.value);
+      }
+    };
+  }
   const addBtn = document.getElementById('addTeamFilmLinkBtn');
   if (addBtn) addBtn.onclick = () => { editingLinkId = editingLinkId === '__new__' ? null : '__new__'; renderTeamFilmLibraryView(ctx); };
   const cancelBtn = document.getElementById('cancelTeamFilmLinkBtn');
@@ -349,18 +387,53 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
       if (!title) return ctx.showToast('Please enter a title for this review link.');
       if (!safeUrl) return ctx.showToast('Please enter a valid http/https review link URL.');
       const now = Date.now();
+      const targetTeam = (document.getElementById('teamFilmEditorTeamSelect') as HTMLSelectElement | null)?.value.trim() || ctx.activeTeamName;
       const playerName = (document.getElementById('teamFilmPlayerSelect') as HTMLSelectElement | null)?.value.trim() || '';
-      const category = (document.getElementById('teamFilmCategorySelect') as HTMLSelectElement | null)?.value.trim() || 'Personal Review';
+      const category = normalizeTeamFilmCategory((document.getElementById('teamFilmCategorySelect') as HTMLSelectElement | null)?.value.trim() || 'Team Film');
       const eventDate = (document.getElementById('teamFilmDateInput') as HTMLInputElement | null)?.value.trim() || getLocalTodayIso();
       const notes = (document.getElementById('teamFilmNotesInput') as HTMLTextAreaElement | null)?.value.trim() || '';
       const wasNew = !editingRecord;
       const prevPlayer = editingRecord ? String(editingRecord.playerName || '').trim() : '';
       const savedId = editingRecord ? editingRecord.id : 'tf_' + now + '_' + Math.random().toString(36).slice(2, 7);
+      const movingToOtherTeam = Boolean(targetTeam && targetTeam !== ctx.activeTeamName);
+
+      if (movingToOtherTeam && typeof ctx.onMoveLinkToTeam === 'function') {
+        const movedRecord: TeamFilmLinkRecord = {
+          id: savedId,
+          teamName: targetTeam,
+          title,
+          url: safeUrl,
+          playerName: wasNew || targetTeam === ctx.activeTeamName ? playerName : '',
+          category,
+          libraryVideoId: editingRecord?.libraryVideoId,
+          sourceCategory: editingRecord?.sourceCategory,
+          eventDate,
+          notes,
+          createdByName: editingRecord?.createdByName || String(ctx.currentUser?.displayName || '').trim(),
+          createdByEmail: editingRecord?.createdByEmail || String(ctx.currentUser?.email || '').trim().toLowerCase(),
+          createdAt: editingRecord?.createdAt || now,
+          updatedAt: now
+        };
+        editingLinkId = null;
+        void ctx.onMoveLinkToTeam(movedRecord, targetTeam, ctx.activeTeamName);
+        return;
+      }
+
       if (editingRecord) {
-        Object.assign(editingRecord, { title, url: safeUrl, playerName, category, eventDate, notes, updatedAt: now });
+        Object.assign(editingRecord, {
+          teamName: ctx.activeTeamName || undefined,
+          title,
+          url: safeUrl,
+          playerName,
+          category,
+          eventDate,
+          notes,
+          updatedAt: now
+        });
       } else {
         ctx.teamFilmLinks.unshift({
           id: savedId,
+          teamName: ctx.activeTeamName || undefined,
           title, url: safeUrl, playerName, category, eventDate, notes,
           createdByName: String(ctx.currentUser?.displayName || '').trim(),
           createdByEmail: String(ctx.currentUser?.email || '').trim().toLowerCase(),
@@ -408,8 +481,6 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
       bindTeamFilmCardHandlers(grid, ctx, links);
     };
   }
-  const pFilter = document.getElementById('teamFilmPlayerFilter') as HTMLSelectElement | null;
-  if (pFilter) pFilter.onchange = () => { playerFilter = pFilter.value; renderTeamFilmLibraryView(ctx); };
   const cFilter = document.getElementById('teamFilmCategoryFilter') as HTMLSelectElement | null;
   if (cFilter) cFilter.onchange = () => { categoryFilter = cFilter.value; renderTeamFilmLibraryView(ctx); };
   const myBtn = document.getElementById('teamFilmMyClipsBtn');
@@ -421,16 +492,28 @@ export function renderFilmWorkspaceView(ctx: FilmWorkspaceContext): void {
   let activeSub: ClubHubSubTab = ctx.activeFilmSubTab;
   if (!canDrills && activeSub === 'drills') activeSub = 'club';
   if (activeSub !== ctx.activeFilmSubTab) ctx.setActiveFilmSubTab(activeSub);
+  const scopedLinks = scopeTeamFilmLinks(ctx.teamFilmLinks, ctx.activeTeamName);
   renderVideoLibraryView(ctx);
-  const clubCount =
+  const matchedForCount =
     ctx.currentUserRole === 'Player'
-      ? getTacticalTechnicalYouTubeVideos(ctx.videoLibrary, ctx.drillLibrary).length
+      ? resolveMatchedRosterPlayerForVideos(ctx.currentUser, ctx.rosterPlayers, ctx.userAccessRegistry)
+      : null;
+  const clubCount =
+    ctx.currentUserRole === 'Player' && matchedForCount
+      ? getPositionScopedVideosForPlayer({
+          videoLibrary: ctx.videoLibrary,
+          drillLibrary: ctx.drillLibrary,
+          teamFilmLinks: scopedLinks,
+          activeTeamName: ctx.activeTeamName,
+          playerPositions: matchedForCount.positions,
+          playerName: matchedForCount.playerName
+        }).length
       : ctx.videoLibrary.length;
   syncFilmSubTabsView({
     activeSubTab: activeSub,
     canAccessDrills: canDrills,
     clubCount,
-    teamCount: ctx.teamFilmLinks.length,
+    teamCount: scopedLinks.length,
     drillsCount: typeof ctx.drillsCount === 'number' ? ctx.drillsCount : ctx.drillLibrary.length,
     onSelectSubTab: tab => {
       ctx.setActiveFilmSubTab(tab);

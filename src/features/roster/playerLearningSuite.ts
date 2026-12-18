@@ -23,6 +23,12 @@ import {
   richTextToPlainText,
   sanitizeRichTextHtml
 } from '../session-builder/bulletEditor.ts';
+import {
+  buildDefaultScrimmageSlots,
+  getScrimmagePinnyPalette,
+  getScrimmagePoolPlayers,
+  renderScrimmageSidePitchHtml
+} from '../session-builder/scrimmageHelpers.ts';
 import { getActiveRosterGoalsSummary } from '../session-builder/teamTalkPanel.ts';
 
 export interface PlayerLearningSuiteContext {
@@ -94,6 +100,73 @@ function pickDefaultSession(sessions: SessionRecord[], preferredId: string | nul
   return withParts[0] || sorted[0] || null;
 }
 
+function renderScrimmageReadOnlyForPlayerHtml(
+  part: SessionPart & Record<string, any>,
+  pIdx: number,
+  rosterPlayers: PlayerRecord[] = []
+): string {
+  const poolPlayers = getScrimmagePoolPlayers(part, rosterPlayers);
+  const navyPalette = getScrimmagePinnyPalette(part.scrimmageNavyColor, 'navy');
+  const whitePalette = getScrimmagePinnyPalette(part.scrimmageWhiteColor, 'white');
+  const navyList: string[] = Array.isArray(part.scrimmageNavy) ? part.scrimmageNavy : [];
+  const whiteList: string[] = Array.isArray(part.scrimmageWhite) ? part.scrimmageWhite : [];
+  const navyForm = part.scrimmageNavyFormation || '4-4-2 Flat';
+  const whiteForm = part.scrimmageWhiteFormation || '4-4-2 Diamond';
+  const rawNavySlots =
+    Array.isArray(part.scrimmageNavySlots) && part.scrimmageNavySlots.length > 0
+      ? part.scrimmageNavySlots
+      : buildDefaultScrimmageSlots(navyForm, 'navy', navyList, part, rosterPlayers);
+  const rawWhiteSlots =
+    Array.isArray(part.scrimmageWhiteSlots) && part.scrimmageWhiteSlots.length > 0
+      ? part.scrimmageWhiteSlots
+      : buildDefaultScrimmageSlots(whiteForm, 'white', whiteList, part, rosterPlayers);
+  const displayNavySlots = rawNavySlots.some(s => s?.playerName?.trim())
+    ? rawNavySlots.filter(s => Boolean(s?.playerName?.trim()))
+    : rawNavySlots;
+  const displayWhiteSlots = rawWhiteSlots.some(s => s?.playerName?.trim())
+    ? rawWhiteSlots.filter(s => Boolean(s?.playerName?.trim()))
+    : rawWhiteSlots;
+  const extraLinksHtml = renderDrillExtraLinksHtml(part.extraLinks || '');
+  const cpHtml = part.coachingPoints
+    ? '<div class="readonly-bullet-box cp-accent"><div style="font-size:0.68rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:4px;">Coaching Points</div>' +
+      renderBulletListHtml(part.coachingPoints) +
+      '</div>'
+    : '';
+  const notesHtml = part.notes
+    ? '<div class="readonly-bullet-box"><div style="font-size:0.68rem;font-weight:900;text-transform:uppercase;color:#475569;margin-bottom:4px;">Setup &amp; Rules</div>' +
+      renderBulletListHtml(part.notes) +
+      '</div>'
+    : '';
+
+  return (
+    '<div class="scrimmage-builder-panel is-tabbed-scrimmage pls-readonly-scrimmage" style="padding:0;gap:10px;">' +
+      '<div class="scrimmage-mobile-focus-bar" role="group" aria-label="Team field switcher">' +
+        '<button type="button" class="scrimmage-focus-btn pls-scrim-focus-btn active" data-pidx="' + pIdx + '" data-scrim-focus="navy">' + escapeHtml(navyPalette.shortLabel) + ' (' + navyList.length + ')</button>' +
+        '<button type="button" class="scrimmage-focus-btn pls-scrim-focus-btn" data-pidx="' + pIdx + '" data-scrim-focus="white">' + escapeHtml(whitePalette.shortLabel) + ' (' + whiteList.length + ')</button>' +
+      '</div>' +
+      '<div class="scrimmage-fields-stage focus-navy" data-pls-scrim-stage="' + pIdx + '">' +
+        '<div class="scrimmage-side-box scrimmage-side-navy" style="border-top:3px solid ' + escapeHtml(navyPalette.accentColor) + ';">' +
+          '<div class="scrimmage-side-header-slim">' +
+            '<span class="scrimmage-side-title">' + escapeHtml(navyPalette.label) + '</span>' +
+            '<span class="scrimmage-side-meta">' + escapeHtml(navyForm) + ' &middot; ' + navyList.length + '</span>' +
+          '</div>' +
+          renderScrimmageSidePitchHtml(pIdx, 'navy', navyForm, displayNavySlots, poolPlayers, true, navyPalette.key) +
+        '</div>' +
+        '<div class="scrimmage-side-box scrimmage-side-white" style="border-top:3px solid ' + escapeHtml(whitePalette.accentColor) + ';">' +
+          '<div class="scrimmage-side-header-slim">' +
+            '<span class="scrimmage-side-title">' + escapeHtml(whitePalette.label) + '</span>' +
+            '<span class="scrimmage-side-meta">' + escapeHtml(whiteForm) + ' &middot; ' + whiteList.length + '</span>' +
+          '</div>' +
+          renderScrimmageSidePitchHtml(pIdx, 'white', whiteForm, displayWhiteSlots, poolPlayers, true, whitePalette.key) +
+        '</div>' +
+      '</div>' +
+      cpHtml +
+      notesHtml +
+      extraLinksHtml +
+    '</div>'
+  );
+}
+
 function renderSessionPartsReadOnlyHtml(
   parts: Array<SessionPart & Record<string, any>>,
   ctx?: PlayerLearningSuiteContext,
@@ -160,7 +233,9 @@ function renderSessionPartsReadOnlyHtml(
           '<div class="pls-part-body">' +
             (isTeamTalk
               ? '<div class="readonly-bullet-box cp-accent">' + renderBulletListHtml(part.coachingPoints || part.notes || 'Team talk & principles focus.') + '</div>'
-              : '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">' +
+              : isScrimmage
+                ? renderScrimmageReadOnlyForPlayerHtml(part, pIdx, ctx?.rosterPlayers || [])
+                : '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">' +
                   (hasGif
                     ? '<div class="pls-media-thumb pls-open-diagram-btn" data-pidx="' + pIdx + '" style="flex:0 0 210px;max-width:100%;cursor:pointer;" title="Click to enlarge diagram">' +
                         '<img src="' + escapeHtml(resolvedGif) + '" decoding="async" referrerpolicy="no-referrer" data-raw-path="' + escapeHtml(part.gifUrl || '') + '" data-drive-id="' + escapeHtml(gifRes.driveFileId || part.driveFileId || '') + '" data-drive-name="' + escapeHtml(part.driveFileName || '') + '" data-drill-title="' + escapeHtml(part.title || '') + '" data-fallback-step="0" onerror="handleDrillGifError(this, this.getAttribute(\'data-raw-path\'))" alt="' + escapeHtml(part.title || 'Diagram') + '" style="width:100%;border-radius:9px;border:1px solid #cbd5e1;display:block;object-fit:cover;max-height:150px;" loading="lazy" />' +
@@ -401,6 +476,21 @@ export function renderPlayerLearningSuiteModal(ctx: PlayerLearningSuiteContext):
       publishActivityNotification: ctx.publishActivityNotification,
       onAfterChange: () => renderPlayerLearningSuiteModal(ctx),
       showToast: ctx.showToast
+    });
+    partsContainer.querySelectorAll('.pls-scrim-focus-btn').forEach(node => {
+      const btn = node as HTMLButtonElement;
+      btn.onclick = () => {
+        const pIdx = btn.getAttribute('data-pidx') || '0';
+        const focus = btn.getAttribute('data-scrim-focus') === 'white' ? 'white' : 'navy';
+        const stage = partsContainer.querySelector('.scrimmage-fields-stage[data-pls-scrim-stage="' + pIdx + '"]');
+        if (stage) {
+          stage.classList.remove('focus-navy', 'focus-white');
+          stage.classList.add('focus-' + focus);
+        }
+        partsContainer.querySelectorAll('.pls-scrim-focus-btn[data-pidx="' + pIdx + '"]').forEach(other => {
+          other.classList.toggle('active', other.getAttribute('data-scrim-focus') === focus);
+        });
+      };
     });
   }
 

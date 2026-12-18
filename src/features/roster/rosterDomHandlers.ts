@@ -10,6 +10,7 @@ import {
   resolveRubricRoleFromPositions,
   validateAndFormatDob
 } from '../../shared/utils/index.ts';
+import { closePositionMultiSelectMenu } from './positionMultiSelect.ts';
 
 export interface RosterDomContext {
   getActiveTeamName: () => string;
@@ -44,6 +45,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
   const closePlayerAttBtn = document.getElementById('closePlayerAttModalBtn');
   const donePlayerAttBtn = document.getElementById('donePlayerAttModalBtn');
   const closePlayerAttProfile = () => {
+    closePositionMultiSelectMenu(false);
     if (playerAttModal) {
       playerAttModal.classList.remove('open', 'active');
     }

@@ -2,10 +2,11 @@ import type { FormationSlot, PlayerRecord, SessionPart } from '../../shared/cont
 import { normalizePlayerPosToken, parseSingleRosterEntry } from '../../shared/utils/evaluation.ts';
 import { formatPlayerShortName } from '../../shared/utils/text.ts';
 import {
-  assignPlayerToMatchingScrimmageSlot,
   buildDefaultScrimmageSlots,
   getScrimmagePoolPlayers
 } from './scrimmageHelpers.ts';
+import { expandAndAssignScrimmagePlayer } from './scrimmageSwapHelpers.ts';
+import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
 
 export interface ScrimmageLineupActionContext {
   activeTeamName: string;
@@ -48,35 +49,55 @@ export function assignScrimmagePlayerToTarget(
   playerName: string,
   targetSlotIdx: number | null,
   rosterPlayers: PlayerRecord[],
-  markSessionDirty: (dirty: boolean) => void
-): void {
-  if (!part || !playerName) return;
-  const isNavy = targetSide === 'navy';
+  markSessionDirty: (dirty: boolean) => void,
+  dropCoords?: { x: number; y: number } | null
+): { expanded: boolean; nextFormation: string; teamSizeLabel: string; pos: string } | null {
+  if (!part || !playerName) return null;
+  const sideKey: 'navy' | 'white' = targetSide === 'white' ? 'white' : 'navy';
+  const isNavy = sideKey === 'navy';
   if (!Array.isArray(part.scrimmageNavy)) part.scrimmageNavy = [];
   if (!Array.isArray(part.scrimmageWhite)) part.scrimmageWhite = [];
   if (!Array.isArray(part.scrimmageNavySlots)) part.scrimmageNavySlots = [];
   if (!Array.isArray(part.scrimmageWhiteSlots)) part.scrimmageWhiteSlots = [];
   const targetSlots: FormationSlot[] = isNavy ? part.scrimmageNavySlots : part.scrimmageWhiteSlots;
-  const displacedPlayer =
-    typeof targetSlotIdx === 'number' &&
-    targetSlots[targetSlotIdx] &&
-    targetSlots[targetSlotIdx].playerName &&
-    targetSlots[targetSlotIdx].playerName !== playerName
-      ? targetSlots[targetSlotIdx].playerName!
-      : '';
-
-  moveScrimmagePlayerToBench(part, playerName);
-  if (displacedPlayer) moveScrimmagePlayerToBench(part, displacedPlayer);
-
-  if (isNavy) part.scrimmageNavy.push(playerName);
-  else part.scrimmageWhite.push(playerName);
 
   if (typeof targetSlotIdx === 'number' && targetSlots[targetSlotIdx]) {
+    const displacedPlayer =
+      targetSlots[targetSlotIdx].playerName && targetSlots[targetSlotIdx].playerName !== playerName
+        ? targetSlots[targetSlotIdx].playerName!
+        : '';
+
+    moveScrimmagePlayerToBench(part, playerName);
+    if (displacedPlayer) moveScrimmagePlayerToBench(part, displacedPlayer);
+
+    if (isNavy) part.scrimmageNavy.push(playerName);
+    else part.scrimmageWhite.push(playerName);
     targetSlots[targetSlotIdx].playerName = playerName;
-  } else {
-    assignPlayerToMatchingScrimmageSlot(targetSlots, playerName, part, rosterPlayers);
+    markSessionDirty(true);
+    return {
+      expanded: false,
+      nextFormation: isNavy ? part.scrimmageNavyFormation || '4-4-2 Flat' : part.scrimmageWhiteFormation || '4-4-2 Diamond',
+      teamSizeLabel: targetSlots.length + 'v' + targetSlots.length,
+      pos: targetSlots[targetSlotIdx].pos
+    };
   }
+
+  const res = expandAndAssignScrimmagePlayer({
+    part,
+    side: sideKey,
+    playerName,
+    dropCoords,
+    rosterPlayers
+  });
   markSessionDirty(true);
+  return res
+    ? {
+        expanded: res.expanded,
+        nextFormation: res.nextFormation,
+        teamSizeLabel: res.teamSizeLabel,
+        pos: res.slot.pos
+      }
+    : null;
 }
 
 export function bindScrimmageLineupMutators(
@@ -229,8 +250,22 @@ export function bindScrimmageLineupMutators(
       const side = node.getAttribute('data-target-side') === 'white' ? 'white' : 'navy';
       const part = parts[pIdx];
       if (!part || !player) return;
-      assignScrimmagePlayerToTarget(part, side, player, null, ctx.rosterPlayers, ctx.markSessionDirty);
+      const res = assignScrimmagePlayerToTarget(part, side, player, null, ctx.rosterPlayers, ctx.markSessionDirty);
       ctx.renderSessionParts();
+      if (res && res.expanded) {
+        ctx.showToast(
+          'Expanded ' +
+            (side === 'navy' ? 'Navy' : 'White') +
+            ' to ' +
+            res.nextFormation +
+            ' (' +
+            res.teamSizeLabel +
+            ') — placed ' +
+            formatPlayerShortName(player) +
+            ' at ' +
+            getPositionFullLabel(res.pos)
+        );
+      }
     };
   });
 
@@ -291,6 +326,26 @@ export function bindScrimmageLineupMutators(
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
       ctx.showToast('Cleared both fields back to bench.');
+    };
+  });
+
+  container.querySelectorAll('.clear-scrimmage-side-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const pIdx = parseInt(btn.dataset.partIdx || '-1', 10);
+      const side = btn.dataset.side === 'white' ? 'white' : 'navy';
+      const part = parts[pIdx];
+      if (!part) return;
+      if (side === 'navy') {
+        part.scrimmageNavy = [];
+        part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation || '4-4-2 Flat', 'navy', [], part, ctx.rosterPlayers);
+      } else {
+        part.scrimmageWhite = [];
+        part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation || '4-4-2 Diamond', 'white', [], part, ctx.rosterPlayers);
+      }
+      ctx.markSessionDirty(true);
+      ctx.renderSessionParts();
+      ctx.showToast('Cleared ' + (side === 'navy' ? 'left field' : 'right field') + ' back to bench.');
     };
   });
 }

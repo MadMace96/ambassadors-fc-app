@@ -16,6 +16,7 @@ import {
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
 import { closeTransientOverlayModals, initTopBarAndSheetControls, syncInboxTriggerControls, syncPrimaryNavAndDeveloperUi } from '../session-builder/topBarContextUi.ts';
+import { setActiveGamedaySubpage, syncGamedaySubpageRoleAccess } from '../session-builder/stickyBarPopovers.ts';
 import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
@@ -184,6 +185,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
 
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('player-readonly-mode', isPlayerView);
+    document.body.classList.toggle('team-manager-gameday-readonly', isTeamManager);
   }
 
   const badgeText = document.getElementById('navUserBadgeText');
@@ -258,6 +260,8 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
             ctx.renderDrillLibrary();
             ctx.renderVideoLibrary();
             ctx.renderRoster();
+            ctx.renderGameRoster();
+            ctx.renderGamePitch();
             ctx.renderSettingsPanel();
             ctx.showToast(
               nextRole === 'Club Admin'
@@ -323,7 +327,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const profileNavBtn = document.getElementById('desktopNavProfileBtn') as HTMLElement | null;
   const drillsSubBtn = document.getElementById('filmSubTabDrillsBtn');
   if (gamedayNavBtn) gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
-  if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
+  if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView || isTeamManager ? 'none' : 'inline-flex';
   if (profileNavBtn) profileNavBtn.style.display = isPlayerView && !isPendingApproval && !isDeniedApproval ? 'inline-flex' : 'none';
   if (drillsSubBtn) drillsSubBtn.style.display = isCoachOrAdmin ? 'inline-flex' : 'none';
   if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
@@ -331,6 +335,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     videoNavBtn.classList.toggle('locked-tab', !userLibraryAccess.videos);
     videoNavBtn.style.display = isTeamManager && !userLibraryAccess.videos ? 'none' : 'inline-flex';
   }
+  syncGamedaySubpageRoleAccess(isTeamManager);
 
   let activeTabKey = ctx.getActiveTabKey() === 'home' ? 'calendar' : ctx.getActiveTabKey();
   if (activeTabKey === 'drills') {
@@ -346,6 +351,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   if (
     activeTabKey === 'builder' ||
     (isPlayerView && (activeTabKey === 'gameday' || activeTabKey === 'roster')) ||
+    (isTeamManager && activeTabKey === 'roster') ||
     (activeTabKey === 'videos' && !userLibraryAccess.videos && isTeamManager)
   ) {
     activeTabKey = 'calendar';
@@ -478,6 +484,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
   if (
     (isPlayerView && (tabKey === 'gameday' || tabKey === 'roster')) ||
+    (role === 'Team Manager' && tabKey === 'roster') ||
     (tabKey === 'videos' && !libAccess.videos && role === 'Team Manager')
   ) {
     tabKey = 'calendar';
@@ -516,6 +523,8 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   if (tabKey === 'home') ctx.renderHomeWorkspace?.();
   if (tabKey === 'calendar') ctx.renderCalendar();
   if (tabKey === 'gameday') {
+    syncGamedaySubpageRoleAccess(role === 'Team Manager');
+    if (role === 'Team Manager') setActiveGamedaySubpage('stats');
     ctx.renderGameRoster();
     ctx.renderGamePitch();
   }
@@ -563,13 +572,9 @@ export function redeemTeamCodeForCurrentUserTask(
   const effectiveRole = existing.role || seedPerms.role || 'Assistant Coach';
   const isTeamManager = effectiveRole === 'Team Manager';
   const isPrimaryAdmin = cleanEmail === CLUB_ADMIN_EMAIL.toLowerCase();
-  const hasValidInvite = ctx.coachInvitesRegistry.some(
-    inv => !inv.revoked && String(inv.email || '').trim().toLowerCase() === cleanEmail
-  );
   const alreadyApprovedWithTeams =
     existing.approvalStatus === 'approved' && Array.isArray(existing.teams) && existing.teams.length > 0;
-  const needsApproval =
-    !isPrimaryAdmin && ctx.clubSecuritySettings.requireAdminApproval !== false && !hasValidInvite && !alreadyApprovedWithTeams;
+  const needsApproval = !isPrimaryAdmin && !alreadyApprovedWithTeams;
 
   if (needsApproval) {
     const mergedReq = Array.from(new Set([...(existing.requestedTeams || []), ...matchedTeams]));

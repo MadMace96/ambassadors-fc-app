@@ -9,6 +9,13 @@ import {
   renderMobileTurnoverTriggerHtml,
   syncTurnoverMobileSheet
 } from './turnoverLogSheet.ts';
+import {
+  hasPitchCoordinates,
+  isPlottableCategory,
+  SHOT_ON_TARGET_CAT,
+  syncStatPitchPopupModal,
+  type StatPitchModalState
+} from './statPitchPlotter.ts';
 
 export interface MatchStatTaggerContext {
   activeTeamName: string;
@@ -37,6 +44,13 @@ const GOAL_AGAINST_CAT = 'Goal Against';
 let draftScorer = '';
 let draftAssist = '';
 let turnoverMobileSheetOpen = false;
+const pitchModalState: StatPitchModalState = {
+  isOpen: false,
+  pendingTagId: null,
+  selectedTagId: null,
+  filterMode: 'all',
+  periodFilter: 'all'
+};
 
 function adjustScoreboardInput(inputId: string, delta: number): void {
   const inp = document.getElementById(inputId) as HTMLInputElement | null;
@@ -117,6 +131,12 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
   if (draftAssist && !validNames.has(draftAssist)) draftAssist = '';
 
   const tags = Array.isArray(ctx.getGameMatchStatTags()) ? ctx.getGameMatchStatTags() : [];
+  if (pitchModalState.pendingTagId && !tags.some(t => t.id === pitchModalState.pendingTagId)) {
+    pitchModalState.pendingTagId = null;
+  }
+  if (pitchModalState.selectedTagId && !tags.some(t => t.id === pitchModalState.selectedTagId)) {
+    pitchModalState.selectedTagId = null;
+  }
 
   const statCountersHtml = MATCH_STAT_TAG_CATEGORIES.map(c => {
     const catTags = tags
@@ -146,6 +166,8 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (turnoverLogs.length === 0) turnoverMobileSheetOpen = false;
 
+  const plottedCount = tags.filter(t => isPlottableCategory(t.category) && hasPitchCoordinates(t)).length;
+
   const goalLogs = tags
     .filter(t => t.category === GOAL_FOR_CAT || t.category === GOAL_AGAINST_CAT)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -158,13 +180,13 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
 
   container.innerHTML =
     '<div class="card-body" style="display:flex;flex-direction:column;gap:12px;">' +
-      '<div class="stat-tagger-clock-bar">' +
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-          '<span style="font-size:0.7rem;font-weight:800;color:#475569;text-transform:uppercase;">Half:</span>' +
-          '<button type="button" id="statTaggerHalf1Btn" class="btn ' + (ctx.activeHalf === 1 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:3px 9px;font-size:0.72rem;">1st Half</button>' +
-          '<button type="button" id="statTaggerHalf2Btn" class="btn ' + (ctx.activeHalf === 2 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:3px 9px;font-size:0.72rem;">2nd Half</button>' +
+      '<div class="stat-tagger-clock-bar" style="flex-wrap:nowrap;gap:6px;">' +
+        '<div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">' +
+          '<span style="font-size:0.68rem;font-weight:800;color:#475569;text-transform:uppercase;flex-shrink:0;">Half:</span>' +
+          '<button type="button" id="statTaggerHalf1Btn" class="btn ' + (ctx.activeHalf === 1 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap;">1st Half</button>' +
+          '<button type="button" id="statTaggerHalf2Btn" class="btn ' + (ctx.activeHalf === 2 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap;">2nd Half</button>' +
         '</div>' +
-        '<span class="stat-tagger-metric-label" style="text-transform:none;font-size:0.74rem;">Active Period: ' + (ctx.activeHalf === 2 ? '2nd Half' : '1st Half') + '</span>' +
+        '<button type="button" id="statTaggerViewMapBtn" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:0.72rem;white-space:nowrap;flex-shrink:0;">View Map' + (plottedCount > 0 ? ' (' + plottedCount + ')' : '') + '</button>' +
       '</div>' +
 
       '<div class="stat-tagger-metrics-grid">' +
@@ -225,6 +247,21 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
   document.getElementById('statTaggerHalf2Btn')?.addEventListener('click', () => {
     document.getElementById('selectHalf2Btn')?.click();
   });
+  const openMapModal = (mode: 'all' | 'turnover', opts?: { tagId?: string; pending?: boolean }) => {
+    pitchModalState.isOpen = true;
+    pitchModalState.filterMode = mode;
+    pitchModalState.periodFilter = 'all';
+    pitchModalState.pendingTagId = opts?.pending && opts.tagId ? opts.tagId : null;
+    pitchModalState.selectedTagId = !opts?.pending && opts?.tagId ? opts.tagId : null;
+    renderMatchStatTaggerView(ctx);
+  };
+
+  document.getElementById('statTaggerViewMapBtn')?.addEventListener('click', () => {
+    openMapModal('all');
+  });
+  document.getElementById('openTurnoverMapBtn')?.addEventListener('click', () => {
+    openMapModal('turnover');
+  });
 
   const commitStatTagsUpdate = (nextTags: MatchStatTag[], immediate = false) => {
     ctx.setGameMatchStatTags(nextTags);
@@ -237,11 +274,45 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
   const removeTagById = (tagId: string, toastMsg: string) => {
     const target = tags.find(t => t.id === tagId);
     const next = tags.filter(t => t.id !== tagId);
+    if (pitchModalState.pendingTagId === tagId) pitchModalState.pendingTagId = null;
+    if (pitchModalState.selectedTagId === tagId) pitchModalState.selectedTagId = null;
     if (target?.category === GOAL_FOR_CAT) adjustScoreboardInput('gameGoalsForInput', -1);
     if (target?.category === GOAL_AGAINST_CAT) adjustScoreboardInput('gameGoalsAgainstInput', -1);
     commitStatTagsUpdate(next);
     ctx.showToast(toastMsg);
   };
+
+  syncStatPitchPopupModal(tags, pitchModalState, {
+    onClose: () => {
+      pitchModalState.isOpen = false;
+      pitchModalState.pendingTagId = null;
+      pitchModalState.selectedTagId = null;
+      syncStatPitchPopupModal(tags, pitchModalState, {
+        onClose: () => {},
+        onAssignTagCoords: () => {},
+        onDeleteTag: () => {},
+        onUpdateState: () => {}
+      });
+    },
+    onAssignTagCoords: (tagId, coords) => {
+      let updatedCat = '';
+      const next = tags.map(t => {
+        if (t.id !== tagId) return t;
+        updatedCat = t.category;
+        return { ...t, x: coords.x, y: coords.y, pitchZone: coords.pitchZone };
+      });
+      pitchModalState.pendingTagId = null;
+      pitchModalState.selectedTagId = null;
+      pitchModalState.isOpen = false;
+      commitStatTagsUpdate(next);
+      if (updatedCat) ctx.showToast('Pinned ' + updatedCat + ' (' + coords.pitchZone + ')');
+    },
+    onDeleteTag: tagId => removeTagById(tagId, 'Removed field event.'),
+    onUpdateState: next => {
+      Object.assign(pitchModalState, next);
+      renderMatchStatTaggerView(ctx);
+    }
+  });
 
   container.querySelectorAll<HTMLButtonElement>('.stat-quick-inc-btn').forEach(btn => {
     btn.onclick = () => {
@@ -253,11 +324,16 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
         id: 'mtag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         playerName: '',
         category: cat,
-        quality: 'neutral',
+        quality: cat === SHOT_ON_TARGET_CAT ? 'positive' : 'neutral',
         minute: timestamp,
         half: ctx.activeHalf,
         createdAt: Date.now()
       };
+      if (isPlottableCategory(cat)) {
+        pitchModalState.isOpen = true;
+        pitchModalState.pendingTagId = nextTag.id;
+        pitchModalState.selectedTagId = null;
+      }
       commitStatTagsUpdate([...tags, nextTag]);
     };
   });
@@ -268,10 +344,20 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       const lastIdx = [...tags].reverse().findIndex(t => t.category === cat);
       if (lastIdx < 0) return;
       const removeIdx = tags.length - 1 - lastIdx;
+      const removed = tags[removeIdx];
+      if (removed && pitchModalState.pendingTagId === removed.id) pitchModalState.pendingTagId = null;
+      if (removed && pitchModalState.selectedTagId === removed.id) pitchModalState.selectedTagId = null;
       const next = tags.filter((_, i) => i !== removeIdx);
       commitStatTagsUpdate(next);
     };
   });
+
+  const inspectTurnoverById = (id: string) => {
+    const target = tags.find(t => t.id === id);
+    if (!target) return;
+    turnoverMobileSheetOpen = false;
+    openMapModal('turnover', { tagId: target.id, pending: !hasPitchCoordinates(target) });
+  };
 
   document.getElementById('openTurnoverSheetBtn')?.addEventListener('click', () => {
     turnoverMobileSheetOpen = true;
@@ -280,14 +366,22 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
         turnoverMobileSheetOpen = false;
         syncTurnoverMobileSheet(turnoverLogs, false, { onClose: () => {}, onRemove: () => {} });
       },
-      onRemove: id => removeTagById(id, 'Removed turnover.')
+      onRemove: id => removeTagById(id, 'Removed turnover.'),
+      onInspect: inspectTurnoverById
     });
   });
 
   container.querySelectorAll<HTMLButtonElement>('.turnover-row-remove-btn').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = e => {
+      e.stopPropagation();
       const id = btn.getAttribute('data-tag-id') || '';
       if (id) removeTagById(id, 'Removed turnover.');
+    };
+  });
+  container.querySelectorAll<HTMLElement>('.turnover-log-row[data-tag-id]').forEach(row => {
+    row.onclick = () => {
+      const id = row.getAttribute('data-tag-id') || '';
+      if (id) inspectTurnoverById(id);
     };
   });
 
@@ -296,7 +390,8 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       turnoverMobileSheetOpen = false;
       syncTurnoverMobileSheet(turnoverLogs, false, { onClose: () => {}, onRemove: () => {} });
     },
-    onRemove: id => removeTagById(id, 'Removed turnover.')
+    onRemove: id => removeTagById(id, 'Removed turnover.'),
+    onInspect: inspectTurnoverById
   });
 
   const scorerSel = document.getElementById('statTaggerGoalScorerSelect') as HTMLSelectElement | null;

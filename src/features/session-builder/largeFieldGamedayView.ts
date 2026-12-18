@@ -1,12 +1,13 @@
 import { FORMATIONS } from '../../shared/constants.ts';
 import type { FormationSlot } from '../../shared/contracts.ts';
-import {
-  assignPlayersToSlotsByPosition,
-  doesPosMatchExactChannel,
-  getSlotCanonicalRoleGroup,
-  normalizePlayerPosToken
-} from '../../shared/utils/evaluation.ts';
+import { assignPlayersToSlotsByPosition } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import {
+  clearSelectedGameSwap,
+  placeGameDayBenchPlayer,
+  toastGamePlacementResult
+} from '../gameday/pitchInteractions.ts';
+import { isGameDayReadOnly } from '../gameday/gamedayBannerUi.ts';
 import { getEligibleGameDayPlayers } from '../gameday/pitchRenderer.ts';
 import { renderAndBindLargeGamePitch } from './largeFieldGamedayPitch.ts';
 import type { LargeFieldModalContext } from './largeFieldModal.ts';
@@ -21,8 +22,14 @@ const GAME_FORMATION_GROUPS = [
   {
     label: 'Indoor & Small-Sided',
     items: [
+      { value: '4-3-2', label: '4-3-2 (10v10)' },
+      { value: '4-2-3', label: '4-2-3 (10v10)' },
+      { value: '4-4-1', label: '4-4-1 (10v10)' },
+      { value: '3-4-2', label: '3-4-2 (10v10)' },
       { value: '4-2-2', label: '4-2-2 (9v9)' },
       { value: '3-4-1', label: '3-4-1 (9v9)' },
+      { value: '3-3-1', label: '3-3-1 (8v8)' },
+      { value: '3-2-2', label: '3-2-2 (8v8)' },
       { value: '3-2-1', label: '3-2-1 (7v7)' },
       { value: '2-3-1', label: '2-3-1 (7v7)' },
       { value: '2-2-1', label: '2-2-1 (6v6)' }
@@ -43,6 +50,7 @@ const GAME_FORMATION_GROUPS = [
 
 export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams): void {
   const { ctx, syncUnderlyingBoard, render } = params;
+  const isReadOnly = isGameDayReadOnly();
   const activeHalf = ctx.getActiveHalf();
   const tokens = ctx.getGameLineups()[activeHalf] || [];
   const includeTrainOnly = typeof ctx.getIncludeTrainOnlyInGame === 'function' ? ctx.getIncludeTrainOnlyInGame() : false;
@@ -124,66 +132,70 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
 
   if (toolbarEl) {
     toolbarEl.innerHTML =
-      '<select id="lfGameFormationSelect" class="lf-gd-hdr-select" aria-label="Formation">' +
+      '<select id="lfGameFormationSelect" class="lf-gd-hdr-select" aria-label="Formation"' + (isReadOnly ? ' disabled' : '') + '>' +
         GAME_FORMATION_GROUPS.map(grp =>
           '<optgroup label="' + escapeHtml(grp.label) + '">' +
             grp.items.map(it => '<option value="' + escapeHtml(it.value) + '"' + (formationName === it.value ? ' selected' : '') + '>' + escapeHtml(it.label) + '</option>').join('') +
           '</optgroup>'
         ).join('') +
       '</select>' +
-      '<button type="button" class="btn btn-primary btn-sm" id="lfAutoFillGameBtn">&#9889; Auto-Fill</button>' +
-      '<button type="button" class="btn btn-outline btn-sm" id="lfClearGameBtn">Clear</button>';
+      (isReadOnly
+        ? ''
+        : '<button type="button" class="btn btn-primary btn-sm" id="lfAutoFillGameBtn">&#9889; Auto-Fill</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="lfClearGameBtn">Clear</button>');
 
-    const fSel = document.getElementById('lfGameFormationSelect') as HTMLSelectElement | null;
-    if (fSel) {
-      fSel.onchange = () => {
-        if (gameFormSel) gameFormSel.value = fSel.value;
-        const template = FORMATIONS[fSel.value] || FORMATIONS['4-4-2 Flat'];
-        const prevNames = (tokens || []).map(t => t.playerName).filter(Boolean);
-        const nextSlots = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
-        if (prevNames.length > 0) {
-          const objs = prevNames.map(n => {
-            const found = playerMetaByName.get(String(n).trim().toLowerCase());
-            return found ? { ...found, name: String(found.name || n), positions: Array.isArray(found.positions) ? found.positions : [] } : { name: n, positions: [] };
-          });
-          assignPlayersToSlotsByPosition(nextSlots, objs);
-        }
-        ctx.getGameLineups()[activeHalf] = nextSlots;
+    if (!isReadOnly) {
+      const fSel = document.getElementById('lfGameFormationSelect') as HTMLSelectElement | null;
+      if (fSel) {
+        fSel.onchange = () => {
+          if (gameFormSel) gameFormSel.value = fSel.value;
+          const template = FORMATIONS[fSel.value] || FORMATIONS['4-4-2 Flat'];
+          const prevNames = (tokens || []).map(t => t.playerName).filter(Boolean);
+          const nextSlots = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
+          if (prevNames.length > 0) {
+            const objs = prevNames.map(n => {
+              const found = playerMetaByName.get(String(n).trim().toLowerCase());
+              return found ? { ...found, name: String(found.name || n), positions: Array.isArray(found.positions) ? found.positions : [] } : { name: n, positions: [] };
+            });
+            assignPlayersToSlotsByPosition(nextSlots, objs);
+          }
+          ctx.getGameLineups()[activeHalf] = nextSlots;
+          ctx.markGameDirty(true);
+          syncUnderlyingBoard();
+          render();
+        };
+      }
+
+      document.getElementById('lfAutoFillGameBtn')?.addEventListener('click', () => {
+        const present = gameRoster.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present');
+        const eligible = present
+          .filter(p => p.fitnessStatus !== 'injured' && p.fitnessStatus !== 'out_of_town')
+          .sort((a, b) => (a.fitnessStatus === 'limited' ? 1 : 0) - (b.fitnessStatus === 'limited' ? 1 : 0))
+          .map(p => {
+            const master = playerMetaByName.get(String(p.name || '').trim().toLowerCase());
+            return {
+              ...p,
+              depthRankings: master?.depthRankings || p.depthRankings,
+              name: String(p.name || ''),
+              positions: Array.isArray(p.positions) ? p.positions : []
+            };
+          })
+          .filter(p => Boolean(p.name));
+        assignPlayersToSlotsByPosition(tokens as FormationSlot[], eligible);
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
         render();
-      };
+        ctx.showToast('Auto-filled ' + (activeHalf === 1 ? '1st' : '2nd') + ' Half lineup!');
+      });
+
+      document.getElementById('lfClearGameBtn')?.addEventListener('click', () => {
+        const template = FORMATIONS[formationName] || FORMATIONS['4-4-2 Flat'];
+        ctx.getGameLineups()[activeHalf] = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
+        ctx.markGameDirty(true);
+        syncUnderlyingBoard();
+        render();
+      });
     }
-
-    document.getElementById('lfAutoFillGameBtn')?.addEventListener('click', () => {
-      const present = gameRoster.filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present');
-      const eligible = present
-        .filter(p => p.fitnessStatus !== 'injured' && p.fitnessStatus !== 'out_of_town')
-        .sort((a, b) => (a.fitnessStatus === 'limited' ? 1 : 0) - (b.fitnessStatus === 'limited' ? 1 : 0))
-        .map(p => {
-          const master = playerMetaByName.get(String(p.name || '').trim().toLowerCase());
-          return {
-            ...p,
-            depthRankings: master?.depthRankings || p.depthRankings,
-            name: String(p.name || ''),
-            positions: Array.isArray(p.positions) ? p.positions : []
-          };
-        })
-        .filter(p => Boolean(p.name));
-      assignPlayersToSlotsByPosition(tokens as FormationSlot[], eligible);
-      ctx.markGameDirty(true);
-      syncUnderlyingBoard();
-      render();
-      ctx.showToast('Auto-filled ' + (activeHalf === 1 ? '1st' : '2nd') + ' Half lineup!');
-    });
-
-    document.getElementById('lfClearGameBtn')?.addEventListener('click', () => {
-      const template = FORMATIONS[formationName] || FORMATIONS['4-4-2 Flat'];
-      ctx.getGameLineups()[activeHalf] = template.map((s, i) => ({ id: 'h' + activeHalf + '_' + i, pos: s.pos, x: s.x, y: s.y, playerName: '' }));
-      ctx.markGameDirty(true);
-      syncUnderlyingBoard();
-      render();
-    });
   }
 
   renderAndBindLargeGamePitch({
@@ -211,7 +223,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
       '<span class="lf-sidebar-heading lf-gd-roster-title">Bench / Roster</span>' +
       '<span class="badge badge-emerald">' + benchPlayers.length + ' / ' + gameRoster.length + '</span>' +
     '</div>' +
-    '<div class="lf-gd-pane-hint">Drag onto a pitch spot or tap to place.</div>' +
+    '<div class="lf-gd-pane-hint">' + (isReadOnly ? 'View only — coaches manage lineups.' : 'Drag onto a pitch spot or tap to place.') + '</div>' +
     '<div class="lf-gd-sidebar-scroll">' +
       '<div class="lf-gd-roster-cards">' +
         (benchPlayers.length
@@ -228,7 +240,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                   ? '<span class="lf-gd-card-num">#' + escapeHtml(p.jerseyNumber) + '</span>'
                   : '';
                 return (
-                  '<div class="bench-chip lf-game-bench-chip lf-gd-bench-card" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+                  '<div class="bench-chip lf-game-bench-chip lf-gd-bench-card" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
                     '<div class="lf-gd-card-name-wrap">' +
                       jerseyHtml +
                       '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(p.name || '')) + '</span>' +
@@ -255,7 +267,9 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                       '<span class="lf-gd-onpitch-name" title="' + escapeHtml(t.playerName) + '">' +
                         '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' + escapeHtml(formatPlayerShortName(t.playerName)) +
                       '</span>' +
-                      '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:2px 8px;font-size:0.66rem;">Bench</button>' +
+                      (isReadOnly
+                        ? ''
+                        : '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:2px 8px;font-size:0.66rem;">Bench</button>') +
                     '</div>'
                 )
                 .join('')
@@ -263,6 +277,8 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
         '</div>' +
       '</div>' +
     '</div>';
+
+  if (isReadOnly) return;
 
   sidebarEl.querySelectorAll('.lf-game-unassign-btn').forEach(node => {
     (node as HTMLButtonElement).onclick = () => {
@@ -277,22 +293,22 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
     };
   });
 
-  const autoPlacePlayer = (pName: string) => {
+  const autoPlacePlayer = (pName: string, dropCoords?: { x: number; y: number } | null) => {
+    if (!pName) return;
+    clearSelectedGameSwap();
     const pObj = benchPlayers.find(x => x.name === pName);
-    const pTags = pObj && Array.isArray(pObj.positions) ? pObj.positions : [];
-    const pGroups = pTags.map(normalizePlayerPosToken).filter(Boolean);
-    const exactSlot = tokens.find(t => !t.playerName && pTags.some((tag: string) => doesPosMatchExactChannel(tag, t.pos)));
-    const roleSlot = exactSlot || tokens.find(t => !t.playerName && pGroups.includes(getSlotCanonicalRoleGroup(t.pos)));
-    const openSlot = roleSlot || tokens.find(t => !t.playerName);
-    if (openSlot && pName) {
-      openSlot.playerName = pName;
-      ctx.markGameDirty(true);
-      syncUnderlyingBoard();
-      render();
-      ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + openSlot.pos);
-    } else if (pName) {
-      ctx.showToast('All pitch spots filled — drag onto a position spot to swap.');
-    }
+    const res = placeGameDayBenchPlayer({
+      tokens,
+      playerName: pName,
+      dropCoords,
+      playerPositions: Array.isArray(pObj?.positions) ? pObj.positions : [],
+      formationName,
+      activeHalf
+    });
+    ctx.markGameDirty(true);
+    syncUnderlyingBoard();
+    render();
+    toastGamePlacementResult(pName, res, ctx.showToast);
   };
 
   sidebarEl.querySelectorAll('.lf-game-bench-chip').forEach(node => {
@@ -347,8 +363,14 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
           render();
           ctx.showToast('Assigned ' + formatPlayerShortName(pName) + ' to ' + tokens[idx].pos);
         }
-      } else if (elUnder?.closest('#largeGamePitchCanvas')) {
-        autoPlacePlayer(pName);
+      } else {
+        const pitchUnder = elUnder?.closest('#largeGamePitchCanvas') as HTMLElement | null;
+        if (pitchUnder) {
+          const rect = pitchUnder.getBoundingClientRect();
+          const pctX = Math.round(Math.max(6, Math.min(94, ((pt.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+          const pctY = Math.round(Math.max(5, Math.min(95, ((pt.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+          autoPlacePlayer(pName, { x: pctX, y: pctY });
+        }
       }
     });
   });

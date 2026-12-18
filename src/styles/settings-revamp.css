@@ -111,7 +111,96 @@
 .settings-theme-btn-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+.theme-swatch-row {
+  gap: 10px;
+}
+.theme-swatch-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.theme-swatch-btn:hover {
+  transform: translateY(-1px);
+  border-color: #94a3b8;
+}
+.theme-swatch-btn:focus-visible {
+  outline: 2px solid #5865f2;
+  outline-offset: 2px;
+}
+.theme-swatch-light {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+.theme-swatch-ash {
+  background: #3b3e45;
+  border-color: #5b5f6a;
+}
+.theme-swatch-dark {
+  background: #232429;
+  border-color: #464954;
+}
+.theme-swatch-onyx {
+  background: #000000;
+  border-color: #3a3c44;
+}
+.theme-swatch-system {
+  background: #1a1b20;
+  border-color: #4c4f5a;
+  color: #dbdee1;
+}
+.theme-swatch-sync-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.theme-swatch-btn.is-active {
+  border: 2.5px solid #5865f2;
+  box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.28);
+}
+.theme-swatch-check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #5865f2;
+  color: #ffffff;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.theme-swatch-check svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.theme-swatch-btn.is-active .theme-swatch-check {
+  display: flex;
+}
+html[data-resolved-theme="dark"] .theme-swatch-btn:not(.is-active) {
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .theme-swatch-btn:not(.is-active):hover {
+  border-color: #7c8191;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-swatch-btn {
+    transition: none;
+  }
 }
 .settings-admin-stack {
   display: flex;

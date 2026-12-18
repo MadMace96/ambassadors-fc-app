@@ -1,5 +1,5 @@
 import { escapeHtml, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
-import { SIDE_SPECIFIC_POSITIONS } from '../roster/playerAttendance.ts';
+import { mountPositionMultiSelectDropdown } from '../roster/positionMultiSelect.ts';
 import type {
   OnboardingActionTarget,
   OnboardingPreviewTab,
@@ -562,7 +562,6 @@ function renderRoleOnboardingPopover(
       firstGoal: '',
       alreadyCompleted: false
     };
-    const selPosSet = new Set((def.positions || []).map(p => String(p || '').toUpperCase()));
     playerSetupCardHtml =
       '<div id="afcOnboardingPlayerSetupCard" class="onb-player-setup-card">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
@@ -605,19 +604,8 @@ function renderRoleOnboardingPopover(
           '</div>' +
         '</div>' +
         '<div style="margin-top:7px;">' +
-          '<div style="font-size:0.67rem;font-weight:800;color:#475569;margin-bottom:4px;">Positions (Tap 1–3)</div>' +
-          '<div id="onbPlayerPosChips" class="onb-pos-chips">' +
-            SIDE_SPECIFIC_POSITIONS.map(
-              pos =>
-                '<button type="button" class="onb-pos-chip' +
-                (selPosSet.has(pos) ? ' active' : '') +
-                '" data-onb-pos="' +
-                escapeHtml(pos) +
-                '">' +
-                escapeHtml(pos) +
-                '</button>'
-            ).join('') +
-          '</div>' +
+          '<label class="label" for="onbPlayerPosDropdownBtn" style="font-size:0.67rem;margin-bottom:4px;">Positions (Select 1 or more)</label>' +
+          '<div id="onbPlayerPosChips"></div>' +
         '</div>' +
         '<div style="margin-top:7px;">' +
           '<label class="label" for="onbPlayerGoalInput" style="font-size:0.67rem;">Season Goal #1 (Shared with Coach)</label>' +
@@ -659,22 +647,18 @@ function renderRoleOnboardingPopover(
 
   if (showPlayerProfileSetupCard && typeof ctx.onSavePlayerOnboardingProfile === 'function') {
     const posWrap = document.getElementById('onbPlayerPosChips');
-    const selectedPositions = new Set<string>(
-      (playerSetupDefaults?.positions || []).map(p => String(p || '').toUpperCase())
+    let selectedPositions = Array.from(
+      new Set((playerSetupDefaults?.positions || []).map(p => String(p || '').toUpperCase()).filter(Boolean))
     );
-    posWrap?.querySelectorAll('.onb-pos-chip').forEach(node => {
-      const chip = node as HTMLButtonElement;
-      chip.onclick = () => {
-        const tag = String(chip.getAttribute('data-onb-pos') || '').toUpperCase();
-        if (!tag) return;
-        if (selectedPositions.has(tag)) {
-          selectedPositions.delete(tag);
-          chip.classList.remove('active');
-        } else {
-          selectedPositions.add(tag);
-          chip.classList.add('active');
-        }
-      };
+    mountPositionMultiSelectDropdown(posWrap, {
+      id: 'onbPlayerPosDropdownBtn',
+      selected: selectedPositions,
+      compact: true,
+      placeholder: 'Select positions...',
+      title: 'Select Your Positions',
+      onChange: nextPos => {
+        selectedPositions = nextPos;
+      }
     });
 
     const savePlayerBtn = document.getElementById('onbPlayerSaveBtn') as HTMLButtonElement | null;

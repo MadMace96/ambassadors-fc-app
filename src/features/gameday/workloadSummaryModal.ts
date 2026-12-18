@@ -53,7 +53,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
     if (loadModal) loadModal.classList.remove('active', 'open');
     syncSummaryTriggerState(false);
     if (wasOpen && !document.querySelector('.workspace-section.active')) {
-      ctx.switchTab('roster');
+      ctx.switchTab(isNotesReadOnly() ? 'calendar' : 'roster');
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     } else {
       ctx.updateStickyActionBar?.();

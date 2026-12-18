@@ -3,6 +3,7 @@ import type { MatchStatTag } from '../../shared/contracts.ts';
 import { createDefaultSetPieces, getLocalTodayIso } from '../../shared/utils/index.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
+import { syncGamedayBannerSummary, isGameDayReadOnly } from './gamedayBannerUi.ts';
 
 export interface SubLogContext {
   getGameSubLogs: () => any[];
@@ -12,6 +13,7 @@ export interface SubLogContext {
 export function renderSubLogListView(ctx: SubLogContext): void {
   const list = document.getElementById('subLogList');
   if (!list) return;
+  const isReadOnly = isGameDayReadOnly();
   const gameSubLogs = ctx.getGameSubLogs();
   list.innerHTML =
     gameSubLogs.length === 0
@@ -27,14 +29,18 @@ export function renderSubLogListView(ctx: SubLogContext): void {
               '</span> &rarr; <span style="color:#059669;font-weight:700;">ON: ' +
               escapeHtml(formatPlayerShortName(s.on)) +
               '</span></div>' +
-              '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
-              idx +
-              '" style="padding:1px 6px;">&times;</button>' +
+              (isReadOnly
+                ? ''
+                : '<button type="button" class="btn btn-danger btn-sm remove-sub-btn" data-idx="' +
+                  idx +
+                  '" style="padding:1px 6px;">&times;</button>') +
               '</div>'
           )
           .join('');
+  if (isReadOnly) return;
   list.querySelectorAll<HTMLElement>('.remove-sub-btn').forEach(btn => {
     btn.onclick = function () {
+      if (isGameDayReadOnly()) return;
       const idx = parseInt((this as HTMLElement).dataset.idx || '0', 10);
       ctx.getGameSubLogs().splice(idx, 1);
       ctx.markGameDirty(true);
@@ -164,4 +170,5 @@ export function resetGamePlannerToBlankTask(ctx: ResetGamePlannerContext): void 
   if (typeof ctx.renderGameRoster === 'function') ctx.renderGameRoster();
   ctx.renderGamePitch();
   ctx.renderSessionGameNotesBanner();
+  syncGamedayBannerSummary();
 }

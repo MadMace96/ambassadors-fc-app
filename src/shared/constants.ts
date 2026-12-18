@@ -103,6 +103,30 @@ export const POSITION_COLUMNS = [
 ];
 
 export const FORMATIONS: Record<string, FormationSlot[]> = {
+  '4-3-2': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'LB', x: 14, y: 76 }, { pos: 'CB', x: 38, y: 78 }, { pos: 'CB', x: 62, y: 78 }, { pos: 'RB', x: 86, y: 76 },
+    { pos: 'CM', x: 28, y: 51 }, { pos: 'CM', x: 50, y: 54 }, { pos: 'CM', x: 72, y: 51 },
+    { pos: 'ST', x: 36, y: 25 }, { pos: 'ST', x: 64, y: 25 }
+  ],
+  '4-2-3': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'LB', x: 14, y: 76 }, { pos: 'CB', x: 38, y: 78 }, { pos: 'CB', x: 62, y: 78 }, { pos: 'RB', x: 86, y: 76 },
+    { pos: 'CM', x: 35, y: 54 }, { pos: 'CM', x: 65, y: 54 },
+    { pos: 'LW', x: 20, y: 27 }, { pos: 'ST', x: 50, y: 22 }, { pos: 'RW', x: 80, y: 27 }
+  ],
+  '4-4-1': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'LB', x: 14, y: 76 }, { pos: 'CB', x: 38, y: 78 }, { pos: 'CB', x: 62, y: 78 }, { pos: 'RB', x: 86, y: 76 },
+    { pos: 'LM', x: 14, y: 50 }, { pos: 'CM', x: 38, y: 53 }, { pos: 'CM', x: 62, y: 53 }, { pos: 'RM', x: 86, y: 50 },
+    { pos: 'ST', x: 50, y: 24 }
+  ],
+  '3-4-2': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'CB', x: 24, y: 77 }, { pos: 'CB', x: 50, y: 79 }, { pos: 'CB', x: 76, y: 77 },
+    { pos: 'LM', x: 15, y: 52 }, { pos: 'CM', x: 38, y: 54 }, { pos: 'CM', x: 62, y: 54 }, { pos: 'RM', x: 85, y: 52 },
+    { pos: 'ST', x: 36, y: 25 }, { pos: 'ST', x: 64, y: 25 }
+  ],
   '4-2-2': [
     { pos: 'GK', x: 50, y: 92 },
     { pos: 'LB', x: 16, y: 74 }, { pos: 'LCB', x: 38, y: 77 }, { pos: 'RCB', x: 62, y: 77 }, { pos: 'RB', x: 84, y: 74 },
@@ -114,6 +138,18 @@ export const FORMATIONS: Record<string, FormationSlot[]> = {
     { pos: 'LCB', x: 24, y: 76 }, { pos: 'CB', x: 50, y: 78 }, { pos: 'RCB', x: 76, y: 76 },
     { pos: 'LM', x: 15, y: 52 }, { pos: 'LCM', x: 38, y: 55 }, { pos: 'RCM', x: 62, y: 55 }, { pos: 'RM', x: 85, y: 52 },
     { pos: 'ST', x: 50, y: 25 }
+  ],
+  '3-3-1': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'LB', x: 20, y: 75 }, { pos: 'CB', x: 50, y: 77 }, { pos: 'RB', x: 80, y: 75 },
+    { pos: 'LM', x: 18, y: 51 }, { pos: 'CM', x: 50, y: 53 }, { pos: 'RM', x: 82, y: 51 },
+    { pos: 'ST', x: 50, y: 24 }
+  ],
+  '3-2-2': [
+    { pos: 'GK', x: 50, y: 92 },
+    { pos: 'LB', x: 20, y: 75 }, { pos: 'CB', x: 50, y: 77 }, { pos: 'RB', x: 80, y: 75 },
+    { pos: 'LCM', x: 36, y: 52 }, { pos: 'RCM', x: 64, y: 52 },
+    { pos: 'LS', x: 36, y: 25 }, { pos: 'RS', x: 64, y: 25 }
   ],
   '3-2-1': [
     { pos: 'GK', x: 50, y: 91 },
@@ -172,8 +208,9 @@ export const FORMATIONS: Record<string, FormationSlot[]> = {
 };
 
 export const SCRIMMAGE_FORMATIONS = [
-  '4-2-2', '3-4-1', '3-2-1', '2-3-1', '2-2-1', '4-4-2 Flat',
-  '4-4-2 Diamond', '4-3-3', '4-1-2-3', '3-5-2', '3-4-3'
+  '4-3-2', '4-2-3', '4-4-1', '3-4-2',
+  '4-2-2', '3-4-1', '3-3-1', '3-2-2', '3-2-1', '2-3-1', '2-2-1',
+  '4-4-2 Flat', '4-4-2 Diamond', '4-3-3', '4-1-2-3', '3-5-2', '3-4-3'
 ];
 
 export interface PinnyPaletteOption {
@@ -189,11 +226,11 @@ export interface PinnyPaletteOption {
 export const SCRIMMAGE_PINNY_PALETTES: PinnyPaletteOption[] = [
   { key: 'navy', label: 'Navy', shortLabel: 'NAVY', accentColor: '#0A2647', headerBg: '#dbeafe', headerText: '#0A2647', tokenClass: 'pinny-navy' },
   { key: 'white', label: 'White', shortLabel: 'WHITE', accentColor: '#64748b', headerBg: '#e2e8f0', headerText: '#0f172a', tokenClass: 'pinny-white' },
-  { key: 'yellow', label: 'Yellow Pinnies', shortLabel: 'YELLOW', accentColor: '#eab308', headerBg: '#fef9c3', headerText: '#713f12', tokenClass: 'pinny-yellow' },
-  { key: 'orange', label: 'Orange Pinnies', shortLabel: 'ORANGE', accentColor: '#ea580c', headerBg: '#ffedd5', headerText: '#7c2d12', tokenClass: 'pinny-orange' },
-  { key: 'blue', label: 'Royal Blue Pinnies', shortLabel: 'BLUE', accentColor: '#2563eb', headerBg: '#dbeafe', headerText: '#1e3a8a', tokenClass: 'pinny-blue' },
-  { key: 'red', label: 'Red Pinnies', shortLabel: 'RED', accentColor: '#dc2626', headerBg: '#fee2e2', headerText: '#7f1d1d', tokenClass: 'pinny-red' },
-  { key: 'black', label: 'Black Pinnies', shortLabel: 'BLACK', accentColor: '#1e293b', headerBg: '#cbd5e1', headerText: '#0f172a', tokenClass: 'pinny-black' }
+  { key: 'yellow', label: 'Yellow', shortLabel: 'YELLOW', accentColor: '#eab308', headerBg: '#fef9c3', headerText: '#713f12', tokenClass: 'pinny-yellow' },
+  { key: 'orange', label: 'Orange', shortLabel: 'ORANGE', accentColor: '#ea580c', headerBg: '#ffedd5', headerText: '#7c2d12', tokenClass: 'pinny-orange' },
+  { key: 'blue', label: 'Royal Blue', shortLabel: 'BLUE', accentColor: '#2563eb', headerBg: '#dbeafe', headerText: '#1e3a8a', tokenClass: 'pinny-blue' },
+  { key: 'red', label: 'Red', shortLabel: 'RED', accentColor: '#dc2626', headerBg: '#fee2e2', headerText: '#7f1d1d', tokenClass: 'pinny-red' },
+  { key: 'black', label: 'Black', shortLabel: 'BLACK', accentColor: '#1e293b', headerBg: '#cbd5e1', headerText: '#0f172a', tokenClass: 'pinny-black' }
 ];
 
 export const MATCH_STAT_TAG_CATEGORIES: Array<{
@@ -204,5 +241,7 @@ export const MATCH_STAT_TAG_CATEGORIES: Array<{
   { key: 'turnover_def', label: 'Turnover — Defensive Third', highLeverage: false },
   { key: 'turnover_mid', label: 'Turnover — Middle Third', highLeverage: false },
   { key: 'turnover_att', label: 'Turnover — Attacking Third', highLeverage: false },
-  { key: 'shot_on_target', label: 'Shot on Target', highLeverage: true }
+  { key: 'shot_on_target', label: 'Shot on Target', highLeverage: true },
+  { key: 'goal_kick', label: 'Goal Kick', highLeverage: false },
+  { key: 'corner_kick', label: 'Corner Kick', highLeverage: false }
 ];

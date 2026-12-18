@@ -17,7 +17,7 @@ import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
 import type { ClubActivityNotification } from '../shared/contracts.ts';
 import { sortDrillsByOrder } from '../features/drills/drillOrdering.ts';
 import { isClaimedInviteExpired } from '../features/auth/inviteExpiry.ts';
-import { getLocalTodayIso } from '../shared/utils/text.ts';
+import { getLocalTodayIso, normalizePublicAppUrl } from '../shared/utils/text.ts';
 import { computeDataSignature, sanitizeForFirestore } from './perf.ts';
 import { getDrillMediaDriveConfig, setDrillMediaDriveFolderUrl } from './drillMediaResolver.ts';
 import { applyCloudTeamDataTask, getTeamDocRefs, type CloudTeamSyncContext } from './cloudTeamSync.ts';
@@ -257,20 +257,21 @@ export function applyCloudClubDataTask(data: Record<string, any> | null | undefi
         }
       });
     }
-    const useCloudRequire =
-      Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
-        ? cloudSec.requireAdminApproval !== false
-        : clubSecuritySettings.requireAdminApproval !== false;
     const resolvedPublicAppUrl =
       Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
-        ? String(cloudSec.publicAppUrl || '')
-        : String(clubSecuritySettings.publicAppUrl || cloudSec.publicAppUrl || '');
+        ? normalizePublicAppUrl(cloudSec.publicAppUrl)
+        : normalizePublicAppUrl(clubSecuritySettings.publicAppUrl || cloudSec.publicAppUrl);
+    const resolvedAdminToken =
+      Number(cloudSec.updatedAt || 0) >= Number(clubSecuritySettings.updatedAt || 0)
+        ? String(cloudSec.clubAdminInviteToken || clubSecuritySettings.clubAdminInviteToken || '').trim().toUpperCase()
+        : String(clubSecuritySettings.clubAdminInviteToken || cloudSec.clubAdminInviteToken || '').trim().toUpperCase();
     clubSecuritySettings = {
-      requireAdminApproval: useCloudRequire,
+      requireAdminApproval: true,
       revokedTokens: mergedRevoked,
       removedAccessEmails: mergedRemovedEmails,
       removedTeams: mergedRemovedTeams,
       publicAppUrl: resolvedPublicAppUrl,
+      clubAdminInviteToken: resolvedAdminToken,
       updatedAt: Math.max(Number(clubSecuritySettings.updatedAt || 0), Number(cloudSec.updatedAt || 0))
     };
     ctx.setClubSecuritySettings(clubSecuritySettings);
@@ -792,26 +793,40 @@ export async function syncUserRegistrationToCloudTask(
   const isTM = mergedRole === 'Team Manager';
   const isPlayerRole = mergedRole === 'Player';
   const resolvedApproval =
-    inviteMatched || serverUserProf.approvalStatus === 'approved' || mergedTeams.length > 0
-      ? 'approved'
-      : draftProfile.approvalStatus || 'pending';
+    draftProfile.approvalStatus === 'denied'
+      ? 'denied'
+      : draftProfile.approvalStatus === 'approved' || serverUserProf.approvalStatus === 'approved'
+        ? 'approved'
+        : 'pending';
+  const mergedRequestedTeams =
+    resolvedApproval === 'approved'
+      ? []
+      : Array.from(
+          new Set([
+            ...(Array.isArray(serverUserProf.requestedTeams) ? serverUserProf.requestedTeams : []),
+            ...(Array.isArray(draftProfile.requestedTeams) ? draftProfile.requestedTeams : []),
+            ...serverInviteTeams
+          ])
+        ).filter(Boolean);
 
   const finalProf = Object.assign({}, serverUserProf, draftProfile, {
     email: cleanEmail,
     role: mergedRole,
     teams: resolvedApproval === 'approved' ? mergedTeams : [],
+    requestedTeams: mergedRequestedTeams,
     approvalStatus: resolvedApproval,
     libraryAccess:
       resolvedApproval !== 'approved'
         ? { drills: false, videos: false }
-        : serverUserProf.libraryAccess ||
+        : draftProfile.libraryAccess ||
+          serverUserProf.libraryAccess ||
           (isTM
             ? { drills: false, videos: false }
             : isPlayerRole
               ? { drills: false, videos: mergedTeams.length > 0 }
               : { drills: mergedTeams.length > 0, videos: mergedTeams.length > 0 }),
-    acceptedAt: draftProfile.acceptedAt || serverUserProf.acceptedAt || todayIso,
-    lastSignedInAt: todayIso,
+    acceptedAt: draftProfile.acceptedAt || serverUserProf.acceptedAt || (resolvedApproval === 'approved' ? todayIso : ''),
+    lastSignedInAt: serverUserProf.lastSignedInAt || draftProfile.lastSignedInAt || todayIso,
     updatedAt: Math.max(Date.now(), Number(serverUserProf.updatedAt || 0))
   });
 

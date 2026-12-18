@@ -1,5 +1,10 @@
+import type { PlayerRecord, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 import { extractYouTubeMeta } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  getPositionScopedVideosForPlayer,
+  resolveMatchedRosterPlayerForVideos
+} from './positionVideoFilter.ts';
 
 const ALLOWED_VIDEO_CATEGORIES = [
   'Culture',
@@ -76,7 +81,12 @@ export function getTacticalTechnicalYouTubeVideos(
 }
 
 export function renderVideoLibraryView(ctx: {
+  currentUser?: Record<string, any> | null;
   currentUserRole?: string;
+  activeTeamName?: string;
+  rosterPlayers?: PlayerRecord[];
+  teamFilmLinks?: TeamFilmLinkRecord[];
+  userAccessRegistry?: Record<string, any>;
   userLibraryAccess: { drills: boolean; videos: boolean };
   videoLibrary: Array<Record<string, any>>;
   drillLibrary?: Array<Record<string, any>>;
@@ -84,6 +94,7 @@ export function renderVideoLibraryView(ctx: {
   setVideoVisibleLimit: (val: number) => void;
   openVideoItemInModal: (item: Record<string, any>) => void;
   openVideoMetadataModal: (item: Record<string, any>) => void;
+  openSendVideoToPlayerModal?: (item: Record<string, any>) => void;
   getVideoWatchCardStatus?: (item: Record<string, any>) => {
     userWatched: boolean;
     userCount: number;
@@ -103,19 +114,39 @@ export function renderVideoLibraryView(ctx: {
   }
 
   const isPlayerView = ctx.currentUserRole === 'Player';
+  const canSendToPlayers = Boolean(
+    !isPlayerView && ctx.currentUserRole !== 'Team Manager' && typeof ctx.openSendVideoToPlayerModal === 'function'
+  );
+  const matchedPlayer = isPlayerView
+    ? resolveMatchedRosterPlayerForVideos(ctx.currentUser || null, ctx.rosterPlayers || [], ctx.userAccessRegistry)
+    : { player: null, playerName: '', positions: [] as string[] };
+
   const headingEl = document.querySelector('#videoLibraryContentCard h2');
   const subHeadingEl = document.querySelector('#videoLibraryContentCard .card-header p');
   if (headingEl) {
-    headingEl.textContent = isPlayerView ? 'Player Film Room • Tactical & Technical YouTube' : 'Club Library';
+    headingEl.textContent = isPlayerView
+      ? matchedPlayer.positions.length > 0
+        ? 'Player Film Room • ' + matchedPlayer.positions.join('/')
+        : 'Player Film Room'
+      : 'Club Library';
   }
   if (subHeadingEl) {
     subHeadingEl.textContent = isPlayerView
-      ? 'Watch YouTube clips curated for tactical understanding and technical mastery. Read-only player access.'
-      : 'Club-wide film automatically synced across Google Sheet tabs. Browse, watch, and edit categories or #tags.';
+      ? matchedPlayer.positions.length > 0
+        ? 'Videos matched to your positions (' + matchedPlayer.positions.join(', ') + '), Club Culture, and videos sent by your coach.'
+        : 'Club Culture clips and any videos sent specifically by your coach. Ask your coach to assign your position(s) to unlock role film.'
+      : 'Club-wide film synced across Google Sheet tabs. Watch, edit categories/#tags, or send clips directly to players.';
   }
 
   const sourceVideos = isPlayerView
-    ? getTacticalTechnicalYouTubeVideos(ctx.videoLibrary, ctx.drillLibrary || [])
+    ? getPositionScopedVideosForPlayer({
+        videoLibrary: ctx.videoLibrary,
+        drillLibrary: ctx.drillLibrary || [],
+        teamFilmLinks: ctx.teamFilmLinks || [],
+        activeTeamName: ctx.activeTeamName,
+        playerPositions: matchedPlayer.positions,
+        playerName: matchedPlayer.playerName
+      })
     : ctx.videoLibrary;
 
   const selectedCat = catSel ? catSel.value : 'ALL';
@@ -202,13 +233,21 @@ export function renderVideoLibraryView(ctx: {
   }
 
   const displayedVideos = filtered.slice(0, ctx.videoVisibleLimit);
+  const unassignedNoticeHtml =
+    isPlayerView && matchedPlayer.positions.length === 0
+      ? '<div class="player-film-scope-notice">' +
+          'No position is assigned on your roster profile yet. Showing Club Culture clips and any videos sent directly by your coach — ask your coach to set your position(s) to unlock role-specific film.' +
+        '</div>'
+      : '';
 
   grid.innerHTML =
-    filtered.length === 0
+    unassignedNoticeHtml +
+    (filtered.length === 0
       ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">No club film clips match your filter.</div>'
       : displayedVideos
           .map((vid, idx) => {
             const tagsHtml = (Array.isArray(vid.tags) ? vid.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');
+            const sentMeta = vid._coachSentMeta as { notes?: string; sentBy?: string } | null | undefined;
             const watchStat = ctx.getVideoWatchCardStatus
               ? ctx.getVideoWatchCardStatus(vid)
               : { userWatched: false, userCount: 0, totalWatches: 0, uniqueWatchers: 0 };
@@ -218,7 +257,7 @@ export function renderVideoLibraryView(ctx: {
                   '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">' +
                     '<span class="badge badge-navy">' + escapeHtml(vid.category || 'General') + '</span>' +
                     (vid.subCategory ? '<span class="badge badge-amber">' + escapeHtml(vid.subCategory) + '</span>' : '') +
-                    (isPlayerView ? '<span class="badge badge-red">YouTube</span>' : '') +
+                    (sentMeta ? '<span class="badge badge-emerald">Sent by Coach</span>' : '') +
                     (watchStat.userWatched
                       ? '<span class="badge badge-emerald">&#10003; Watched (' + watchStat.userCount + '×)</span>'
                       : '') +
@@ -228,9 +267,15 @@ export function renderVideoLibraryView(ctx: {
                   '</div>' +
                   '<h3 style="margin:4px 0 8px;font-size:0.94rem;font-weight:900;color:#0A2647;">' + escapeHtml(vid.title || 'Training Video') + '</h3>' +
                   (tagsHtml ? '<div>' + tagsHtml + '</div>' : '<div style="font-size:0.72rem;color:#94a3b8;">No tags yet</div>') +
+                  (sentMeta && sentMeta.notes
+                    ? '<div class="player-film-coach-note"><strong>Coach Note:</strong> ' + escapeHtml(sentMeta.notes) + '</div>'
+                    : '') +
                 '</div>' +
                 '<div class="lib-card-footer">' +
                   '<button type="button" class="btn btn-emerald btn-sm watch-lib-video-btn" data-vid-idx="' + idx + '">&#9654; Watch Video</button>' +
+                  (canSendToPlayers
+                    ? '<button type="button" class="btn btn-primary btn-sm send-lib-video-btn" data-vid-idx="' + idx + '">Send to Player</button>'
+                    : '') +
                   (!isPlayerView
                     ? '<button type="button" class="btn btn-outline btn-sm edit-lib-video-tags-btn" data-vid-idx="' + idx + '">&#127991; Edit Tags &amp; Info</button>'
                     : '') +
@@ -244,7 +289,7 @@ export function renderVideoLibraryView(ctx: {
               '<span style="font-size:0.78rem;font-weight:700;color:#64748b;">Showing ' + displayedVideos.length + ' of ' + filtered.length + ' clips</span>' +
               '<button type="button" id="showMoreVideosBtn" class="btn btn-outline btn-sm">Show 24 More</button>' +
             '</div>'
-          : '');
+          : ''));
 
   const showMoreVideosBtn = document.getElementById('showMoreVideosBtn');
   if (showMoreVideosBtn) {
@@ -262,6 +307,16 @@ export function renderVideoLibraryView(ctx: {
       if (item) ctx.openVideoItemInModal(item);
     };
   });
+
+  if (canSendToPlayers) {
+    grid.querySelectorAll('.send-lib-video-btn').forEach(node => {
+      const btn = node as HTMLButtonElement;
+      btn.onclick = () => {
+        const item = filtered[parseInt(btn.getAttribute('data-vid-idx') || '0', 10)];
+        if (item && ctx.openSendVideoToPlayerModal) ctx.openSendVideoToPlayerModal(item);
+      };
+    });
+  }
 
   if (!isPlayerView) {
     grid.querySelectorAll('.edit-lib-video-tags-btn').forEach(node => {

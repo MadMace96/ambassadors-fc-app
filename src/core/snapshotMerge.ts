@@ -335,9 +335,19 @@ export function mergeTeamSnapshots(localSnap: any, cloudSnap: any, _options?: Re
     parentLocalTs,
     parentCloudTs
   );
+  const expectedTeamSlug = getTeamDocSlug(teamName);
+  const filterFilmForTeam = (arr: any) =>
+    Array.isArray(arr)
+      ? arr.filter((item: any) => {
+          if (!item || typeof item !== 'object') return false;
+          const itemTeam = String(item.teamName || '').trim();
+          if (!itemTeam || !expectedTeamSlug) return true;
+          return getTeamDocSlug(itemTeam) === expectedTeamSlug;
+        })
+      : [];
   const filmMerge = mergeEntityArraysById(
-    localObj.teamFilmLinks,
-    cloudObj.teamFilmLinks,
+    filterFilmForTeam(localObj.teamFilmLinks),
+    filterFilmForTeam(cloudObj.teamFilmLinks),
     mergedDeletedTeamFilms,
     parentLocalTs,
     parentCloudTs,

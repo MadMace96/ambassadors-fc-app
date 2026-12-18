@@ -47,6 +47,7 @@ import {
   isTechnicalVideoEntry,
   loadRecentWatchedFilms as loadRecentWatchedFilmsBase,
   mergeMigratedDrillsIntoDrillLibrary as mergeMigratedDrillsIntoDrillLibraryBase,
+  openSendLibraryVideoToPlayerModal,
   openVideoMetadataModalView,
   openVideoModalViewer,
   removeWatchedFilmFromHistory as removeWatchedFilmFromHistoryBase,
@@ -68,7 +69,9 @@ import {
   toggleSessionReviewedForUser
 } from '../engagementTracking.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
-import type { PublishNotificationInput } from '../../shared/contracts.ts';
+import { fastClone } from '../perf.ts';
+import { getTeamDocSlug, normalizeTombstoneMap } from '../snapshotMerge.ts';
+import type { PublishNotificationInput, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 
 export interface MediaAndBuilderRuntimeDeps {
   persistCurrentTeamState: (options?: { immediate?: boolean }) => Promise<void>;
@@ -81,6 +84,8 @@ export interface MediaAndBuilderRuntimeDeps {
   renderGamePitch: () => void;
   markGameDirty?: (dirty: boolean) => void;
   loadTeamStateFromStorage?: (teamName: string) => void;
+  saveTeamSnapshotLocally?: (teamName: string, snapshot: Record<string, any>) => void;
+  writeMergedTeamSnapshotToCloud?: (teamName: string, localState: any, options?: any) => Promise<any>;
   loadSessionIntoBuilder?: (s: any) => void;
   cacheOfflineSidelineAssets?: () => Promise<any>;
   refreshPlayerLearningSuiteIfOpen?: () => void;
@@ -579,9 +584,80 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       userLibraryAccess: state.userLibraryAccess, videoLibrary: state.videoLibrary, drillLibrary: state.drillLibrary,
       videoVisibleLimit: state.videoVisibleLimit, setVideoVisibleLimit: val => { state.videoVisibleLimit = val; },
       onSelectTeam: teamName => { if (teamName && deps.loadTeamStateFromStorage) deps.loadTeamStateFromStorage(teamName); },
+      onMoveLinkToTeam: async (movedLink: TeamFilmLinkRecord, targetTeamName: string, fromTeamName: string) => {
+        if (!targetTeamName || targetTeamName === fromTeamName) return;
+        const now = Date.now();
+        // 1. Tombstone & remove from the source team
+        state.deletedTeamFilmIds[movedLink.id] = now;
+        const srcIdx = state.teamFilmLinks.findIndex(l => l && l.id === movedLink.id);
+        if (srcIdx >= 0) state.teamFilmLinks.splice(srcIdx, 1);
+
+        // 2. Load target team snapshot from localStorage or cloud cache
+        let targetSnap: Record<string, any> | null = null;
+        try {
+          const raw = JSON.parse(localStorage.getItem('afc_team_state_' + targetTeamName) || 'null');
+          if (raw && typeof raw === 'object') targetSnap = fastClone(raw);
+        } catch {
+          targetSnap = null;
+        }
+        if (!targetSnap && state.latestCloudTeamSnapshots[targetTeamName]) {
+          targetSnap = fastClone(state.latestCloudTeamSnapshots[targetTeamName]);
+        }
+        const nextSnap: Record<string, any> = targetSnap || {
+          teamName: targetTeamName,
+          teamSlug: getTeamDocSlug(targetTeamName),
+          sessions: [],
+          games: [],
+          roster: [],
+          gameRoster: [],
+          teamFilmLinks: [],
+          deletedSessionIds: {},
+          deletedGameIds: {},
+          deletedPlayerIds: {},
+          deletedTeamFilmIds: {},
+          updatedAt: now
+        };
+        const targetDeletedFilms = normalizeTombstoneMap(nextSnap.deletedTeamFilmIds);
+        delete targetDeletedFilms[movedLink.id];
+        const existingLinks = Array.isArray(nextSnap.teamFilmLinks)
+          ? nextSnap.teamFilmLinks.filter((l: any) => l && l.id !== movedLink.id)
+          : [];
+        const targetEntry: TeamFilmLinkRecord = { ...movedLink, teamName: targetTeamName, updatedAt: now };
+        nextSnap.teamName = targetTeamName;
+        nextSnap.teamSlug = getTeamDocSlug(targetTeamName);
+        nextSnap.teamFilmLinks = [targetEntry, ...existingLinks];
+        nextSnap.deletedTeamFilmIds = targetDeletedFilms;
+        nextSnap.updatedAt = now;
+
+        deps.saveTeamSnapshotLocally?.(targetTeamName, nextSnap);
+        state.latestCloudTeamSnapshots[targetTeamName] = fastClone(nextSnap);
+
+        await deps.persistCurrentTeamState({ immediate: true });
+        if (deps.writeMergedTeamSnapshotToCloud) {
+          await deps.writeMergedTeamSnapshotToCloud(targetTeamName, nextSnap);
+        }
+        renderVideoLibrary();
+        showToast('Moved "' + (movedLink.title || 'Review Link') + '" to ' + targetTeamName);
+      },
       onPersistTeamState: () => deps.persistCurrentTeamState({ immediate: true }),
       onRefreshFilmTab: () => renderVideoLibrary(),
-      openVideoItemInModal, openVideoMetadataModal, openCustomConfirmModal, copyTextToClipboard, showToast,
+      openVideoItemInModal,
+      openVideoMetadataModal,
+      openSendVideoToPlayerModal: vidItem =>
+        openSendLibraryVideoToPlayerModal(vidItem, {
+          activeTeamName: state.activeTeamName,
+          currentUser: state.currentUser,
+          rosterPlayers: state.rosterPlayers as any[],
+          teamFilmLinks: state.teamFilmLinks,
+          userAccessRegistry: state.userAccessRegistry,
+          publishActivityNotification: deps.publishActivityNotification,
+          onPersistTeamState: () => deps.persistCurrentTeamState({ immediate: true }),
+          onRefreshFilmTab: () => renderVideoLibrary(),
+          showToast
+        }),
+      openCustomConfirmModal,
+      copyTextToClipboard,
+      showToast,
       getVideoWatchCardStatus: vid => {
         const { email } = getActiveUserIdentity();
         const mine = hasUserWatchedVideo(state.clubEngagement, vid, email);

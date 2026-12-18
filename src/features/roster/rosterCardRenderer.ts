@@ -1,4 +1,3 @@
-import { POSITION_COLUMNS } from '../../shared/constants.ts';
 import type { PlayerRecord } from '../../shared/contracts.ts';
 import {
   getFitnessStatusLabel,
@@ -49,7 +48,7 @@ export function renderMasterRosterTableHtml(params: {
     rows.length === 0
       ? '<div class="roster-empty-state">No roster players match your current filter.</div>'
       : rows
-          .map(({ player, idx, readiness, colKey }) => {
+          .map(({ player, idx, readiness }) => {
             const footShort = player.preferredFoot
               ? player.preferredFoot === 'Two-Footed'
                 ? '2F'
@@ -86,16 +85,15 @@ export function renderMasterRosterTableHtml(params: {
                 '<div class="roster-bar-cell roster-bar-cell-pos">' +
                   '<div class="roster-pos-inline">' +
                     (!isPlayerRole
-                      ? '<select class="roster-col-select" data-idx="' + idx + '">' +
-                          POSITION_COLUMNS.map(
-                            c => '<option value="' + c.key + '"' + (colKey === c.key ? ' selected' : '') + '>' + c.label + '</option>'
-                          ).join('') +
-                          (colKey === 'UNASSIGNED' ? '<option value="UNASSIGNED" selected>Pos...</option>' : '') +
-                        '</select>'
-                      : '') +
-                    '<button type="button" class="pos-pill edit-roster-player-btn" data-idx="' + idx + '" title="Edit Positions &amp; Profile">' +
-                      escapeHtml(posLabel) +
-                    '</button>' +
+                      ? '<button type="button" class="pos-dd-inline-btn edit-roster-pos-btn' +
+                          (cleanPositions.length === 0 ? ' is-empty' : '') +
+                          '" data-idx="' + idx + '" aria-haspopup="dialog" aria-expanded="false" title="Edit player positions">' +
+                          '<span class="pos-dd-inline-label">' + escapeHtml(posLabel) + '</span>' +
+                          '<svg class="pos-dd-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">' +
+                            '<path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+                          '</svg>' +
+                        '</button>'
+                      : '<span class="pos-pill">' + escapeHtml(posLabel) + '</span>') +
                     (isTrainOnly
                       ? '<span class="badge badge-amber roster-train-only-pill">TRAIN ONLY</span>'
                       : '') +

@@ -14,9 +14,107 @@ const GAMEDAY_SUBPAGE_LABELS: Record<string, string> = {
   attendance: 'Attendance'
 };
 
+let gamedaySubpagesRestrictedForTM = false;
+
+export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
+  if (typeof document === 'undefined') return;
+  const enteringTM = isTeamManager && !gamedaySubpagesRestrictedForTM;
+  gamedaySubpagesRestrictedForTM = isTeamManager;
+  if (document.body) {
+    document.body.classList.toggle('team-manager-gameday-readonly', isTeamManager);
+  }
+
+  document.querySelectorAll<HTMLElement>(
+    '#stickyGamedayDesktopPages [data-gameday-page="notes"], #stickyGamedayPagesMenu [data-gameday-page="notes"]'
+  ).forEach(el => {
+    el.style.display = isTeamManager ? 'none' : '';
+    el.hidden = isTeamManager;
+  });
+
+  const notesPanel = document.querySelector<HTMLElement>('.gameday-subpage-panel[data-gameday-panel="notes"]');
+  if (notesPanel) {
+    notesPanel.style.display = isTeamManager ? 'none' : '';
+    if (isTeamManager) notesPanel.classList.remove('active');
+  }
+
+  document.querySelectorAll<HTMLElement>(
+    '#stickyGamedayDesktopPages [data-gameday-page="stats"], #stickyGamedayPagesMenu [data-gameday-page="stats"]'
+  ).forEach(el => {
+    el.style.order = isTeamManager ? '-1' : '';
+  });
+
+  const sheetSub = document.querySelector('#stickyGamedayPagesSheet .sticky-sheet-sub');
+  if (sheetSub) {
+    sheetSub.textContent = isTeamManager
+      ? 'Switch between live stats, lineup, sub rotation, and attendance.'
+      : 'Switch between lineup, sub rotation, notes, live stats, and attendance.';
+  }
+
+  const actionsSheetSub = document.querySelector('#stickyGamedayActionsSheet .sticky-sheet-sub');
+  if (actionsSheetSub) {
+    actionsSheetSub.textContent = isTeamManager
+      ? 'Save your tracked live match stats and score.'
+      : 'Save your match details and lineups, or delete this game from the schedule.';
+  }
+
+  // Keep #gameTeamSelect enabled so Team Managers assigned to multiple squads can switch teams.
+  ['gameOpponentInput', 'gameDateInput', 'gameTimeInput', 'gameLocationInput'].forEach(id => {
+    const inp = document.getElementById(id) as HTMLInputElement | null;
+    if (!inp) return;
+    inp.readOnly = isTeamManager;
+    inp.disabled = isTeamManager;
+  });
+
+  [
+    'gameFormationSelect',
+    'opponentFormationSelect',
+    'toggleOpponentOverlayBtn',
+    'subMinuteInput',
+    'subOffSelect',
+    'subOnSelect',
+    'logSubBtn',
+    'setPiecePrimaryTakerSelect',
+    'setPieceBackupTakerSelect',
+    'setPieceTargetPlayersInput',
+    'setPieceNotesInput',
+    'clearSetPiecePinsBtn'
+  ].forEach(id => {
+    const el = document.getElementById(id) as HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+    if (el) el.disabled = isTeamManager;
+  });
+
+  const lineupActionsMenu = document.getElementById('gdLineupActionsMenu') as HTMLElement | null;
+  const attendanceActionsMenu = document.getElementById('gdAttendanceActionsMenu') as HTMLElement | null;
+  if (isTeamManager) {
+    if (lineupActionsMenu) lineupActionsMenu.hidden = true;
+    if (attendanceActionsMenu) attendanceActionsMenu.hidden = true;
+    document.getElementById('gdLineupActionsBtn')?.setAttribute('aria-expanded', 'false');
+    document.getElementById('gdAttendanceActionsBtn')?.setAttribute('aria-expanded', 'false');
+  }
+
+  const delGameBtn = document.getElementById('deleteCurrentGameBtn') as HTMLElement | null;
+  if (delGameBtn) {
+    delGameBtn.style.display = isTeamManager ? 'none' : 'flex';
+  }
+
+  const currentActive =
+    document.querySelector('.gameday-subpage-panel.active')?.getAttribute('data-gameday-panel') ||
+    document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active')?.getAttribute('data-gameday-page') ||
+    'lineup';
+
+  if (isTeamManager && (enteringTM || currentActive === 'notes')) {
+    setActiveGamedaySubpage('stats');
+  } else if (!isTeamManager && currentActive === 'notes') {
+    setActiveGamedaySubpage('notes');
+  }
+}
+
 export function setActiveGamedaySubpage(rawPageKey: string): void {
   if (typeof document === 'undefined') return;
-  const pageKey = GAMEDAY_SUBPAGE_LABELS[rawPageKey] ? rawPageKey : 'lineup';
+  let pageKey = GAMEDAY_SUBPAGE_LABELS[rawPageKey] ? rawPageKey : gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup';
+  if (gamedaySubpagesRestrictedForTM && pageKey === 'notes') {
+    pageKey = 'stats';
+  }
 
   document.querySelectorAll<HTMLElement>('.gameday-subpage-panel').forEach(panel => {
     panel.classList.toggle('active', panel.getAttribute('data-gameday-panel') === pageKey);
@@ -100,6 +198,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   wireSheetToggle('topBarMenuBtn', 'topBarMenuSheet');
   wireSheetToggle('stickyBuilderEditSessionBtn', 'stickyEditSessionSheet');
   wireSheetToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesSheet');
+  wireSheetToggle('gamedayActionsTriggerBtn', 'stickyGamedayActionsSheet');
   wireSheetToggle('stickyRosterActionsBtn', 'stickyRosterActionsSheet');
   wireSheetToggle(null, 'stickyAddPlayerSheet');
 
@@ -133,7 +232,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   const newBlankGameBtn = document.getElementById('newBlankGameBtn');
   if (newBlankGameBtn) {
     newBlankGameBtn.addEventListener('click', () => {
-      setActiveGamedaySubpage('lineup');
+      setActiveGamedaySubpage(gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup');
     });
   }
 
@@ -229,6 +328,8 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       if (document.body?.classList.contains('clean-preview-mode') && !document.querySelector('.mpn-dropdown-menu.open')) {
         e.stopImmediatePropagation();
         document.body.classList.remove('clean-preview-mode');
+        document.body.classList.remove('clean-preview-show-lineup');
+        opts.updateStickyActionBar();
       }
     }
   });
@@ -237,8 +338,16 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
   if (togglePreviewBtn) {
     togglePreviewBtn.addEventListener('click', () => {
       closeAllStickyUpMenus();
-      document.body?.classList.toggle('clean-preview-mode');
+      const entering = !document.body?.classList.contains('clean-preview-mode');
+      document.body?.classList.toggle('clean-preview-mode', entering);
+      if (!entering) document.body?.classList.remove('clean-preview-show-lineup');
+      opts.updateStickyActionBar();
     });
+  }
+
+  const cleanPreviewBenchBtn = document.getElementById('cleanPreviewBenchToggleBtn');
+  if (cleanPreviewBenchBtn) {
+    cleanPreviewBenchBtn.style.display = 'none';
   }
 
   const builderPrintBtn = document.getElementById('stickyBuilderPrintBtn');

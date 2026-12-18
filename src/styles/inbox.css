@@ -2,14 +2,15 @@
 .inbox-page-card {
   max-width: 860px;
   margin: 0 auto;
+  padding: 18px;
 }
 .inbox-page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .inbox-page-title {
   margin: 0;
@@ -36,11 +37,16 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 8px 10px;
-  margin-bottom: 12px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
+}
+@media (max-width: 640px) {
+  .inbox-page-card {
+    padding: 14px;
+  }
 }
 .inbox-select-all-control {
   display: inline-flex;

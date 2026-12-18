@@ -1,4 +1,16 @@
 import type { FormationSlot, PlayerRecord, SessionPart } from '../../shared/contracts.ts';
+import { getPositionFullLabel, inferPositionFromPitchCoords } from '../../shared/utils/pitchTacticalZones.ts';
+import { formatPlayerShortName } from '../../shared/utils/text.ts';
+import {
+  clearSelectedScrimmagePitchSwap,
+  getScrimmageSideSlots,
+  getSelectedScrimmagePitchSwap,
+  moveScrimmageSlotToCoords,
+  parseScrimmageDragData,
+  setSelectedScrimmagePitchSwap,
+  swapScrimmagePitchSlots,
+  toastScrimmagePlacement
+} from './scrimmageSwapHelpers.ts';
 
 export interface ScrimmageDragDropContext {
   rosterPlayers: Array<PlayerRecord & Record<string, any>>;
@@ -21,56 +33,42 @@ export interface ScrimmageDragDropActions {
     playerName: string,
     targetSlotIdx: number | null,
     rosterPlayers: PlayerRecord[],
-    markSessionDirty: (dirty: boolean) => void
-  ) => void;
-}
-
-function getSideSlots(part: SessionPart & Record<string, any>, side: string): FormationSlot[] {
-  if (side === 'navy') {
-    if (!Array.isArray(part.scrimmageNavySlots)) part.scrimmageNavySlots = [];
-    return part.scrimmageNavySlots;
-  }
-  if (!Array.isArray(part.scrimmageWhiteSlots)) part.scrimmageWhiteSlots = [];
-  return part.scrimmageWhiteSlots;
-}
-
-function parseScrimmageDragPayload(dt: DataTransfer | null): { meta: Record<string, any> | null; name: string } {
-  let meta: Record<string, any> | null = null;
-  let name = '';
-  try {
-    meta = JSON.parse((dt && dt.getData('application/x-afc-scrim')) || 'null');
-    if (meta && meta.playerName) name = String(meta.playerName);
-  } catch {
-    /* ignore */
-  }
-  if (!name && dt) name = dt.getData('text/plain') || '';
-  return { meta, name };
+    markSessionDirty: (dirty: boolean) => void,
+    dropCoords?: { x: number; y: number } | null
+  ) => { expanded: boolean; nextFormation: string; teamSizeLabel: string; pos: string } | null | void;
 }
 
 function placePlayerAtPitchCoords(
   part: SessionPart & Record<string, any>,
   side: string,
-  slots: FormationSlot[],
   playerName: string,
   clientX: number,
   clientY: number,
   pitchEl: Element,
   ctx: ScrimmageDragDropContext,
   actions: ScrimmageDragDropActions
-): void {
+): { expanded: boolean; nextFormation: string; teamSizeLabel: string; pos: string } | null {
   const rect = pitchEl.getBoundingClientRect();
   const dropPctX = Math.round(Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100)) * 10) / 10;
   const dropPctY = Math.round(Math.max(6, Math.min(94, ((clientY - rect.top) / rect.height) * 100)) * 10) / 10;
-  const openBefore = new Set(slots.filter(s => !s.playerName).map(s => s.id));
-  actions.assignToTarget(part, side, playerName, null, ctx.rosterPlayers, ctx.markSessionDirty);
-  const refreshedSlots = getSideSlots(part, side);
-  const placedSlot =
-    refreshedSlots.find(s => s.playerName === playerName && openBefore.has(s.id)) ||
-    refreshedSlots.find(s => s.playerName === playerName);
-  if (placedSlot) {
-    placedSlot.x = dropPctX;
-    placedSlot.y = dropPctY;
-  }
+  return actions.assignToTarget(part, side, playerName, null, ctx.rosterPlayers, ctx.markSessionDirty, {
+    x: dropPctX,
+    y: dropPctY
+  }) || null;
+}
+
+function notifySidePlacement(
+  side: string,
+  playerName: string,
+  res: { expanded: boolean; nextFormation: string; teamSizeLabel: string; pos: string } | null,
+  ctx: ScrimmageDragDropContext
+): void {
+  toastScrimmagePlacement({
+    sideLabel: side === 'navy' ? 'Navy' : 'White',
+    playerName,
+    res,
+    showToast: ctx.showToast
+  });
 }
 
 export function bindScrimmageDragDropEvents(
@@ -85,6 +83,14 @@ export function bindScrimmageDragDropEvents(
     btn.onclick = () => {
       ctx.setSelectedBenchPlayer(null);
       ctx.setSelectedBenchPartIdx(-1);
+      ctx.renderSessionParts();
+    };
+  });
+
+  container.querySelectorAll('.cancel-swap-select-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      clearSelectedScrimmagePitchSwap();
       ctx.renderSessionParts();
     };
   });
@@ -106,6 +112,7 @@ export function bindScrimmageDragDropEvents(
     chip.addEventListener('click', e => {
       const target = e.target as HTMLElement | null;
       if (target && (target.closest('.remove-scrimmage-guest-btn') || target.closest('.promote-scrimmage-trial-btn'))) return;
+      clearSelectedScrimmagePitchSwap();
       if (ctx.getSelectedBenchPartIdx() === chipPartIdx && ctx.getSelectedBenchPlayer() === chipPlayerName) {
         ctx.setSelectedBenchPlayer(null);
         ctx.setSelectedBenchPartIdx(-1);
@@ -150,27 +157,27 @@ export function bindScrimmageDragDropEvents(
       const pt = (e as TouchEvent).changedTouches && (e as TouchEvent).changedTouches[0];
       const part = parts[chipPartIdx];
       if (!pt || !part) return;
+      clearSelectedScrimmagePitchSwap();
       const elUnder = document.elementFromPoint(pt.clientX, pt.clientY);
       const tokUnder = elUnder && elUnder.closest('.scrimmage-pitch-token');
       const pitchUnder = elUnder && elUnder.closest('.scrimmage-pitch');
       if (tokUnder && parseInt(tokUnder.getAttribute('data-part-idx') || '-1', 10) === chipPartIdx) {
         const targetSide = tokUnder.getAttribute('data-side') || 'navy';
         const targetSlotIdx = parseInt(tokUnder.getAttribute('data-slot-idx') || '-1', 10);
-        const targetSlots = getSideSlots(part, targetSide);
+        const targetSlots = getScrimmageSideSlots(part, targetSide);
         actions.assignToTarget(part, targetSide, chipPlayerName, targetSlotIdx, ctx.rosterPlayers, ctx.markSessionDirty);
         ctx.setSelectedBenchPlayer(null);
         ctx.setSelectedBenchPartIdx(-1);
         ctx.renderSessionParts();
-        const slotLabel = targetSlots[targetSlotIdx] ? targetSlots[targetSlotIdx].pos : '';
-        ctx.showToast('Placed ' + chipPlayerName + ' at ' + slotLabel + ' (' + (targetSide === 'navy' ? 'Navy' : 'White') + ')');
+        const slotPos = targetSlots[targetSlotIdx] ? targetSlots[targetSlotIdx].pos : '';
+        ctx.showToast('Placed ' + formatPlayerShortName(chipPlayerName) + ' at ' + getPositionFullLabel(slotPos) + ' (' + slotPos + ')');
       } else if (pitchUnder && parseInt(pitchUnder.getAttribute('data-part-idx') || '-1', 10) === chipPartIdx) {
         const targetSide = pitchUnder.getAttribute('data-side') || 'navy';
-        const targetSlots = getSideSlots(part, targetSide);
-        placePlayerAtPitchCoords(part, targetSide, targetSlots, chipPlayerName, pt.clientX, pt.clientY, pitchUnder, ctx, actions);
+        const res = placePlayerAtPitchCoords(part, targetSide, chipPlayerName, pt.clientX, pt.clientY, pitchUnder, ctx, actions);
         ctx.setSelectedBenchPlayer(null);
         ctx.setSelectedBenchPartIdx(-1);
         ctx.renderSessionParts();
-        ctx.showToast('Placed ' + chipPlayerName + ' on ' + (targetSide === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
+        notifySidePlacement(targetSide, chipPlayerName, res, ctx);
       }
     });
   });
@@ -189,38 +196,72 @@ export function bindScrimmageDragDropEvents(
     benchBox.addEventListener('drop', e => {
       e.preventDefault();
       benchBox.classList.remove('drag-over-bench');
-      const { name: droppedName } = parseScrimmageDragPayload((e as DragEvent).dataTransfer);
+      const { name: droppedName } = parseScrimmageDragData((e as DragEvent).dataTransfer);
       if (!droppedName) return;
+      clearSelectedScrimmagePitchSwap();
       actions.moveToBench(part, droppedName);
       ctx.markSessionDirty(true);
       ctx.renderSessionParts();
-      ctx.showToast('Moved ' + droppedName + ' to Bench');
+      ctx.showToast('Moved ' + formatPlayerShortName(droppedName) + ' to Bench');
     });
   });
 
   container.querySelectorAll('.scrimmage-pitch').forEach(pitchEl => {
     const pIdx = parseInt(pitchEl.getAttribute('data-part-idx') || '-1', 10);
-    const side = pitchEl.getAttribute('data-side') || 'navy';
+    const side: 'navy' | 'white' = pitchEl.getAttribute('data-side') === 'white' ? 'white' : 'navy';
     const part = parts[pIdx];
     if (!part) return;
-    const slots = getSideSlots(part, side);
+    const slots = getScrimmageSideSlots(part, side);
     if (ctx.getSelectedBenchPartIdx() === pIdx && ctx.getSelectedBenchPlayer()) pitchEl.classList.add('awaiting-bench-tap');
 
     pitchEl.addEventListener('click', e => {
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.scrimmage-pitch-token')) return;
       const playerName = ctx.getSelectedBenchPlayer();
-      if (ctx.getSelectedBenchPartIdx() !== pIdx || !playerName) {
-        if (typeof ctx.openLargeScrimmageField === 'function') {
-          ctx.openLargeScrimmageField(pIdx, side === 'white' ? 'white' : 'navy');
-        }
+      if (ctx.getSelectedBenchPartIdx() === pIdx && playerName) {
+        const res = placePlayerAtPitchCoords(part, side, playerName, (e as MouseEvent).clientX, (e as MouseEvent).clientY, pitchEl, ctx, actions);
+        ctx.setSelectedBenchPlayer(null);
+        ctx.setSelectedBenchPartIdx(-1);
+        ctx.renderSessionParts();
+        notifySidePlacement(side, playerName, res, ctx);
         return;
       }
-      placePlayerAtPitchCoords(part, side, slots, playerName, (e as MouseEvent).clientX, (e as MouseEvent).clientY, pitchEl, ctx, actions);
-      ctx.setSelectedBenchPlayer(null);
-      ctx.setSelectedBenchPartIdx(-1);
-      ctx.renderSessionParts();
-      ctx.showToast('Placed ' + playerName + ' on ' + (side === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
+      const swapSel = getSelectedScrimmagePitchSwap();
+      if (swapSel && swapSel.partIdx === pIdx) {
+        const rect = pitchEl.getBoundingClientRect();
+        const pctX = Math.round(Math.max(8, Math.min(92, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+        const pctY = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+        if (swapSel.side === side) {
+          const movedRes = moveScrimmageSlotToCoords({ part, side, slotIdx: swapSel.slotIdx, x: pctX, y: pctY });
+          clearSelectedScrimmagePitchSwap();
+          ctx.markSessionDirty(true);
+          ctx.renderSessionParts();
+          if (movedRes) {
+            ctx.showToast(
+              'Moved ' +
+                (movedRes.playerName ? formatPlayerShortName(movedRes.playerName) : 'slot') +
+                ' to ' +
+                movedRes.label +
+                ' (' +
+                movedRes.pos +
+                ')'
+            );
+          }
+          return;
+        }
+        const fromSlots = getScrimmageSideSlots(part, swapSel.side);
+        const fromPlayer = fromSlots[swapSel.slotIdx]?.playerName || '';
+        clearSelectedScrimmagePitchSwap();
+        if (fromPlayer) {
+          const res = placePlayerAtPitchCoords(part, side, fromPlayer, (e as MouseEvent).clientX, (e as MouseEvent).clientY, pitchEl, ctx, actions);
+          ctx.renderSessionParts();
+          notifySidePlacement(side, fromPlayer, res, ctx);
+          return;
+        }
+      }
+      if (typeof ctx.openLargeScrimmageField === 'function') {
+        ctx.openLargeScrimmageField(pIdx, side);
+      }
     });
 
     pitchEl.addEventListener('dragover', e => {
@@ -235,21 +276,24 @@ export function bindScrimmageDragDropEvents(
       pitchEl.classList.remove('drag-over-pitch');
       const de = e as DragEvent;
       if (de.target && (de.target as HTMLElement).closest('.scrimmage-pitch-token')) return;
-      const { meta, name: droppedName } = parseScrimmageDragPayload(de.dataTransfer);
+      clearSelectedScrimmagePitchSwap();
+      const { meta, name: droppedName } = parseScrimmageDragData(de.dataTransfer);
       const rect = pitchEl.getBoundingClientRect();
       const dropPctX = Math.round(Math.max(8, Math.min(92, ((de.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
       const dropPctY = Math.round(Math.max(6, Math.min(94, ((de.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
       if (meta && meta.partIdx === pIdx && meta.fromSide === side && typeof meta.fromSlotIdx === 'number' && slots[meta.fromSlotIdx]) {
-        slots[meta.fromSlotIdx].x = dropPctX;
-        slots[meta.fromSlotIdx].y = dropPctY;
+        const movedRes = moveScrimmageSlotToCoords({ part, side, slotIdx: meta.fromSlotIdx, x: dropPctX, y: dropPctY });
         ctx.markSessionDirty(true);
         ctx.renderSessionParts();
+        if (movedRes && movedRes.playerName) {
+          ctx.showToast('Moved ' + formatPlayerShortName(movedRes.playerName) + ' to ' + movedRes.label + ' (' + movedRes.pos + ')');
+        }
         return;
       }
       if (!droppedName) return;
-      placePlayerAtPitchCoords(part, side, slots, droppedName, de.clientX, de.clientY, pitchEl, ctx, actions);
+      const res = placePlayerAtPitchCoords(part, side, droppedName, de.clientX, de.clientY, pitchEl, ctx, actions);
       ctx.renderSessionParts();
-      ctx.showToast('Placed ' + droppedName + ' on ' + (side === 'navy' ? 'Navy Bibs' : 'White / Pinnies'));
+      notifySidePlacement(side, droppedName, res, ctx);
     });
 
     pitchEl.querySelectorAll('.scrimmage-pitch-token').forEach(node => {
@@ -259,14 +303,48 @@ export function bindScrimmageDragDropEvents(
       const tokenPlayerName = slot && slot.playerName ? slot.playerName : '';
 
       tokEl.addEventListener('click', e => {
-        const playerName = ctx.getSelectedBenchPlayer();
-        if (ctx.getSelectedBenchPartIdx() !== pIdx || !playerName) return;
         e.stopPropagation();
-        actions.assignToTarget(part, side, playerName, sIdx, ctx.rosterPlayers, ctx.markSessionDirty);
-        ctx.setSelectedBenchPlayer(null);
-        ctx.setSelectedBenchPartIdx(-1);
-        ctx.renderSessionParts();
-        ctx.showToast('Placed ' + playerName + ' at ' + (slot ? slot.pos : '') + ' (' + (side === 'navy' ? 'Navy' : 'White') + ')');
+        const benchPick = ctx.getSelectedBenchPlayer();
+        if (ctx.getSelectedBenchPartIdx() === pIdx && benchPick) {
+          clearSelectedScrimmagePitchSwap();
+          actions.assignToTarget(part, side, benchPick, sIdx, ctx.rosterPlayers, ctx.markSessionDirty);
+          ctx.setSelectedBenchPlayer(null);
+          ctx.setSelectedBenchPartIdx(-1);
+          ctx.renderSessionParts();
+          const slotPos = slot ? slot.pos : '';
+          ctx.showToast('Placed ' + formatPlayerShortName(benchPick) + ' at ' + getPositionFullLabel(slotPos) + ' (' + slotPos + ')');
+          return;
+        }
+        const swapSel = getSelectedScrimmagePitchSwap();
+        if (!swapSel || swapSel.partIdx !== pIdx) {
+          if (!tokenPlayerName) return;
+          setSelectedScrimmagePitchSwap({ partIdx: pIdx, side, slotIdx: sIdx });
+          ctx.renderSessionParts();
+          return;
+        }
+        if (swapSel.side === side && swapSel.slotIdx === sIdx) {
+          clearSelectedScrimmagePitchSwap();
+          ctx.renderSessionParts();
+          return;
+        }
+        const swapRes = swapScrimmagePitchSlots({
+          part,
+          fromSide: swapSel.side,
+          fromSlotIdx: swapSel.slotIdx,
+          toSide: side,
+          toSlotIdx: sIdx
+        });
+        clearSelectedScrimmagePitchSwap();
+        if (swapRes) {
+          ctx.markSessionDirty(true);
+          ctx.renderSessionParts();
+          if (swapRes.playerA && swapRes.playerB) {
+            ctx.showToast('Swapped ' + formatPlayerShortName(swapRes.playerA) + ' & ' + formatPlayerShortName(swapRes.playerB));
+          } else {
+            const movedName = swapRes.playerA || swapRes.playerB;
+            ctx.showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + getPositionFullLabel(swapRes.toPos) + ' (' + swapRes.toPos + ')');
+          }
+        }
       });
 
       tokEl.addEventListener('dragstart', e => {
@@ -295,22 +373,39 @@ export function bindScrimmageDragDropEvents(
         pitchEl.classList.remove('drag-over-pitch');
         tokEl.style.transform = 'translate(-50%, -50%)';
         tokEl.style.boxShadow = '';
-        const { meta, name: droppedName } = parseScrimmageDragPayload((e as DragEvent).dataTransfer);
-        if (meta && meta.partIdx === pIdx && meta.fromSide === side && typeof meta.fromSlotIdx === 'number') {
-          if (meta.fromSlotIdx === sIdx || !slot) return;
-          const prevOccupant = slot.playerName || '';
-          slot.playerName = droppedName;
-          const fromSlot = slots[meta.fromSlotIdx];
-          if (fromSlot) fromSlot.playerName = prevOccupant;
-          ctx.markSessionDirty(true);
-          ctx.renderSessionParts();
-          if (droppedName || prevOccupant) ctx.showToast('Swapped ' + (fromSlot ? fromSlot.pos : '') + ' and ' + slot.pos);
+        clearSelectedScrimmagePitchSwap();
+        const { meta, name: droppedName } = parseScrimmageDragData((e as DragEvent).dataTransfer);
+        if (
+          meta &&
+          meta.partIdx === pIdx &&
+          (meta.fromSide === 'navy' || meta.fromSide === 'white') &&
+          typeof meta.fromSlotIdx === 'number'
+        ) {
+          if (meta.fromSide === side && meta.fromSlotIdx === sIdx) return;
+          const swapRes = swapScrimmagePitchSlots({
+            part,
+            fromSide: meta.fromSide,
+            fromSlotIdx: meta.fromSlotIdx,
+            toSide: side,
+            toSlotIdx: sIdx
+          });
+          if (swapRes) {
+            ctx.markSessionDirty(true);
+            ctx.renderSessionParts();
+            if (swapRes.playerA && swapRes.playerB) {
+              ctx.showToast('Swapped ' + formatPlayerShortName(swapRes.playerA) + ' & ' + formatPlayerShortName(swapRes.playerB));
+            } else {
+              const movedName = swapRes.playerA || swapRes.playerB;
+              ctx.showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + getPositionFullLabel(swapRes.toPos) + ' (' + swapRes.toPos + ')');
+            }
+          }
           return;
         }
         if (!droppedName) return;
         actions.assignToTarget(part, side, droppedName, sIdx, ctx.rosterPlayers, ctx.markSessionDirty);
         ctx.renderSessionParts();
-        ctx.showToast('Placed ' + droppedName + ' at ' + (slot ? slot.pos : '') + ' (' + (side === 'navy' ? 'Navy' : 'White') + ')');
+        const slotPos = slot ? slot.pos : '';
+        ctx.showToast('Placed ' + formatPlayerShortName(droppedName) + ' at ' + getPositionFullLabel(slotPos) + ' (' + slotPos + ')');
       });
 
       let td = false, tm = false, tx = 0, ty = 0;
@@ -330,6 +425,8 @@ export function bindScrimmageDragDropEvents(
         if (pctX >= 0 && pctX <= 100 && pctY >= 0 && pctY <= 100) {
           slot.x = Math.round(Math.max(8, Math.min(92, pctX)) * 10) / 10;
           slot.y = Math.round(Math.max(6, Math.min(94, pctY)) * 10) / 10;
+          const zone = inferPositionFromPitchCoords(slot.x, slot.y);
+          slot.pos = zone.pos;
           tokEl.style.left = slot.x + '%';
           tokEl.style.top = slot.y + '%';
         }
@@ -340,9 +437,13 @@ export function bindScrimmageDragDropEvents(
         td = false;
         tokEl.style.zIndex = '10';
         if (!tm || !slot) return;
+        clearSelectedScrimmagePitchSwap();
         ctx.markSessionDirty(true);
         const pt = (e as TouchEvent).changedTouches && (e as TouchEvent).changedTouches[0];
-        if (!pt) return;
+        if (!pt) {
+          ctx.renderSessionParts();
+          return;
+        }
         const elUnder = document.elementFromPoint(pt.clientX, pt.clientY);
         const benchUnder = elUnder && elUnder.closest('.scrimmage-center-bench');
         const pitchUnder = elUnder && elUnder.closest('.scrimmage-pitch');
@@ -350,13 +451,18 @@ export function bindScrimmageDragDropEvents(
           const removed = slot.playerName;
           actions.moveToBench(part, removed);
           ctx.renderSessionParts();
-          ctx.showToast('Moved ' + removed + ' to Bench');
+          ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
         } else if (pitchUnder && pitchUnder !== pitchEl && slot.playerName) {
           const targetSide = pitchUnder.getAttribute('data-side') || 'navy';
           const movedName = slot.playerName;
-          actions.assignToTarget(part, targetSide, movedName, null, ctx.rosterPlayers, ctx.markSessionDirty);
+          const res = placePlayerAtPitchCoords(part, targetSide, movedName, pt.clientX, pt.clientY, pitchUnder, ctx, actions);
           ctx.renderSessionParts();
-          ctx.showToast('Moved ' + movedName + ' to ' + (targetSide === 'navy' ? 'Navy' : 'White'));
+          notifySidePlacement(targetSide, movedName, res, ctx);
+        } else {
+          ctx.renderSessionParts();
+          if (slot.playerName) {
+            ctx.showToast('Moved ' + formatPlayerShortName(slot.playerName) + ' to ' + getPositionFullLabel(slot.pos) + ' (' + slot.pos + ')');
+          }
         }
       });
     });

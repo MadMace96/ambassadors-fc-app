@@ -302,14 +302,23 @@ export function loadTeamStateFromStorageTask(
       } catch {
         prevStoredTs = 0;
       }
+      const prevSlug = getTeamDocSlug(prevTeam);
+      const scopedPrevFilms = Array.isArray(prevTeamFilms)
+        ? prevTeamFilms.filter((item: any) => {
+            if (!item || typeof item !== 'object') return false;
+            const itemTeam = String(item.teamName || '').trim();
+            if (!itemTeam || !prevSlug) return true;
+            return getTeamDocSlug(itemTeam) === prevSlug;
+          })
+        : [];
       const prevSnap = {
         teamName: prevTeam,
-        teamSlug: getTeamDocSlug(prevTeam),
+        teamSlug: prevSlug,
         sessions: fastClone(prevSessions),
         games: fastClone(prevGames),
         roster: fastClone(prevRoster),
         gameRoster: fastClone(prevGameRoster),
-        teamFilmLinks: fastClone(prevTeamFilms),
+        teamFilmLinks: fastClone(scopedPrevFilms),
         deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds() || {}),
         deletedGameIds: Object.assign({}, ctx.getDeletedGameIds() || {}),
         deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds() || {}),

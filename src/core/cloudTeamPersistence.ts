@@ -284,14 +284,24 @@ export async function executePersistCurrentTeamStateTask(ctx: CloudTeamSyncConte
 
   let teamState: Record<string, any> | null = null;
   if (targetTeamToSave) {
+    const targetSlug = getTeamDocSlug(targetTeamToSave);
+    const rawFilms = ctx.getTeamFilmLinks ? ctx.getTeamFilmLinks() : [];
+    const scopedFilms = Array.isArray(rawFilms)
+      ? rawFilms.filter((item: any) => {
+          if (!item || typeof item !== 'object') return false;
+          const itemTeam = String(item.teamName || '').trim();
+          if (!itemTeam || !targetSlug) return true;
+          return getTeamDocSlug(itemTeam) === targetSlug;
+        })
+      : [];
     teamState = {
       teamName: targetTeamToSave,
-      teamSlug: getTeamDocSlug(targetTeamToSave),
+      teamSlug: targetSlug,
       sessions: fastClone(ctx.getSavedSessions()),
       games: fastClone(ctx.getSavedGames()),
       roster: fastClone(rosterPlayers),
       gameRoster: fastClone(ctx.getGameRosterPlayers()),
-      teamFilmLinks: fastClone(ctx.getTeamFilmLinks ? ctx.getTeamFilmLinks() : []),
+      teamFilmLinks: fastClone(scopedFilms),
       deletedSessionIds: Object.assign({}, ctx.getDeletedSessionIds()),
       deletedGameIds: Object.assign({}, ctx.getDeletedGameIds()),
       deletedPlayerIds: Object.assign({}, ctx.getDeletedPlayerIds()),

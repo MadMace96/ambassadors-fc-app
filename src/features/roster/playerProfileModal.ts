@@ -12,7 +12,8 @@ import {
 import { formatPlayerShortName, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
 import { canManageDepthChart, normalizePositionTagList, readDepthRankingsFromDom, renderPlayerDepthChartEditor } from './depthChart.ts';
-import { getPlayerAttendanceStats, SIDE_SPECIFIC_POSITIONS } from './playerAttendance.ts';
+import { getPlayerAttendanceStats } from './playerAttendance.ts';
+import { mountPositionMultiSelectDropdown } from './positionMultiSelect.ts';
 import { applyProfileInitialSectionState, bindPlayerAttendanceSheetForProfile } from './playerAttendanceSheet.ts';
 import { printPlayerFeedbackHandout, renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
@@ -259,38 +260,19 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   }
 
   const getParsedPositions = () => normalizePositionTagList(posInp ? posInp.value : '', isTrainOnlyPositionToken);
-  const renderProfilePosButtons = () => {
-    if (!posGrid || !posInp) return;
-    const selected = new Set(getParsedPositions());
-    posGrid.innerHTML = SIDE_SPECIFIC_POSITIONS.map(
-      pos =>
-        '<button type="button" class="profile-pos-toggle-btn' +
-        (selected.has(pos) ? ' active' : '') +
-        '" data-pos="' +
-        pos +
-        '"' +
-        (isPlayerRole ? ' disabled' : '') +
-        '>' +
-        pos +
-        '</button>'
-    ).join('');
-    posGrid.querySelectorAll('.profile-pos-toggle-btn').forEach(node => {
-      const btn = node as HTMLButtonElement;
-      btn.onclick = () => {
-        if (isPlayerRole) return;
-        const tag = btn.getAttribute('data-pos') || '';
-        const arr = getParsedPositions();
-        const idx = arr.indexOf(tag);
-        if (idx >= 0) arr.splice(idx, 1);
-        else arr.push(tag);
-        posInp.value = arr.join(', ');
-        renderProfilePosButtons();
-      };
-    });
-    renderPlayerDepthChartEditor({ player, positions: Array.from(selected), currentUserRole });
-  };
-  renderProfilePosButtons();
-  if (posInp) posInp.oninput = renderProfilePosButtons;
+  const initialPositions = getParsedPositions();
+  mountPositionMultiSelectDropdown(posGrid, {
+    id: 'profilePositionMultiSelectBtn',
+    selected: initialPositions,
+    disabled: isPlayerRole,
+    placeholder: 'Select positions...',
+    title: 'Player Positions',
+    onChange: nextPos => {
+      if (posInp) posInp.value = nextPos.join(', ');
+      renderPlayerDepthChartEditor({ player, positions: nextPos, currentUserRole });
+    }
+  });
+  renderPlayerDepthChartEditor({ player, positions: initialPositions, currentUserRole });
 
   let activeEvalWindowTab = 'session_1';
   if (player.evaluations && countEvaluationRatedFields(player.evaluations.session_3) > 0) activeEvalWindowTab = 'session_3';

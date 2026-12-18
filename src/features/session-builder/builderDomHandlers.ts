@@ -439,7 +439,13 @@ export function initBuilderDomHandlers(ctx: BuilderDomContext): {
   });
 
   const exitCleanBtn = document.getElementById('exitCleanPreviewBtn');
-  if (exitCleanBtn) exitCleanBtn.onclick = () => document.body.classList.remove('clean-preview-mode');
+  if (exitCleanBtn) {
+    exitCleanBtn.onclick = () => {
+      document.body.classList.remove('clean-preview-mode');
+      document.body.classList.remove('clean-preview-show-lineup');
+      ctx.updateStickyActionBar();
+    };
+  }
 
   const trialModal = document.getElementById('trialPlayerModal');
   const trialNameInp = document.getElementById('trialPlayerNameInput') as HTMLInputElement | null;

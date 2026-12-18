@@ -10,7 +10,6 @@ body.team-manager-readonly-session #newBlankSessionBtn,
 body.team-manager-readonly-session #exitEditingSessionModeBtn,
 body.team-manager-readonly-session #deleteCurrentSessionBtn,
 body.team-manager-readonly-session #builderAddPartCard,
-body.team-manager-readonly-session #toggleCleanPreviewBtn,
 body.team-manager-readonly-session #sessionDocThemeBanner,
 body.team-manager-readonly-session #sessionGameNotesRecBanner {
   display: none !important;

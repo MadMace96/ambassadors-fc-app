@@ -6,6 +6,7 @@ import {
   type PlaceOrExpandSlotResult
 } from '../../shared/utils/pitchTacticalZones.ts';
 import { formatPlayerShortName } from '../../shared/utils/text.ts';
+import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 
 let selectedGameSwap: { half: number; idx: number } | null = null;
 
@@ -92,6 +93,7 @@ export function bindGamePitchInteractions(params: {
   render: () => void;
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
   openLargeGamePitchModal?: () => void;
+  readOnly?: boolean;
   showToast: (msg: string) => void;
 }): void {
   const {
@@ -106,34 +108,40 @@ export function bindGamePitchInteractions(params: {
     render,
     openCustomPromptModal,
     openLargeGamePitchModal,
+    readOnly,
     showToast
   } = params;
+  const isReadOnly = readOnly ?? isGameDayReadOnly();
 
   if (pitchEl) {
-    pitchEl.style.cursor = 'pointer';
+    pitchEl.style.cursor = typeof openLargeGamePitchModal === 'function' ? 'pointer' : 'default';
     pitchEl.addEventListener('click', e => {
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.pitch-token')) return;
-      const swapIdx = getSelectedGameSwapIdx(activeHalf);
-      if (swapIdx !== null && tokens[swapIdx]) {
-        const rect = pitchEl.getBoundingClientRect();
-        const pctX = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
-        const pctY = Math.round(Math.max(5, Math.min(95, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
-        const zone = inferPositionFromPitchCoords(pctX, pctY);
-        tokens[swapIdx].x = pctX;
-        tokens[swapIdx].y = pctY;
-        tokens[swapIdx].pos = zone.pos;
-        const movedName = tokens[swapIdx].playerName || '';
-        clearSelectedGameSwap();
-        markGameDirty(true);
-        render();
-        if (movedName) showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
-        return;
+      if (!isReadOnly) {
+        const swapIdx = getSelectedGameSwapIdx(activeHalf);
+        if (swapIdx !== null && tokens[swapIdx]) {
+          const rect = pitchEl.getBoundingClientRect();
+          const pctX = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+          const pctY = Math.round(Math.max(5, Math.min(95, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+          const zone = inferPositionFromPitchCoords(pctX, pctY);
+          tokens[swapIdx].x = pctX;
+          tokens[swapIdx].y = pctY;
+          tokens[swapIdx].pos = zone.pos;
+          const movedName = tokens[swapIdx].playerName || '';
+          clearSelectedGameSwap();
+          markGameDirty(true);
+          render();
+          if (movedName) showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
+          return;
+        }
       }
       if (typeof openLargeGamePitchModal === 'function') {
         openLargeGamePitchModal();
       }
     });
+
+    if (isReadOnly) return;
 
     pitchEl.addEventListener('dragover', e => {
       e.preventDefault();

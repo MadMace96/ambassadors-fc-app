@@ -21,6 +21,7 @@ export function renderHomeWorkspaceView(ctx: HomeDashboardContext): void {
   if (!mount) return;
 
   const isPlayerRole = ctx.currentUserRole === 'Player';
+  const isTeamManager = ctx.currentUserRole === 'Team Manager';
   const roleLabel = ctx.currentUserRole || 'Staff';
   const displayName =
     String((ctx.currentUser && (ctx.currentUser.displayName || ctx.currentUser.email)) || 'Coach').trim();
@@ -52,7 +53,7 @@ export function renderHomeWorkspaceView(ctx: HomeDashboardContext): void {
       key: 'roster',
       title: 'Team Roster',
       meta: ctx.rosterPlayers.length + ' players · Profiles, Rubrics & Depth Charts',
-      hidden: isPlayerRole
+      hidden: isPlayerRole || isTeamManager
     },
     {
       key: 'gameday',

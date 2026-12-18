@@ -12,6 +12,7 @@ import {
 import { bindMatchClockControls } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
 import { rememberActiveGameIdForTeam } from './liveStatsPersistence.ts';
+import { initGamedayBannerUi, isGameDayReadOnly } from './gamedayBannerUi.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
 
 export interface GameDayDomContext {
@@ -72,6 +73,7 @@ export interface GameDayDomContext {
 }
 
 export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
+  initGamedayBannerUi();
   ['halftimeTalkInput', 'postGameNotesInput', 'setPieceNotesInput'].forEach(id => {
     mountRichTextTextarea(id, { minHeight: 78 });
   });
@@ -80,6 +82,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener('input', () => {
+        if (isGameDayReadOnly() && id !== 'gameGoalsForInput' && id !== 'gameGoalsAgainstInput') return;
         ctx.markGameDirty(true);
         if (id === 'halftimeTalkInput' || id === 'postGameNotesInput') {
           ctx.renderSessionGameNotesBanner();
@@ -181,6 +184,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const newBlankGameBtn = document.getElementById('newBlankGameBtn');
   if (newBlankGameBtn) {
     newBlankGameBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       rememberActiveGameIdForTeam(ctx.getActiveTeamName(), null);
       ctx.resetGamePlannerToBlank();
       ctx.showToast('New blank Game Day sheet ready!');
@@ -190,6 +194,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const deleteCurrentGameBtn = document.getElementById('deleteCurrentGameBtn');
   if (deleteCurrentGameBtn) {
     deleteCurrentGameBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const id = ctx.getCurrentEditingGameId();
       if (!id) return ctx.showToast('No saved calendar game selected.');
       ctx.openDeleteCalendarEventModal('game', id);
@@ -199,6 +204,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const copyLastGameLineupBtn = document.getElementById('copyLastGameLineupBtn');
   if (copyLastGameLineupBtn) {
     copyLastGameLineupBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const savedGames = ctx.getSavedGames();
       const curId = ctx.getCurrentEditingGameId();
       const candidates = savedGames.filter(g => g && g.lineups && g.id !== curId);
@@ -260,6 +266,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const formSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
   if (formSel) {
     formSel.onchange = function() {
+      if (isGameDayReadOnly()) return;
       const slots = FORMATIONS[(this as HTMLSelectElement).value] || FORMATIONS['4-4-2 Flat'];
       const curHalf = ctx.getActiveHalf();
       const curLineups = ctx.getGameLineups();
@@ -285,6 +292,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const autoFillBtn = document.getElementById('autoFillGameHalfBtn');
   if (autoFillBtn) {
     autoFillBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const curHalf = ctx.getActiveHalf();
       const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
       const gameRoster = getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly);
@@ -311,6 +319,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const copyH1H2Btn = document.getElementById('copyHalf1ToHalf2Btn');
   if (copyH1H2Btn) {
     copyH1H2Btn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const curLineups = ctx.getGameLineups();
       curLineups[2] = JSON.parse(JSON.stringify(curLineups[1]));
       ctx.setActiveHalf(2);
@@ -323,6 +332,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const clearPlaceholdersBtn = document.getElementById('clearGamePlaceholdersBtn');
   if (clearPlaceholdersBtn) {
     clearPlaceholdersBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const curHalf = ctx.getActiveHalf();
       const formVal = (document.getElementById('gameFormationSelect') as HTMLSelectElement | null)?.value || '4-4-2 Flat';
       const slots = FORMATIONS[formVal] || FORMATIONS['4-4-2 Flat'];
@@ -341,6 +351,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const logSubBtn = document.getElementById('logSubBtn');
   if (logSubBtn) {
     logSubBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const min = ((document.getElementById('subMinuteInput') as HTMLInputElement | null)?.value || '').trim() || "15'";
       const offName = (document.getElementById('subOffSelect') as HTMLSelectElement | null)?.value || '';
       const onName = (document.getElementById('subOnSelect') as HTMLSelectElement | null)?.value || '';
@@ -360,6 +371,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const includeTrainOnlyChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
   if (includeTrainOnlyChk) {
     includeTrainOnlyChk.onchange = () => {
+      if (isGameDayReadOnly()) return;
       const enabled = Boolean(includeTrainOnlyChk.checked);
       if (typeof ctx.setIncludeTrainOnlyInGame === 'function') ctx.setIncludeTrainOnlyInGame(enabled);
       if (!enabled) {
@@ -391,6 +403,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const markAllGameBtn = document.getElementById('markAllGamePresentBtn');
   if (markAllGameBtn) {
     markAllGameBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const includeTrainOnly = Boolean(ctx.getIncludeTrainOnlyInGame && ctx.getIncludeTrainOnlyInGame());
       getEligibleGameDayPlayers(ctx.getGameRosterPlayers(), includeTrainOnly).forEach(p => {
         p.present = true;
@@ -407,6 +420,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const copyRosterBtn = document.getElementById('copyTrainingRosterToGameBtn');
   if (copyRosterBtn) {
     copyRosterBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       ctx.syncMasterRosterToGameDay();
       const masterAttByName = new Map<string, any>();
       ctx.getRosterPlayers().forEach(mp => {
@@ -445,6 +459,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const newGamePlayerInput = document.getElementById('newGamePlayerNameInput') as HTMLInputElement | null;
   if (addGamePlayerBtn && newGamePlayerInput) {
     const handleAddGamePlayer = () => {
+      if (isGameDayReadOnly()) return;
       const parsed = parseSingleRosterEntry(newGamePlayerInput.value);
       if (!parsed) return;
       const gameOnlyPlayer = Object.assign({}, parsed, { gameOnly: true });
@@ -462,6 +477,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const oppFormSelEl = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
   if (oppFormSelEl) {
     oppFormSelEl.onchange = function() {
+      if (isGameDayReadOnly()) return;
       ctx.setOpponentFormation((this as HTMLSelectElement).value || '4-3-3');
       ctx.markGameDirty(true);
       ctx.renderGamePitch();
@@ -470,6 +486,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const toggleOppBtn = document.getElementById('toggleOpponentOverlayBtn');
   if (toggleOppBtn) {
     toggleOppBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       ctx.setShowOpponentOverlay(!ctx.getShowOpponentOverlay());
       ctx.markGameDirty(true);
       ctx.renderGamePitch();
@@ -484,6 +501,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const spPitchEl = document.getElementById('setPieceMiniPitch');
   if (spPitchEl) {
     spPitchEl.onclick = (e) => {
+      if (isGameDayReadOnly()) return;
       const target = e.target as HTMLElement | null;
       if (target && target.classList && target.classList.contains('set-piece-pin')) return;
       const rect = spPitchEl.getBoundingClientRect();
@@ -505,6 +523,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const clearSpPinsBtn = document.getElementById('clearSetPiecePinsBtn');
   if (clearSpPinsBtn) {
     clearSpPinsBtn.onclick = () => {
+      if (isGameDayReadOnly()) return;
       const spMap = ctx.getGameSetPieces();
       const scen = ctx.getActiveSetPieceScenario();
       if (spMap && spMap[scen]) {
@@ -517,6 +536,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const spPrimarySel = document.getElementById('setPiecePrimaryTakerSelect') as HTMLSelectElement | null;
   if (spPrimarySel) {
     spPrimarySel.onchange = () => {
+      if (isGameDayReadOnly()) return;
       const spMap = ctx.getGameSetPieces();
       const scen = ctx.getActiveSetPieceScenario();
       if (spMap && spMap[scen]) {
@@ -528,6 +548,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const spBackupSel = document.getElementById('setPieceBackupTakerSelect') as HTMLSelectElement | null;
   if (spBackupSel) {
     spBackupSel.onchange = () => {
+      if (isGameDayReadOnly()) return;
       const spMap = ctx.getGameSetPieces();
       const scen = ctx.getActiveSetPieceScenario();
       if (spMap && spMap[scen]) {
@@ -539,6 +560,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const spRolesInp = document.getElementById('setPieceTargetPlayersInput') as HTMLInputElement | null;
   if (spRolesInp) {
     spRolesInp.oninput = () => {
+      if (isGameDayReadOnly()) return;
       const spMap = ctx.getGameSetPieces();
       const scen = ctx.getActiveSetPieceScenario();
       if (spMap && spMap[scen]) {
@@ -550,6 +572,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   const spNotesInp = document.getElementById('setPieceNotesInput') as HTMLTextAreaElement | null;
   if (spNotesInp) {
     spNotesInp.oninput = () => {
+      if (isGameDayReadOnly()) return;
       const spMap = ctx.getGameSetPieces();
       const scen = ctx.getActiveSetPieceScenario();
       if (spMap && spMap[scen]) {

@@ -1,0 +1,192 @@
+/* Send Video to Players Modal & Player Film Scoping Banner */
+.send-video-backdrop {
+  z-index: 4100;
+}
+
+.send-video-card {
+  width: min(520px, calc(100vw - 24px));
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--afc-surface, #ffffff);
+  color: var(--afc-text-primary, #0f172a);
+}
+
+.send-video-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.send-video-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--afc-primary, #0A2647);
+}
+
+.send-video-sub {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--afc-text-subtle, #64748b);
+  line-height: 1.35;
+}
+
+.send-video-clip-meta,
+.send-video-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.send-video-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.send-video-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--afc-border, #e2e8f0);
+  border-radius: 9px;
+  background: var(--afc-surface-muted, #f8fafc);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.send-video-player-row:hover {
+  border-color: var(--afc-primary-mid, #1e4e8c);
+}
+
+.send-video-player-row.is-selected {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.send-video-player-cb {
+  width: 16px;
+  height: 16px;
+  accent-color: #059669;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.send-video-player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.send-video-player-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--afc-primary, #0A2647);
+}
+
+.send-video-jersey {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--afc-primary-mid, #1e4e8c);
+}
+
+.send-video-player-pos {
+  font-size: 0.72rem;
+  color: var(--afc-text-subtle, #64748b);
+  margin-top: 1px;
+}
+
+.send-video-note-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.send-video-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--afc-border, #e2e8f0);
+}
+
+.player-film-coach-note {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  font-size: 0.76rem;
+  color: #14532d;
+  line-height: 1.4;
+}
+
+.player-film-scope-notice {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Dark Mode Parity */
+html[data-resolved-theme="dark"] .send-video-card {
+  background: var(--dark-bg-surface, #2b2d31);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .send-video-title,
+html[data-resolved-theme="dark"] .send-video-player-name {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .send-video-sub,
+html[data-resolved-theme="dark"] .send-video-player-pos {
+  color: var(--dark-text-muted, #949ba4);
+}
+
+html[data-resolved-theme="dark"] .send-video-jersey {
+  color: #60a5fa;
+}
+
+html[data-resolved-theme="dark"] .send-video-player-row {
+  background: var(--dark-bg-elevated, #313338);
+  border-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .send-video-player-row.is-selected {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #34d399;
+}
+
+html[data-resolved-theme="dark"] .send-video-footer {
+  border-top-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .player-film-coach-note {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+html[data-resolved-theme="dark"] .player-film-scope-notice {
+  background: var(--dark-bg-muted, #232428);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-secondary, #b5bac1);
+}

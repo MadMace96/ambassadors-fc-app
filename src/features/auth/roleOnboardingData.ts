@@ -890,14 +890,14 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       {
         title: 'Focused Workspace Scope & Offline Persistence',
         description:
-          'Stay focused on schedules, sessions, game logistics, and rosters (technical Drill/Video libraries stay hidden unless unlocked) with IndexedDB offline resilience.'
+          'Stay focused on schedules, sessions, and game logistics (Roster and technical Drill/Video libraries stay hidden unless unlocked) with IndexedDB offline resilience.'
       }
     ],
     whatItLooksLike: [
       'Complete Profile Setup first in Settings → Signed-In Account (upload personal photo & Date of Birth).',
       'Filter Calendar by team pills and confirm upcoming practice or game dates, field locations, and feed syncs.',
       'Check Session Builder arrival check-ins and confirm excused absence notes before scrimmages begin.',
-      'Verify Game Day logistics, manage Master Roster TRIAL onboarding (DOB & School), and audit Attendance Summaries.'
+      'Use Live Stats as your primary Game Day view to track match events, availability, and kickoff logistics (Coaching Notes stay hidden).'
     ],
     exampleDisclaimer:
       'Illustrative Example Only — Shows squad readiness and logistics flow using sample roster details.',
@@ -939,7 +939,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
       'Were First Name L. labels fast to scan when confirming arrivals on mobile?',
       'What matchday logistics detail would further streamline your pre-game prep?'
     ],
-    primaryActionLabel: 'Open Game Day & Roster',
+    primaryActionLabel: 'Open Game Day',
     primaryActionTarget: 'gameday',
     stages: [
       {
@@ -1039,39 +1039,6 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         bullets: [
           'Gives coaching staff an accurate active matchday pool.',
           'Displays players cleanly in First Name L. format.'
-        ]
-      },
-      {
-        id: 'tm-ros-players',
-        tabLabel: 'Roster',
-        stepLabel: 'TRIAL & Profiles',
-        pageName: 'Roster · Roster & TRIAL Onboarding',
-        previewTab: 'roster',
-        targetSelectors: ['#masterNewPlayerNameInput', '#masterRosterGrid'],
-        jumpTarget: 'roster',
-        jumpLabel: 'Open Roster',
-        headline: 'Track Rostered Players & Capture TRIAL Onboarding',
-        summary: 'Monitor active roster cards, inspect profile completeness, and capture Date of Birth and School when TRIAL athletes join.',
-        actionPrompt: 'Click any player card below to verify jersey details, Date of Birth, and School readiness (only players track School).',
-        bullets: [
-          'TRIAL guests remain isolated until promoted by coaches.',
-          'Expand View Sample below for the AFC-1112 profile readiness log.'
-        ],
-        variant: 'rubric-table'
-      },
-      {
-        id: 'tm-ros-summary',
-        tabLabel: 'Roster',
-        stepLabel: 'Attendance Log',
-        pageName: 'Roster · Attendance Summary',
-        previewTab: 'roster',
-        targetSelectors: ['#openRosterLoadSummaryBtn', '#openSeasonManagerModalBtn'],
-        headline: 'Audit Squad Attendance Summary & Archives',
-        summary: 'Pull full attendance histories—counting present days, excused absences, and unexcused misses across the season.',
-        actionPrompt: 'Tap Attendance Summary above to inspect seasonal attendance rates or switch archived season views.',
-        bullets: [
-          'Preserves excused vs. unexcused distinctions cleanly.',
-          'Supports smooth multi-season roster continuity.'
         ]
       },
       {
@@ -1419,7 +1386,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         stepLabel: 'Invites & Queue',
         pageName: 'Settings · Onboarding Links, Approvals & Permissions',
         previewTab: 'settings',
-        targetSelectors: ['#shareableOnboardingCard', '#requireAdminApprovalCheckbox', '#livePermissionsTableContainer'],
+        targetSelectors: ['#shareableOnboardingCard', '#pendingApprovalsQueueContainer', '#livePermissionsTableContainer'],
         headline: 'Shareable Links, Approval Queue & Permissions Table',
         summary: 'Send role-locked group links, approve pending Team Join requests, revoke tokens, and audit every user’s role and DEVELOPER badge.',
         actionPrompt: 'Generate a Shareable Onboarding Link below or check Pending Approvals and Live Permissions.',

@@ -14,23 +14,27 @@ export interface PitchZoneInfo {
 const POSITION_FULL_LABELS: Record<string, string> = {
   GK: 'Goalkeeper',
   LB: 'Left Back',
-  LCB: 'Center-Back',
+  LCB: 'Left Center-Back',
   CB: 'Center-Back',
-  RCB: 'Center-Back',
+  RCB: 'Right Center-Back',
   RB: 'Right Back',
+  WB: 'Wing-Back',
   LWB: 'Left Wing-Back',
   RWB: 'Right Wing-Back',
   CDM: 'Defensive Midfielder',
-  LCM: 'Center Midfielder',
-  CM: 'Center Midfielder',
-  RCM: 'Center Midfielder',
+  LCM: 'Left Center Mid',
+  CM: 'Center Mid',
+  RCM: 'Right Center Mid',
+  AM: 'Attacking Mid',
+  LAM: 'Left Attacking Mid',
+  RAM: 'Right Attacking Mid',
   LM: 'Left Midfielder',
   RM: 'Right Midfielder',
   CAM: 'Attacking Midfielder',
   LW: 'Left Wing',
   RW: 'Right Wing',
-  LS: 'Striker',
-  RS: 'Striker',
+  LS: 'Left Striker',
+  RS: 'Right Striker',
   ST: 'Striker'
 };
 
@@ -85,7 +89,7 @@ function measureBandCounts(slots: Array<{ pos?: string; x?: number; y?: number }
     if (posUp === 'GK' || (y >= 85 && Number(s.x ?? 50) >= 28 && Number(s.x ?? 50) <= 72)) {
       return;
     }
-    if (['LB', 'LCB', 'CB', 'RCB', 'RB'].includes(posUp) || y >= 67) {
+    if (['LB', 'LCB', 'CB', 'RCB', 'RB', 'WB', 'LWB', 'RWB'].includes(posUp) || y >= 67) {
       def += 1;
     } else if (['LS', 'RS', 'ST', 'LW', 'RW'].includes(posUp) || y < 32) {
       fwd += 1;

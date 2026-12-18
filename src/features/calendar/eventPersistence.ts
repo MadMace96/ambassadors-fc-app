@@ -13,6 +13,7 @@ import { normalizeGameSetPieces } from '../../shared/utils/evaluation.ts';
 import { getLocalTodayIso, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
 import { ensureStandardTeamTalkPart } from '../session-builder/templates.ts';
 import { rememberActiveGameIdForTeam } from '../gameday/liveStatsPersistence.ts';
+import { syncGamedayBannerSummary } from '../gameday/gamedayBannerUi.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen } from '../session-builder/sessionStatusUi.ts';
 import type { DeleteCalendarModalState } from './eventModals.ts';
 import { closeDeleteCalendarEventModalView } from './eventModals.ts';
@@ -372,6 +373,7 @@ export function loadGameIntoPlannerView(
   ctx.renderGameRoster();
   ctx.renderGamePitch();
   ctx.renderSessionGameNotesBanner();
+  syncGamedayBannerSummary();
   if (!opts?.skipTabSwitch) ctx.switchTab('gameday');
 }
 

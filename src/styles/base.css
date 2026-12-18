@@ -498,6 +498,42 @@ body.player-readonly-mode .edit-lib-video-tags-btn {
   display: none !important;
 }
 
+/* Read-Only Team Manager Game Day */
+body.team-manager-gameday-readonly #gdLineupActionsWrap,
+body.team-manager-gameday-readonly #gdAttendanceActionsWrap,
+body.team-manager-gameday-readonly #deleteCurrentGameBtn,
+body.team-manager-gameday-readonly #gdSubEntryForm,
+body.team-manager-gameday-readonly .remove-sub-btn,
+body.team-manager-gameday-readonly .prepare-fitness-sub-btn,
+body.team-manager-gameday-readonly .remove-game-callup-btn,
+body.team-manager-gameday-readonly #clearSetPiecePinsBtn,
+body.team-manager-gameday-readonly #lfAutoFillGameBtn,
+body.team-manager-gameday-readonly #lfClearGameBtn,
+body.team-manager-gameday-readonly .lf-game-unassign-btn {
+  display: none !important;
+}
+body.team-manager-gameday-readonly #tab-gameday .pitch-token,
+body.team-manager-gameday-readonly #tab-gameday .bench-chip,
+body.team-manager-gameday-readonly #scrimmageLargeFieldModal .is-gameday-mode .pitch-token,
+body.team-manager-gameday-readonly #scrimmageLargeFieldModal .is-gameday-mode .lf-game-bench-chip,
+body.team-manager-gameday-readonly #tab-gameday .game-att-present-btn,
+body.team-manager-gameday-readonly #tab-gameday .game-att-absent-btn {
+  cursor: default !important;
+}
+body.team-manager-gameday-readonly #tab-gameday .bench-chip:hover,
+body.team-manager-gameday-readonly #scrimmageLargeFieldModal .is-gameday-mode .lf-game-bench-chip:hover {
+  transform: none;
+  box-shadow: none;
+}
+body.team-manager-gameday-readonly #gameFormationSelect:disabled,
+body.team-manager-gameday-readonly #opponentFormationSelect:disabled,
+body.team-manager-gameday-readonly #toggleOpponentOverlayBtn:disabled,
+body.team-manager-gameday-readonly #lfGameFormationSelect:disabled,
+body.team-manager-gameday-readonly #gdBannerMetaGrid input:disabled {
+  opacity: 0.78;
+  cursor: default;
+}
+
 .rich-editor-wrap.is-readonly { background: #f8fafc; opacity: 0.9; }
 .rich-editor-wrap.is-readonly:focus-within { border-color: #cbd5e1; box-shadow: none; }
 .eval-rate-btn:disabled { cursor: default; opacity: 0.72; }

@@ -1,5 +1,14 @@
 import { FORMATIONS } from '../../shared/constants.ts';
+import { getPositionFullLabel, inferPositionFromPitchCoords } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import {
+  clearSelectedGameSwap,
+  getSelectedGameSwapIdx,
+  placeGameDayBenchPlayer,
+  setSelectedGameSwap,
+  toastGamePlacementResult
+} from '../gameday/pitchInteractions.ts';
+import { isGameDayReadOnly } from '../gameday/gamedayBannerUi.ts';
 import type { LargeFieldModalContext } from './largeFieldModal.ts';
 
 export function renderAndBindLargeGamePitch(params: {
@@ -14,6 +23,8 @@ export function renderAndBindLargeGamePitch(params: {
   render: () => void;
 }): void {
   const { ctx, pitchStage, tokens, formationName, oppFormation, showOverlay, playerMetaByName, syncUnderlyingBoard, render } = params;
+  const isReadOnly = isGameDayReadOnly();
+  const activeHalf = ctx.getActiveHalf();
 
   const oppTokensHtml = showOverlay
     ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
@@ -47,10 +58,13 @@ export function renderAndBindLargeGamePitch(params: {
             const jNum = meta && meta.jerseyNumber ? meta.jerseyNumber : '';
             const isCallUpTok = Boolean(meta && meta.isCallUp);
             const isLimitedTok = Boolean(meta && meta.fitnessStatus === 'limited');
+            const isSwapSel = getSelectedGameSwapIdx(activeHalf) === idx;
+            const posLabel = getPositionFullLabel(tok.pos);
+            const tokTitle = hasPlayer ? tok.playerName + ' — ' + posLabel + ' (' + tok.pos + ')' : 'Open ' + posLabel + ' (' + tok.pos + ')';
             return (
-              '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + '" data-tok-idx="' + idx + '"' + (hasPlayer ? ' title="' + escapeHtml(tok.playerName || '') + '"' : '') + ' style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
+              '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + (isSwapSel ? ' is-swap-selected' : '') + '" data-tok-idx="' + idx + '" title="' + escapeHtml(tokTitle) + '" style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
                 '<span style="opacity:0.78;font-size:0.66rem;margin-right:4px;">' + escapeHtml(tok.pos) + '</span>' +
-                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
+                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
                 (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
                 (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
               '</div>'
@@ -61,7 +75,60 @@ export function renderAndBindLargeGamePitch(params: {
   }
 
   const pitch = document.getElementById('largeGamePitchCanvas');
-  if (!pitch) return;
+  if (!pitch || isReadOnly) return;
+
+  pitch.addEventListener('click', e => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('.pitch-token')) return;
+    const swapIdx = getSelectedGameSwapIdx(activeHalf);
+    if (swapIdx === null || !tokens[swapIdx]) return;
+    const rect = pitch.getBoundingClientRect();
+    const pctX = Math.round(Math.max(6, Math.min(94, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+    const pctY = Math.round(Math.max(5, Math.min(95, (((e as MouseEvent).clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+    const zone = inferPositionFromPitchCoords(pctX, pctY);
+    tokens[swapIdx].x = pctX;
+    tokens[swapIdx].y = pctY;
+    tokens[swapIdx].pos = zone.pos;
+    const movedName = tokens[swapIdx].playerName || '';
+    clearSelectedGameSwap();
+    ctx.markGameDirty(true);
+    syncUnderlyingBoard();
+    render();
+    if (movedName) ctx.showToast('Moved ' + formatPlayerShortName(movedName) + ' to ' + zone.label + ' (' + zone.pos + ')');
+  });
+
+  pitch.addEventListener('dragover', e => {
+    e.preventDefault();
+    pitch.classList.add('drag-over-pitch');
+  });
+  pitch.addEventListener('dragleave', e => {
+    if (!pitch.contains((e as DragEvent).relatedTarget as Node | null)) pitch.classList.remove('drag-over-pitch');
+  });
+  pitch.addEventListener('drop', e => {
+    e.preventDefault();
+    pitch.classList.remove('drag-over-pitch');
+    const de = e as DragEvent;
+    if (de.target && (de.target as HTMLElement).closest('.pitch-token')) return;
+    const droppedPlayer = de.dataTransfer ? de.dataTransfer.getData('text/plain') : '';
+    if (!droppedPlayer) return;
+    clearSelectedGameSwap();
+    const rect = pitch.getBoundingClientRect();
+    const pctX = Math.round(Math.max(6, Math.min(94, ((de.clientX - rect.left) / rect.width) * 100)) * 10) / 10;
+    const pctY = Math.round(Math.max(5, Math.min(95, ((de.clientY - rect.top) / rect.height) * 100)) * 10) / 10;
+    const meta = playerMetaByName.get(droppedPlayer.trim().toLowerCase());
+    const res = placeGameDayBenchPlayer({
+      tokens,
+      playerName: droppedPlayer,
+      dropCoords: { x: pctX, y: pctY },
+      playerPositions: Array.isArray(meta?.positions) ? meta.positions : [],
+      formationName,
+      activeHalf
+    });
+    ctx.markGameDirty(true);
+    syncUnderlyingBoard();
+    render();
+    toastGamePlacementResult(droppedPlayer, res, ctx.showToast);
+  });
 
   pitch.querySelectorAll('.pitch-token').forEach(node => {
     const el = node as HTMLElement;
@@ -70,9 +137,12 @@ export function renderAndBindLargeGamePitch(params: {
     let moved = false;
     let startX = 0;
     let startY = 0;
+    let origX = Number(tokens[idx]?.x ?? 50);
+    let origY = Number(tokens[idx]?.y ?? 50);
 
     el.addEventListener('dragover', e => {
       e.preventDefault();
+      e.stopPropagation();
       el.style.transform = 'translate(-50%, -50%) scale(1.12)';
       el.style.boxShadow = '0 0 0 4px #38bdf8, 0 6px 14px rgba(0,0,0,0.4)';
     });
@@ -82,10 +152,13 @@ export function renderAndBindLargeGamePitch(params: {
     });
     el.addEventListener('drop', e => {
       e.preventDefault();
+      e.stopPropagation();
+      pitch.classList.remove('drag-over-pitch');
       el.style.transform = 'translate(-50%, -50%)';
       el.style.boxShadow = '';
       const droppedPlayer = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
-      if (droppedPlayer) {
+      if (droppedPlayer && tokens[idx]) {
+        clearSelectedGameSwap();
         tokens.forEach(t => {
           if (t.playerName === droppedPlayer) t.playerName = '';
         });
@@ -93,12 +166,12 @@ export function renderAndBindLargeGamePitch(params: {
         ctx.markGameDirty(true);
         syncUnderlyingBoard();
         render();
-        ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + tokens[idx].pos);
+        ctx.showToast('Assigned ' + formatPlayerShortName(droppedPlayer) + ' to ' + getPositionFullLabel(tokens[idx].pos) + ' (' + tokens[idx].pos + ')');
       }
     });
 
     const onPointerMove = (e: MouseEvent | TouchEvent) => {
-      if (!dragging) return;
+      if (!dragging || !tokens[idx]) return;
       const pt = 'touches' in e && e.touches.length ? e.touches[0] : (e as MouseEvent);
       if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) moved = true;
       const rect = pitch.getBoundingClientRect();
@@ -114,31 +187,95 @@ export function renderAndBindLargeGamePitch(params: {
       if (!dragging) return;
       dragging = false;
       el.style.zIndex = '10';
+      const curTok = tokens[idx];
+      if (!curTok) return;
       if (moved) {
+        clearSelectedGameSwap();
         const elUnder = dropClient ? document.elementFromPoint(dropClient.x, dropClient.y) : null;
-        if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && tokens[idx]?.playerName) {
-          const removed = tokens[idx].playerName;
-          tokens[idx].playerName = '';
+        if (elUnder && elUnder.closest('.scrimmage-large-sidebar') && curTok.playerName) {
+          const removed = curTok.playerName;
+          curTok.playerName = '';
           ctx.markGameDirty(true);
           syncUnderlyingBoard();
           render();
           ctx.showToast('Moved ' + formatPlayerShortName(removed) + ' to Bench');
           return;
         }
-        ctx.markGameDirty(true);
-        syncUnderlyingBoard();
-      } else {
-        ctx.openCustomPromptModal(
-          'Assign Player to ' + tokens[idx].pos,
-          'Enter player name (leave blank to clear back to position placeholder):',
-          tokens[idx].playerName || '',
-          newName => {
-            tokens[idx].playerName = (newName || '').trim();
+        let swapTargetIdx = -1;
+        let closestDist = 6.2;
+        tokens.forEach((other, oIdx) => {
+          if (oIdx === idx) return;
+          const d = Math.hypot(Number(other.x) - Number(curTok.x), Number(other.y) - Number(curTok.y));
+          if (d < closestDist) {
+            closestDist = d;
+            swapTargetIdx = oIdx;
+          }
+        });
+        if (swapTargetIdx >= 0 && tokens[swapTargetIdx]) {
+          curTok.x = origX;
+          curTok.y = origY;
+          const pA = (curTok.playerName || '').trim();
+          const pB = (tokens[swapTargetIdx].playerName || '').trim();
+          if (pA || pB) {
+            curTok.playerName = pB;
+            tokens[swapTargetIdx].playerName = pA;
             ctx.markGameDirty(true);
             syncUnderlyingBoard();
             render();
+            if (pA && pB) ctx.showToast('Swapped ' + formatPlayerShortName(pA) + ' & ' + formatPlayerShortName(pB));
+            else ctx.showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(tokens[swapTargetIdx].pos));
+            return;
           }
-        );
+        }
+        const zone = inferPositionFromPitchCoords(curTok.x, curTok.y);
+        curTok.pos = zone.pos;
+        ctx.markGameDirty(true);
+        syncUnderlyingBoard();
+        render();
+        if (curTok.playerName) {
+          ctx.showToast('Moved ' + formatPlayerShortName(curTok.playerName) + ' to ' + zone.label + ' (' + zone.pos + ')');
+        }
+      } else {
+        const swapIdx = getSelectedGameSwapIdx(activeHalf);
+        if (swapIdx === null) {
+          if (curTok.playerName) {
+            setSelectedGameSwap(activeHalf, idx);
+            syncUnderlyingBoard();
+            render();
+            return;
+          }
+          ctx.openCustomPromptModal(
+            'Assign Player to ' + curTok.pos,
+            'Enter player name (leave blank to clear back to position placeholder):',
+            curTok.playerName || '',
+            newName => {
+              curTok.playerName = (newName || '').trim();
+              ctx.markGameDirty(true);
+              syncUnderlyingBoard();
+              render();
+            }
+          );
+          return;
+        }
+        if (swapIdx === idx) {
+          clearSelectedGameSwap();
+          syncUnderlyingBoard();
+          render();
+          return;
+        }
+        const fromTok = tokens[swapIdx];
+        clearSelectedGameSwap();
+        if (fromTok) {
+          const pA = (fromTok.playerName || '').trim();
+          const pB = (curTok.playerName || '').trim();
+          fromTok.playerName = pB;
+          curTok.playerName = pA;
+          ctx.markGameDirty(true);
+          syncUnderlyingBoard();
+          render();
+          if (pA && pB) ctx.showToast('Swapped ' + formatPlayerShortName(pA) + ' & ' + formatPlayerShortName(pB));
+          else ctx.showToast('Moved ' + formatPlayerShortName(pA || pB) + ' to ' + getPositionFullLabel(curTok.pos) + ' (' + curTok.pos + ')');
+        }
       }
     };
 
@@ -159,6 +296,8 @@ export function renderAndBindLargeGamePitch(params: {
       moved = false;
       startX = e.clientX;
       startY = e.clientY;
+      origX = Number(tokens[idx]?.x ?? 50);
+      origY = Number(tokens[idx]?.y ?? 50);
       el.style.zIndex = '40';
       window.addEventListener('mousemove', onPointerMove);
       window.addEventListener('mouseup', onMouseUp);
@@ -171,6 +310,8 @@ export function renderAndBindLargeGamePitch(params: {
         const pt = e.touches[0];
         startX = pt.clientX;
         startY = pt.clientY;
+        origX = Number(tokens[idx]?.x ?? 50);
+        origY = Number(tokens[idx]?.y ?? 50);
         el.style.zIndex = '40';
         window.addEventListener('touchmove', onPointerMove, { passive: true });
         window.addEventListener('touchend', onTouchEnd);

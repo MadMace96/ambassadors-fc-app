@@ -158,6 +158,30 @@ export function removeClubAccessRecord(rawEmail: string, ctx: PermissionsRegistr
   return deletedKeys;
 }
 
+export function canRoleApproveTarget(
+  approverRole: string,
+  targetRole: string,
+  approverTeams: string[] = [],
+  targetTeams: string[] = [],
+  isApproverAdmin = false
+): boolean {
+  const normApprover = String(approverRole || '').trim();
+  const normTarget = String(targetRole || '').trim();
+  if (isApproverAdmin || normApprover === 'Club Admin') {
+    return true;
+  }
+  if (normApprover === 'Head Coach') {
+    if (normTarget !== 'Assistant Coach' && normTarget !== 'Team Manager' && normTarget !== 'Player') return false;
+  } else if (normApprover === 'Assistant Coach') {
+    if (normTarget !== 'Team Manager' && normTarget !== 'Player') return false;
+  } else {
+    return false;
+  }
+  if (!Array.isArray(targetTeams) || targetTeams.length === 0 || targetTeams.includes('ALL_TEAMS')) return false;
+  const allowedSet = new Set((approverTeams || []).map(t => String(t || '').trim().toLowerCase()));
+  return targetTeams.some(t => allowedSet.has(String(t || '').trim().toLowerCase()));
+}
+
 export function parseAndRedeemJoinCodes(
   rawCodeString: string,
   clubTeamsRegistry: Array<Record<string, any>>
@@ -322,7 +346,7 @@ export function computeUserPermissions(
     };
   }
 
-  if (rawApproval === 'pending' && ctx.clubSecuritySettings.requireAdminApproval !== false && matchingInvites.length === 0) {
+  if (rawApproval === 'pending') {
     return {
       isAdmin: false,
       isBaseAdmin: false,
@@ -374,12 +398,6 @@ export function computeUserPermissions(
 
   if (profile && Array.isArray(profile.teams)) {
     profile.teams.forEach((tName: string) => {
-      if (tName === 'ALL_TEAMS') hasAllTeams = true;
-      else if (ctx.clubTeamsRegistry.some(ct => ct.name === tName)) teamSet.add(tName);
-    });
-  }
-  if (rawApproval === 'pending' && profile && Array.isArray(profile.requestedTeams)) {
-    profile.requestedTeams.forEach((tName: string) => {
       if (tName === 'ALL_TEAMS') hasAllTeams = true;
       else if (ctx.clubTeamsRegistry.some(ct => ct.name === tName)) teamSet.add(tName);
     });

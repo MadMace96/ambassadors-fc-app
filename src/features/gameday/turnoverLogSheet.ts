@@ -58,14 +58,16 @@ function renderZoneRowsHtml(zoneTags: MatchStatTag[]): string {
       const halfTag = t.half ? (t.half === 2 ? '2H' : '1H') : '';
       const clockStamp = String(t.minute || '').trim();
       const wallTime = formatWallTime(Number(t.createdAt || 0));
+      const zoneText = String(t.pitchZone || '').trim();
       const num = zoneTags.length - idx;
       return (
-        '<div class="turnover-log-row">' +
+        '<div class="turnover-log-row" data-tag-id="' + escapeHtml(t.id) + '" style="cursor:pointer;" title="Open in Turnover Map">' +
           '<div class="turnover-log-row-main">' +
             '<span class="turnover-log-index">#' + num + '</span>' +
             '<div class="turnover-time-meta">' +
               (halfTag ? '<span class="turnover-half-pill">' + escapeHtml(halfTag) + '</span>' : '') +
               (clockStamp ? '<strong class="turnover-clock-stamp">' + escapeHtml(clockStamp) + '</strong>' : '') +
+              (zoneText ? '<span class="turnover-wall-time">' + escapeHtml(zoneText) + '</span>' : '') +
               (wallTime ? '<span class="turnover-wall-time">' + escapeHtml(wallTime) + '</span>' : '') +
             '</div>' +
           '</div>' +
@@ -103,9 +105,12 @@ export function renderMobileTurnoverTriggerHtml(turnoverLogs: MatchStatTag[]): s
               '<span class="turnover-count-chip turnover-zone-att">Att ' + attCount + '</span>' +
             '</div>' +
           '</div>' +
-          '<button type="button" id="openTurnoverSheetBtn" class="btn btn-outline btn-sm turnover-sheet-trigger-btn">' +
-            '&#128337; View Turnovers (' + turnoverLogs.length + ')' +
-          '</button>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" id="openTurnoverMapBtn" class="btn btn-primary btn-sm">View Map</button>' +
+            '<button type="button" id="openTurnoverSheetBtn" class="btn btn-outline btn-sm turnover-sheet-trigger-btn">' +
+              '&#128337; View Turnovers (' + turnoverLogs.length + ')' +
+            '</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>'
@@ -149,6 +154,7 @@ export function syncTurnoverMobileSheet(
   handlers: {
     onClose: () => void;
     onRemove: (tagId: string) => void;
+    onInspect?: (tagId: string) => void;
   }
 ): void {
   if (typeof document === 'undefined' || !document.body) return;
@@ -206,9 +212,16 @@ export function syncTurnoverMobileSheet(
   document.getElementById('closeTurnoverSheetBtn')?.addEventListener('click', handlers.onClose);
   document.getElementById('doneTurnoverSheetBtn')?.addEventListener('click', handlers.onClose);
   backdrop.querySelectorAll<HTMLButtonElement>('.turnover-row-remove-btn').forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = e => {
+      e.stopPropagation();
       const tagId = btn.getAttribute('data-tag-id') || '';
       if (tagId) handlers.onRemove(tagId);
+    };
+  });
+  backdrop.querySelectorAll<HTMLElement>('.turnover-log-row[data-tag-id]').forEach(row => {
+    row.onclick = () => {
+      const tagId = row.getAttribute('data-tag-id') || '';
+      if (tagId && handlers.onInspect) handlers.onInspect(tagId);
     };
   });
 

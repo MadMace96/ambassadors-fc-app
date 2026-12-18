@@ -120,7 +120,7 @@ export function resolveRubricRoleFromPositions(positions: unknown): RubricRole {
     if (tag === 'LCB' || tag === 'CB' || tag === 'RCB' || tag === 'DEF') return 'CB';
     if (tag === 'LB' || tag === 'LWB' || tag === 'RB' || tag === 'RWB' || tag === 'WB' || tag === 'FB') return 'FB';
     if (tag === 'CDM' || tag === 'LCM' || tag === 'CM' || tag === 'RCM' || tag === 'MID') return 'CM';
-    if (tag === 'CAM' || tag === 'AM' || tag === 'LW' || tag === 'LM' || tag === 'RW' || tag === 'RM' || tag === 'W' || tag === 'WINGER') return 'AM';
+    if (tag === 'CAM' || tag === 'AM' || tag === 'LAM' || tag === 'RAM' || tag === 'LW' || tag === 'LM' || tag === 'RW' || tag === 'RM' || tag === 'W' || tag === 'WINGER') return 'AM';
     if (tag === 'LS' || tag === 'ST' || tag === 'RS' || tag === 'CF' || tag === 'FWD' || tag === 'STRIKER') return 'ST';
     if (tag === 'GK' || tag === 'KEEPER') return 'GK';
   }
@@ -239,12 +239,7 @@ export function normalizePlayerAttendanceModel<T extends Record<string, any>>(p:
   if (Array.isArray(player.positions)) {
     player.positions = Array.from(new Set(
       player.positions
-        .map((pos: unknown) => {
-          const up = String(pos || '').trim().toUpperCase();
-          if (up === 'LWB') return 'LB';
-          if (up === 'RWB') return 'RB';
-          return up;
-        })
+        .map((pos: unknown) => String(pos || '').trim().toUpperCase())
         .filter((pos: string) => Boolean(pos) && !isTrainOnlyPositionToken(pos))
     ));
   }
@@ -349,14 +344,14 @@ export function mapPositionToColumnKey(positions: unknown): string {
     if (p === 'CB' || p === 'LCB' || p === 'RCB' || p === 'DEF') return 'CB';
     if (p === 'WB' || p === 'LWB' || p === 'RWB' || p === 'LB' || p === 'RB') return 'WB';
     if (p === 'CM' || p === 'LCM' || p === 'RCM' || p === 'CDM' || p === 'MID') return 'CM';
-    if (p === 'AM' || p === 'CAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW' || p === 'W' || p === 'WINGER') return 'AM';
+    if (p === 'AM' || p === 'CAM' || p === 'LAM' || p === 'RAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW' || p === 'W' || p === 'WINGER') return 'AM';
     if (p === 'ST' || p === 'LS' || p === 'RS' || p === 'CF' || p === 'FWD' || p === 'STRIKER') return 'ST';
   }
   return 'UNASSIGNED';
 }
 
 const ROSTER_POS_TOKEN_REGEX =
-  /^(GK|CB|LCB|RCB|LB|RB|LWB|RWB|WB|FB|CDM|CM|LCM|RCM|CAM|AM|LM|RM|LW|RW|W|CF|ST|LS|RS|DEF|MID|FWD|WINGER|STRIKER|KEEPER)$/i;
+  /^(GK|CB|LCB|RCB|LB|RB|LWB|RWB|WB|FB|CDM|CM|LCM|RCM|CAM|AM|LAM|RAM|LM|RM|LW|RW|W|CF|ST|LS|RS|DEF|MID|FWD|WINGER|STRIKER|KEEPER)$/i;
 
 function isRosterPositionCell(raw: string): boolean {
   const s = String(raw || '').trim();
@@ -805,7 +800,7 @@ export function getSlotCanonicalRoleGroup(slotPos: unknown): string {
   if (p === 'CB' || p === 'LCB' || p === 'RCB') return 'CB';
   if (p === 'LB' || p === 'RB' || p === 'LWB' || p === 'RWB' || p === 'WB') return 'WB';
   if (p === 'CM' || p === 'LCM' || p === 'RCM' || p === 'CDM') return 'CM';
-  if (p === 'AM' || p === 'CAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW') return 'AM';
+  if (p === 'AM' || p === 'CAM' || p === 'LAM' || p === 'RAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW') return 'AM';
   if (p === 'ST' || p === 'LS' || p === 'RS' || p === 'CF') return 'ST';
   return 'CM';
 }
@@ -816,7 +811,7 @@ export function normalizePlayerPosToken(rawPos: unknown): string {
   if (p === 'CB' || p === 'LCB' || p === 'RCB' || p === 'DEF') return 'CB';
   if (p === 'WB' || p === 'LWB' || p === 'RWB' || p === 'LB' || p === 'RB') return 'WB';
   if (p === 'CM' || p === 'LCM' || p === 'RCM' || p === 'CDM' || p === 'MID') return 'CM';
-  if (p === 'AM' || p === 'CAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW' || p === 'W' || p === 'WINGER') return 'AM';
+  if (p === 'AM' || p === 'CAM' || p === 'LAM' || p === 'RAM' || p === 'LM' || p === 'RM' || p === 'LW' || p === 'RW' || p === 'W' || p === 'WINGER') return 'AM';
   if (p === 'ST' || p === 'LS' || p === 'RS' || p === 'CF' || p === 'FWD' || p === 'STRIKER') return 'ST';
   return '';
 }
@@ -828,13 +823,15 @@ export function doesPosMatchExactChannel(playerTag: unknown, slotPos: unknown): 
   if (pTag === sTag) return true;
   const CHANNEL_ALIASES: Record<string, string[]> = {
     LB: ['LWB'],
-    LWB: ['LB', 'LW', 'LM'],
+    LWB: ['LB'],
     RB: ['RWB'],
-    RWB: ['RB', 'RW', 'RM'],
-    LM: ['LW', 'LWB'],
-    LW: ['LM'],
-    RM: ['RW', 'RWB'],
-    RW: ['RM'],
+    RWB: ['RB'],
+    LM: ['LAM', 'LW'],
+    LW: ['LAM', 'LM'],
+    LAM: ['LM', 'LW'],
+    RM: ['RAM', 'RW'],
+    RW: ['RAM', 'RM'],
+    RAM: ['RM', 'RW'],
     ST: ['CF'],
     CF: ['ST'],
     CAM: ['AM'],
@@ -861,6 +858,12 @@ export function assignPlayersToSlotsByPosition(
     for (const [k, v] of Object.entries(map)) {
       if (doesPosMatchExactChannel(k, sUp) && Number.isFinite(Number(v)) && Number(v) >= 1) return Math.floor(Number(v));
     }
+    const slotGroup = getSlotCanonicalRoleGroup(sUp);
+    for (const [k, v] of Object.entries(map)) {
+      if (normalizePlayerPosToken(k) === slotGroup && Number.isFinite(Number(v)) && Number(v) >= 1) {
+        return 100 + Math.floor(Number(v));
+      }
+    }
     return 999;
   };
   const pickBest = (slotPos: string, pred: (p: typeof pool[number]) => boolean) => {
@@ -870,16 +873,17 @@ export function assignPlayersToSlotsByPosition(
     return matches[0];
   };
 
-  // Pass 0: Staff-ranked #1 then #2 players (resolving multi-position ties via primary role positions[0] first)
+  // Pass 0: Staff-ranked #1 then #2 players (resolving exact side/channel matches before generic role-group matches)
   [1, 2].forEach(targetRank => {
     slots.forEach(slot => {
       if (slot.playerName) return;
-      const primaryMatch = pool.find(p => {
-        if (usedNames.has(p.name)) return false;
-        const primary = Array.isArray(p.positions) && p.positions[0] ? p.positions[0] : '';
-        return getDepthRank(p, slot.pos) === targetRank && (doesPosMatchExactChannel(primary, slot.pos) || normalizePlayerPosToken(primary) === getSlotCanonicalRoleGroup(slot.pos));
-      });
-      const rankedMatch = primaryMatch || pool.find(p => !usedNames.has(p.name) && getDepthRank(p, slot.pos) === targetRank && (p.positions || []).some(t => doesPosMatchExactChannel(t, slot.pos) || normalizePlayerPosToken(t) === getSlotCanonicalRoleGroup(slot.pos)));
+      const rankedPool = pool.filter(p => !usedNames.has(p.name) && getDepthRank(p, slot.pos) === targetRank);
+      if (rankedPool.length === 0) return;
+      const rankedMatch =
+        rankedPool.find(p => doesPosMatchExactChannel(Array.isArray(p.positions) ? p.positions[0] : '', slot.pos)) ||
+        rankedPool.find(p => (Array.isArray(p.positions) ? p.positions : []).some(t => doesPosMatchExactChannel(t, slot.pos))) ||
+        rankedPool.find(p => normalizePlayerPosToken(Array.isArray(p.positions) ? p.positions[0] : '') === getSlotCanonicalRoleGroup(slot.pos)) ||
+        rankedPool.find(p => (Array.isArray(p.positions) ? p.positions : []).some(t => normalizePlayerPosToken(t) === getSlotCanonicalRoleGroup(slot.pos)));
       if (rankedMatch) {
         slot.playerName = rankedMatch.name;
         usedNames.add(rankedMatch.name);
@@ -887,7 +891,7 @@ export function assignPlayersToSlotsByPosition(
     });
   });
 
-  // Pass 1..4: Exact/Channel/Role-Group sorted by depth chart rank
+  // Pass 1..4: Exact Side/Channel -> Primary Role Group -> Any Role Group, sorted by depth chart rank
   const passes: Array<(slotPos: string, p: typeof pool[number]) => boolean> = [
     (sPos, p) => doesPosMatchExactChannel(Array.isArray(p.positions) ? p.positions[0] : '', sPos),
     (sPos, p) => (Array.isArray(p.positions) ? p.positions : []).some(tag => doesPosMatchExactChannel(tag, sPos)),

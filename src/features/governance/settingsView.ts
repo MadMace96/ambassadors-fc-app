@@ -4,13 +4,12 @@ import { APP_VERSION } from '../../shared/constants.ts';
 import {
   escapeHtml,
   formatPlayerShortName,
-  getBaseAppUrl,
-  normalizePublicAppUrl,
   normalizeSchoolName,
-  savePublicAppUrl,
   validateAndFormatDob
 } from '../../shared/utils/text.ts';
-import { renderAccessibleTeamsSection, renderCoachInvitesSection } from './settingsInvitesAndTeams.ts';
+import { renderAccessibleTeamsSection } from './settingsInvitesAndTeams.ts';
+import { renderOnboardingLinksSection } from './settingsOnboardingLinks.ts';
+import { renderPendingApprovalsSections } from './pendingApprovals.ts';
 import { mountRichTextTextarea, sanitizeRichTextHtml } from '../session-builder/bulletEditor.ts';
 import {
   approvePendingUserAction as approvePendingUserBase,
@@ -39,9 +38,6 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
   const verBadge = document.getElementById('appVersionBadge');
   const verCurr = document.getElementById('adminVersionCurrentText');
   const verList = document.getElementById('adminVersionHistoryList');
-  const approvalCheckbox = document.getElementById('requireAdminApprovalCheckbox') as HTMLInputElement | null;
-  const pendingQueueEl = document.getElementById('pendingApprovalsQueueContainer');
-  const pendingBadgeEl = document.getElementById('pendingApprovalsCountBadge');
 
   if (nameEl) nameEl.textContent = (ctx.currentUser && ctx.currentUser.displayName) || 'Staff';
   if (emailEl) emailEl.textContent = (ctx.currentUser && ctx.currentUser.email) || 'Signed-In Staff';
@@ -295,189 +291,10 @@ export function renderSettingsPanelView(ctx: SettingsViewContext): void {
       persistPersonalProfilePatch(profilePatch, 'Saved personal profile & synced roster!');
     };
   }
-
-  if (approvalCheckbox && ctx.isClubAdmin) {
-    approvalCheckbox.checked = ctx.clubSecuritySettings.requireAdminApproval !== false;
-    approvalCheckbox.onchange = () => {
-      ctx.clubSecuritySettings.requireAdminApproval = Boolean(approvalCheckbox.checked);
-      ctx.clubSecuritySettings.updatedAt = Date.now();
-      try {
-        localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
-      } catch {
-        // ignore storage errors
-      }
-      ctx.persistCurrentTeamState();
-      renderSettingsPanelView(ctx);
-      ctx.showToast(
-        ctx.clubSecuritySettings.requireAdminApproval
-          ? 'Club Admin approval is now required for uninvited self-registrations.'
-          : 'Team Join Code auto-approval enabled.'
-      );
-    };
-  }
-
-  if (pendingQueueEl && pendingBadgeEl && ctx.isClubAdmin) {
-    const pendingUsers = Object.keys(ctx.userAccessRegistry)
-      .map(k => ctx.userAccessRegistry[k])
-      .filter(prof => prof && prof.approvalStatus === 'pending');
-    pendingBadgeEl.textContent = pendingUsers.length + ' Pending Approval';
-    pendingBadgeEl.className = 'badge ' + (pendingUsers.length > 0 ? 'badge-red' : 'badge-emerald');
-    const hubApprovalsCount = document.getElementById('permHubApprovalsCount');
-    if (hubApprovalsCount) {
-      hubApprovalsCount.textContent = String(pendingUsers.length);
-      hubApprovalsCount.classList.toggle('has-pending', pendingUsers.length > 0);
-    }
-    pendingQueueEl.innerHTML =
-      pendingUsers.length === 0
-        ? '<div style="font-size:0.75rem;color:#78350f;">No uninvited registrations waiting for approval right now.</div>'
-        : pendingUsers
-            .map(pu => {
-              const reqTeams =
-                Array.isArray(pu.requestedTeams) && pu.requestedTeams.length ? pu.requestedTeams.join(', ') : 'No team selected';
-              return (
-                '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:1px solid #fbbf24;border-radius:9px;padding:8px 11px;font-size:0.78rem;">' +
-                  '<div>' +
-                    '<strong style="color:#0A2647;">' + escapeHtml(pu.name || pu.email) + '</strong> ' +
-                    '<span style="color:#64748b;">(' + escapeHtml(pu.email) + ')</span>' +
-                    '<div style="font-size:0.72rem;color:#92400e;margin-top:2px;">Requested: <strong>' +
-                      escapeHtml(reqTeams) +
-                      '</strong>' +
-                      (pu.requestedAt ? ' • ' + escapeHtml(pu.requestedAt) : '') +
-                    '</div>' +
-                  '</div>' +
-                  '<div style="display:flex;gap:6px;">' +
-                    '<button type="button" class="btn btn-emerald btn-sm queue-approve-btn" data-email="' + escapeHtml(pu.email) + '">&#10003; Approve</button>' +
-                    '<button type="button" class="btn btn-danger btn-sm queue-deny-btn" data-email="' + escapeHtml(pu.email) + '">Deny</button>' +
-                  '</div>' +
-                '</div>'
-              );
-            })
-            .join('');
-    pendingQueueEl.querySelectorAll('.queue-approve-btn').forEach(btn => {
-      (btn as HTMLElement).onclick = () => approvePendingUserAction(btn.getAttribute('data-email') || '', ctx);
-    });
-    pendingQueueEl.querySelectorAll('.queue-deny-btn').forEach(btn => {
-      (btn as HTMLElement).onclick = () => denyPendingUserAction(btn.getAttribute('data-email') || '', ctx);
-    });
-  }
-
-  renderCoachInvitesSection(ctx, renderSettingsPanelView);
+  renderPendingApprovalsSections(ctx, renderSettingsPanelView);
   if (ctx.isClubAdmin) {
     renderLivePermissionsTableView(ctx);
-
-    const shareAppUrlEl = document.getElementById('shareableAppUrlText');
-    const shareAppUrlInput = document.getElementById('shareableAppUrlInput') as HTMLInputElement | null;
-    const saveShareAppUrlBtn = document.getElementById('saveShareableAppUrlBtn');
-    const resetShareAppUrlBtn = document.getElementById('resetShareableAppUrlBtn');
-    const shareTeamsBox = document.getElementById('shareableTeamsContainer');
-    const shareRoleSel = document.getElementById('shareableRoleSelect') as HTMLSelectElement | null;
-    const genShareBtn = document.getElementById('generateShareableLinkBtn');
-    const copyShareBtn = document.getElementById('copyShareableLinkBtn');
-    const shareResultBox = document.getElementById('shareableLinkResultBox');
-    const shareUrlTextEl = document.getElementById('shareableLinkUrlText');
-    const getActiveInviteBaseUrl = () => getBaseAppUrl(ctx.clubSecuritySettings?.publicAppUrl);
-
-    if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-    if (shareAppUrlInput) {
-      shareAppUrlInput.value = normalizePublicAppUrl(ctx.clubSecuritySettings?.publicAppUrl) || '';
-    }
-    if (saveShareAppUrlBtn && shareAppUrlInput) {
-      saveShareAppUrlBtn.onclick = () => {
-        const raw = shareAppUrlInput.value.trim();
-        const normalized = normalizePublicAppUrl(raw);
-        if (raw && !normalized) {
-          ctx.showToast('Enter a valid https:// app URL (or click Use Current).');
-          return;
-        }
-        ctx.clubSecuritySettings.publicAppUrl = normalized;
-        ctx.clubSecuritySettings.updatedAt = Date.now();
-        savePublicAppUrl(normalized);
-        try {
-          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
-        } catch {
-          // ignore storage errors
-        }
-        ctx.persistCurrentTeamState();
-        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-        ctx.showToast(normalized ? 'Saved live onboarding domain!' : 'Cleared custom domain — using active app URL.');
-      };
-    }
-    if (resetShareAppUrlBtn && shareAppUrlInput) {
-      resetShareAppUrlBtn.onclick = () => {
-        shareAppUrlInput.value = '';
-        ctx.clubSecuritySettings.publicAppUrl = '';
-        ctx.clubSecuritySettings.updatedAt = Date.now();
-        savePublicAppUrl('');
-        try {
-          localStorage.setItem('afc_club_security_settings', JSON.stringify(ctx.clubSecuritySettings));
-        } catch {
-          // ignore storage errors
-        }
-        ctx.persistCurrentTeamState();
-        if (shareAppUrlEl) shareAppUrlEl.textContent = getActiveInviteBaseUrl();
-        ctx.showToast('Using current live browser URL for invite & registration links.');
-      };
-    }
-    if (shareTeamsBox) {
-      const prevChecked = new Set(
-        Array.from(shareTeamsBox.querySelectorAll('input.shareable-team-cb:checked')).map(
-          cb => (cb as HTMLInputElement).value
-        )
-      );
-      shareTeamsBox.innerHTML = ctx.clubTeamsRegistry
-        .map((t, idx) => {
-          const isChecked = prevChecked.size > 0 ? prevChecked.has(t.name) : idx === 0;
-          return (
-            '<label class="team-checkbox-pill">' +
-              '<input type="checkbox" class="shareable-team-cb" value="' +
-              escapeHtml(t.name) +
-              '"' +
-              (isChecked ? ' checked' : '') +
-              '>' +
-              '<span>' +
-              escapeHtml(t.name) +
-              '</span>' +
-              (t.code ? '<span style="font-family:monospace;font-size:0.68rem;color:#64748b;">(' + escapeHtml(t.code) + ')</span>' : '') +
-            '</label>'
-          );
-        })
-        .join('');
-    }
-    if (genShareBtn && shareTeamsBox && shareRoleSel) {
-      genShareBtn.onclick = () => {
-        const selectedNames = Array.from(shareTeamsBox.querySelectorAll('input.shareable-team-cb:checked')).map(
-          cb => (cb as HTMLInputElement).value
-        );
-        const codes = selectedNames
-          .map(name => {
-            const match = ctx.clubTeamsRegistry.find(ct => ct.name === name);
-            return match && match.code ? String(match.code).trim().toUpperCase() : '';
-          })
-          .filter(Boolean);
-        if (codes.length === 0) {
-          ctx.showToast('Select at least one team to include in the onboarding link.');
-          return;
-        }
-        const params = new URLSearchParams();
-        params.set('mode', 'register');
-        params.set('codes', codes.join(','));
-        if (shareRoleSel.value) params.set('role', shareRoleSel.value);
-        const generatedUrl = getActiveInviteBaseUrl() + '?' + params.toString();
-        if (shareResultBox) shareResultBox.style.display = 'block';
-        if (shareUrlTextEl) shareUrlTextEl.textContent = generatedUrl;
-        if (copyShareBtn) copyShareBtn.style.display = 'inline-flex';
-        ctx.copyTextToClipboard(generatedUrl);
-        ctx.showToast('Generated & copied ' + shareRoleSel.value + ' onboarding link!');
-      };
-    }
-    if (copyShareBtn && shareUrlTextEl) {
-      copyShareBtn.onclick = () => {
-        const val = (shareUrlTextEl.textContent || '').trim();
-        if (!val) return;
-        ctx.copyTextToClipboard(val);
-        ctx.showToast('Copied onboarding link to clipboard!');
-      };
-    }
+    renderOnboardingLinksSection(ctx);
   }
   renderAccessibleTeamsSection(ctx, renderSettingsPanelView);
 

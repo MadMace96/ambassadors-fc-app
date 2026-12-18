@@ -263,7 +263,7 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
             ? (target.entityId === 'feedback' ? 'feedback' : 'reviews')
             : 'idp';
       if (idx >= 0 && typeof ctx.openPlayerProfileByIdx === 'function') ctx.openPlayerProfileByIdx(idx, profileTab);
-      else ctx.switchTab('roster');
+      else ctx.switchTab(getRole() === 'Team Manager' || getRole() === 'Player' ? 'calendar' : 'roster');
       return;
     }
     const foundSess = ctx.getSavedSessions().find(s => s.id === target.entityId);

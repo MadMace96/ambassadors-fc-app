@@ -98,6 +98,7 @@ export function isAdminPreviewBypassAllowed(): boolean {
 }
 
 export const PUBLIC_APP_URL_STORAGE_KEY = 'afc_public_app_url';
+export const DEFAULT_PUBLIC_APP_URL = 'https://afctrainingapp.vercel.app/';
 
 export function normalizePublicAppUrl(rawUrl: unknown): string {
   const trimmed = String(rawUrl || '').trim();
@@ -133,56 +134,8 @@ export function savePublicAppUrl(rawUrl: unknown): string {
   return normalized;
 }
 
-function isLocalOrSandboxHost(hostRaw: string): boolean {
-  const h = String(hostRaw || '').toLowerCase();
-  return (
-    !h ||
-    h === 'localhost' ||
-    h === '127.0.0.1' ||
-    h === '0.0.0.0' ||
-    /^ais-dev-/i.test(h) ||
-    h.includes('googleusercontent') ||
-    h.includes('scf.usercontent')
-  );
-}
-
-export function getBaseAppUrl(configuredPublicUrl?: string): string {
-  const explicitUrl = normalizePublicAppUrl(configuredPublicUrl);
-  if (explicitUrl) {
-    return explicitUrl;
-  }
-
-  if (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-    const host = String(window.location.hostname || '');
-    const pathname = window.location.pathname || '/';
-
-    if (/^ais-dev-/i.test(host)) {
-      const storedUrl = getStoredPublicAppUrl();
-      if (storedUrl && !isLocalOrSandboxHost(new URL(storedUrl).hostname)) {
-        return storedUrl;
-      }
-      const sharedHost = host.replace(/^ais-dev-/i, 'ais-pre-');
-      return window.location.protocol + '//' + sharedHost + (window.location.port ? ':' + window.location.port : '') + pathname;
-    }
-
-    if (!isLocalOrSandboxHost(host)) {
-      const liveUrl = window.location.origin + pathname;
-      try {
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem(PUBLIC_APP_URL_STORAGE_KEY, liveUrl);
-        }
-      } catch {
-        /* ignore */
-      }
-      return liveUrl;
-    }
-
-    const storedUrl = getStoredPublicAppUrl();
-    if (storedUrl) return storedUrl;
-    return window.location.origin + pathname;
-  }
-
-  return getStoredPublicAppUrl() || ('https://' + GITHUB_REPO_OWNER + '.github.io/' + GITHUB_REPO_NAME + '/');
+export function getBaseAppUrl(_configuredPublicUrl?: string): string {
+  return DEFAULT_PUBLIC_APP_URL;
 }
 
 export function formatPlayerShortName(fullName: unknown): string {

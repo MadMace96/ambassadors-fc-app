@@ -117,7 +117,9 @@ export function syncPrimaryNavAndDeveloperUi(params: {
     const hiddenForPlayer = params.isPlayerRole && (tKey === 'roster' || tKey === 'gameday');
     const hiddenForNonPlayer = !params.isPlayerRole && tKey === 'profile';
     const hiddenInbox = (tKey === 'inbox' || tKey === 'profile') && params.isInboxAllowed === false;
-    const hiddenByDesktopPolicy = tKey === 'videos' && Boolean(desktopTab && desktopTab.style.display === 'none');
+    const hiddenByDesktopPolicy =
+      (tKey === 'videos' || tKey === 'roster' || tKey === 'gameday') &&
+      Boolean(desktopTab && desktopTab.style.display === 'none');
     btn.style.display = hiddenForPlayer || hiddenForNonPlayer || hiddenInbox || hiddenByDesktopPolicy ? 'none' : 'flex';
     if (tKey === 'videos') {
       btn.classList.toggle('locked-tab', Boolean(desktopTab && desktopTab.classList.contains('locked-tab')));

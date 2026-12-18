@@ -107,10 +107,7 @@ export function normalizePositionTagList(rawStr: unknown, filterTokenFn?: (s: st
     new Set(
       String(rawStr || '')
         .split(/[,/|&]+/)
-        .map(s => {
-          const up = s.trim().toUpperCase();
-          return up === 'LWB' ? 'LB' : up === 'RWB' ? 'RB' : up;
-        })
+        .map(s => s.trim().toUpperCase())
         .filter(s => Boolean(s) && (!filterTokenFn || !filterTokenFn(s)))
     )
   );

@@ -5,7 +5,7 @@ import { renderDrillExtraLinksHtml } from '../drills/curriculumAnalytics.ts';
 import { mountBulletEditor, renderBulletListHtml } from './bulletEditor.ts';
 import { normalizeScrimmageTitle } from './scrimmageHelpers.ts';
 
-export type LargeFieldPortraitTab = 'fields' | 'lineup' | 'details';
+export type LargeFieldPortraitTab = 'fields' | 'details';
 
 export interface LargeFieldHeaderSideInfo {
   side: 'navy' | 'white';
@@ -35,7 +35,8 @@ export interface LargeFieldDetailsPanelParams {
 }
 
 export function ensureLargeFieldPortraitTabsBar(params: LargeFieldPortraitTabsParams): void {
-  const { modalBoxEl, activeTab, isReadOnly, onSelectTab } = params;
+  const { modalBoxEl, onSelectTab } = params;
+  const activeTab: LargeFieldPortraitTab = params.activeTab === 'details' ? 'details' : 'fields';
   if (!modalBoxEl) return;
   modalBoxEl.setAttribute('data-lf-portrait-tab', activeTab);
 
@@ -68,7 +69,6 @@ export function ensureLargeFieldPortraitTabsBar(params: LargeFieldPortraitTabsPa
 
   const tabs: Array<{ key: LargeFieldPortraitTab; label: string }> = [
     { key: 'fields', label: 'Fields' },
-    { key: 'lineup', label: 'Lineup' },
     { key: 'details', label: 'Notes' }
   ];
 

@@ -4,7 +4,7 @@ import {
   DRILLS_GOOGLE_SHEET_ID,
   FORMATIONS
 } from '../shared/constants.ts';
-import { createDefaultSetPieces } from '../shared/utils/index.ts';
+import { createDefaultSetPieces, normalizePublicAppUrl } from '../shared/utils/index.ts';
 import { ensureInviteToken, loadAdminViewModePrefs, type AdminViewModePrefs } from '../features/auth/index.ts';
 import { loadCalendarHiddenTeams } from '../features/calendar/index.ts';
 import { loadRecentDrillTagsMemory } from '../features/drills/index.ts';
@@ -219,7 +219,8 @@ export function createInitialAppState(): AppState {
             storedSec.removedTeams && typeof storedSec.removedTeams === 'object'
               ? storedSec.removedTeams
               : {},
-          publicAppUrl: typeof storedSec.publicAppUrl === 'string' ? storedSec.publicAppUrl : '',
+          publicAppUrl: typeof storedSec.publicAppUrl === 'string' ? normalizePublicAppUrl(storedSec.publicAppUrl) : '',
+          clubAdminInviteToken: typeof storedSec.clubAdminInviteToken === 'string' ? storedSec.clubAdminInviteToken : '',
           updatedAt: Number(storedSec.updatedAt || 0)
         }
       : {
@@ -228,6 +229,7 @@ export function createInitialAppState(): AppState {
           removedAccessEmails: {},
           removedTeams: {},
           publicAppUrl: '',
+          clubAdminInviteToken: '',
           updatedAt: 0
         };
 

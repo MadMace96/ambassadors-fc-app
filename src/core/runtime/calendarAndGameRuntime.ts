@@ -164,12 +164,17 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
 
   function markGameDirty(isDirty: boolean) {
     state.hasUnsavedGameChanges = Boolean(isDirty);
-    const delGameBtn = document.getElementById('deleteCurrentGameBtn');
+    const delGameBtn = document.getElementById('deleteCurrentGameBtn') as HTMLButtonElement | null;
     if (delGameBtn) {
       const isExistingGame = Boolean(
         state.currentEditingGameId && state.savedGames.some(g => g.id === state.currentEditingGameId)
       );
-      delGameBtn.style.display = isExistingGame ? 'inline-flex' : 'none';
+      const isReadOnly = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('team-manager-gameday-readonly'));
+      delGameBtn.style.display = isReadOnly ? 'none' : 'flex';
+      delGameBtn.setAttribute('data-unsaved', isExistingGame ? 'false' : 'true');
+      delGameBtn.title = isExistingGame
+        ? 'Delete this saved game from the Calendar'
+        : 'No saved calendar game selected yet';
     }
     deps.updateStickyActionBar();
   }

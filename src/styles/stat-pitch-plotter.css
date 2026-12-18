@@ -1,0 +1,422 @@
+/* Live Match Stats: Event-Triggered Field Location Modal */
+.stat-pitch-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 265;
+  background: rgba(2, 6, 23, 0.68);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.stat-pitch-modal-backdrop.open {
+  display: flex;
+}
+.stat-pitch-modal {
+  width: min(94vw, 460px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(2, 6, 23, 0.42);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.stat-pitch-modal-backdrop.is-fullscreen {
+  padding: 0;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.stat-pitch-modal.is-fullscreen {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: none;
+  border-radius: 0;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+}
+.stat-pitch-modal.is-fullscreen .stat-pitch-stage-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.stat-pitch-modal.is-fullscreen .stat-pitch-surface {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+html[data-resolved-theme="dark"] .stat-pitch-modal {
+  background: var(--dark-bg-surface, #2b2d31);
+  color: var(--dark-text-primary, #f2f3f5);
+  border-color: var(--dark-border-strong, #4e5058);
+}
+
+.stat-pitch-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stat-pitch-modal-title-wrap {
+  min-width: 0;
+}
+.stat-pitch-modal-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+html[data-resolved-theme="dark"] .stat-pitch-modal-title {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+.stat-pitch-controls-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.stat-pitch-select-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stat-pitch-select-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+}
+.stat-pitch-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+html[data-resolved-theme="dark"] .stat-pitch-select-label {
+  color: var(--dark-text-muted, #949ba4);
+}
+
+.stat-pitch-pending-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+html[data-resolved-theme="dark"] .stat-pitch-pending-banner {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}
+
+.stat-pitch-stage-wrap {
+  width: 100%;
+}
+.stat-pitch-surface {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 100 / 128;
+  max-height: 56dvh;
+  margin: 0 auto;
+  background: repeating-linear-gradient(180deg, #2e7d32 0%, #2e7d32 10%, #286e2b 10%, #286e2b 20%);
+  border: 2.5px solid #ffffff;
+  border-radius: 11px;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.24), 0 3px 10px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+}
+.stat-pitch-surface.is-awaiting-pin {
+  cursor: crosshair;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.24), 0 0 0 3px #f59e0b;
+}
+.stat-pitch-surface .pitch-border { inset: 12px; }
+.stat-pitch-surface .pitch-halfway { left: 12px; right: 12px; }
+.stat-pitch-surface .pitch-box-top,
+.stat-pitch-surface .pitch-six-top { top: 12px; }
+.stat-pitch-surface .pitch-box-bottom,
+.stat-pitch-surface .pitch-six-bottom { bottom: 12px; }
+.stat-pitch-surface .pitch-goal-top { top: 2px; height: 10px; }
+.stat-pitch-surface .pitch-goal-bottom { bottom: 2px; height: 10px; }
+
+.stat-pitch-surface.has-zone-lock {
+  cursor: not-allowed;
+}
+.stat-pitch-locked-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.56);
+  cursor: not-allowed;
+  z-index: 4;
+}
+.stat-pitch-active-zone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-shadow: inset 0 0 0 2.5px rgba(251, 191, 36, 0.92), inset 0 0 24px rgba(251, 191, 36, 0.16);
+  background: rgba(251, 191, 36, 0.08);
+  cursor: crosshair;
+  z-index: 5;
+}
+.stat-pitch-active-zone.is-nudged {
+  animation: statPitchZoneNudge 0.36s ease;
+}
+@keyframes statPitchZoneNudge {
+  0%, 100% {
+    background: rgba(251, 191, 36, 0.08);
+    box-shadow: inset 0 0 0 2.5px rgba(251, 191, 36, 0.92), inset 0 0 24px rgba(251, 191, 36, 0.16);
+  }
+  45% {
+    background: rgba(251, 191, 36, 0.28);
+    box-shadow: inset 0 0 0 4px #f59e0b, inset 0 0 32px rgba(251, 191, 36, 0.34);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-pitch-active-zone.is-nudged {
+    animation: none;
+  }
+}
+
+.stat-pitch-third-line {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.44);
+  pointer-events: none;
+  z-index: 6;
+}
+.stat-pitch-zone-watermark {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+}
+.stat-pitch-zone-watermark.is-active-zone {
+  color: rgba(254, 243, 199, 0.94);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+.stat-pitch-zone-watermark.is-locked-zone {
+  color: rgba(255, 255, 255, 0.24);
+}
+.stat-pitch-empty-hint {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  background: rgba(10, 38, 71, 0.86);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: center;
+  max-width: 82%;
+  pointer-events: none;
+}
+
+.stat-pitch-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.stat-pitch-marker::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.stat-pitch-marker:hover,
+.stat-pitch-marker.is-selected {
+  transform: translate(-50%, -50%) scale(1.18);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.stat-pitch-marker.is-shot,
+.stat-pitch-dot.is-shot,
+.stat-pitch-pin-badge.is-shot {
+  border-radius: 999px;
+  background: #facc15;
+  color: #0A2647;
+  border: 2px solid #0A2647;
+}
+.stat-pitch-marker.is-goal-kick,
+.stat-pitch-dot.is-goal-kick,
+.stat-pitch-pin-badge.is-goal-kick {
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0A2647;
+  border: 2px solid #0A2647;
+}
+.stat-pitch-marker.is-corner-kick,
+.stat-pitch-dot.is-corner-kick,
+.stat-pitch-pin-badge.is-corner-kick {
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+.stat-pitch-marker.is-turnover,
+.stat-pitch-pin-badge.is-turnover,
+.stat-pitch-dot.is-zone-def,
+.stat-pitch-dot.is-zone-mid,
+.stat-pitch-dot.is-zone-att {
+  border-radius: 7px;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+.stat-pitch-marker.is-zone-def,
+.stat-pitch-dot.is-zone-def,
+.stat-pitch-pin-badge.is-zone-def {
+  background: #dc2626;
+}
+.stat-pitch-marker.is-zone-mid,
+.stat-pitch-dot.is-zone-mid,
+.stat-pitch-pin-badge.is-zone-mid {
+  background: #2563eb;
+}
+.stat-pitch-marker.is-zone-att,
+.stat-pitch-dot.is-zone-att,
+.stat-pitch-pin-badge.is-zone-att {
+  background: #10b981;
+}
+
+.stat-pitch-dot,
+.stat-pitch-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 0.6rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.stat-pitch-pin-badge {
+  width: 24px;
+  height: 24px;
+  font-size: 0.68rem;
+}
+
+.stat-pitch-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+html[data-resolved-theme="dark"] .stat-pitch-inspector {
+  background: var(--dark-bg-elevated, #383a40);
+  border-color: var(--dark-border, #3f4147);
+}
+.stat-pitch-inspector-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.stat-pitch-inspector-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.78rem;
+  color: #0f172a;
+}
+html[data-resolved-theme="dark"] .stat-pitch-inspector-text {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+.stat-pitch-inspector-meta {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+html[data-resolved-theme="dark"] .stat-pitch-inspector-meta {
+  color: var(--dark-text-muted, #949ba4);
+}
+.stat-pitch-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stat-pitch-del-btn {
+  border-color: #ef4444;
+  color: #dc2626;
+}
+html[data-resolved-theme="dark"] .stat-pitch-del-btn {
+  color: #fca5a5;
+}
+
+.stat-pitch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  padding-top: 2px;
+}
+html[data-resolved-theme="dark"] .stat-pitch-legend {
+  color: var(--dark-text-secondary, #b5bac1);
+}
+.stat-pitch-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-pitch-unpinned-btn {
+  align-self: flex-start;
+  border: 1px dashed #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+html[data-resolved-theme="dark"] .stat-pitch-unpinned-btn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #fde68a;
+}

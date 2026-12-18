@@ -5,6 +5,7 @@ import {
   closeAllStickyUpMenus,
   isPlayerProfileViewOpen
 } from './stickyBarPopovers.ts';
+import { syncGamedayBottomSaveBar } from '../gameday/gamedayBannerUi.ts';
 import { syncTopBarBottomCssVar } from './topBarContextUi.ts';
 
 export interface SessionStatusUiContext {
@@ -112,6 +113,7 @@ export function closeSessionBuilderModalView(): void {
   document.body?.classList.remove('sb-has-preview-bar');
   document.body?.classList.remove('mpn-outline-open');
   document.body?.classList.remove('clean-preview-mode');
+  document.body?.classList.remove('clean-preview-show-lineup');
   syncTopBarBottomCssVar();
 }
 
@@ -349,6 +351,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     document.body.classList.toggle('has-drill-add-bottom-bar', canAddDrill);
   }
   if (canAddDrill) syncTopBarBottomCssVar();
+  syncGamedayBottomSaveBar(activeCtx === 'gameday', Boolean(ctx.hasUnsavedGameChanges));
 
   const previewBarRow = document.getElementById('builderPreviewBarRow');
   const togglePreviewBtn = document.getElementById('toggleCleanPreviewBtn');
@@ -359,10 +362,43 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     const isMatch = group.getAttribute('data-sticky-ctx') === activeCtx;
     group.classList.toggle('active', isMatch);
   });
+  const syncCleanPreviewBar = (opts: {
+    inBuilder: boolean;
+    isReadOnly: boolean;
+    isScrimmageUnlocked: boolean;
+  }) => {
+    const swapHintEl = document.getElementById('cleanPreviewSwapHint');
+    const benchBtn = document.getElementById('cleanPreviewBenchToggleBtn') as HTMLButtonElement | null;
+    const saveSwapsBtn = document.getElementById('cleanPreviewSaveSwapsBtn') as HTMLButtonElement | null;
+    const inCleanPreview = opts.inBuilder && Boolean(document.body?.classList.contains('clean-preview-mode'));
+    const hasScrimmage = Boolean(document.querySelector('#sessionBuilderModal .scrimmage-pitch'));
+    const canSwap = inCleanPreview && !isPlayerView && hasScrimmage;
+    if (swapHintEl) {
+      swapHintEl.style.display = canSwap ? 'inline-flex' : 'none';
+    }
+    if (benchBtn) {
+      benchBtn.style.display = 'none';
+      document.body?.classList.remove('clean-preview-show-lineup');
+    }
+    if (saveSwapsBtn) {
+      const hasPendingSave = inCleanPreview && !isPlayerView && (ctx.hasUnsavedSessionChanges || opts.isScrimmageUnlocked);
+      saveSwapsBtn.style.display = hasPendingSave ? 'inline-flex' : 'none';
+      saveSwapsBtn.textContent = opts.isReadOnly ? '✓ Save Lineup' : '✓ Save Changes';
+      saveSwapsBtn.onclick = () => {
+        if (opts.isReadOnly) {
+          if (typeof ctx.onSaveScrimmageLineupOnly === 'function') ctx.onSaveScrimmageLineupOnly();
+        } else {
+          document.getElementById('saveSessionBtn')?.click();
+        }
+      };
+    }
+  };
+
   if (!activeCtx) {
     if (previewBarRow) previewBarRow.classList.remove('visible');
     if (togglePreviewBtn) togglePreviewBtn.style.display = 'inline-flex';
     document.body?.classList.remove('sb-has-preview-bar');
+    syncCleanPreviewBar({ inBuilder: false, isReadOnly: true, isScrimmageUnlocked: false });
     closeAllStickyUpMenus();
     syncTopBarBottomCssVar();
     return;
@@ -377,7 +413,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     const isScrimmageUnlocked = Boolean(
       isReadOnly && !isPlayerView && (ctx.scrimmageEditUnlocked || ctx.hasUnsavedSessionChanges)
     );
-    const showPreviewBtn = !isScrimmageUnlocked;
+    const showPreviewBtn = true;
     const showPreviewBar = useDesktopBottomBar || showPreviewBtn;
     const editActions = document.getElementById('builderEditToolbarActions');
     const editSavedBtn = document.getElementById('editSavedSessionBtn');
@@ -424,9 +460,12 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       if (editSavedBtn) editSavedBtn.style.display = 'none';
       if (scrimmageSaveBtn) scrimmageSaveBtn.style.display = 'none';
     }
+    syncCleanPreviewBar({ inBuilder: true, isReadOnly, isScrimmageUnlocked });
     syncTopBarBottomCssVar();
     return;
   }
+
+  syncCleanPreviewBar({ inBuilder: false, isReadOnly: true, isScrimmageUnlocked: false });
 
   if (previewBarRow) previewBarRow.classList.remove('visible');
   if (togglePreviewBtn) togglePreviewBtn.style.display = 'inline-flex';

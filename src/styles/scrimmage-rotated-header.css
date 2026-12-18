@@ -62,15 +62,15 @@
 }
 .lf-hdr-clear-btn:hover { color: #dc2626; }
 
-@media (orientation: landscape) and (min-width: 640px) {
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-hdr-team-slot {
+@media (min-width: 720px), (orientation: landscape) and (min-width: 640px) {
+  .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-hdr-team-slot {
     display: inline-flex;
     align-items: center;
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
   }
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-portrait-tabs-bar {
+  .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-tabs-bar {
     margin: 0;
   }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"]:not(.is-gameday-mode) .lf-side-stage-header {

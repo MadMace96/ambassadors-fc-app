@@ -3,11 +3,11 @@ import { getLocalTodayIso } from '../../shared/utils/text.ts';
 
 export const SIDE_SPECIFIC_POSITIONS = [
   'GK',
-  'LCB', 'CB', 'RCB',
-  'LB', 'RB',
-  'CDM', 'LCM', 'CM', 'RCM', 'CAM',
-  'LW', 'LM', 'RW', 'RM',
-  'LS', 'ST', 'RS', 'CF'
+  'CB', 'LCB', 'RCB',
+  'WB', 'LWB', 'RWB',
+  'CM', 'LCM', 'RCM',
+  'AM', 'LAM', 'RAM',
+  'ST', 'LS', 'RS'
 ];
 
 export interface AttendanceStatsSummary {

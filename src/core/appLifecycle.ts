@@ -10,6 +10,7 @@ export interface SmartBootParams {
   paramToken: string;
   paramCodes: string;
   paramRole: string;
+  paramAdminKey: string;
   isSmartInviteLink: boolean;
   isPreviewBypassRequested: boolean;
 }
@@ -22,9 +23,10 @@ export function parseSmartBootParams(): SmartBootParams {
   const paramToken = (urlParams.get('token') || '').trim().toUpperCase();
   const paramCodes = (urlParams.get('codes') || '').trim().toUpperCase();
   const paramRole = (urlParams.get('role') || '').trim();
+  const paramAdminKey = (urlParams.get('adminKey') || '').trim().toUpperCase();
   const paramPreview = (urlParams.get('preview') || '').trim().toLowerCase();
   const paramBypass = (urlParams.get('bypass') || '').trim().toLowerCase();
-  const isSmartInviteLink = paramMode === 'register' || Boolean(paramCodes) || Boolean(paramToken);
+  const isSmartInviteLink = paramMode === 'register' || Boolean(paramCodes) || Boolean(paramToken) || Boolean(paramAdminKey);
   const isPreviewBypassRequested =
     !isSmartInviteLink &&
     isAdminPreviewBypassAllowed() &&
@@ -36,6 +38,7 @@ export function parseSmartBootParams(): SmartBootParams {
     paramToken,
     paramCodes,
     paramRole,
+    paramAdminKey,
     isSmartInviteLink,
     isPreviewBypassRequested
   };

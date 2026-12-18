@@ -1,20 +1,49 @@
 /* Discord-Inspired Neutral Gray & Dark Gray Dark Mode Tokens (3.2.x) */
 /* Palette: #1e1f22 (canvas/rails) -> #2b2d31 (surfaces) -> #313338 (primary cards) -> #383a40 / #404249 (elevated/hover), off-white #f2f3f5 & #dbdee1 ink. */
 
-:root[data-resolved-theme="dark"] {
+:root[data-resolved-theme="dark"],
+:root[data-resolved-theme="dark"][data-theme-shade="dark"] {
   color-scheme: dark;
-  --dark-bg-canvas: #1e1f22;
-  --dark-bg-surface: #2b2d31;
-  --dark-bg-muted: #313338;
-  --dark-bg-elevated: #383a40;
-  --dark-bg-hover: #404249;
-  --dark-border: #3f4147;
-  --dark-border-strong: #4e5058;
+  --dark-bg-canvas: #1a1a1e;
+  --dark-bg-surface: #202024;
+  --dark-bg-muted: #26272c;
+  --dark-bg-elevated: #2c2d33;
+  --dark-bg-hover: #35373e;
+  --dark-border: #33353c;
+  --dark-border-strong: #42454e;
   --dark-text-primary: #f2f3f5;
-  --dark-text-secondary: #dbdee1;
+  --dark-text-secondary: #d7d9de;
   --dark-text-muted: #949ba4;
   --dark-accent-blue: #1e4e8c;
   --dark-accent-sky: #93c5fd;
+}
+
+/* Ash (Discord slate-charcoal gray) */
+:root[data-resolved-theme="dark"][data-theme-shade="ash"] {
+  --dark-bg-canvas: #2b2d31;
+  --dark-bg-surface: #313338;
+  --dark-bg-muted: #383a40;
+  --dark-bg-elevated: #404249;
+  --dark-bg-hover: #4a4d55;
+  --dark-border: #43464e;
+  --dark-border-strong: #535660;
+  --dark-text-primary: #f2f3f5;
+  --dark-text-secondary: #dbdee1;
+  --dark-text-muted: #a3aab5;
+}
+
+/* Onyx (Discord pitch/AMOLED black) */
+:root[data-resolved-theme="dark"][data-theme-shade="onyx"] {
+  --dark-bg-canvas: #000000;
+  --dark-bg-surface: #0b0b0d;
+  --dark-bg-muted: #121215;
+  --dark-bg-elevated: #1a1a1e;
+  --dark-bg-hover: #242429;
+  --dark-border: #232328;
+  --dark-border-strong: #32323a;
+  --dark-text-primary: #f5f5f7;
+  --dark-text-secondary: #d4d4d8;
+  --dark-text-muted: #8b8d97;
 }
 
 html[data-resolved-theme="dark"] body {
@@ -24,12 +53,12 @@ html[data-resolved-theme="dark"] body {
 
 /* Top Bar, Navigation & Sticky Footer */
 html[data-resolved-theme="dark"] .top-bar {
-  background: #1e1f22;
+  background: var(--dark-bg-canvas);
   border-bottom-color: var(--dark-border);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
 }
 html[data-resolved-theme="dark"] .sticky-action-bar {
-  background: rgba(30, 31, 34, 0.96);
+  background: color-mix(in srgb, var(--dark-bg-canvas) 96%, transparent);
   border-top-color: var(--dark-border);
   box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.38);
 }

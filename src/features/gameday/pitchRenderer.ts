@@ -10,6 +10,7 @@ import {
 } from '../../shared/utils/evaluation.ts';
 import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
 import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
 
 export interface GameDayRendererContext {
@@ -198,28 +199,31 @@ export function renderSetPieceLabView(ctx: GameDayRendererContext): void {
     )
     .join('');
 
+  const isReadOnly = isGameDayReadOnly();
   pitchEl.innerHTML =
     '<div style="position:absolute;inset:8px 8px 0 8px;border:2px solid rgba(255,255,255,0.45);border-bottom:none;pointer-events:none;"></div>' +
     '<div style="position:absolute;top:8px;left:22%;right:22%;height:46%;border:2px solid rgba(255,255,255,0.45);border-top:none;pointer-events:none;"></div>' +
     '<div style="position:absolute;top:8px;left:36%;right:36%;height:18%;border:2px solid rgba(255,255,255,0.45);border-top:none;pointer-events:none;"></div>' +
     '<div style="position:absolute;bottom:6px;left:8px;font-size:0.64rem;font-weight:800;color:rgba(255,255,255,0.88);background:rgba(0,0,0,0.28);padding:2px 7px;border-radius:999px;pointer-events:none;">' +
     escapeHtml(scenarioLabelMap[ctx.activeSetPieceScenario] || 'Set Piece') +
-    ' • Tap field to drop zone markers' +
+    (isReadOnly ? ' • View only' : ' • Tap field to drop zone markers') +
     '</div>' +
     pinsHtml;
 
-  pitchEl.querySelectorAll('.set-piece-pin').forEach(node => {
-    const pinEl = node as HTMLElement;
-    pinEl.onclick = e => {
-      e.stopPropagation();
-      const idx = parseInt(pinEl.getAttribute('data-pin-idx') || '-1', 10);
-      if (!Number.isNaN(idx) && idx >= 0 && Array.isArray(sp.pins)) {
-        sp.pins.splice(idx, 1);
-        ctx.markGameDirty(true);
-        renderSetPieceLabView(ctx);
-      }
-    };
-  });
+  if (!isReadOnly) {
+    pitchEl.querySelectorAll('.set-piece-pin').forEach(node => {
+      const pinEl = node as HTMLElement;
+      pinEl.onclick = e => {
+        e.stopPropagation();
+        const idx = parseInt(pinEl.getAttribute('data-pin-idx') || '-1', 10);
+        if (!Number.isNaN(idx) && idx >= 0 && Array.isArray(sp.pins)) {
+          sp.pins.splice(idx, 1);
+          ctx.markGameDirty(true);
+          renderSetPieceLabView(ctx);
+        }
+      };
+    });
+  }
 }
 
 export function renderGamePitchView(ctx: GameDayRendererContext): void {
@@ -230,6 +234,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
   const subOnSel = document.getElementById('subOnSelect');
   if (!container) return;
 
+  const isReadOnly = isGameDayReadOnly();
   const tokens = ctx.gameLineups[ctx.activeHalf] || [];
   const formationName = ((document.getElementById('gameFormationSelect') as HTMLSelectElement | null) || {}).value || '4-4-2 Flat';
   const oppFormSel = document.getElementById('opponentFormationSelect') as HTMLSelectElement | null;
@@ -316,7 +321,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               '</span>' +
               (hasPlayer
                 ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName))
-                : '<span style="font-style:italic;opacity:0.75;">Drop Player</span>') +
+                : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
               (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
               (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
               '</div>'
@@ -334,36 +339,49 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
   );
 
   if (benchEl) {
+    const isBenchCollapsed = isGamedayBenchCollapsed();
+    const benchToggleLabel = isBenchCollapsed ? 'Show bench players' : 'Hide bench players';
     benchEl.innerHTML =
-      '<div class="bench-dock">' +
-        '<div class="bench-label">Bench / Available (' + benchPlayers.length + ')<br><span style="font-weight:600;text-transform:none;color:#64748b;font-size:0.69rem;">Drag or tap to assign to pitch</span></div>' +
-        (benchPlayers.length
-          ? benchPlayers
-              .map(p => {
-                const fitBadge =
-                  p.fitnessStatus && p.fitnessStatus !== 'fit'
-                    ? '<span class="fitness-pill fitness-' + escapeHtml(p.fitnessStatus) + '" style="font-size:0.56rem;padding:1px 5px;">' +
-                      (p.fitnessStatus === 'limited' ? 'LIMITED' : p.fitnessStatus === 'injured' ? 'INJURED' : 'OUT') +
-                      '</span>'
+      '<div class="bench-dock' + (isBenchCollapsed ? ' is-collapsed' : '') + '">' +
+        '<div id="gdBenchHeader" class="bench-dock-header">' +
+          '<div class="bench-label">Bench / Available (' + benchPlayers.length + ')<br><span class="bench-subhint" style="font-weight:600;text-transform:none;color:#64748b;font-size:0.69rem;">' + (isReadOnly ? 'View only — coaches manage lineups' : 'Drag or tap to assign to pitch') + '</span></div>' +
+          '<button type="button" id="gdBenchToggleBtn" class="bench-toggle-btn" aria-expanded="' + (isBenchCollapsed ? 'false' : 'true') + '" aria-controls="gdBenchListWrap" aria-label="' + benchToggleLabel + '" title="' + benchToggleLabel + '">' +
+            '<svg class="bench-chevron" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 5.5 8 11l4.5-5.5H3.5z" /></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div id="gdBenchListWrap" class="bench-list-wrap">' +
+          (benchPlayers.length
+            ? benchPlayers
+                .map(p => {
+                  const fitBadge =
+                    p.fitnessStatus && p.fitnessStatus !== 'fit'
+                      ? '<span class="fitness-pill fitness-' + escapeHtml(p.fitnessStatus) + '" style="font-size:0.56rem;padding:1px 5px;">' +
+                        (p.fitnessStatus === 'limited' ? 'LIMITED' : p.fitnessStatus === 'injured' ? 'INJURED' : 'OUT') +
+                        '</span>'
+                      : '';
+                  const callUpTag = p.isCallUp
+                    ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>'
                     : '';
-                const callUpTag = p.isCallUp
-                  ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>'
-                  : '';
-                return (
-                  '<span class="bench-chip" draggable="true" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
-                    '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
-                      (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
-                      escapeHtml(formatPlayerShortName(p.name)) +
-                    '</span>' +
-                    callUpTag +
-                    fitBadge +
-                    (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
-                  '</span>'
-                );
-              })
-              .join('')
-          : '<span style="font-size:0.75rem;color:#64748b;padding:8px 2px;">All available players assigned (or mark players Available below)</span>') +
+                  return (
+                    '<span class="bench-chip" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+                      '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                        (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
+                        escapeHtml(formatPlayerShortName(p.name)) +
+                      '</span>' +
+                      callUpTag +
+                      fitBadge +
+                      (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
+                    '</span>'
+                  );
+                })
+                .join('')
+            : '<span style="font-size:0.75rem;color:#64748b;padding:8px 2px;">All available players assigned (or mark players Available below)</span>') +
+        '</div>' +
       '</div>';
+
+    document.getElementById('gdBenchHeader')?.addEventListener('click', () => {
+      setGamedayBenchCollapsed(!isGamedayBenchCollapsed(), true);
+    });
   }
 
   bindGamePitchInteractions({
@@ -378,6 +396,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     render: () => renderGamePitchView(ctx),
     openCustomPromptModal: ctx.openCustomPromptModal,
     openLargeGamePitchModal: ctx.openLargeGamePitchModal,
+    readOnly: isReadOnly,
     showToast: ctx.showToast
   });
 
@@ -413,6 +432,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
 
 export function renderGameRosterView(ctx: GameDayRendererContext): void {
   ctx.gameRosterPlayers.forEach(normalizePlayerAttendanceModel);
+  const isReadOnly = isGameDayReadOnly();
   const grid = document.getElementById('gameRosterGrid');
   const summaryEl = document.getElementById('gameRosterSummaryText');
   const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
@@ -475,8 +495,8 @@ export function renderGameRosterView(ctx: GameDayRendererContext): void {
             '</div>' +
             '<div style="display:flex;align-items:center;gap:5px;">' +
               removeCallUpBtn +
-              '<button type="button" class="att-toggle-btn game-att-present-btn' + (isPresent ? ' present-active' : '') + '" data-idx="' + idx + '" title="Available">&#10003;</button>' +
-              '<button type="button" class="att-toggle-btn game-att-absent-btn' + (!isPresent ? ' absent-active' : '') + '" data-idx="' + idx + '" title="Not Available">&#10005;</button>' +
+              '<button type="button" class="att-toggle-btn game-att-present-btn' + (isPresent ? ' present-active' : '') + '" data-idx="' + idx + '" title="Available"' + (isReadOnly ? ' disabled' : '') + '>&#10003;</button>' +
+              '<button type="button" class="att-toggle-btn game-att-absent-btn' + (!isPresent ? ' absent-active' : '') + '" data-idx="' + idx + '" title="Not Available"' + (isReadOnly ? ' disabled' : '') + '>&#10005;</button>' +
             '</div>' +
           '</div>' +
           (!isPresent
@@ -484,12 +504,16 @@ export function renderGameRosterView(ctx: GameDayRendererContext): void {
               idx +
               '" value="' +
               escapeHtml(p.absenceReason || '') +
-              '" placeholder="Absence reason (e.g. Injured, Sick, Family Trip)..." style="padding:5px 8px;font-size:0.75rem;background:#ffffff;" />'
+              '" placeholder="Absence reason (e.g. Injured, Sick, Family Trip)..."' +
+              (isReadOnly ? ' readonly disabled' : '') +
+              ' style="padding:5px 8px;font-size:0.75rem;background:#ffffff;" />'
             : '') +
         '</div>'
       );
     })
     .join('');
+
+  if (isReadOnly) return;
 
   grid.querySelectorAll('.remove-game-callup-btn').forEach(node => {
     const btn = node as HTMLButtonElement;

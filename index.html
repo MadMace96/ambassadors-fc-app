@@ -36,15 +36,18 @@
     (function () {
       try {
         var raw = localStorage.getItem('afc_theme_mode');
-        var mode = raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system';
+        var mode = raw === 'light' || raw === 'ash' || raw === 'dark' || raw === 'onyx' || raw === 'system' ? raw : 'system';
         var prefersDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+        var shade = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+        var resolved = shade === 'light' ? 'light' : 'dark';
         var root = document.documentElement;
         root.dataset.themeMode = mode;
+        root.dataset.themeShade = shade;
         root.dataset.resolvedTheme = resolved;
         root.style.colorScheme = resolved;
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#1e1f22' : '#0A2647');
+        var metaColor = shade === 'onyx' ? '#000000' : shade === 'ash' ? '#2b2d31' : shade === 'dark' ? '#1a1a1e' : '#0A2647';
+        if (meta) meta.setAttribute('content', metaColor);
       } catch (e) {}
     })();
   </script>
@@ -293,7 +296,6 @@
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="stats" role="tab" aria-selected="false">Live Stats</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="attendance" role="tab" aria-selected="false">Attendance</button>
             </div>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="saveGameBtn">Save Game</button>
           </div>
 
           <!-- Roster Tab Controls -->
@@ -397,14 +399,22 @@
     <section id="tab-gameday" class="workspace-section">
       <!-- Page 1: Lineup & Pitch -->
       <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
-        <div class="session-banner">
+        <div id="gdMatchInfoBanner" class="session-banner gd-match-banner">
           <div class="gd-banner-single-row">
-            <div class="gd-banner-title-block">
-              <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
-              <h1 class="gd-banner-heading">Game Day Lineups</h1>
+            <div class="gd-banner-header-row">
+              <div class="gd-banner-title-block">
+                <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
+                <h1 class="gd-banner-heading">Game Day Lineups</h1>
+              </div>
+              <button type="button" id="gdBannerToggleBtn" class="gd-banner-toggle-btn" aria-expanded="true" aria-controls="gdBannerMetaGrid" aria-label="Hide match details" title="Hide match details">
+                <svg class="gd-banner-chevron" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M3.5 5.5 8 11l4.5-5.5H3.5z" />
+                </svg>
+              </button>
             </div>
+            <div id="gdBannerCollapsedSummary" class="gd-banner-collapsed-summary"></div>
 
-            <div class="session-meta-grid gd-banner-meta-grid">
+            <div id="gdBannerMetaGrid" class="session-meta-grid gd-banner-meta-grid">
               <div>
                 <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
                 <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
@@ -449,8 +459,6 @@
               <button type="button" class="gd-lineup-action-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
               <button type="button" class="gd-lineup-action-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
               <button type="button" class="gd-lineup-action-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
-              <div class="gd-lineup-actions-divider" id="gdDeleteGameDivider"></div>
-              <button type="button" class="gd-lineup-action-item is-danger" id="deleteCurrentGameBtn" role="menuitem" style="display:none;" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
             </div>
           </div>
           <div class="card-header gd-lineup-card-header">
@@ -525,7 +533,7 @@
           </div>
           <div class="card-body">
             <div id="fitnessRotationPlannerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin-bottom:10px;"></div>
-            <div style="display:grid;grid-template-columns:72px 1fr 1fr auto;gap:6px;align-items:end;margin-bottom:12px;">
+            <div id="gdSubEntryForm" style="display:grid;grid-template-columns:72px 1fr 1fr auto;gap:6px;align-items:end;margin-bottom:12px;">
               <div>
                 <label class="label" for="subMinuteInput">Min</label>
                 <input type="text" id="subMinuteInput" class="input" placeholder="15'" style="padding:7px 8px;">
@@ -573,7 +581,7 @@
           <div class="card-header gd-stats-top-header">
             <div class="gd-stats-title-group">
               <h3 class="gd-stats-title">Live Match Stats</h3>
-              <p class="gd-stats-subtitle">Tap +1 for team turnovers by zone or shots on target, and log goals &amp; assists by player.</p>
+              <p class="gd-stats-subtitle">Tap +1 for turnovers, shots, goal kicks &amp; corner kicks to mark where it happened on the field, and log goals &amp; assists by player.</p>
             </div>
             <div class="gd-banner-controls gd-stats-controls">
               <div id="matchClockBox" class="gd-match-clock-box">
@@ -770,12 +778,12 @@
             <div class="roster-filter-selects-row">
               <select id="masterRosterPosFilterSelect" class="select roster-filter-select" aria-label="Filter by Position Group">
                 <option value="ALL">Select Position</option>
-                <option value="GK">GK</option>
-                <option value="CB">CB</option>
-                <option value="WB">WB / FB</option>
-                <option value="CM">CM / CDM</option>
-                <option value="AM">AM / Wing</option>
-                <option value="ST">ST / Fwd</option>
+                <option value="GK">GK — Goalkeeper</option>
+                <option value="CB">CB — Center-Back</option>
+                <option value="WB">WB — Wing-Back</option>
+                <option value="CM">CM — Center Mid</option>
+                <option value="AM">AM — Attacking Mid</option>
+                <option value="ST">ST — Striker</option>
                 <option value="UNASSIGNED">Unassigned</option>
               </select>
               <select id="masterRosterSortSelect" class="select roster-filter-select roster-sort-select" aria-label="Sort Roster By">
@@ -896,11 +904,9 @@
             </label>
 
             <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-                <label class="label" style="margin:0;">Side-Specific Position Tags (Tap to toggle, first = Primary)</label>
-                <input type="text" id="profileEditPositionsInput" class="input" style="max-width:220px;padding:4px 8px;font-size:0.75rem;font-weight:800;" placeholder="e.g. LCB, LB">
-              </div>
-              <div id="profilePositionPickerGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              <label class="label" for="profilePositionMultiSelectBtn" style="margin:0 0 6px;">Positions (Select 1 or more &bull; First = Primary)</label>
+              <input type="hidden" id="profileEditPositionsInput" value="">
+              <div id="profilePositionPickerGrid"></div>
             </div>
 
             <!-- Staff-Only Positional Depth Chart Rankings (Strict Role Guardrail) -->
@@ -1297,15 +1303,40 @@
                       <strong id="settingsThemeResolvedStatus" style="color:#0A2647;">Active: Light</strong>
                     </p>
                   </div>
-                  <div class="settings-theme-btn-group" role="group" aria-label="Theme Mode Selector">
-                    <button type="button" class="btn btn-primary btn-sm theme-mode-option-btn" data-theme-option="system">&#9680; Auto</button>
-                    <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="light">&#9728; Light</button>
-                    <button type="button" class="btn btn-outline btn-sm theme-mode-option-btn" data-theme-option="dark">&#127769; Dark</button>
+                  <div class="settings-theme-btn-group theme-swatch-row" role="group" aria-label="Appearance Theme Swatches">
+                    <button type="button" class="theme-mode-option-btn theme-swatch-btn theme-swatch-light" data-theme-option="light" title="Light" aria-label="Light theme" aria-pressed="false">
+                      <span class="theme-swatch-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
+                    <button type="button" class="theme-mode-option-btn theme-swatch-btn theme-swatch-ash" data-theme-option="ash" title="Ash" aria-label="Ash theme" aria-pressed="false">
+                      <span class="theme-swatch-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
+                    <button type="button" class="theme-mode-option-btn theme-swatch-btn theme-swatch-dark" data-theme-option="dark" title="Dark" aria-label="Dark theme" aria-pressed="false">
+                      <span class="theme-swatch-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
+                    <button type="button" class="theme-mode-option-btn theme-swatch-btn theme-swatch-onyx" data-theme-option="onyx" title="Onyx" aria-label="Onyx theme" aria-pressed="false">
+                      <span class="theme-swatch-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
+                    <button type="button" class="theme-mode-option-btn theme-swatch-btn theme-swatch-system" data-theme-option="system" title="Sync with System" aria-label="Sync theme with system" aria-pressed="false">
+                      <svg class="theme-swatch-sync-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 0 0-7.75 6h2.09A6 6 0 0 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35ZM6.35 17.65A7.95 7.95 0 0 0 12 20a8 8 0 0 0 7.75-6h-2.09A6 6 0 0 1 12 18c-1.66 0-3.14-.69-4.22-1.78L11 13H4v7l2.35-2.35Z" fill="currentColor"/></svg>
+                      <span class="theme-swatch-check" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2L6.5 11.2L12.5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    </button>
                     <button type="button" id="openMobilePreviewFromSettingsBtn" class="btn btn-outline btn-sm top-bar-mobile-btn" style="display:none;">&#128241; Mobile</button>
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+
+          <!-- Pending Approvals Card for Head Coaches & Assistant Coaches -->
+          <div id="coachPendingApprovalsCard" class="settings-card" style="display:none;">
+            <div class="settings-card-top-row" style="margin-bottom:10px;">
+              <div>
+                <h3 class="settings-card-title">Pending Approvals</h3>
+                <p id="coachPendingApprovalsHint" class="settings-card-sub">Review access requests for your team(s).</p>
+              </div>
+              <span id="coachPendingApprovalsCountBadge" class="badge badge-emerald">0 Pending</span>
+            </div>
+            <div id="coachPendingApprovalsQueueContainer" class="pending-approvals-queue"></div>
           </div>
 
           <!-- Full Club JSON Backup Export & Restore (Strictly Club Admin Only) -->
@@ -1327,136 +1358,97 @@
           <div id="adminAccessPanel" class="settings-admin-stack" style="display:none;">
             <div class="settings-section-divider-label">Club Management</div>
 
-            <!-- Club Security & Admin Approval Gate Controls -->
-            <details class="settings-accordion">
-              <summary class="settings-accordion-summary">
-                <div class="settings-accordion-title-wrap">
-                  <span class="settings-accordion-title">Approvals &amp; Access Security</span>
-                  <span class="settings-accordion-subtitle">Review self-registrations &amp; approval requirements</span>
-                </div>
-                <div class="settings-accordion-meta">
-                  <span id="pendingApprovalsCountBadge" class="badge badge-amber">0 Pending Approval</span>
-                  <span class="settings-accordion-chevron" aria-hidden="true">&#9662;</span>
-                </div>
-              </summary>
-              <div class="settings-accordion-body">
-                <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:#ffffff;border:1px solid #fcd34d;border-radius:9px;padding:7px 11px;font-size:0.8rem;font-weight:800;color:#0A2647;">
-                  <input type="checkbox" id="requireAdminApprovalCheckbox" style="width:16px;height:16px;accent-color:#059669;" />
-                  <span>Require Club Admin Approval for Uninvited Self-Registrations</span>
-                </label>
-                <div id="pendingApprovalsQueueContainer" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
-              </div>
-            </details>
-
             <!-- Quick App Access & Shareable Onboarding Links -->
             <details id="shareableOnboardingCard" class="settings-accordion shareable-onboarding-card">
               <summary class="settings-accordion-summary">
                 <div class="settings-accordion-title-wrap">
                   <span class="settings-accordion-title">Shareable Onboarding Links</span>
-                  <span class="settings-accordion-subtitle">Generate pre-filled registration links for group chats</span>
+                  <span class="settings-accordion-subtitle">Set links for Club Admin, team coaches &amp; team managers</span>
                 </div>
                 <div class="settings-accordion-meta">
-                  <span class="badge badge-navy">Quick Link</span>
+                  <span class="badge badge-navy">Quick Links</span>
                   <span class="settings-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
               </summary>
               <div class="settings-accordion-body">
-                <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-                  <span id="shareableAppUrlText" style="font-family:monospace;font-size:0.7rem;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:3px 8px;word-break:break-all;"></span>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;background:#ffffff;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;">
-                  <label class="label" for="shareableAppUrlInput" style="margin:0;font-size:0.71rem;white-space:nowrap;">Live App Domain:</label>
-                  <input type="url" id="shareableAppUrlInput" class="input" placeholder="https://your-live-app-domain.com/" style="flex:1;min-width:210px;padding:4px 8px;font-size:0.74rem;font-family:monospace;" />
-                  <button type="button" class="btn btn-outline btn-sm" id="saveShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;">Save Domain</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="resetShareableAppUrlBtn" style="padding:4px 9px;font-size:0.72rem;" title="Use the active browser domain automatically">Use Current</button>
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
-                  <div>
-                    <label class="label" for="shareableRoleSelect">Onboarding Role</label>
-                    <select id="shareableRoleSelect" class="select">
-                      <option value="Player">Player (Learning Suite &amp; Film)</option>
-                      <option value="Assistant Coach">Assistant Coach</option>
-                      <option value="Head Coach">Head Coach</option>
-                      <option value="Team Manager">Team Manager (Attendance &amp; Schedules)</option>
-                    </select>
+                <!-- 1. Club Admin Set Onboarding Link -->
+                <div class="onboarding-section-block">
+                  <div class="onboarding-section-header">
+                    <div>
+                      <div class="onboarding-section-title">Club Admin</div>
+                      <div class="onboarding-section-sub">Private link for club administrators with automatic access to all teams.</div>
+                    </div>
+                    <div class="onboarding-admin-actions">
+                      <button type="button" class="btn btn-emerald btn-sm" id="copyClubAdminOnboardingLinkBtn">Copy Admin Link</button>
+                      <button type="button" class="btn btn-outline btn-sm" id="rotateClubAdminOnboardingLinkBtn" title="Invalidate the old Club Admin link and generate a fresh key">Rotate Link</button>
+                    </div>
                   </div>
-                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                    <button type="button" class="btn btn-primary btn-sm" id="generateShareableLinkBtn">&#128279; Generate Registration Link</button>
-                    <button type="button" class="btn btn-emerald btn-sm" id="copyShareableLinkBtn" style="display:none;">Copy Link</button>
+                  <div id="clubAdminLinkPreviewText" class="onboarding-url-preview"></div>
+                </div>
+
+                <!-- 2. Per-Team Set Onboarding Links -->
+                <div class="onboarding-section-block">
+                  <div class="onboarding-section-header">
+                    <div>
+                      <div class="onboarding-section-title">Team Onboarding Links</div>
+                      <div class="onboarding-section-sub">One-click copy links pre-set to each team for coaches and team managers.</div>
+                    </div>
                   </div>
+                  <div id="presetTeamOnboardingLinksContainer"></div>
                 </div>
-                <div>
-                  <label class="label" style="margin-bottom:5px;">Pre-Selected Team(s):</label>
-                  <div id="shareableTeamsContainer" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
-                </div>
-                <div id="shareableLinkResultBox" style="display:none;margin-top:10px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:9px;padding:8px 11px;">
-                  <div style="font-size:0.72rem;font-weight:800;color:#065f46;margin-bottom:4px;">Ready to Share (Pre-fills Teams &amp; Role on Sign-Up):</div>
-                  <div id="shareableLinkUrlText" style="font-family:monospace;font-size:0.72rem;background:#ffffff;border:1px solid #a7f3d0;border-radius:6px;padding:5px 8px;word-break:break-all;color:#0A2647;"></div>
-                </div>
+
+                <!-- 3. Custom Multi-Team / Player Link Builder -->
+                <details class="onboarding-custom-builder">
+                  <summary class="onboarding-custom-summary">Custom Link Builder (Multi-Team or Player)</summary>
+                  <div class="onboarding-custom-body">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
+                      <div>
+                        <label class="label" for="shareableRoleSelect">Onboarding Role</label>
+                        <select id="shareableRoleSelect" class="select">
+                          <option value="Player">Player (Learning Suite &amp; Film)</option>
+                          <option value="Assistant Coach">Assistant Coach</option>
+                          <option value="Head Coach">Head Coach</option>
+                          <option value="Team Manager">Team Manager (Attendance &amp; Schedules)</option>
+                          <option value="Club Admin">Club Admin (Full Club Access)</option>
+                        </select>
+                      </div>
+                      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                        <button type="button" class="btn btn-primary btn-sm" id="generateShareableLinkBtn">Generate Link</button>
+                        <button type="button" class="btn btn-emerald btn-sm" id="copyShareableLinkBtn" style="display:none;">Copy Link</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="label" style="margin-bottom:5px;">Assign Team(s):</label>
+                      <div id="shareableTeamsContainer" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+                    </div>
+                    <div id="shareableLinkResultBox" style="display:none;margin-top:10px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:9px;padding:8px 11px;">
+                      <div style="font-size:0.72rem;font-weight:800;color:#065f46;margin-bottom:4px;">Ready to Share (Pre-fills Teams &amp; Role on Sign-Up):</div>
+                      <div id="shareableLinkUrlText" style="font-family:monospace;font-size:0.72rem;background:#ffffff;border:1px solid #a7f3d0;border-radius:6px;padding:5px 8px;word-break:break-all;color:#0A2647;"></div>
+                    </div>
+                  </div>
+                </details>
               </div>
             </details>
 
-            <!-- Invite Staff & Permissions -->
-            <details class="settings-accordion">
+            <!-- Permissions & Pending Approvals -->
+            <details id="livePermissionsAccordion" class="settings-accordion">
               <summary class="settings-accordion-summary">
                 <div class="settings-accordion-title-wrap">
-                  <span class="settings-accordion-title">Staff Invites &amp; Permissions</span>
-                  <span class="settings-accordion-subtitle">Invite coaches/managers &amp; manage user roles</span>
+                  <span class="settings-accordion-title">Permissions</span>
+                  <span class="settings-accordion-subtitle">Pending approvals, roles &amp; team access</span>
                 </div>
                 <div class="settings-accordion-meta">
-                  <span class="badge badge-emerald" id="invitedCoachesCountBadge">0 Staff</span>
+                  <span id="pendingApprovalsCountBadge" class="badge badge-emerald">0 Pending</span>
                   <span class="badge badge-navy" id="managedUsersCountBadge">0 Users</span>
                   <span class="settings-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
               </summary>
               <div class="settings-accordion-body">
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
-                  <div>
-                    <label class="label" for="inviteCoachEmailInput">Email Address *</label>
-                    <input type="email" id="inviteCoachEmailInput" class="input" placeholder="manager@ambassadorsfootball.org" />
-                  </div>
-                  <div>
-                    <label class="label" for="inviteCoachNameInput">Full Name</label>
-                    <input type="text" id="inviteCoachNameInput" class="input" placeholder="e.g. Jordan Smith" />
-                  </div>
-                  <div>
-                    <label class="label" for="inviteCoachRoleSelect">Role</label>
-                    <select id="inviteCoachRoleSelect" class="select">
-                      <option value="Assistant Coach">Assistant Coach</option>
-                      <option value="Head Coach">Head Coach</option>
-                      <option value="Team Manager">Team Manager (Attendance, Session &amp; Game Day Only)</option>
-                      <option value="Player">Player (Read-Only Sessions, Goals &amp; Tactical Film)</option>
-                      <option value="Club Admin">Club Admin</option>
-                    </select>
-                  </div>
+                <div class="pending-approvals-section">
+                  <div class="pending-approvals-section-label">Pending Approvals</div>
+                  <div id="pendingApprovalsQueueContainer" class="pending-approvals-queue"></div>
                 </div>
-
-                <div style="margin-bottom:12px;">
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-                    <label class="label" style="margin-bottom:0;">Assign Team Access (Select One or Multiple Teams) *</label>
-                    <button type="button" id="inviteSelectAllTeamsBtn" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:0.7rem;">Select All Teams</button>
-                  </div>
-                  <div id="inviteTeamsCheckboxesContainer" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
-                </div>
-
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-                  <button type="button" class="btn btn-emerald btn-sm" id="sendCoachInviteBtn">&#9993; Send Invite</button>
-                </div>
-
-                <div id="latestInviteShareBanner" style="display:none;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.78rem;color:#065f46;">
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-                    <div id="latestInviteShareText" style="font-weight:700;"></div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                      <a id="openMailClientInviteBtn" href="#" class="btn btn-outline btn-sm" style="text-decoration:none;">Open in Email App</a>
-                      <button type="button" id="copyLatestInviteUrlBtn" class="btn btn-emerald btn-sm">Copy Direct Registration Link</button>
-                    </div>
-                  </div>
-                  <div id="latestInviteUrlDisplay" style="margin-top:6px;font-family:monospace;font-size:0.72rem;background:#ffffff;border:1px solid #a7f3d0;border-radius:6px;padding:5px 8px;word-break:break-all;color:#0A2647;"></div>
-                </div>
-
-                <div id="invitedCoachesList" style="display:flex;flex-direction:column;gap:6px;"></div>
-
-                <div class="settings-subsection-divider">
+                <div>
                   <div class="version-section-label">Live User &amp; Staff Permissions</div>
                   <div id="livePermissionsTableContainer"></div>
                 </div>
@@ -1564,57 +1556,6 @@
               </div>
             </div>
 
-            <!-- Drill Media & Google Drive Auto-Sync -->
-            <details id="adminDriveFolderSyncBar" class="settings-accordion">
-              <summary class="settings-accordion-summary">
-                <div class="settings-accordion-title-wrap">
-                  <span class="settings-accordion-title">Drill Media &amp; Drive Sync</span>
-                  <span class="settings-accordion-subtitle">Sync drill GIFs from Google Drive or upload local folders</span>
-                </div>
-                <div class="settings-accordion-meta">
-                  <span id="localDrillMediaStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">0 Local GIFs</span>
-                  <span id="driveFolderSyncStatusBadge" class="badge badge-navy" style="font-size:0.7rem;">Drive Ready</span>
-                  <span class="settings-accordion-chevron" aria-hidden="true">&#9662;</span>
-                </div>
-              </summary>
-              <div class="settings-accordion-body">
-                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
-                  <input type="url" id="driveFolderUrlInput" class="input" style="flex:1;min-width:230px;font-size:0.78rem;padding:6px 10px;" placeholder="https://drive.google.com/drive/folders/...">
-                  <button type="button" id="syncDriveFolderNowBtn" class="btn btn-primary btn-sm">Sync Drive GIFs Now</button>
-                  <button type="button" id="connectGoogleDriveBtn" class="gsi-material-button" title="Authorize Google Drive read access so private drill folders and archives sync automatically">
-                    <div class="gsi-material-button-state"></div>
-                    <div class="gsi-material-button-content-wrapper">
-                      <div class="gsi-material-button-icon">
-                        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">
-                          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                          <path fill="none" d="M0 0h48v48H0z"></path>
-                        </svg>
-                      </div>
-                      <span id="connectGoogleDriveBtnLabel" class="gsi-material-button-contents">Connect Google Drive</span>
-                    </div>
-                  </button>
-                </div>
-                <div id="drillMediaDropzone" class="drill-media-dropzone">
-                  <input type="file" id="drillZipFileInput" accept=".zip,application/zip" style="display:none;" />
-                  <input type="file" id="drillFolderFileInput" webkitdirectory multiple accept=".gif,.png,.jpg,.jpeg,.webp,image/gif,image/png,image/jpeg,image/webp" style="display:none;" />
-                  <input type="file" id="drillMultiFilesInput" multiple accept=".zip,.gif,.png,.jpg,.jpeg,.webp" style="display:none;" />
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;">
-                    <div style="font-size:0.74rem;color:#475569;font-weight:700;">
-                      Upload a <code>drills.zip</code> or local <code>drills/</code> folder directly:
-                    </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                      <button type="button" id="uploadDrillZipBtn" class="btn btn-outline btn-sm">&#128230; Upload .ZIP</button>
-                      <button type="button" id="uploadDrillFolderBtn" class="btn btn-outline btn-sm">&#128193; Upload Folder</button>
-                      <button type="button" id="uploadDrillFilesBtn" class="btn btn-outline btn-sm">&#127916; Select GIF Files</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </details>
-
             <details id="appVersionAccordion" class="version-accordion-card">
               <summary class="version-accordion-summary">
                 <div class="version-accordion-title-wrap">
@@ -1669,6 +1610,12 @@
   <div id="drillAddBottomBar" class="drill-add-bottom-bar" aria-label="Drill Library Actions">
     <div class="drill-add-bottom-bar-inner">
       <button type="button" class="btn btn-emerald drill-add-bottom-btn" id="adminAddNewDrillBtn" style="display:none;">+ Add Drill / Video</button>
+    </div>
+  </div>
+
+  <div id="gamedayBottomSaveBar" class="gd-bottom-save-bar" aria-label="Game Day Actions">
+    <div class="gd-bottom-save-bar-inner">
+      <button type="button" class="btn btn-emerald gd-bottom-save-btn sticky-menu-trigger" id="gamedayActionsTriggerBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="stickyGamedayActionsSheet">Game Actions &#9652;</button>
     </div>
   </div>
 
@@ -1827,6 +1774,23 @@
         <button type="button" class="sticky-up-menu-item" id="rosterActionsLoadSummaryBtn" role="menuitem">&#128202; Attendance Summary</button>
         <button type="button" class="sticky-up-menu-item" id="openSeasonManagerModalBtn" role="menuitem" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
         <button type="button" class="sticky-up-menu-item sticky-up-menu-item-emerald" id="rosterActionsAddPlayerBtn" role="menuitem">+ Add Player</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stickyGamedayActionsSheet" class="sticky-sheet-backdrop gd-actions-bottom-sheet" aria-hidden="true">
+    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Actions">
+      <div class="sticky-sheet-handle" aria-hidden="true"></div>
+      <div class="sticky-sheet-header">
+        <div>
+          <h3 class="sticky-sheet-heading">Game Actions</h3>
+          <p class="sticky-sheet-sub">Save your match details and lineups, or delete this game from the schedule.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sticky-sheet-options" id="stickyGamedayActionsMenu" role="menu">
+        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-emerald" id="saveGameBtn" role="menuitem">&#10003; Save Game</button>
+        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
       </div>
     </div>
   </div>

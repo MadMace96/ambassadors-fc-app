@@ -104,20 +104,11 @@
   }
 }
 
-/* 3. Portrait Full-Screen Tabs (Fields | Lineup | Details) — hidden in landscape side-by-side & Game Day */
+/* 3. Unified Full-Screen Tabs (Fields | Notes) — hidden in Game Day */
 .lf-portrait-tabs-bar,
 .lf-portrait-details-panel,
 .lf-portrait-only {
   display: none;
-}
-.lf-orientation-toggle-btn {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-@media (max-width: 860px) {
-  .lf-orientation-toggle-btn {
-    display: none !important;
-  }
 }
 #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"],
 html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.is-portrait-mode {
@@ -172,14 +163,14 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   flex-shrink: 0;
 }
 
-/* Segmented Tabs Bar (Fields | Lineup | Notes) compact inside header */
+/* Segmented Tabs Bar (Fields | Notes) inside header */
 .scrimmage-large-modal-box.is-gameday-mode .lf-portrait-tabs-bar,
 .scrimmage-large-modal-box:not(.is-portrait-mode) .lf-portrait-tabs-bar {
   display: none !important;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-tabs-bar {
   display: inline-grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(2, auto);
   gap: 2px;
   padding: 2px;
   background: #e2e8f0;
@@ -196,7 +187,7 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   font-size: clamp(0.67rem, 1.85vw, 0.76rem);
   font-weight: 800;
   min-height: 28px;
-  padding: 4px 7px;
+  padding: 4px 9px;
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
@@ -204,7 +195,7 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
 }
 @media (min-width: 520px) {
   .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-tab-btn {
-    padding: 4px 11px;
+    padding: 4px 12px;
     min-height: 30px;
   }
   .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) #closeLargeFieldModalBtn,
@@ -219,7 +210,7 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .lf-portrait-only {
-  display: flex;
+  display: grid;
 }
 .scrimmage-large-modal-box.is-portrait-mode:not(.is-gameday-mode) .scrimmage-large-body.is-dual-scrimmage {
   display: flex;
@@ -230,25 +221,33 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   gap: 6px;
 }
 
-/* FIELDS TAB: Full-height unclipped dual-pitch focus */
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] #largeFieldSidebar,
+/* FIELDS TAB: Left Field | Lineup Controls | Right Field */
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .lf-portrait-details-panel {
   display: none !important;
 }
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-body.is-dual-scrimmage {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-columns: minmax(0, 1fr) minmax(205px, 260px) minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) !important;
-  gap: 6px;
+  gap: 8px;
   overflow: hidden !important;
   flex: 1;
   min-height: 0;
 }
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-body.is-dual-scrimmage:has(#lfPortraitPickBanner) {
-  grid-template-rows: auto minmax(0, 1fr) !important;
+@media (orientation: landscape) and (max-height: 620px), (max-width: 1080px) and (orientation: landscape) {
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-body.is-dual-scrimmage {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, 215px) minmax(0, 1fr) !important;
+    gap: 6px;
+  }
 }
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] #lfPortraitPickBanner {
-  grid-column: 1 / -1;
+.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] #largeFieldSidebar {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 8px;
+  gap: 6px;
 }
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-pitch-stage {
   display: flex !important;
@@ -272,19 +271,26 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   min-height: 0 !important;
   aspect-ratio: auto !important;
 }
-@media (max-width: 600px) {
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-border { inset: 10px; }
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-halfway { left: 10px; right: 10px; }
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-box-top,
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-six-top { top: 10px; }
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-box-bottom,
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-six-bottom { bottom: 10px; }
-  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"] .scrimmage-pitch .pitch-token {
-    padding: 3px 6px;
-    font-size: 0.65rem;
-    max-width: 32%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+@media (max-width: 719px) and (orientation: portrait) {
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-large-body.is-dual-scrimmage {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(270px, 54dvh) auto !important;
+    gap: 6px;
+    overflow-y: auto !important;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] #largeFieldPitchStage {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] #largeFieldPitchStageRight {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] #largeFieldSidebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: auto;
+    overflow-y: visible;
   }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .lf-side-stage-header {
     padding: 3px 4px;
@@ -314,6 +320,8 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
     padding: 2px 4px;
     font-size: 0.56rem;
     max-width: 35%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-pitch .pitch-shape-badge {
     font-size: 0.52rem;
@@ -322,49 +330,27 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
     bottom: 10px;
   }
 }
-.lf-portrait-pick-banner {
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 9px;
-  background: #eff6ff;
-  border: 1px solid #93c5fd;
-  color: #0A2647;
-  font-size: 0.76rem;
-  flex-shrink: 0;
-}
 
-/* LINEUP TAB: Spacious full-height roster & controls */
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="lineup"] .scrimmage-large-pitch-stage,
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="lineup"] .lf-portrait-details-panel,
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="lineup"] .lf-portrait-pick-banner {
-  display: none !important;
-}
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="lineup"] #largeFieldSidebar {
-  display: flex !important;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 10px;
-  gap: 9px;
-}
+/* Lineup Actions Toolbar inside Center Sidebar */
 .lf-portrait-lineup-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
   flex-shrink: 0;
 }
 .lf-portrait-lineup-toolbar .btn {
-  flex: 1 1 0;
-  min-height: 38px;
+  min-height: 30px;
+  padding: 4px 6px;
+  font-size: 0.7rem;
   white-space: nowrap;
 }
+.lf-portrait-lineup-toolbar #lfPortraitSaveLineupBtn {
+  grid-column: 1 / -1;
+}
 
-/* DETAILS TAB: Title + Duration on same row + rich editors */
+/* NOTES TAB: Title + Duration on same row + rich editors */
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="details"] .scrimmage-large-pitch-stage,
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="details"] #largeFieldSidebar,
-.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="details"] .lf-portrait-pick-banner {
+.scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="details"] #largeFieldSidebar {
   display: none !important;
 }
 .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="details"] .lf-portrait-details-panel {
@@ -373,12 +359,16 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  padding: 4px 0;
 }
 .lf-details-card {
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
-  padding: 12px;
+  padding: 14px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -424,11 +414,6 @@ html[data-resolved-theme="dark"] .lf-details-card {
 html[data-resolved-theme="dark"] .lf-details-readonly-header { border-bottom-color: var(--dark-border); }
 html[data-resolved-theme="dark"] .lf-details-readonly-title { color: var(--dark-text-primary); }
 html[data-resolved-theme="dark"] .lf-details-readonly-dur { color: var(--dark-text-muted); }
-html[data-resolved-theme="dark"] .lf-portrait-pick-banner {
-  background: rgba(30, 78, 140, 0.3);
-  border-color: #60a5fa;
-  color: var(--dark-text-primary);
-}
 html[data-resolved-theme="dark"] .scrimmage-large-sidebar .lf-sidebar-heading {
   color: var(--dark-text-primary) !important;
 }

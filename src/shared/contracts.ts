@@ -228,6 +228,9 @@ export interface MatchStatTag {
   quality: 'positive' | 'neutral' | 'negative';
   minute: string;
   half?: number;
+  x?: number;
+  y?: number;
+  pitchZone?: string;
   note?: string;
   veoUrl?: string;
   syncedTo360?: boolean;
@@ -326,10 +329,13 @@ export interface VideoRecord {
 
 export interface TeamFilmLinkRecord {
   id: string;
+  teamName?: string;
   title: string;
   url: string;
   playerName?: string;
   category?: string;
+  libraryVideoId?: string;
+  sourceCategory?: string;
   eventDate?: string;
   notes?: string;
   createdByName?: string;

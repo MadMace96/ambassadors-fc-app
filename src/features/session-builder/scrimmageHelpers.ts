@@ -1,12 +1,13 @@
 import { FORMATIONS, SCRIMMAGE_PINNY_PALETTES, type PinnyPaletteOption } from '../../shared/constants.ts';
 import type { FormationSlot, PlayerRecord } from '../../shared/contracts.ts';
+import { assignPlayersToSlotsByPosition } from '../../shared/utils/evaluation.ts';
 import {
-  assignPlayersToSlotsByPosition,
-  doesPosMatchExactChannel,
-  getSlotCanonicalRoleGroup,
-  normalizePlayerPosToken
-} from '../../shared/utils/evaluation.ts';
+  getPositionFullLabel,
+  placeOrExpandPitchSlot,
+  selectExpandedFormationForCount
+} from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { getSelectedScrimmagePitchSwap } from './scrimmageSwapHelpers.ts';
 
 export interface ScrimmagePoolPlayer {
   name: string;
@@ -57,8 +58,19 @@ export function buildDefaultScrimmageSlots(
   part: Record<string, any> | null | undefined,
   rosterPlayers: PlayerRecord[] = []
 ): FormationSlot[] {
+  const names = Array.isArray(assignedNames) ? assignedNames.filter(Boolean) : [];
   const fallbackForm = sideKey === 'white' ? '4-4-2 Diamond' : '4-4-2 Flat';
-  const form = FORMATIONS[formationName] ? formationName : fallbackForm;
+  let form = FORMATIONS[formationName] ? formationName : fallbackForm;
+  if (names.length > FORMATIONS[form].length) {
+    const expanded = selectExpandedFormationForCount(names.length, FORMATIONS[form], form);
+    if (FORMATIONS[expanded.formationName]) {
+      form = expanded.formationName;
+      if (part) {
+        if (sideKey === 'navy') part.scrimmageNavyFormation = form;
+        else part.scrimmageWhiteFormation = form;
+      }
+    }
+  }
   const template = FORMATIONS[form];
   const slots: FormationSlot[] = template.map((slot, idx) => ({
     id: 'scrim_' + sideKey + '_' + idx,
@@ -67,7 +79,6 @@ export function buildDefaultScrimmageSlots(
     y: slot.y,
     playerName: ''
   }));
-  const names = Array.isArray(assignedNames) ? assignedNames.filter(Boolean) : [];
   if (names.length > 0) {
     const pool = getScrimmagePoolPlayers(part, rosterPlayers);
     const candidatePlayerObjs = names.map(name => {
@@ -75,6 +86,19 @@ export function buildDefaultScrimmageSlots(
       return found || { name, positions: [] };
     });
     assignPlayersToSlotsByPosition(slots, candidatePlayerObjs);
+    const placedSet = new Set(slots.map(s => s.playerName).filter(Boolean));
+    names.forEach(name => {
+      if (!placedSet.has(name)) {
+        const pObj = pool.find(p => p.name === name);
+        placeOrExpandPitchSlot({
+          slots,
+          playerName: name,
+          playerPositions: pObj?.positions || [],
+          currentFormation: form,
+          sideIdPrefix: 'scrim_' + sideKey
+        });
+      }
+    });
   }
   return slots;
 }
@@ -83,48 +107,28 @@ export function assignPlayerToMatchingScrimmageSlot(
   slots: FormationSlot[],
   playerName: string,
   part: Record<string, any> | null | undefined,
-  rosterPlayers: PlayerRecord[] = []
+  rosterPlayers: PlayerRecord[] = [],
+  sideKey: 'navy' | 'white' = 'navy',
+  dropCoords?: { x: number; y: number } | null
 ): void {
   if (!Array.isArray(slots) || !playerName) return;
   const pool = getScrimmagePoolPlayers(part, rosterPlayers);
   const pObj = pool.find(p => p.name === playerName);
-  const pTags = pObj && Array.isArray(pObj.positions) ? pObj.positions : [];
-  const pGroups = pTags.map(normalizePlayerPosToken).filter(Boolean);
-  const primaryTag = pTags[0] || '';
-  const primaryGroup = pGroups[0] || '';
-
-  const exactPrimaryOpen = primaryTag
-    ? slots.find(s => !s.playerName && doesPosMatchExactChannel(primaryTag, s.pos))
-    : null;
-  if (exactPrimaryOpen) {
-    exactPrimaryOpen.playerName = playerName;
-    return;
+  const currentFormation = part
+    ? (sideKey === 'navy' ? part.scrimmageNavyFormation : part.scrimmageWhiteFormation) || '4-4-2 Flat'
+    : '4-4-2 Flat';
+  const result = placeOrExpandPitchSlot({
+    slots,
+    playerName,
+    dropCoords,
+    playerPositions: pObj?.positions || [],
+    currentFormation,
+    sideIdPrefix: 'scrim_' + sideKey
+  });
+  if (result.expanded && part) {
+    if (sideKey === 'navy') part.scrimmageNavyFormation = result.nextFormation;
+    else part.scrimmageWhiteFormation = result.nextFormation;
   }
-
-  const exactSecondaryOpen =
-    pTags.length > 0 ? slots.find(s => !s.playerName && pTags.some(tag => doesPosMatchExactChannel(tag, s.pos))) : null;
-  if (exactSecondaryOpen) {
-    exactSecondaryOpen.playerName = playerName;
-    return;
-  }
-
-  const primaryOpen = primaryGroup
-    ? slots.find(s => !s.playerName && getSlotCanonicalRoleGroup(s.pos) === primaryGroup)
-    : null;
-  if (primaryOpen) {
-    primaryOpen.playerName = playerName;
-    return;
-  }
-
-  const secondaryOpen =
-    pGroups.length > 0 ? slots.find(s => !s.playerName && pGroups.includes(getSlotCanonicalRoleGroup(s.pos))) : null;
-  if (secondaryOpen) {
-    secondaryOpen.playerName = playerName;
-    return;
-  }
-
-  const anyOpen = slots.find(s => !s.playerName);
-  if (anyOpen) anyOpen.playerName = playerName;
 }
 
 export function ensureScrimmagePartState(
@@ -133,8 +137,37 @@ export function ensureScrimmagePartState(
   rosterPlayers: PlayerRecord[] = []
 ): void {
   if (!Array.isArray(part.scrimmageGuests)) part.scrimmageGuests = [];
-  part.scrimmageNavy = (Array.isArray(part.scrimmageNavy) ? part.scrimmageNavy : []).filter(n => availableNamesSet.has(n));
-  part.scrimmageWhite = (Array.isArray(part.scrimmageWhite) ? part.scrimmageWhite : []).filter(n => availableNamesSet.has(n));
+  const rosterList = Array.isArray(rosterPlayers) ? rosterPlayers : [];
+  const rosterStatusByLower = new Map<string, string>();
+  rosterList.forEach(p => {
+    if (!p || !p.name) return;
+    const status = String(p.attendanceStatus || (p.present ? 'present' : 'unexcused'));
+    rosterStatusByLower.set(String(p.name).trim().toLowerCase(), status);
+  });
+  const guestLowerSet = new Set(
+    (part.scrimmageGuests as Array<Record<string, any>>)
+      .map(g => String(g?.name || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const shouldKeepAssignedPlayer = (rawName: unknown): boolean => {
+    const name = String(rawName || '').trim();
+    if (!name) return false;
+    if (availableNamesSet.has(name)) return true;
+    if (rosterList.length === 0) return true;
+    const lower = name.toLowerCase();
+    if (guestLowerSet.has(lower)) return true;
+    if (rosterStatusByLower.has(lower)) {
+      return rosterStatusByLower.get(lower) === 'present';
+    }
+    return true;
+  };
+
+  part.scrimmageNavy = Array.from(
+    new Set((Array.isArray(part.scrimmageNavy) ? part.scrimmageNavy : []).filter(shouldKeepAssignedPlayer))
+  );
+  part.scrimmageWhite = Array.from(
+    new Set((Array.isArray(part.scrimmageWhite) ? part.scrimmageWhite : []).filter(shouldKeepAssignedPlayer))
+  );
 
   if (!part.scrimmageNavyFormation || !FORMATIONS[part.scrimmageNavyFormation]) {
     part.scrimmageNavyFormation = '4-4-2 Flat';
@@ -153,14 +186,16 @@ export function ensureScrimmagePartState(
     part.scrimmageNavySlots = buildDefaultScrimmageSlots(part.scrimmageNavyFormation, 'navy', part.scrimmageNavy, part, rosterPlayers);
   } else {
     part.scrimmageNavySlots.forEach((s: FormationSlot) => {
-      if (s.playerName && (!availableNamesSet.has(s.playerName) || !part.scrimmageNavy.includes(s.playerName))) {
+      if (s.playerName && !shouldKeepAssignedPlayer(s.playerName)) {
         s.playerName = '';
+      } else if (s.playerName && !part.scrimmageNavy.includes(s.playerName) && !part.scrimmageWhite.includes(s.playerName)) {
+        part.scrimmageNavy.push(s.playerName);
       }
     });
     const onNavyPitch = new Set(part.scrimmageNavySlots.map((s: FormationSlot) => s.playerName).filter(Boolean));
     part.scrimmageNavy.forEach((n: string) => {
       if (!onNavyPitch.has(n)) {
-        assignPlayerToMatchingScrimmageSlot(part.scrimmageNavySlots, n, part, rosterPlayers);
+        assignPlayerToMatchingScrimmageSlot(part.scrimmageNavySlots, n, part, rosterPlayers, 'navy');
       }
     });
   }
@@ -169,14 +204,16 @@ export function ensureScrimmagePartState(
     part.scrimmageWhiteSlots = buildDefaultScrimmageSlots(part.scrimmageWhiteFormation, 'white', part.scrimmageWhite, part, rosterPlayers);
   } else {
     part.scrimmageWhiteSlots.forEach((s: FormationSlot) => {
-      if (s.playerName && (!availableNamesSet.has(s.playerName) || !part.scrimmageWhite.includes(s.playerName))) {
+      if (s.playerName && !shouldKeepAssignedPlayer(s.playerName)) {
         s.playerName = '';
+      } else if (s.playerName && !part.scrimmageWhite.includes(s.playerName) && !part.scrimmageNavy.includes(s.playerName)) {
+        part.scrimmageWhite.push(s.playerName);
       }
     });
     const onWhitePitch = new Set(part.scrimmageWhiteSlots.map((s: FormationSlot) => s.playerName).filter(Boolean));
     part.scrimmageWhite.forEach((n: string) => {
       if (!onWhitePitch.has(n)) {
-        assignPlayerToMatchingScrimmageSlot(part.scrimmageWhiteSlots, n, part, rosterPlayers);
+        assignPlayerToMatchingScrimmageSlot(part.scrimmageWhiteSlots, n, part, rosterPlayers, 'white');
       }
     });
   }
@@ -228,14 +265,26 @@ export function renderScrimmageSidePitchHtml(
           const isCallUpTok = Boolean(meta && meta.isCallUp);
           const isTrialTok = Boolean(meta && meta.isTrial && !isCallUpTok);
           const isGuestTok = Boolean(meta && meta.isGuest && !isTrialTok && !isCallUpTok);
-          const tokenClass = hasPlayer ? palette.tokenClass : 'team-white open-slot-token';
+          const selectedSwap = getSelectedScrimmagePitchSwap();
+          const isSwapSelected = Boolean(
+            !isReadOnly &&
+              selectedSwap &&
+              selectedSwap.partIdx === partIdx &&
+              selectedSwap.side === sideKey &&
+              selectedSwap.slotIdx === sIdx
+          );
+          const tokenClass = (hasPlayer ? palette.tokenClass : 'team-white open-slot-token') + (isSwapSelected ? ' is-swap-selected' : '');
           const emptyStyle = !hasPlayer ? 'opacity:0.86;border-style:dashed;' : '';
           const roStyle = isReadOnly ? 'cursor:default;' : '';
+          const posFullLabel = getPositionFullLabel(tok.pos);
+          const tokTitle = hasPlayer
+            ? tok.playerName + ' — ' + posFullLabel + ' (' + tok.pos + ')'
+            : 'Open ' + posFullLabel + ' (' + tok.pos + ')';
           return (
             '<div class="pitch-token scrimmage-pitch-token ' + tokenClass + '"' +
-              (isReadOnly ? '' : ' draggable="true"') +
+              (!isReadOnly && hasPlayer ? ' draggable="true"' : '') +
               ' data-part-idx="' + partIdx + '" data-side="' + sideKey + '" data-slot-idx="' + sIdx + '" data-player="' + escapeHtml(tok.playerName || '') + '"' +
-              (hasPlayer ? ' title="' + escapeHtml(tok.playerName || '') + '"' : '') +
+              ' title="' + escapeHtml(tokTitle) + '"' +
               ' style="left:' + tok.x + '%;top:' + tok.y + '%;' + emptyStyle + roStyle + '">' +
               '<span style="opacity:0.78;font-size:0.62rem;margin-right:3px;">' + escapeHtml(tok.pos) + '</span>' +
               (hasPlayer ? escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.72;">Open</span>') +

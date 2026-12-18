@@ -5,9 +5,11 @@ import {
   isTrainOnlyPlayer,
   isTrainOnlyPositionToken,
   mapPositionToColumnKey,
-  normalizePlayerAttendanceModel
+  normalizePlayerAttendanceModel,
+  resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
+import { openPositionMultiSelectMenu } from './positionMultiSelect.ts';
 import { renderMasterRosterTableHtml } from './rosterCardRenderer.ts';
 
 export type MasterRosterSortKey = 'name' | 'jersey' | 'position' | 'school' | 'dob' | 'grade';
@@ -360,29 +362,42 @@ export function renderRosterView(ctx: RosterViewContext): void {
     };
   });
 
-  document.querySelectorAll('.roster-col-select').forEach(node => {
-    const sel = node as HTMLSelectElement;
-    sel.onchange = () => {
-      const i = parseInt(sel.dataset.idx || '-1', 10);
-      const newPos = sel.value;
-      if (rosterPlayers[i] && newPos !== 'UNASSIGNED') {
-        const rest = (rosterPlayers[i].positions || []).filter((p: string) => p.toUpperCase() !== newPos);
-        rosterPlayers[i].positions = [newPos, ...rest];
-        rosterPlayers[i].updatedAt = Date.now();
-        syncMasterRosterToGameDay();
-        persistCurrentTeamState({ immediate: true });
-        renderRoster();
-        renderGameRoster();
-        renderGamePitch();
-      }
-    };
-  });
-
-  document.querySelectorAll('.edit-roster-player-btn').forEach(node => {
+  document.querySelectorAll('.edit-roster-pos-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
-    btn.onclick = () => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      if (isPlayerRole) return;
       const i = parseInt(btn.dataset.idx || '-1', 10);
-      openPlayerAttendanceModal(i, 'profile', 'profileEditJerseyInput', 'roster');
+      const player = rosterPlayers[i];
+      if (!player) return;
+      const cleanSelected = (Array.isArray(player.positions) ? player.positions : []).filter(
+        (pos: string) => !isTrainOnlyPositionToken(pos)
+      );
+      let changed = false;
+      openPositionMultiSelectMenu({
+        anchorBtn: btn,
+        title: formatPlayerShortName(player.name) + ' • Positions',
+        selected: cleanSelected,
+        onChange: nextPos => {
+          changed = true;
+          player.positions = nextPos;
+          player.rubricRole = resolveRubricRoleFromPositions(nextPos);
+          player.updatedAt = Date.now();
+          const labelSpan = btn.querySelector('.pos-dd-inline-label');
+          const nextLabel = nextPos.length ? nextPos.join('/') : (isTrainOnlyPlayer(player) ? 'Train Only' : 'Unassigned');
+          if (labelSpan) labelSpan.textContent = nextLabel;
+          btn.classList.toggle('is-empty', nextPos.length === 0);
+          syncMasterRosterToGameDay();
+          persistCurrentTeamState({ immediate: true });
+        },
+        onClose: () => {
+          if (changed) {
+            renderRoster();
+            renderGameRoster();
+            renderGamePitch();
+          }
+        }
+      });
     };
   });
 }

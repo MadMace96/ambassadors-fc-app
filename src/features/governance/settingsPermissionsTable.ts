@@ -1,5 +1,8 @@
-import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
-import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
+import {
+  approvePendingUserAction,
+  denyPendingUserAction
+} from './pendingApprovals.ts';
 import {
   buildPermissionsRoleTabs,
   renderPermissionsTabBarHtml,
@@ -18,8 +21,11 @@ import {
 } from './settingsPermissionsBindings.ts';
 import { bindTeamPanelHeaderActions } from './settingsInvitesAndTeams.ts';
 
+export { approvePendingUserAction, denyPendingUserAction };
+
 export interface SettingsViewContext {
   currentUser: { email?: string; displayName?: string } | null;
+  currentUserRole?: string;
   isClubAdmin: boolean;
   userTeams: string[];
   adminViewModePrefs: {
@@ -91,60 +97,6 @@ export interface SettingsViewContext {
   }) => void;
   copyTextToClipboard: (text: string) => void;
   showToast: (msg: string) => void;
-}
-
-export function approvePendingUserAction(
-  targetEmail: string,
-  ctx: SettingsViewContext,
-  rerenderSettings: (c: SettingsViewContext) => void
-): void {
-  const clean = String(targetEmail || '').trim().toLowerCase();
-  if (!clean || !ctx.isClubAdmin) return;
-  const prof = ctx.userAccessRegistry[clean] || { email: clean, teams: [] };
-  const reqTeams =
-    Array.isArray(prof.requestedTeams) && prof.requestedTeams.length > 0
-      ? prof.requestedTeams
-      : Array.isArray(prof.teams)
-        ? prof.teams
-        : [];
-  const effRole = prof.role && prof.role !== 'Suspended / No Access' ? prof.role : 'Assistant Coach';
-  const isTM = effRole === 'Team Manager';
-  ctx.saveUserAccessProfile(clean, {
-    name: prof.name || clean.split('@')[0],
-    role: effRole,
-    teams: reqTeams,
-    requestedTeams: [],
-    approvalStatus: 'approved',
-    approvedBy: (ctx.currentUser && ctx.currentUser.email) || CLUB_ADMIN_EMAIL,
-    approvedAt: getLocalTodayIso(),
-    acceptedAt: prof.acceptedAt || getLocalTodayIso(),
-    libraryAccess: isTM ? { drills: false, videos: false } : { drills: true, videos: true }
-  });
-  ctx.persistCurrentTeamState();
-  ctx.applyAccessControlUI();
-  rerenderSettings(ctx);
-  ctx.showToast('Approved access for ' + clean + '!');
-}
-
-export function denyPendingUserAction(
-  targetEmail: string,
-  ctx: SettingsViewContext,
-  rerenderSettings: (c: SettingsViewContext) => void
-): void {
-  const clean = String(targetEmail || '').trim().toLowerCase();
-  if (!clean || !ctx.isClubAdmin) return;
-  const prof = ctx.userAccessRegistry[clean] || { email: clean, teams: [] };
-  ctx.saveUserAccessProfile(clean, {
-    name: prof.name || clean.split('@')[0],
-    role: 'Suspended / No Access',
-    teams: [],
-    approvalStatus: 'denied',
-    libraryAccess: { drills: false, videos: false }
-  });
-  ctx.persistCurrentTeamState();
-  ctx.applyAccessControlUI();
-  rerenderSettings(ctx);
-  ctx.showToast('Declined access request for ' + clean + '.');
 }
 
 let activePermissionsTab: PermissionsTabId = 'admin';
@@ -323,7 +275,7 @@ export function renderLivePermissionsTableSection(
           : isPlayerRow
             ? '<span class="badge badge-navy" title="Players receive read-only Calendar, Session Plan, Goals & tactical/technical film">YouTube Tactical Film (Read-Only)</span>'
             : isTeamManagerRow && !u.libraryAccess.videos
-              ? '<span class="badge badge-amber" title="Team Managers only access Calendar, Session Plan attendance, Game Day, and Roster">Hidden (Team Manager)</span>'
+              ? '<span class="badge badge-amber" title="Team Managers access Calendar, Session Plan attendance, and Game Day (Live Stats primary, no Coaching Notes)">Hidden (Team Manager)</span>'
               : '<div style="display:flex;flex-wrap:wrap;align-items:center;">' +
                 (!isTeamManagerRow
                   ? '<label class="perm-mini-check' +

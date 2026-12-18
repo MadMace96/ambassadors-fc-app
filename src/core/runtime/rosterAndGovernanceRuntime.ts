@@ -1294,6 +1294,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   function renderSettingsPanel() {
     renderSettingsPanelView({
       currentUser: state.currentUser,
+      currentUserRole: state.currentUserRole,
       isClubAdmin: state.isClubAdmin,
       userTeams: state.userTeams,
       adminViewModePrefs: state.adminViewModePrefs,
