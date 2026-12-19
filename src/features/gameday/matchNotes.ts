@@ -3,29 +3,6 @@ import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 
-export const MATCH_NOTE_CATEGORIES: Array<{ key: MatchNoteCategory; label: string; cls: string }> = [
-  { key: 'strength', label: 'Strength', cls: 'is-strength' },
-  { key: 'work_on', label: 'Work On', cls: 'is-work-on' },
-  { key: 'sub_reason', label: 'Sub Off', cls: 'is-sub' },
-  { key: 'rotation', label: 'Rotation', cls: 'is-rotation' },
-  { key: 'team', label: 'Team Note', cls: 'is-team' }
-];
-
-const QUICK_TAGS: string[] = [
-  'Consistent tackles',
-  'Scissors / 1v1 skill → shot',
-  'Created opportunity',
-  'Tracked back hard',
-  'Good communication',
-  'First touch / composure',
-  'Scanning / awareness',
-  'Heavy legs / fatigue',
-  'Tactical rotation',
-  '1v1 defending',
-  'Finishing under pressure',
-  'Recovery runs'
-];
-
 export interface MatchNoteModalContext {
   getRosterPlayers: () => Array<{ name?: string; jerseyNumber?: string | number; positions?: string[] }>;
   getGameLineups: () => Record<number, Array<{ playerName?: string; pos?: string }>>;
@@ -38,11 +15,7 @@ export interface MatchNoteModalContext {
   showToast?: (msg: string) => void;
 }
 
-let activeNotesFilter: 'all' | 'work_on' | 'strength' | 'subs' | 'team' = 'all';
-
-function getCategoryMeta(cat: MatchNoteCategory) {
-  return MATCH_NOTE_CATEGORIES.find(c => c.key === cat) || MATCH_NOTE_CATEGORIES[0];
-}
+let activeNotesFilter: 'all' | 'players' | 'team' = 'all';
 
 function getCurrentPositionForPlayer(playerName: string, lineups: Record<number, any[]>, activeHalf: number): string {
   const key = String(playerName || '').trim().toLowerCase();
@@ -116,20 +89,8 @@ function ensureModalEl(): HTMLElement {
       '<div class="gd-note-modal-body">' +
         '<label class="gd-note-field-label" for="matchNotePlayerSelect">Player or Whole Team</label>' +
         '<select id="matchNotePlayerSelect" class="select gd-note-player-select"></select>' +
-        '<div class="gd-note-field-label">Note Type</div>' +
-        '<div id="matchNoteCatRow" class="gd-note-cat-row">' +
-          MATCH_NOTE_CATEGORIES.map(c =>
-            '<button type="button" class="gd-note-cat-btn ' + c.cls + '" data-cat="' + c.key + '">' + escapeHtml(c.label) + '</button>'
-          ).join('') +
-        '</div>' +
-        '<div class="gd-note-field-label">Quick Tags (tap to add)</div>' +
-        '<div id="matchNoteTagsRow" class="gd-note-tags-row">' +
-          QUICK_TAGS.map(t =>
-            '<button type="button" class="gd-note-quick-tag" data-tag="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>'
-          ).join('') +
-        '</div>' +
-        '<label class="gd-note-field-label" for="matchNoteTextInput">Specific Note</label>' +
-        '<textarea id="matchNoteTextInput" class="textarea gd-note-textarea" rows="3" placeholder="e.g. Did a scissors live in game and got a shot off, tracked back hard, needs work on 1v1 defending..."></textarea>' +
+        '<label class="gd-note-field-label" for="matchNoteTextInput">Note</label>' +
+        '<textarea id="matchNoteTextInput" class="textarea gd-note-textarea" rows="4" placeholder="Write a note about this player or the whole team..."></textarea>' +
         '<div id="matchNoteExistingWrap" class="gd-note-existing-wrap" style="display:none;"></div>' +
       '</div>' +
       '<div class="gd-note-modal-foot">' +
@@ -156,8 +117,6 @@ export function openMatchNoteModal(
   const saveBtn = document.getElementById('matchNoteSaveBtn') as HTMLButtonElement;
   const cancelBtn = document.getElementById('matchNoteCancelBtn') as HTMLButtonElement;
   const closeBtn = document.getElementById('matchNoteCloseBtn') as HTMLButtonElement;
-  const catRow = document.getElementById('matchNoteCatRow') as HTMLElement;
-  const tagsRow = document.getElementById('matchNoteTagsRow') as HTMLElement;
 
   const half = ctx.getActiveHalf() === 2 ? 2 : 1;
   const secs = Math.max(0, Math.floor(ctx.getMatchClockSeconds() || 0));
@@ -182,15 +141,6 @@ export function openMatchNoteModal(
   sel.value = cleanInitialName;
   sel.disabled = readOnly;
 
-  let selectedCat: MatchNoteCategory = initialCategory || (cleanInitialName ? 'strength' : 'team');
-  const selectedTags = new Set<string>();
-
-  const syncCatUi = () => {
-    catRow.querySelectorAll<HTMLButtonElement>('.gd-note-cat-btn').forEach(b => {
-      b.classList.toggle('is-active', b.dataset.cat === selectedCat);
-      b.disabled = readOnly;
-    });
-  };
   const syncMeta = () => {
     const pName = sel.value;
     const pos = pName ? (pName === cleanInitialName && initialPos ? initialPos : getCurrentPositionForPlayer(pName, ctx.getGameLineups(), half)) : '';
@@ -202,19 +152,15 @@ export function openMatchNoteModal(
       existingWrap.style.display = 'block';
       existingWrap.innerHTML =
         '<div class="gd-note-field-label">Logged This Game (' + existing.length + ')</div>' +
-        existing.slice(0, 4).map(n => {
-          const cm = getCategoryMeta(n.category);
-          return (
-            '<div class="gd-note-mini-item">' +
-              '<span class="gd-note-cat-pill ' + cm.cls + '">' + escapeHtml(cm.label) + '</span>' +
-              '<span class="gd-note-mini-time">H' + (n.half || 1) + ' ' + escapeHtml(n.minute) + '</span>' +
-              '<span class="gd-note-mini-text">' + escapeHtml(n.text) + '</span>' +
-              (readOnly || !ctx.onDeleteNote
-                ? ''
-                : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
-            '</div>'
-          );
-        }).join('');
+        existing.slice(0, 4).map(n =>
+          '<div class="gd-note-mini-item">' +
+            '<span class="gd-note-mini-time">H' + (n.half || 1) + ' ' + escapeHtml(n.minute) + '</span>' +
+            '<span class="gd-note-mini-text">' + escapeHtml(n.text) + '</span>' +
+            (readOnly || !ctx.onDeleteNote
+              ? ''
+              : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
+          '</div>'
+        ).join('');
       existingWrap.querySelectorAll<HTMLButtonElement>('.gd-note-del-btn').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.delId || '';
@@ -233,47 +179,7 @@ export function openMatchNoteModal(
   textEl.value = '';
   textEl.disabled = readOnly;
   saveBtn.style.display = readOnly ? 'none' : '';
-  tagsRow.querySelectorAll<HTMLButtonElement>('.gd-note-quick-tag').forEach(btn => {
-    btn.classList.remove('is-selected');
-    btn.disabled = readOnly;
-    btn.onclick = () => {
-      const tag = btn.dataset.tag || '';
-      if (!tag) return;
-      if (selectedTags.has(tag)) {
-        selectedTags.delete(tag);
-        btn.classList.remove('is-selected');
-      } else {
-        selectedTags.add(tag);
-        btn.classList.add('is-selected');
-        if (tag === 'Heavy legs / fatigue' && selectedCat !== 'sub_reason') {
-          selectedCat = 'sub_reason';
-          syncCatUi();
-        } else if (tag === 'Tactical rotation' && selectedCat !== 'rotation') {
-          selectedCat = 'rotation';
-          syncCatUi();
-        } else if ((tag === '1v1 defending' || tag === 'Finishing under pressure' || tag === 'Recovery runs') && selectedCat === 'strength') {
-          selectedCat = 'work_on';
-          syncCatUi();
-        }
-      }
-    };
-  });
-  catRow.querySelectorAll<HTMLButtonElement>('.gd-note-cat-btn').forEach(btn => {
-    btn.onclick = () => {
-      selectedCat = (btn.dataset.cat as MatchNoteCategory) || 'strength';
-      if (selectedCat === 'team') sel.value = '';
-      syncCatUi();
-      syncMeta();
-    };
-  });
   sel.onchange = () => {
-    if (!sel.value && selectedCat !== 'team') {
-      selectedCat = 'team';
-      syncCatUi();
-    } else if (sel.value && selectedCat === 'team') {
-      selectedCat = 'strength';
-      syncCatUi();
-    }
     syncMeta();
   };
 
@@ -284,27 +190,24 @@ export function openMatchNoteModal(
     if (e.target === backdrop) close();
   };
   saveBtn.onclick = () => {
-    const tagList = Array.from(selectedTags);
     const rawText = textEl.value.trim();
-    const combinedText = [tagList.join(', '), rawText].filter(Boolean).join(' — ');
-    if (!combinedText) {
-      ctx.showToast?.('Tap a quick tag or write a short note first.');
+    if (!rawText) {
+      ctx.showToast?.('Write a short note first.');
       textEl.focus();
       return;
     }
-    const targetPlayer = selectedCat === 'team' ? '' : sel.value;
+    const targetPlayer = sel.value;
     const pos = targetPlayer
       ? (targetPlayer === cleanInitialName && initialPos ? initialPos : getCurrentPositionForPlayer(targetPlayer, ctx.getGameLineups(), half))
       : '';
     const note: MatchCoachingNote = {
       id: 'mn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       playerName: targetPlayer,
-      category: targetPlayer ? selectedCat : 'team',
-      text: combinedText,
+      category: targetPlayer ? (initialCategory || 'work_on') : 'team',
+      text: rawText,
       minute,
       half,
       position: pos || undefined,
-      tags: tagList.length ? tagList : undefined,
       authorName: ctx.getAuthorName ? ctx.getAuthorName() : undefined,
       createdAt: Date.now()
     };
@@ -312,7 +215,6 @@ export function openMatchNoteModal(
     close();
   };
 
-  syncCatUi();
   syncMeta();
   backdrop.classList.add('open');
   if (!readOnly && typeof window !== 'undefined' && window.innerWidth > 768) {
@@ -333,18 +235,14 @@ export function renderMatchNotesFeedView(params: {
   const list = Array.isArray(notes) ? notes : [];
   const filtered = list.filter(n => {
     if (activeNotesFilter === 'all') return true;
-    if (activeNotesFilter === 'work_on') return n.category === 'work_on';
-    if (activeNotesFilter === 'strength') return n.category === 'strength';
-    if (activeNotesFilter === 'subs') return n.category === 'sub_reason' || n.category === 'rotation';
-    if (activeNotesFilter === 'team') return n.category === 'team' || !n.playerName;
+    if (activeNotesFilter === 'players') return Boolean(n.playerName);
+    if (activeNotesFilter === 'team') return !n.playerName;
     return true;
   });
 
   const filters: Array<{ key: typeof activeNotesFilter; label: string }> = [
     { key: 'all', label: 'All (' + list.length + ')' },
-    { key: 'work_on', label: 'Work On' },
-    { key: 'strength', label: 'Strengths' },
-    { key: 'subs', label: 'Subs / Rotations' },
+    { key: 'players', label: 'Players' },
     { key: 'team', label: 'Team' }
   ];
 
@@ -361,7 +259,6 @@ export function renderMatchNotesFeedView(params: {
       ? '<div class="gd-notes-empty">No live match notes logged yet. Click and hold any player during a match to add a note or open their profile, or use <strong>+ Team Note</strong> for the whole team.</div>'
       : '<div class="gd-notes-feed-list">' +
           filtered.map(n => {
-            const cm = getCategoryMeta(n.category);
             const who = n.playerName ? formatPlayerShortName(n.playerName) : 'Whole Team';
             return (
               '<div class="gd-note-feed-item">' +
@@ -371,7 +268,6 @@ export function renderMatchNotesFeedView(params: {
                       escapeHtml(who) +
                       (n.position ? ' <span class="gd-note-feed-pos">' + escapeHtml(n.position) + '</span>' : '') +
                     '</button>' +
-                    '<span class="gd-note-cat-pill ' + cm.cls + '">' + escapeHtml(cm.label) + '</span>' +
                     '<span class="gd-note-mini-time">H' + (n.half || 1) + ' • ' + escapeHtml(n.minute) + '</span>' +
                   '</div>' +
                   (isReadOnly ? '' : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
@@ -408,7 +304,7 @@ export function formatMatchNotesForTrainingSignals(notes: MatchCoachingNote[] | 
   const list = Array.isArray(notes) ? notes : [];
   if (list.length === 0) return { workOnText: '', generalText: '', snippet: '' };
   const workOnItems = list.filter(n => n.category === 'work_on');
-  const otherItems = list.filter(n => n.category === 'team' || n.category === 'sub_reason' || n.category === 'rotation');
+  const otherItems = list.filter(n => n.category !== 'work_on');
   const fmt = (n: MatchCoachingNote) =>
     (n.playerName ? formatPlayerShortName(n.playerName) + ': ' : 'Team: ') + n.text;
   const workOnText = workOnItems.map(fmt).join(' • ');

@@ -126,11 +126,6 @@ function buildAgendaRowHtml(
         '">' +
           escapeHtml(primaryBtnLabel) +
         '</button>' +
-        (!opts.isPlayerView && !isGame && opts.canOpenReflections && !ev.isDraft
-          ? '<button type="button" class="btn btn-outline btn-sm cal-top-refl-btn" data-agenda-refl-btn="true" data-agenda-row-idx="' +
-            opts.rowIndex +
-            '">Reflections</button>'
-          : '') +
         (!opts.isPlayerView
           ? '<button type="button" class="btn btn-outline btn-sm cal-top-att-btn" data-agenda-att-btn="true" data-agenda-row-idx="' +
             opts.rowIndex +
@@ -224,7 +219,7 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
           '</h2>' +
           (isSelectedToday
             ? '<span class="cal-top-agenda-today-tag">Today</span>'
-            : '<button type="button" id="calTopAgendaTodayJumpBtn" class="cal-top-agenda-jump-btn">Jump to Today</button>') +
+            : '') +
           (countText
             ? '<span class="cal-top-agenda-count tabular-nums">' + escapeHtml(countText) + '</span>'
             : '') +
@@ -234,9 +229,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
         rowsHtml +
       '</div>' +
     '</section>';
-
-  const jumpBtn = document.getElementById('calTopAgendaTodayJumpBtn');
-  if (jumpBtn) jumpBtn.onclick = () => onJumpToToday();
 
   bannerEl.querySelectorAll('[data-agenda-open-btn="true"]').forEach(node => {
     const btn = node as HTMLButtonElement;
@@ -255,16 +247,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
       const idx = Number(btn.getAttribute('data-agenda-row-idx') || -1);
       const entry = renderedEvents[idx];
       if (entry) onOpenEvent(entry.ev, true);
-    };
-  });
-
-  bannerEl.querySelectorAll('[data-agenda-refl-btn="true"]').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.onclick = e => {
-      e.stopPropagation();
-      const idx = Number(btn.getAttribute('data-agenda-row-idx') || -1);
-      const entry = renderedEvents[idx];
-      if (entry && typeof onOpenReflections === 'function') onOpenReflections(entry.ev);
     };
   });
 

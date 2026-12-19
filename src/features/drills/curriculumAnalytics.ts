@@ -227,11 +227,11 @@ export function computeRecommendedDrillsFromSignals(params: {
   const formatNoteList = (list: Array<{ playerName?: string; category?: string; text?: string }> | undefined) => {
     const arr = Array.isArray(list) ? list : [];
     const workOn = arr.filter(n => n && n.category === 'work_on' && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text);
-    const other = arr.filter(n => n && n.category !== 'work_on' && n.category !== 'strength' && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text);
+    const other = arr.filter(n => n && n.category !== 'work_on' && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text);
     return {
       workOnText: workOn.join(' • '),
       otherText: other.join(' • '),
-      snippet: (workOn.length ? workOn : arr.map(n => (n?.playerName ? n.playerName + ': ' : 'Team: ') + (n?.text || '')).filter(Boolean)).slice(0, 2).join(' • ')
+      snippet: (workOn.length ? workOn : arr.filter(n => n && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text)).slice(0, 2).join(' • ')
     };
   };
 

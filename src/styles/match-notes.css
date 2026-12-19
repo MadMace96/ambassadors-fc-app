@@ -66,51 +66,10 @@
   width: 100%;
   font-weight: 700;
 }
-.gd-note-cat-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.gd-note-cat-btn {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-  min-height: 30px;
-}
-.gd-note-cat-btn.is-active.is-strength { background: #dcfce7; color: #065f46; border-color: #10b981; }
-.gd-note-cat-btn.is-active.is-work-on { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
-.gd-note-cat-btn.is-active.is-sub { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
-.gd-note-cat-btn.is-active.is-rotation { background: #e0f2fe; color: #075985; border-color: #0284c7; }
-.gd-note-cat-btn.is-active.is-team { background: #dbeafe; color: #0A2647; border-color: #0A2647; }
-.gd-note-tags-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.gd-note-quick-tag {
-  padding: 4px 9px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-  font-size: 0.71rem;
-  font-weight: 600;
-  cursor: pointer;
-  min-height: 28px;
-}
-.gd-note-quick-tag.is-selected {
-  background: #0A2647;
-  color: #ffffff;
-  border-color: #0A2647;
-}
 .gd-note-textarea {
-  font-size: 0.84rem;
-  line-height: 1.4;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  min-height: 112px;
 }
 .gd-note-modal-foot {
   display: flex;
@@ -148,20 +107,6 @@
   min-width: 0;
   color: #1e293b;
 }
-.gd-note-cat-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.64rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-.gd-note-cat-pill.is-strength { background: #dcfce7; color: #065f46; }
-.gd-note-cat-pill.is-work-on { background: #fef3c7; color: #92400e; }
-.gd-note-cat-pill.is-sub { background: #fee2e2; color: #991b1b; }
-.gd-note-cat-pill.is-rotation { background: #e0f2fe; color: #075985; }
-.gd-note-cat-pill.is-team { background: #dbeafe; color: #0A2647; }
 .gd-note-del-btn {
   border: none;
   background: transparent;
@@ -306,14 +251,11 @@ html[data-resolved-theme="dark"] .gd-note-modal-title,
 html[data-resolved-theme="dark"] .gd-note-feed-who {
   color: #f8fafc;
 }
-html[data-resolved-theme="dark"] .gd-note-cat-btn,
-html[data-resolved-theme="dark"] .gd-note-quick-tag,
 html[data-resolved-theme="dark"] .gd-notes-filter-btn {
   background: rgba(30, 41, 59, 0.85);
   color: #cbd5e1;
   border-color: var(--dark-border-strong);
 }
-html[data-resolved-theme="dark"] .gd-note-quick-tag.is-selected,
 html[data-resolved-theme="dark"] .gd-notes-filter-btn.is-active {
   background: #10b981;
   color: #052e16;
