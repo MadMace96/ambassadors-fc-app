@@ -16,6 +16,7 @@
   border: none;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
 }
 .vimeo-locked-frame:fullscreen #embeddedVideoStage,
 .vimeo-locked-frame:-webkit-full-screen #embeddedVideoStage {

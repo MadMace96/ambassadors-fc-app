@@ -21,6 +21,7 @@ export interface BuilderPickerContext {
     activeTopics: string[];
     sourceLabel?: string;
     noteSnippet?: string;
+    briefNotes?: Array<{ who: string; text: string; half?: number; minute?: string }>;
     topDrills: Array<{ drill: Record<string, any> }>;
     scoreDrill: (d: Record<string, any>) => { score: number; matchedTopics: string[] };
   };
@@ -113,14 +114,23 @@ export function renderSessionGameNotesBannerView(ctx: BuilderPickerContext): voi
         '<span style="font-size:0.74rem;font-weight:900;color:#065f46;text-transform:uppercase;letter-spacing:0.04em;">&#127919; Recommended Focus from ' + escapeHtml(rec.sourceLabel || 'Game Day Notes') + '</span>' +
         topicBadges +
       '</div>' +
-      (rec.noteSnippet
-        ? (() => {
-            const plainSnippet = richTextToPlainText(rec.noteSnippet).replace(/\s+/g, ' ').trim();
-            return plainSnippet
-              ? '<div style="font-size:0.75rem;color:#334155;font-style:italic;">"' + escapeHtml(plainSnippet.slice(0, 140)) + (plainSnippet.length > 140 ? '…' : '') + '"</div>'
-              : '';
-          })()
-        : '') +
+      (Array.isArray(rec.briefNotes) && rec.briefNotes.length > 0
+        ? '<div class="sb-match-brief-list">' +
+            rec.briefNotes.slice(0, 4).map(n =>
+              '<div class="sb-match-brief-item">' +
+                '<span class="sb-match-brief-who">' + escapeHtml(n.who) + (n.minute ? ' <span class="sb-match-brief-time">H' + (n.half || 1) + ' ' + escapeHtml(n.minute) + '</span>' : '') + '</span>' +
+                '<span class="sb-match-brief-text">' + escapeHtml(n.text) + '</span>' +
+              '</div>'
+            ).join('') +
+          '</div>'
+        : rec.noteSnippet
+          ? (() => {
+              const plainSnippet = richTextToPlainText(rec.noteSnippet).replace(/\s+/g, ' ').trim();
+              return plainSnippet
+                ? '<div style="font-size:0.75rem;color:#334155;font-style:italic;">"' + escapeHtml(plainSnippet.slice(0, 140)) + (plainSnippet.length > 140 ? '…' : '') + '"</div>'
+                : '';
+            })()
+          : '') +
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
       quickBtns +

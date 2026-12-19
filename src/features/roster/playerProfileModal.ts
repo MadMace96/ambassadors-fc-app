@@ -26,6 +26,7 @@ export interface PlayerProfileModalContext {
   focusFieldId?: string;
   returnTab?: string;
   rosterPlayers: Array<Record<string, any>>;
+  savedGames?: Array<Record<string, any>>;
   drillLibrary: Array<Record<string, any>>;
   activeTeamName: string;
   currentUser: Record<string, any> | null;
@@ -441,7 +442,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     showToast
   });
   bindAndRenderPlayerFeedbackAndAttendanceTabs({
-    player, currentUser, activeTeamName, userAccessRegistry, publishActivityNotification,
+    player, savedGames: ctx.savedGames, currentUser, currentUserRole, activeTeamName, userAccessRegistry, publishActivityNotification,
     isReadOnlyForPlayer: isNotesReadOnly, stats, persistCurrentTeamState, renderRoster, openCustomPromptModal, showToast,
     reopenAttendanceTab: () => openPlayerProfileModalController({ ...ctx, initialTab: 'attendance', focusFieldId: undefined })
   });

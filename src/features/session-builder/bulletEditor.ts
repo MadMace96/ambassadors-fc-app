@@ -622,28 +622,13 @@ function createRichEditorInstance(
 
   mountEl.innerHTML =
     '<div class="rich-editor-wrap' + (opts.compact ? ' is-compact' : '') + '">' +
-      '<div class="rich-editor-toolbar" role="toolbar" aria-label="Text formatting">' +
-        '<button type="button" class="rich-tool-btn" data-cmd="bold" title="Bold (Ctrl+B)" aria-label="Bold"><strong>B</strong></button>' +
-        '<button type="button" class="rich-tool-btn" data-cmd="underline" title="Underline (Ctrl+U)" aria-label="Underline"><span style="text-decoration:underline;font-weight:800;">U</span></button>' +
-        '<span class="rich-tool-sep" aria-hidden="true"></span>' +
-        '<button type="button" class="rich-tool-btn rich-tool-label-btn" data-cmd="bullet" title="Toggle Bullet List" aria-label="Bullet points">&bull; Bullets</button>' +
-        '<button type="button" class="rich-tool-btn rich-tool-label-btn" data-cmd="subpoint" title="Indent as Subpoint (Tab inside list)" aria-label="Subpoint">&#8627; Subpoint</button>' +
-        '<button type="button" class="rich-tool-btn rich-tool-label-btn" data-cmd="outdent" title="Outdent Subpoint (Shift+Tab)" aria-label="Outdent subpoint">&larr; Main</button>' +
-        '<span class="rich-editor-shortcut-hint">Ctrl+B/U &bull; Tab: subpoint</span>' +
-      '</div>' +
       '<div class="rich-editor-surface" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="' +
         escapeHtml(placeholderText) +
         '" style="min-height:' + minHeightPx + 'px;"></div>' +
     '</div>';
 
   const wrapEl = mountEl.querySelector('.rich-editor-wrap') as HTMLElement;
-  const toolbarEl = mountEl.querySelector('.rich-editor-toolbar') as HTMLElement;
   const surfaceEl = mountEl.querySelector('.rich-editor-surface') as HTMLElement;
-  const boldBtn = toolbarEl.querySelector('[data-cmd="bold"]') as HTMLButtonElement | null;
-  const underlineBtn = toolbarEl.querySelector('[data-cmd="underline"]') as HTMLButtonElement | null;
-  const bulletBtn = toolbarEl.querySelector('[data-cmd="bullet"]') as HTMLButtonElement | null;
-  const subBtn = toolbarEl.querySelector('[data-cmd="subpoint"]') as HTMLButtonElement | null;
-  const outdentBtn = toolbarEl.querySelector('[data-cmd="outdent"]') as HTMLButtonElement | null;
 
   let lastEmittedValue = '';
   let isReadOnly = Boolean(opts.readOnly);
@@ -651,7 +636,6 @@ function createRichEditorInstance(
   const applyReadOnly = (nextReadOnly: boolean) => {
     isReadOnly = Boolean(nextReadOnly);
     wrapEl.classList.toggle('is-readonly', isReadOnly);
-    toolbarEl.style.display = isReadOnly ? 'none' : '';
     surfaceEl.setAttribute('contenteditable', isReadOnly ? 'false' : 'true');
     surfaceEl.setAttribute('aria-readonly', isReadOnly ? 'true' : 'false');
     surfaceEl.setAttribute('data-placeholder', isReadOnly ? 'No notes recorded.' : placeholderText);
@@ -668,30 +652,7 @@ function createRichEditorInstance(
   };
 
   const updateToolbarActiveStates = () => {
-    const sel = window.getSelection();
-    const focusedInside =
-      document.activeElement === surfaceEl ||
-      (sel && sel.rangeCount > 0 && surfaceEl.contains(sel.anchorNode));
-    if (!focusedInside) {
-      if (boldBtn) boldBtn.classList.remove('is-active');
-      if (underlineBtn) underlineBtn.classList.remove('is-active');
-      if (bulletBtn) bulletBtn.classList.remove('is-active');
-      if (subBtn) subBtn.classList.remove('is-active');
-      return;
-    }
-    try {
-      if (boldBtn) boldBtn.classList.toggle('is-active', document.queryCommandState('bold'));
-      if (underlineBtn) underlineBtn.classList.toggle('is-active', document.queryCommandState('underline'));
-      const inList = document.queryCommandState('insertUnorderedList');
-      if (bulletBtn) bulletBtn.classList.toggle('is-active', inList);
-      const range = getSelectionRangeInside(surfaceEl);
-      const li = range ? findAncestorTag(range.startContainer, 'LI', surfaceEl) : null;
-      const depth = li ? getElementListDepth(li, surfaceEl) : 0;
-      if (subBtn) subBtn.classList.toggle('is-active', depth >= 2);
-      if (outdentBtn) outdentBtn.disabled = !li;
-    } catch {
-      // ignore selection query errors
-    }
+    // Formatting toolbar intentionally removed for a clean, uncluttered editor.
   };
 
   const emitCurrent = () => {
@@ -715,28 +676,6 @@ function createRichEditorInstance(
 
   applyInitialOrExternalValue(initialValue);
   applyReadOnly(isReadOnly);
-
-  const handleToolbarAction = (cmd: string) => {
-    if (isReadOnly) return;
-    if (cmd === 'bold') runEditorCmd(surfaceEl, 'bold');
-    else if (cmd === 'underline') runEditorCmd(surfaceEl, 'underline');
-    else if (cmd === 'bullet') runEditorCmd(surfaceEl, 'insertUnorderedList');
-    else if (cmd === 'subpoint') indentToSubpointCommand(surfaceEl);
-    else if (cmd === 'outdent') outdentSubpointCommand(surfaceEl);
-    emitCurrent();
-    updateToolbarActiveStates();
-  };
-
-  toolbarEl.querySelectorAll('.rich-tool-btn').forEach(node => {
-    const btn = node as HTMLButtonElement;
-    btn.addEventListener('mousedown', e => e.preventDefault());
-    btn.addEventListener('click', e => {
-      e.preventDefault();
-      if (isReadOnly) return;
-      const cmd = btn.getAttribute('data-cmd') || '';
-      if (cmd) handleToolbarAction(cmd);
-    });
-  });
 
   surfaceEl.addEventListener('input', () => {
     if (isReadOnly) return;

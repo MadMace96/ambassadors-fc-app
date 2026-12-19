@@ -248,6 +248,20 @@ export function computeRecommendedDrillsFromSignals(params: {
   const textBuckets: Array<{ text: string; weight: number }> = [];
   let sourceLabel = '';
   let noteSnippet = '';
+  let briefNotes: Array<{ who: string; text: string; half?: number; minute?: string }> = [];
+  const toBriefList = (list: Array<{ playerName?: string; text?: string; half?: number; minute?: string }> | undefined) =>
+    (Array.isArray(list) ? list : [])
+      .filter(n => n && String(n.text || '').trim())
+      .slice(0, 4)
+      .map(n => ({
+        who: String(n.playerName || '').trim() || 'Whole Team',
+        text: String(n.text || '').trim(),
+        half: n.half ? Number(n.half) : undefined,
+        minute: n.minute ? String(n.minute) : undefined
+      }));
+  if (Array.isArray(liveMatchNotes) && liveMatchNotes.length > 0) {
+    briefNotes = toBriefList(liveMatchNotes);
+  }
 
   if (liveNotesFmt.workOnText) {
     const oppName = String(liveOpponent || '').trim();
@@ -271,6 +285,9 @@ export function computeRecommendedDrillsFromSignals(params: {
     if (!sourceLabel) {
       sourceLabel = 'Recent Game Notes' + (g.opponent ? ' (vs ' + g.opponent + (g.date ? ', ' + g.date : '') + ')' : '');
       noteSnippet = gNotesFmt.snippet || gPostPlain || gTalkPlain;
+    }
+    if (briefNotes.length === 0 && Array.isArray(g.matchNotes) && g.matchNotes.length > 0) {
+      briefNotes = toBriefList(g.matchNotes);
     }
     if (currentEditingGameId && g.id === currentEditingGameId && (liveCombined || liveNotesFmt.workOnText)) return;
     if (gNotesFmt.workOnText) textBuckets.push({ text: gNotesFmt.workOnText, weight: gIdx === 0 ? 1.5 : 0.9 });
@@ -413,6 +430,7 @@ export function computeRecommendedDrillsFromSignals(params: {
     hasSignals: activeTopics.length > 0 || rawCustomTerms.size > 0,
     sourceLabel,
     noteSnippet,
+    briefNotes,
     activeTopics: activeTopics.map(t => t.rule.label),
     scoreDrill,
     topDrills

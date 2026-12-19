@@ -1,4 +1,5 @@
 import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
+import { hasSavedGameSummaryData } from '../gameday/matchSummaryModal.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
 
 export interface ExpandedDayEventItem {
@@ -16,14 +17,17 @@ export interface ExpandedDayEventItem {
   location?: string;
   partsCount?: number;
   isDraft?: boolean;
+  record?: Record<string, any>;
 }
 
 export interface ExpandedDayModalContext {
   isPlayerView: boolean;
+  canOpenMatchSummary?: boolean;
   canOpenReflections?: boolean;
   activeTeamName: string;
   getCalendarTeamAccent: (teamName: string) => CalendarTeamAccent;
   onOpenEvent: (kind: 'session' | 'game', id: string, teamName: string, evKey?: string) => void;
+  onOpenMatchSummary?: (ev: ExpandedDayEventItem) => void;
   onOpenReflections?: (kind: 'session' | 'game', id: string, teamName: string, evKey?: string) => void;
   onOpenAddEvent: (isoDate: string, kind: 'session' | 'game') => void;
 }
@@ -118,12 +122,8 @@ export function openExpandedCalendarDayModalView(
               '<div class="cal-expanded-day-meta">' + escapeHtml(metaLine) + '</div>' +
             '</div>' +
             '<div class="cal-expanded-day-actions">' +
-              (!ctx.isPlayerView && !isGame && ctx.canOpenReflections && !ev.isDraft
-                ? '<button type="button" class="btn btn-outline btn-sm cal-expanded-refl-btn"' +
-                    ' data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '"' +
-                    ' data-ev-kind="' + ev.kind + '"' +
-                    ' data-ev-id="' + escapeHtml(ev.id) + '"' +
-                    ' data-ev-team="' + escapeHtml(targetTeam) + '">Reflections</button>'
+              (isGame && ctx.canOpenMatchSummary && hasSavedGameSummaryData(ev.record, todayIso)
+                ? '<button type="button" class="btn btn-outline btn-sm cal-expanded-summary-btn" data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '">Match Summary</button>'
                 : '') +
               '<button type="button" class="btn ' + (isGame ? 'btn-emerald' : 'btn-primary') + ' btn-sm cal-expanded-open-btn"' +
                 ' data-cal-ev-key="' + escapeHtml(ev.evKey || '') + '"' +
@@ -152,16 +152,16 @@ export function openExpandedCalendarDayModalView(
     };
   });
 
-  listEl.querySelectorAll('.cal-expanded-refl-btn').forEach(node => {
+  listEl.querySelectorAll('.cal-expanded-summary-btn').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = e => {
       e.stopPropagation();
-      const k = btn.getAttribute('data-ev-kind') === 'game' ? 'game' : 'session';
-      const id = btn.getAttribute('data-ev-id') || '';
-      const t = btn.getAttribute('data-ev-team') || ctx.activeTeamName;
-      const evKey = btn.getAttribute('data-cal-ev-key') || undefined;
-      closeExpandedCalendarDayModalView();
-      if (typeof ctx.onOpenReflections === 'function') ctx.onOpenReflections(k, id, t, evKey);
+      const evKey = btn.getAttribute('data-cal-ev-key') || '';
+      const found = dayEvents.find(x => (x.evKey || '') === evKey);
+      if (found && ctx.onOpenMatchSummary) {
+        closeExpandedCalendarDayModalView();
+        ctx.onOpenMatchSummary(found);
+      }
     };
   });
 

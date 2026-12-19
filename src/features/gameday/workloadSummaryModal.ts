@@ -9,6 +9,7 @@ import {
   computeTeamWorkloadSummary,
   renderWorkloadSummaryModalDom
 } from './workloadReport.ts';
+import { isCoachOnlyRole } from './seasonPlayingTimeTracker.ts';
 
 export interface WorkloadModalContext {
   getActiveTeamName: () => string;
@@ -70,7 +71,8 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
       teamName: ctx.getActiveTeamName()
     });
     latestWorkloadReport = report;
-    renderWorkloadSummaryModalDom(report);
+    const role = ctx.getCurrentUserRole ? ctx.getCurrentUserRole() : '';
+    renderWorkloadSummaryModalDom(report, { showCoachPositionSplits: isCoachOnlyRole(role) });
   };
 
   const isNotesReadOnly = () => {
@@ -130,7 +132,8 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
   if (exportCsvBtn) {
     exportCsvBtn.onclick = () => {
       if (!latestWorkloadReport) return;
-      const csvContent = buildWorkloadReportCsv(latestWorkloadReport);
+      const role = ctx.getCurrentUserRole ? ctx.getCurrentUserRole() : '';
+      const csvContent = buildWorkloadReportCsv(latestWorkloadReport, { includeCoachPositions: isCoachOnlyRole(role) });
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

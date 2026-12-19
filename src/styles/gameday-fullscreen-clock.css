@@ -124,9 +124,9 @@ html[data-resolved-theme="dark"] .lf-gd-clock-display.is-running {
     min-width: 36px;
   }
   .lf-gd-clock-box .btn {
-    min-height: 24px;
-    padding: 1px 6px;
-    font-size: 0.66rem;
+    min-height: 28px;
+    padding: 2px 7px;
+    font-size: 0.68rem;
   }
 }
 

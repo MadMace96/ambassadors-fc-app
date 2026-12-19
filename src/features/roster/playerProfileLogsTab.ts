@@ -8,9 +8,14 @@ import {
   sanitizeRichTextHtml
 } from '../session-builder/bulletEditor.ts';
 
+import { renderPlayerMatchNotesHistoryHtml } from '../gameday/matchNotes.ts';
+import { isCoachOnlyRole, renderPlayerSeasonMinutesTrackerHtml } from '../gameday/seasonPlayingTimeTracker.ts';
+
 export interface PlayerLogsTabDeps {
   player: Record<string, any>;
+  savedGames?: Array<Record<string, any>>;
   currentUser: Record<string, any> | null;
+  currentUserRole?: string;
   activeTeamName?: string;
   userAccessRegistry?: Record<string, any>;
   publishActivityNotification?: (input: PublishNotificationInput) => void;
@@ -53,13 +58,37 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
   const addFbBtn = document.getElementById('addPlayerFeedbackBtn');
   const fbListEl = document.getElementById('playerFeedbackLogList');
 
+  const matchNotesHist = renderPlayerMatchNotesHistoryHtml(String(player?.name || ''), deps.savedGames);
+  const matchNotesHistEl = document.getElementById('playerMatchNotesHistoryList');
+  const isCoachView = isCoachOnlyRole(deps.currentUserRole);
+  let seasonTrackerEl = document.getElementById('playerSeasonPlayingTimeCoachCard');
+  if (isCoachView && matchNotesHistEl && !seasonTrackerEl) {
+    seasonTrackerEl = document.createElement('div');
+    seasonTrackerEl.id = 'playerSeasonPlayingTimeCoachCard';
+    matchNotesHistEl.parentNode?.insertBefore(seasonTrackerEl, matchNotesHistEl);
+  }
+  if (seasonTrackerEl) {
+    if (isCoachView) {
+      seasonTrackerEl.innerHTML = renderPlayerSeasonMinutesTrackerHtml(String(player?.name || ''), deps.savedGames || []);
+      seasonTrackerEl.style.display = 'block';
+    } else {
+      seasonTrackerEl.innerHTML = '';
+      seasonTrackerEl.style.display = 'none';
+    }
+  }
+  if (matchNotesHistEl) {
+    matchNotesHistEl.innerHTML = matchNotesHist.html;
+    matchNotesHistEl.style.display = matchNotesHist.count > 0 ? 'block' : 'none';
+  }
+
   const renderFeedbackLog = () => {
     if (!fbListEl) return;
     const logs: Array<Record<string, any>> = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
-    if (fbCountEl) fbCountEl.textContent = String(logs.length);
+    if (fbCountEl) fbCountEl.textContent = String(logs.length + matchNotesHist.count);
     if (logs.length === 0) {
-      fbListEl.innerHTML =
-        '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet.</div>';
+      fbListEl.innerHTML = matchNotesHist.count > 0
+        ? ''
+        : '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet.</div>';
       return;
     }
     fbListEl.innerHTML = logs

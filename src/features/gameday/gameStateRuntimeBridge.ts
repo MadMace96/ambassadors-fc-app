@@ -5,6 +5,8 @@ import { stopMatchClockTask } from './gamePlannerState.ts';
 import { syncLiveGameStatsToSavedGamesTask } from './liveStatsPersistence.ts';
 import { openEndHalfConfirmWorkflow, syncEndHalfButtonsView } from './endHalfWorkflow.ts';
 import { openMatchNoteModal, renderMatchNotesFeedView } from './matchNotes.ts';
+import { openMatchSummaryModal } from './matchSummaryModal.ts';
+import { bindVoiceNoteHoldButton } from './voiceHoldRecorder.ts';
 
 export interface GamedayRuntimeStateSlice {
   activeTeamName: string;
@@ -23,6 +25,7 @@ export interface GamedayRuntimeStateSlice {
   gameCompletedHalves: number[];
   activeHalf: number;
   matchClockSeconds: number;
+  matchClockInitialSeconds?: number;
   matchClockInterval: any;
   currentUser?: any;
 }
@@ -110,6 +113,31 @@ export function triggerEndActiveHalfForState(state: GamedayRuntimeStateSlice, cb
     renderRoster: cb.renderRoster,
     renderSessionGameNotesBanner: cb.renderSessionGameNotesBanner,
     openCustomConfirmModal,
+    onAfterFullTimeSaved: () => openCurrentMatchSummary(state),
+    showToast
+  });
+}
+
+export function openCurrentMatchSummary(state: GamedayRuntimeStateSlice): void {
+  const val = (id: string, fallback = '') =>
+    ((document.getElementById(id) as HTMLInputElement | null)?.value ?? fallback).trim();
+  openMatchSummaryModal({
+    teamName: state.activeTeamName || 'Ambassadors FC',
+    opponent: val('gameOpponentInput', 'Opponent'),
+    date: val('gameDateInput'),
+    time: val('gameTimeInput'),
+    location: val('gameLocationInput'),
+    goalsFor: parseInt(val('gameGoalsForInput', '0'), 10) || 0,
+    goalsAgainst: parseInt(val('gameGoalsAgainstInput', '0'), 10) || 0,
+    gameLineups: state.gameLineups,
+    subLogs: Array.isArray(state.gameSubLogs) ? state.gameSubLogs : [],
+    matchStatTags: Array.isArray(state.gameMatchStatTags) ? state.gameMatchStatTags : [],
+    matchNotes: Array.isArray(state.gameMatchNotes) ? state.gameMatchNotes : [],
+    activeHalf: state.activeHalf,
+    matchClockSeconds: state.matchClockSeconds,
+    matchClockInitialSeconds: Number(state.matchClockInitialSeconds || 2400),
+    halfDurationsSeconds: state.gameHalfDurations || {},
+    completedHalves: Array.isArray(state.gameCompletedHalves) ? state.gameCompletedHalves : [],
     showToast
   });
 }
@@ -136,7 +164,7 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
     state.gameMatchNotes.splice(idx, 1);
     persistNotes('Removed match note.');
   };
-  const openNoteModal = (playerName = '', pos = '') => {
+  const openNoteModal = (playerName = '', pos = '', editingNoteId?: string) => {
     openMatchNoteModal(
       {
         getRosterPlayers: () => state.gameRosterPlayers,
@@ -147,15 +175,23 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
         getAuthorName: () => state.currentUser?.displayName || state.currentUser?.email || '',
         onSaveNote: note => {
           if (!Array.isArray(state.gameMatchNotes)) state.gameMatchNotes = [];
-          state.gameMatchNotes.unshift(note);
+          const existingIdx = state.gameMatchNotes.findIndex(n => n && n.id === note.id);
           const who = note.playerName || 'Team';
-          persistNotes('Saved match note for ' + who + '!');
+          if (existingIdx >= 0) {
+            state.gameMatchNotes[existingIdx] = note;
+            persistNotes('Updated match note for ' + who + '!');
+          } else {
+            state.gameMatchNotes.unshift(note);
+            persistNotes('Saved match note for ' + who + '!');
+          }
         },
         onDeleteNote: deleteNote,
         showToast
       },
       playerName,
-      pos
+      pos,
+      undefined,
+      editingNoteId
     );
   };
   const renderMatchNotesFeed = () => {
@@ -164,10 +200,30 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
       notes: state.gameMatchNotes,
       isReadOnly: isGameDayReadOnly(),
       onAddNote: () => openNoteModal(''),
-      onEditPlayerNote: (p, pos) => openNoteModal(p, pos),
+      onEditPlayerNote: (p, pos, editId) => openNoteModal(p, pos, editId),
       onDeleteNote: deleteNote
     });
   };
+  if (typeof document !== 'undefined') {
+    const voiceBtn = document.getElementById('gameVoiceHoldBtn') as HTMLButtonElement | null;
+    if (voiceBtn) {
+      voiceBtn.dataset.gdReadonly = isGameDayReadOnly() ? '1' : '0';
+      bindVoiceNoteHoldButton({
+        buttonEl: voiceBtn,
+        getActiveHalf: () => state.activeHalf || 1,
+        getMatchClockSeconds: () => state.matchClockSeconds || 0,
+        getAuthorName: () => state.currentUser?.displayName || state.currentUser?.email || '',
+        onSaveVoiceNote: note => {
+          if (!Array.isArray(state.gameMatchNotes)) state.gameMatchNotes = [];
+          state.gameMatchNotes.unshift(note);
+          const snippet = note.text.length > 42 ? note.text.slice(0, 42) + '…' : note.text;
+          persistNotes('Voice note saved: "' + snippet + '"');
+        },
+        onFallbackOpenModal: () => openNoteModal(''),
+        showToast
+      });
+    }
+  }
   return { openNoteModal, renderMatchNotesFeed, deleteNote };
 }
 

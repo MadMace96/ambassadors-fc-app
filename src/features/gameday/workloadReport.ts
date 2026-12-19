@@ -2,6 +2,11 @@ import { computeTeamEngagementStats, type ClubEngagementStore } from '../../core
 import type { GameRecord, PlayerRecord, SessionRecord } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { computeLiveMatchPlayerMinutes } from './playerMinutes.ts';
+import {
+  computeTeamSeasonPositionSplits,
+  formatPositionSplitsCompact,
+  type SeasonPositionSplit
+} from './seasonPlayingTimeTracker.ts';
 
 export interface PlayerWorkloadRow {
   name: string;
@@ -16,6 +21,7 @@ export interface PlayerWorkloadRow {
   totalLoadMins: number;
   sessionsReviewed: number;
   videosWatchedFully: number;
+  positionSplits?: SeasonPositionSplit[];
 }
 
 export interface TeamWorkloadSummary {
@@ -125,6 +131,7 @@ export function computeTeamWorkloadSummary(params: {
   });
 
   const engStats = computeTeamEngagementStats(clubEngagement, teamName, rangeSessions, rosterPlayers);
+  const posSplitsByKey = computeTeamSeasonPositionSplits(rangeGames);
 
   const players: PlayerWorkloadRow[] = Array.from(playerStats.values())
     .map(st => {
@@ -135,7 +142,8 @@ export function computeTeamWorkloadSummary(params: {
         attendancePct: st.sessionsScheduled > 0 ? Math.round((st.sessionsAttended / st.sessionsScheduled) * 100) : 0,
         totalLoadMins: st.trainingMins + st.matchMins,
         sessionsReviewed: eng.sessionsReviewed,
-        videosWatchedFully: eng.videosWatchedFully
+        videosWatchedFully: eng.videosWatchedFully,
+        positionSplits: posSplitsByKey.get(pKey) || []
       };
     })
     .sort((a, b) => b.totalLoadMins - a.totalLoadMins || b.sessionsAttended - a.sessionsAttended);
@@ -152,7 +160,8 @@ export function computeTeamWorkloadSummary(params: {
   };
 }
 
-export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void {
+export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary, opts?: { showCoachPositionSplits?: boolean }): void {
+  const showCoachPositions = Boolean(opts?.showCoachPositionSplits);
   const loadKpiStrip = document.getElementById('loadSummaryKpiStrip');
   const loadTableBox = document.getElementById('loadSummaryTableContainer');
   const avgTotalMins = report.players.length
@@ -172,7 +181,7 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
     loadTableBox.innerHTML =
       report.players.length === 0
         ? '<div style="padding:18px;text-align:center;font-size:0.78rem;color:#64748b;">No saved sessions or games with attendance/lineups in this window yet.</div>'
-        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th><th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
+        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th>' + (showCoachPositions ? '<th>Position Splits</th>' : '') + '<th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
           report.players
             .map(
               p =>
@@ -181,6 +190,7 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
                   '<td>' + p.sessionsAttended + '/' + p.sessionsScheduled + ' (' + p.attendancePct + '%)</td>' +
                   '<td>' + p.trainingMins + ' min</td>' +
                   '<td>' + p.matchMins + ' min (' + p.gamesPlayed + 'G)</td>' +
+                  (showCoachPositions ? '<td style="font-size:0.72rem;white-space:nowrap;">' + escapeHtml(formatPositionSplitsCompact(p.positionSplits || [])) + '</td>' : '') +
                   '<td><strong>' + p.totalLoadMins + ' min</strong></td>' +
                   '<td style="font-size:0.74rem;">' + p.sessionsReviewed + ' rev • ' + p.videosWatchedFully + ' vid</td>' +
                 '</tr>'
@@ -190,9 +200,10 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
   }
 }
 
-export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
+export function buildWorkloadReportCsv(report: TeamWorkloadSummary, opts?: { includeCoachPositions?: boolean }): string {
+  const includePos = Boolean(opts?.includeCoachPositions);
   const rows: Array<Array<string | number>> = [
-    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
+    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', ...(includePos ? ['Position Splits'] : []), 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
   ];
   report.players.forEach(p => {
     rows.push([
@@ -204,6 +215,7 @@ export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
       p.attendancePct,
       p.trainingMins,
       p.matchMins,
+      ...(includePos ? ['"' + formatPositionSplitsCompact(p.positionSplits || [], 6).replace(/"/g, '""') + '"'] : []),
       p.totalLoadMins,
       p.sessionsReviewed,
       p.videosWatchedFully

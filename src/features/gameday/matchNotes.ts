@@ -16,6 +16,20 @@ export interface MatchNoteModalContext {
 }
 
 let activeNotesFilter: 'all' | 'players' | 'team' = 'all';
+let activeSpeechRec: { stop: () => void } | null = null;
+
+function stopActiveDictation(btnEl?: HTMLButtonElement | null): void {
+  if (activeSpeechRec) {
+    try { activeSpeechRec.stop(); } catch { /* ignore */ }
+    activeSpeechRec = null;
+  }
+  const btn = btnEl || (typeof document !== 'undefined' ? (document.getElementById('matchNoteDictateBtn') as HTMLButtonElement | null) : null);
+  if (btn) {
+    btn.classList.remove('is-listening');
+    btn.innerHTML = '&#127908; Dictate';
+    btn.setAttribute('aria-pressed', 'false');
+  }
+}
 
 function getCurrentPositionForPlayer(playerName: string, lineups: Record<number, any[]>, activeHalf: number): string {
   const key = String(playerName || '').trim().toLowerCase();
@@ -89,8 +103,12 @@ function ensureModalEl(): HTMLElement {
       '<div class="gd-note-modal-body">' +
         '<label class="gd-note-field-label" for="matchNotePlayerSelect">Player or Whole Team</label>' +
         '<select id="matchNotePlayerSelect" class="select gd-note-player-select"></select>' +
-        '<label class="gd-note-field-label" for="matchNoteTextInput">Note</label>' +
-        '<textarea id="matchNoteTextInput" class="textarea gd-note-textarea" rows="4" placeholder="Write a note about this player or the whole team..."></textarea>' +
+        '<div class="gd-note-label-row">' +
+          '<label class="gd-note-field-label" for="matchNoteTextInput">Note</label>' +
+          '<button type="button" class="gd-note-dictate-btn" id="matchNoteDictateBtn" aria-pressed="false" title="Dictate note with voice">&#127908; Dictate</button>' +
+        '</div>' +
+        '<textarea id="matchNoteTextInput" class="textarea gd-note-textarea" rows="4" placeholder="Write or dictate a note about this player or the whole team..."></textarea>' +
+        '<div id="matchNoteEditHint" class="gd-note-edit-hint" style="display:none;"></div>' +
         '<div id="matchNoteExistingWrap" class="gd-note-existing-wrap" style="display:none;"></div>' +
       '</div>' +
       '<div class="gd-note-modal-foot">' +
@@ -106,17 +124,22 @@ export function openMatchNoteModal(
   ctx: MatchNoteModalContext,
   initialPlayerName = '',
   initialPos = '',
-  initialCategory?: MatchNoteCategory
+  initialCategory?: MatchNoteCategory,
+  editingNoteId?: string
 ): void {
   if (typeof document === 'undefined') return;
   const backdrop = ensureModalEl();
   const sel = document.getElementById('matchNotePlayerSelect') as HTMLSelectElement;
+  const titleEl = document.getElementById('matchNoteModalTitle') as HTMLElement;
   const metaLine = document.getElementById('matchNoteMetaLine') as HTMLElement;
   const textEl = document.getElementById('matchNoteTextInput') as HTMLTextAreaElement;
+  const editHint = document.getElementById('matchNoteEditHint') as HTMLElement;
+  const dictateBtn = document.getElementById('matchNoteDictateBtn') as HTMLButtonElement | null;
   const existingWrap = document.getElementById('matchNoteExistingWrap') as HTMLElement;
   const saveBtn = document.getElementById('matchNoteSaveBtn') as HTMLButtonElement;
   const cancelBtn = document.getElementById('matchNoteCancelBtn') as HTMLButtonElement;
   const closeBtn = document.getElementById('matchNoteCloseBtn') as HTMLButtonElement;
+  stopActiveDictation(dictateBtn);
 
   const half = ctx.getActiveHalf() === 2 ? 2 : 1;
   const secs = Math.max(0, Math.floor(ctx.getMatchClockSeconds() || 0));
@@ -138,13 +161,42 @@ export function openMatchNoteModal(
     optionsHtml.push('<option value="' + escapeHtml(cleanInitialName) + '">' + escapeHtml(cleanInitialName) + '</option>');
   }
   sel.innerHTML = optionsHtml.join('');
-  sel.value = cleanInitialName;
+  let currentEditNote: MatchCoachingNote | null = editingNoteId
+    ? (ctx.getGameMatchNotes() || []).find(n => n && n.id === editingNoteId) || null
+    : null;
+  const effectiveInitialName = currentEditNote ? String(currentEditNote.playerName || '').trim() : cleanInitialName;
+  sel.value = effectiveInitialName;
   sel.disabled = readOnly;
+
+  const syncEditChrome = () => {
+    if (currentEditNote) {
+      titleEl.textContent = 'Edit Match Note';
+      saveBtn.textContent = 'Update Note';
+      editHint.style.display = 'flex';
+      editHint.innerHTML =
+        '<span>Editing H' + (currentEditNote.half || 1) + ' ' + escapeHtml(currentEditNote.minute) + ' note</span>' +
+        '<button type="button" class="gd-note-cancel-edit-btn" id="matchNoteCancelEditBtn">New Note</button>';
+      document.getElementById('matchNoteCancelEditBtn')?.addEventListener('click', () => {
+        currentEditNote = null;
+        textEl.value = '';
+        syncEditChrome();
+        syncMeta();
+        textEl.focus();
+      });
+    } else {
+      titleEl.textContent = 'Live Match Note';
+      saveBtn.textContent = 'Save Note';
+      editHint.style.display = 'none';
+      editHint.innerHTML = '';
+    }
+  };
 
   const syncMeta = () => {
     const pName = sel.value;
     const pos = pName ? (pName === cleanInitialName && initialPos ? initialPos : getCurrentPositionForPlayer(pName, ctx.getGameLineups(), half)) : '';
-    metaLine.textContent = 'H' + half + ' • ' + minute + (pos ? ' • ' + pos : '');
+    metaLine.textContent = currentEditNote
+      ? 'H' + (currentEditNote.half || 1) + ' • ' + currentEditNote.minute + (currentEditNote.position ? ' • ' + currentEditNote.position : '')
+      : 'H' + half + ' • ' + minute + (pos ? ' • ' + pos : '');
     const existing = (ctx.getGameMatchNotes() || []).filter(n =>
       pName ? String(n.playerName || '').toLowerCase() === pName.toLowerCase() : !n.playerName
     );
@@ -152,19 +204,40 @@ export function openMatchNoteModal(
       existingWrap.style.display = 'block';
       existingWrap.innerHTML =
         '<div class="gd-note-field-label">Logged This Game (' + existing.length + ')</div>' +
-        existing.slice(0, 4).map(n =>
-          '<div class="gd-note-mini-item">' +
+        existing.slice(0, 5).map(n =>
+          '<div class="gd-note-mini-item' + (currentEditNote?.id === n.id ? ' is-editing' : '') + '">' +
             '<span class="gd-note-mini-time">H' + (n.half || 1) + ' ' + escapeHtml(n.minute) + '</span>' +
             '<span class="gd-note-mini-text">' + escapeHtml(n.text) + '</span>' +
+            (readOnly
+              ? ''
+              : '<button type="button" class="gd-note-edit-btn" data-edit-id="' + escapeHtml(n.id) + '" aria-label="Edit note">Edit</button>') +
             (readOnly || !ctx.onDeleteNote
               ? ''
               : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
           '</div>'
         ).join('');
+      existingWrap.querySelectorAll<HTMLButtonElement>('.gd-note-edit-btn').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.editId || '';
+          const target = (ctx.getGameMatchNotes() || []).find(item => item && item.id === id);
+          if (!target) return;
+          currentEditNote = target;
+          sel.value = target.playerName || '';
+          textEl.value = target.text || '';
+          syncEditChrome();
+          syncMeta();
+          textEl.focus();
+        };
+      });
       existingWrap.querySelectorAll<HTMLButtonElement>('.gd-note-del-btn').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.delId || '';
           if (id && ctx.onDeleteNote) {
+            if (currentEditNote?.id === id) {
+              currentEditNote = null;
+              textEl.value = '';
+              syncEditChrome();
+            }
             ctx.onDeleteNote(id);
             syncMeta();
           }
@@ -176,14 +249,59 @@ export function openMatchNoteModal(
     }
   };
 
-  textEl.value = '';
+  textEl.value = currentEditNote ? (currentEditNote.text || '') : '';
   textEl.disabled = readOnly;
   saveBtn.style.display = readOnly ? 'none' : '';
+  if (dictateBtn) {
+    const winAny = window as any;
+    const SpeechRecCtor = winAny.SpeechRecognition || winAny.webkitSpeechRecognition;
+    dictateBtn.style.display = readOnly || !SpeechRecCtor ? 'none' : 'inline-flex';
+    dictateBtn.onclick = () => {
+      if (activeSpeechRec) {
+        stopActiveDictation(dictateBtn);
+        return;
+      }
+      if (!SpeechRecCtor) {
+        ctx.showToast?.('Voice dictation is not supported on this browser.');
+        return;
+      }
+      try {
+        const rec = new SpeechRecCtor();
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        rec.continuous = false;
+        activeSpeechRec = rec;
+        dictateBtn.classList.add('is-listening');
+        dictateBtn.innerHTML = '&#9632; Listening…';
+        dictateBtn.setAttribute('aria-pressed', 'true');
+        rec.onresult = (ev: any) => {
+          const transcript = String(ev?.results?.[0]?.[0]?.transcript || '').trim();
+          if (transcript) {
+            const prev = textEl.value.trim();
+            textEl.value = prev ? prev + ' ' + transcript : transcript;
+            textEl.focus();
+          }
+        };
+        rec.onerror = () => {
+          stopActiveDictation(dictateBtn);
+          ctx.showToast?.('Could not capture voice note. Try again or type directly.');
+        };
+        rec.onend = () => stopActiveDictation(dictateBtn);
+        rec.start();
+      } catch {
+        stopActiveDictation(dictateBtn);
+        ctx.showToast?.('Voice dictation could not start on this device.');
+      }
+    };
+  }
   sel.onchange = () => {
     syncMeta();
   };
 
-  const close = () => backdrop.classList.remove('open');
+  const close = () => {
+    stopActiveDictation(dictateBtn);
+    backdrop.classList.remove('open');
+  };
   cancelBtn.onclick = close;
   closeBtn.onclick = close;
   backdrop.onclick = e => {
@@ -192,7 +310,7 @@ export function openMatchNoteModal(
   saveBtn.onclick = () => {
     const rawText = textEl.value.trim();
     if (!rawText) {
-      ctx.showToast?.('Write a short note first.');
+      ctx.showToast?.('Write or dictate a short note first.');
       textEl.focus();
       return;
     }
@@ -200,21 +318,30 @@ export function openMatchNoteModal(
     const pos = targetPlayer
       ? (targetPlayer === cleanInitialName && initialPos ? initialPos : getCurrentPositionForPlayer(targetPlayer, ctx.getGameLineups(), half))
       : '';
-    const note: MatchCoachingNote = {
-      id: 'mn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-      playerName: targetPlayer,
-      category: targetPlayer ? (initialCategory || 'work_on') : 'team',
-      text: rawText,
-      minute,
-      half,
-      position: pos || undefined,
-      authorName: ctx.getAuthorName ? ctx.getAuthorName() : undefined,
-      createdAt: Date.now()
-    };
+    const note: MatchCoachingNote = currentEditNote
+      ? {
+          ...currentEditNote,
+          playerName: targetPlayer,
+          category: targetPlayer ? (currentEditNote.category === 'team' ? 'work_on' : currentEditNote.category || 'work_on') : 'team',
+          text: rawText,
+          position: targetPlayer ? (pos || currentEditNote.position || undefined) : undefined
+        }
+      : {
+          id: 'mn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          playerName: targetPlayer,
+          category: targetPlayer ? (initialCategory || 'work_on') : 'team',
+          text: rawText,
+          minute,
+          half,
+          position: pos || undefined,
+          authorName: ctx.getAuthorName ? ctx.getAuthorName() : undefined,
+          createdAt: Date.now()
+        };
     ctx.onSaveNote(note);
     close();
   };
 
+  syncEditChrome();
   syncMeta();
   backdrop.classList.add('open');
   if (!readOnly && typeof window !== 'undefined' && window.innerWidth > 768) {
@@ -227,7 +354,7 @@ export function renderMatchNotesFeedView(params: {
   notes: MatchCoachingNote[];
   isReadOnly: boolean;
   onAddNote: () => void;
-  onEditPlayerNote: (playerName: string, pos?: string) => void;
+  onEditPlayerNote: (playerName: string, pos?: string, editingNoteId?: string) => void;
   onDeleteNote: (noteId: string) => void;
 }): void {
   const { containerEl, notes, isReadOnly, onAddNote, onEditPlayerNote, onDeleteNote } = params;
@@ -270,7 +397,10 @@ export function renderMatchNotesFeedView(params: {
                     '</button>' +
                     '<span class="gd-note-mini-time">H' + (n.half || 1) + ' • ' + escapeHtml(n.minute) + '</span>' +
                   '</div>' +
-                  (isReadOnly ? '' : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
+                  '<div class="gd-note-feed-actions">' +
+                    (isReadOnly ? '' : '<button type="button" class="gd-note-edit-btn" data-edit-id="' + escapeHtml(n.id) + '" data-open-player="' + escapeHtml(n.playerName || '') + '" data-open-pos="' + escapeHtml(n.position || '') + '" aria-label="Edit note">Edit</button>') +
+                    (isReadOnly ? '' : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
+                  '</div>' +
                 '</div>' +
                 '<div class="gd-note-feed-text">' + escapeHtml(n.text) + '</div>' +
               '</div>'
@@ -285,8 +415,11 @@ export function renderMatchNotesFeedView(params: {
     };
   });
   document.getElementById('gdAddMatchNoteFeedBtn')?.addEventListener('click', onAddNote);
-  containerEl.querySelectorAll<HTMLButtonElement>('[data-open-player]').forEach(btn => {
+  containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-feed-who').forEach(btn => {
     btn.onclick = () => onEditPlayerNote(btn.dataset.openPlayer || '', btn.dataset.openPos || '');
+  });
+  containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-edit-btn').forEach(btn => {
+    btn.onclick = () => onEditPlayerNote(btn.dataset.openPlayer || '', btn.dataset.openPos || '', btn.dataset.editId || undefined);
   });
   containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-del-btn').forEach(btn => {
     btn.onclick = () => {
@@ -294,6 +427,47 @@ export function renderMatchNotesFeedView(params: {
       if (id) onDeleteNote(id);
     };
   });
+}
+
+export function renderPlayerMatchNotesHistoryHtml(
+  playerName: string,
+  savedGames: Array<Record<string, any>> | undefined
+): { count: number; html: string } {
+  const key = String(playerName || '').trim().toLowerCase();
+  if (!key || !Array.isArray(savedGames) || savedGames.length === 0) return { count: 0, html: '' };
+  const rows: Array<{ date: string; opponent: string; half: number; minute: string; position: string; text: string; createdAt: number }> = [];
+  savedGames.forEach(g => {
+    if (!g || !Array.isArray(g.matchNotes)) return;
+    g.matchNotes.forEach((n: MatchCoachingNote) => {
+      if (!n || !n.text || String(n.playerName || '').trim().toLowerCase() !== key) return;
+      rows.push({
+        date: String(g.date || ''),
+        opponent: String(g.opponent || 'Opponent'),
+        half: Number(n.half || 1),
+        minute: String(n.minute || '00:00'),
+        position: String(n.position || ''),
+        text: String(n.text || ''),
+        createdAt: Number(n.createdAt || g.updatedAt || 0)
+      });
+    });
+  });
+  rows.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  if (rows.length === 0) return { count: 0, html: '' };
+  const html =
+    '<div class="gd-profile-match-notes-wrap">' +
+      '<div class="gd-profile-match-notes-head">Past Match Notes (' + rows.length + ')</div>' +
+      rows.map(r =>
+        '<div class="gd-profile-match-note-item">' +
+          '<div class="gd-profile-match-note-meta">' +
+            '<strong>vs ' + escapeHtml(r.opponent) + '</strong>' +
+            (r.date ? '<span>' + escapeHtml(r.date) + '</span>' : '') +
+            '<span>H' + r.half + ' ' + escapeHtml(r.minute) + (r.position ? ' • ' + escapeHtml(r.position) : '') + '</span>' +
+          '</div>' +
+          '<div class="gd-profile-match-note-text">' + escapeHtml(r.text) + '</div>' +
+        '</div>'
+      ).join('') +
+    '</div>';
+  return { count: rows.length, html };
 }
 
 export function formatMatchNotesForTrainingSignals(notes: MatchCoachingNote[] | undefined): {

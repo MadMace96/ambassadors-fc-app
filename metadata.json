@@ -1,6 +1,6 @@
 {
   "name": "Ambassadors FC",
   "description": "Ambassadors FC coaching operations, player development, drill media library, and live matchday tracking platform.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

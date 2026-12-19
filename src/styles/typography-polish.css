@@ -1,0 +1,386 @@
+/* Global Typography Calm-Down, Underlines Removal, Voice Hold Button & Scroll Polish */
+
+/* 1. Remove heavy/bulky 700-900 weights across the app for a clean, breathable hierarchy */
+body {
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4,
+.gd-banner-heading,
+.session-banner-heading,
+.brand-title,
+.card-title,
+.card-header h2,
+.card-header h3,
+.modal-title,
+.gd-summary-title,
+.gd-note-modal-title,
+.gd-season-title {
+  font-weight: 600 !important;
+  letter-spacing: -0.012em;
+}
+
+strong, b,
+.rich-editor-surface b,
+.rich-editor-surface strong,
+.readonly-rich-content b,
+.readonly-rich-content strong {
+  font-weight: 600 !important;
+}
+
+/* Lighter, calmer controls & buttons */
+.btn,
+.btn-sm,
+.nav-tab,
+.gd-end-half-btn,
+.lf-gd-end-half-btn,
+.gd-voice-hold-btn,
+.gd-match-clock-start-btn,
+.gd-match-clock-reset-btn,
+.gd-lineup-actions-trigger,
+.sticky-ctx-group .btn,
+.roster-filter-pill,
+.profile-subtab-btn,
+.cal-expanded-summary-btn,
+.gd-notes-filter-btn,
+.att-toggle-btn {
+  font-weight: 500 !important;
+  letter-spacing: 0.004em;
+}
+
+.btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.btn-sm {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+}
+
+/* Lighter metadata, labels, badges, pills, kickers & roster text */
+.gd-banner-kicker,
+.gd-banner-collapsed-summary,
+.gd-match-clock-label,
+.gd-match-clock-display,
+#matchClockTargetInput,
+.bench-label,
+.lf-gd-roster-title,
+.lf-gd-pane-hint,
+.lf-gd-card-num,
+.lf-gd-card-name,
+.lf-gd-slot-pos,
+.gd-squad-section-label,
+.gd-squad-row-name,
+.gd-player-mins-head,
+.gd-player-mins-name,
+.gd-player-mins-pct,
+.gd-player-mins-time,
+.player-mins-badge,
+.gd-note-feed-who,
+.gd-note-field-label,
+.gd-season-kicker,
+.gd-season-kpi-label,
+.gd-season-kpi strong,
+.gd-season-pos-pill,
+.gd-season-sub,
+.calendar-weekday,
+.calendar-day-num,
+.session-meta-label,
+.label,
+.badge,
+.tab-pill,
+.pos-pill,
+.fitness-pill,
+.callup-badge,
+.bench-chip,
+.roster-player-name-btn,
+.roster-foot-chip,
+.top-team-select,
+.select,
+select option {
+  font-weight: 500 !important;
+}
+
+.gd-banner-collapsed-summary,
+.gd-season-game-left span,
+.gd-season-game-right span,
+.gd-note-modal-meta,
+.gd-player-mins-sub,
+.gd-squad-summary,
+.bench-subhint {
+  font-weight: 400 !important;
+}
+
+.gd-banner-kicker {
+  letter-spacing: 0.055em;
+  font-size: 0.68rem;
+}
+
+.gd-banner-heading {
+  font-size: 1.28rem !important;
+  line-height: 1.2;
+}
+
+/* 2. Remove decorative underlines across the app */
+.roster-player-name-btn,
+.perm-menu-link-btn,
+.perm-menu-link-btn:hover,
+.gd-note-feed-who:hover,
+.settings-team-name-btn:hover .settings-team-name,
+.rich-editor-surface u,
+.readonly-rich-content u {
+  text-decoration: none !important;
+}
+
+/* 3. Ensure bulky bold/underline/bullets/subpoints/main editor toolbar stays removed */
+.rich-editor-toolbar {
+  display: none !important;
+}
+
+/* 4. Floating Draggable Circular Voice Note FAB (Game Day only) */
+.gd-voice-fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  z-index: 335;
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  background: rgba(10, 38, 71, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ecfdf5;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: grab;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.32);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+body:has(#tab-gameday.active) .gd-voice-fab:not([data-gd-readonly="1"]),
+body:has(#scrimmageLargeFieldModal.open .scrimmage-large-modal-box.is-gameday-mode) .gd-voice-fab:not([data-gd-readonly="1"]) {
+  display: inline-flex;
+}
+.gd-voice-fab:hover {
+  background: rgba(18, 54, 95, 0.98);
+  border-color: rgba(110, 231, 183, 0.85);
+}
+.gd-voice-fab.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.04);
+  opacity: 0.9;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.42);
+}
+.gd-voice-fab.is-recording {
+  background: #b91c1c;
+  border-color: #fca5a5;
+  color: #ffffff;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 8px rgba(239, 68, 68, 0.24), 0 12px 28px rgba(127, 29, 29, 0.45);
+}
+.gd-voice-fab-icon {
+  display: block;
+  flex-shrink: 0;
+}
+.gd-voice-fab-label {
+  font-size: 0.64rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  pointer-events: none;
+}
+html[data-resolved-theme="dark"] .gd-voice-fab {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #d1fae5;
+}
+html[data-resolved-theme="dark"] .gd-voice-fab.is-recording {
+  background: #dc2626;
+  border-color: #fecaca;
+  color: #ffffff;
+}
+
+/* Lighter End Half button look inside Match Day Command */
+.gd-end-half-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 9px;
+}
+
+/* 5. Bench / Roster Info Circle & Popover */
+.bench-dock-header,
+.lf-gd-roster-head {
+  position: relative;
+}
+.gd-bench-title-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.gd-bench-info-wrap {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.gd-bench-info-btn {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #94a3b8;
+  background: transparent;
+  color: #475569;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.gd-bench-info-btn:hover,
+.gd-bench-info-btn[aria-expanded="true"] {
+  background: rgba(10, 38, 71, 0.08);
+  border-color: #0A2647;
+  color: #0A2647;
+}
+.gd-bench-info-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-width: 260px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.48;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gd-bench-info-popover[hidden] {
+  display: none !important;
+}
+.gd-bench-info-popover strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+html[data-resolved-theme="dark"] .gd-bench-info-btn {
+  border-color: #64748b;
+  color: #cbd5e1;
+}
+html[data-resolved-theme="dark"] .gd-bench-info-btn:hover,
+html[data-resolved-theme="dark"] .gd-bench-info-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #e2e8f0;
+  color: #ffffff;
+}
+html[data-resolved-theme="dark"] .gd-bench-info-popover {
+  background: #1e293b;
+  border-color: #475569;
+  color: #cbd5e1;
+}
+html[data-resolved-theme="dark"] .gd-bench-info-popover strong {
+  color: #f8fafc;
+}
+
+@media (max-width: 768px) {
+  .gd-squad-list-wrap {
+    max-height: 360px;
+  }
+  .gd-voice-fab {
+    width: 72px;
+    height: 72px;
+    right: 14px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+html.mobile-preview-frame .gd-squad-list-wrap {
+  max-height: 360px;
+}
+html.mobile-preview-frame .gd-voice-fab {
+  width: 72px;
+  height: 72px;
+  right: 14px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 6. Smooth desktop click-and-drag scroll behavior */
+.gd-squad-list-wrap {
+  max-height: clamp(260px, 50vh, 440px);
+}
+.scrimmage-large-body.is-gameday-layout {
+  grid-template-rows: minmax(0, 1fr);
+}
+.scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-sidebar > .lf-gd-sidebar-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.gd-squad-list-wrap,
+.lf-gd-sidebar-scroll {
+  scroll-behavior: auto !important;
+}
+.gd-squad-list-wrap .gd-squad-row,
+.lf-gd-sidebar-scroll .lf-gd-bench-card,
+.lf-gd-sidebar-scroll .lf-assigned-row {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.tactical-pitch .pitch-token.team-navy {
+  cursor: grab;
+}
+.tactical-pitch .pitch-token.team-navy.is-hold-move-ready {
+  cursor: grabbing;
+}
+.gd-return-bench-ghost {
+  background: #0f766e;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Subtle inline-weight override for bulky labels rendered via inline styles */
+[style*="font-weight:900"],
+[style*="font-weight: 900"],
+[style*="font-weight:800"],
+[style*="font-weight: 800"] {
+  font-weight: 500 !important;
+}
+[style*="font-weight:700"],
+[style*="font-weight: 700"] {
+  font-weight: 500 !important;
+}
+[style*="text-decoration:underline"],
+[style*="text-decoration: underline"] {
+  text-decoration: none !important;
+}

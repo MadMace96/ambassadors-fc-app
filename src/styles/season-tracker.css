@@ -1,0 +1,205 @@
+/* Coach-only Season Playing Time & Position Tracker */
+.gd-season-tracker-card {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gd-season-tracker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gd-season-kicker {
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #059669;
+}
+.gd-season-title {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+.gd-season-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.gd-season-kpi {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gd-season-kpi-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.gd-season-kpi strong {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #0A2647;
+  font-variant-numeric: tabular-nums;
+}
+.gd-season-kpi-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.gd-season-sub {
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 6px;
+}
+.gd-season-pos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gd-season-pos-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.gd-season-pos-pill {
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-align: center;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: #0A2647;
+}
+.gd-season-pos-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.gd-season-pos-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #0A2647;
+}
+.gd-season-pos-val {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+}
+.gd-season-games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gd-season-game-row {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gd-season-game-left,
+.gd-season-game-right {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.gd-season-game-right {
+  text-align: right;
+}
+.gd-season-game-left strong,
+.gd-season-game-right strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.gd-season-game-left span,
+.gd-season-game-right span {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+}
+.gd-season-empty {
+  padding: 12px;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+@media (max-width: 520px) {
+  .gd-season-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-season-game-right {
+    text-align: left;
+  }
+}
+html.mobile-preview-frame .gd-season-kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.mobile-preview-frame .gd-season-game-right {
+  text-align: left;
+}
+html[data-resolved-theme="dark"] .gd-season-tracker-card {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-season-kicker {
+  color: #6ee7b7;
+}
+html[data-resolved-theme="dark"] .gd-season-title,
+html[data-resolved-theme="dark"] .gd-season-kpi strong,
+html[data-resolved-theme="dark"] .gd-season-pos-val,
+html[data-resolved-theme="dark"] .gd-season-game-left strong,
+html[data-resolved-theme="dark"] .gd-season-game-right strong {
+  color: #f8fafc;
+}
+html[data-resolved-theme="dark"] .gd-season-kpi,
+html[data-resolved-theme="dark"] .gd-season-game-row {
+  background: rgba(30, 41, 59, 0.78);
+  border-color: var(--dark-border-strong);
+}
+html[data-resolved-theme="dark"] .gd-season-sub,
+html[data-resolved-theme="dark"] .gd-season-kpi-label,
+html[data-resolved-theme="dark"] .gd-season-kpi-sub,
+html[data-resolved-theme="dark"] .gd-season-game-left span,
+html[data-resolved-theme="dark"] .gd-season-game-right span,
+html[data-resolved-theme="dark"] .gd-season-empty {
+  color: #cbd5e1;
+}
+html[data-resolved-theme="dark"] .gd-season-pos-pill {
+  background: rgba(51, 65, 85, 0.95);
+  color: #f1f5f9;
+}
+html[data-resolved-theme="dark"] .gd-season-pos-bar {
+  background: rgba(51, 65, 85, 0.65);
+}
+html[data-resolved-theme="dark"] .gd-season-pos-fill {
+  background: #6ee7b7;
+}

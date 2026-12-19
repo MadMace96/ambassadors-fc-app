@@ -187,6 +187,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       focusFieldId,
       returnTab: resolvedReturnTab,
       rosterPlayers: state.rosterPlayers,
+      savedGames: state.savedGames,
       drillLibrary: state.drillLibrary,
       activeTeamName: state.activeTeamName,
       currentUser: state.currentUser,

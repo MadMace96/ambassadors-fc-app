@@ -8,8 +8,10 @@ export interface PlayerHoldActionMenuOptions {
   onOpenProfile: () => void;
 }
 
-const HOLD_DELAY_MS = 450;
-const MOVE_CANCEL_PX = 8;
+export const HOLD_MOVE_MS = 250;
+export const HOLD_MENU_MS = 2000;
+export const MOVE_CANCEL_PX = 8;
+const HOLD_DELAY_MS = HOLD_MENU_MS;
 let lastHoldFiredAt = 0;
 
 function ensureHoldMenuEl(): HTMLElement {
@@ -191,6 +193,202 @@ export function bindPlayerHoldGesture(
   });
 }
 
+export interface TieredTokenHoldOptions {
+  el: HTMLElement;
+  allowMove: boolean;
+  hasPlayer: boolean;
+  onDragMove: (pt: { x: number; y: number }) => void;
+  onDragEnd: (pt: { x: number; y: number } | undefined, moved: boolean, wasMoveReady: boolean) => void;
+  onQuickTap: () => void;
+  onOpenMenu: () => void;
+}
+
+export function attachTieredTokenHold(opts: TieredTokenHoldOptions): void {
+  const { el, allowMove, hasPlayer, onDragMove, onDragEnd, onQuickTap, onOpenMenu } = opts;
+  const ignoreSel = '[data-note-player]';
+  el.classList.add('is-hold-target');
+
+  let moveTimer: ReturnType<typeof setTimeout> | null = null;
+  let menuTimer: ReturnType<typeof setTimeout> | null = null;
+  let active = false;
+  let moveReady = false;
+  let moved = false;
+  let menuFired = false;
+  let startX = 0;
+  let startY = 0;
+  let lastTouchAt = 0;
+  let isMousePress = false;
+
+  const clearTimers = () => {
+    if (moveTimer) { clearTimeout(moveTimer); moveTimer = null; }
+    if (menuTimer) { clearTimeout(menuTimer); menuTimer = null; }
+  };
+
+  const clearVisuals = () => {
+    el.classList.remove('is-hold-pressing', 'is-hold-move-ready');
+  };
+
+  const resetAll = () => {
+    clearTimers();
+    clearVisuals();
+    active = false;
+    moveReady = false;
+    moved = false;
+    isMousePress = false;
+    el.style.zIndex = '10';
+  };
+
+  const detach = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onEnd);
+    window.removeEventListener('blur', onBlurCancel);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('touchend', onEnd);
+    window.removeEventListener('touchcancel', onEnd);
+  };
+
+  const onBlurCancel = () => {
+    detach();
+    resetAll();
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('.gd-return-bench-ghost').forEach(node => node.remove());
+      document.querySelectorAll('.drag-over-bench').forEach(node => node.classList.remove('drag-over-bench'));
+      el.style.opacity = '';
+    }
+  };
+
+  const startPress = (target: EventTarget | null, x: number, y: number, fromMouse: boolean) => {
+    if ((target as HTMLElement | null)?.closest(ignoreSel)) return;
+    resetAll();
+    active = true;
+    menuFired = false;
+    isMousePress = fromMouse;
+    startX = x;
+    startY = y;
+    if (allowMove || hasPlayer) {
+      el.classList.add('is-hold-pressing');
+
+      if (allowMove) {
+        moveTimer = setTimeout(() => {
+          moveTimer = null;
+          if (!active) return;
+          moveReady = true;
+          el.style.zIndex = '40';
+          el.classList.add('is-hold-move-ready');
+          try { navigator.vibrate?.(18); } catch { /* ignore */ }
+        }, HOLD_MOVE_MS);
+      }
+
+      if (hasPlayer) {
+        menuTimer = setTimeout(() => {
+          menuTimer = null;
+          if (!active || moved) return;
+          menuFired = true;
+          lastHoldFiredAt = Date.now();
+          detach();
+          resetAll();
+          try { navigator.vibrate?.(28); } catch { /* ignore */ }
+          onOpenMenu();
+        }, HOLD_MENU_MS);
+      }
+    }
+  };
+
+  const onMove = (e: MouseEvent | TouchEvent) => {
+    if (!active) return;
+    if (!('touches' in e) && e.isTrusted && e.buttons === 0) {
+      detach();
+      resetAll();
+      return;
+    }
+    const pt = 'touches' in e ? e.touches[0] : e;
+    if (!pt) return;
+    const dist = Math.hypot(pt.clientX - startX, pt.clientY - startY);
+    if (!moveReady) {
+      // Desktop mouse click-and-drag starts immediately on pitch tokens without waiting 0.25s.
+      if (isMousePress && allowMove && dist > 5) {
+        if (moveTimer) { clearTimeout(moveTimer); moveTimer = null; }
+        if (menuTimer) { clearTimeout(menuTimer); menuTimer = null; }
+        moveReady = true;
+        moved = true;
+        el.style.zIndex = '40';
+        el.classList.add('is-hold-move-ready');
+      } else if (dist > MOVE_CANCEL_PX) {
+        detach();
+        resetAll();
+        return;
+      } else {
+        return;
+      }
+    }
+    if (!allowMove) return;
+    if (!moved && dist > 4) {
+      moved = true;
+      if (menuTimer) { clearTimeout(menuTimer); menuTimer = null; }
+    }
+    if (moved) {
+      if (e.cancelable) e.preventDefault();
+      onDragMove({ x: pt.clientX, y: pt.clientY });
+    }
+  };
+
+  const onEnd = (e: MouseEvent | TouchEvent) => {
+    if (!active) return;
+    const wasMoveReady = moveReady;
+    const wasMoved = moved;
+    const wasMenu = menuFired;
+    const pt = 'changedTouches' in e ? e.changedTouches?.[0] : (e as MouseEvent);
+    detach();
+    resetAll();
+    if (wasMenu) return;
+    if (wasMoved || wasMoveReady) {
+      lastHoldFiredAt = Date.now();
+      onDragEnd(pt ? { x: pt.clientX, y: pt.clientY } : undefined, wasMoved, wasMoveReady);
+    } else if (allowMove) {
+      onQuickTap();
+    }
+  };
+
+  el.addEventListener('dragstart', e => e.preventDefault());
+
+  el.addEventListener('mousedown', e => {
+    if (e.button !== 0 || Date.now() - lastTouchAt < 500) return;
+    if ((e.target as HTMLElement | null)?.closest(ignoreSel)) return;
+    e.preventDefault();
+    startPress(e.target, e.clientX, e.clientY, true);
+    if (active) {
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onEnd);
+      window.addEventListener('blur', onBlurCancel);
+    }
+  });
+
+  el.addEventListener(
+    'touchstart',
+    e => {
+      const pt = e.touches[0];
+      if (!pt) return;
+      lastTouchAt = Date.now();
+      startPress(e.target, pt.clientX, pt.clientY, false);
+      if (active) {
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onEnd, { passive: true });
+        window.addEventListener('touchcancel', onEnd, { passive: true });
+      }
+    },
+    { passive: true }
+  );
+
+  el.addEventListener('contextmenu', e => {
+    if (!hasPlayer || (e.target as HTMLElement | null)?.closest(ignoreSel)) return;
+    e.preventDefault();
+    detach();
+    resetAll();
+    lastHoldFiredAt = Date.now();
+    onOpenMenu();
+  });
+}
+
 export function formatHoldHintHtml(): string {
-  return escapeHtml('Drag to pitch • Tap to place • Hold player for note/profile');
+  return escapeHtml('Drag up/down to scroll • Hold 0.25s to move • Hold 2s for note/profile');
 }

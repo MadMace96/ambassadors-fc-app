@@ -249,11 +249,13 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
 }
 .scrimmage-large-body.is-gameday-layout {
   grid-template-columns: minmax(0, 1fr) clamp(210px, 34vw, 340px);
+  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
   flex: 1;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
 }
 .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage {
   padding: 5px;
@@ -311,9 +313,16 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  cursor: grab;
+  padding-right: 2px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.lf-gd-sidebar-scroll > * {
+  flex-shrink: 0;
 }
 .lf-gd-roster-cards {
   display: flex;
@@ -329,7 +338,7 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 34px;
   padding: 5px 9px;
   font-size: 0.78rem;
-  cursor: pointer;
+  cursor: grab;
 }
 .lf-gd-card-name-wrap {
   display: flex;

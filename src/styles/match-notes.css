@@ -280,15 +280,64 @@ html[data-resolved-theme="dark"] .gd-note-count-badge {
   border-color: rgba(245, 158, 11, 0.55);
 }
 
-/* Press-and-hold Player Action Menu */
+/* Drag-scroll & Tiered Press-and-Hold (1s move, 3s note/profile menu) */
+.gd-drag-scroll-active,
+.gd-drag-scroll-active * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
 .is-hold-target {
+  position: relative;
   -webkit-touch-callout: none;
+  -webkit-user-drag: none;
   user-select: none;
+  touch-action: pan-y;
+}
+.pitch-token.is-hold-target {
+  position: absolute;
+  touch-action: none;
 }
 .is-hold-pressing {
-  transform: scale(0.97);
-  opacity: 0.88;
-  transition: transform 0.18s ease, opacity 0.18s ease;
+  transform: scale(0.985);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.pitch-token.is-hold-pressing {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+.is-hold-move-ready {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22) !important;
+  transform: scale(1.015);
+  z-index: 30;
+}
+.pitch-token.is-hold-move-ready {
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+}
+.is-bench-armed {
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.32) !important;
+}
+html[data-resolved-theme="dark"] .is-bench-armed {
+  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.42) !important;
+}
+.gd-floating-drag-ghost {
+  position: fixed;
+  z-index: 10050;
+  pointer-events: none;
+  background: #0A2647;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-hold-pressing,
+  .is-hold-move-ready {
+    transition: none;
+  }
 }
 .gd-hold-menu-backdrop {
   position: fixed;

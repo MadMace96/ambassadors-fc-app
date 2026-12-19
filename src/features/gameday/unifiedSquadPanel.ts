@@ -5,6 +5,7 @@ import {
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
+import { bindBenchInfoPopover, renderBenchInfoButtonHtml } from './benchScrollAndHold.ts';
 import {
   formatPlayingTime,
   renderPlayerMinutesInlineMeta,
@@ -131,8 +132,10 @@ function renderSquadRow(
   const tagsRow = renderCompactBadges(p);
   const extraAttrs =
     kind === 'bench'
-      ? ' draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '"'
-      : '';
+      ? ' draggable="false" data-player-name="' + escapeHtml(p.name) + '"'
+      : kind === 'onpitch'
+        ? ' data-hold-player="' + escapeHtml(p.name) + '" data-hold-pos="' + escapeHtml(onPitchPos) + '"'
+        : ' data-hold-player="' + escapeHtml(p.name) + '"';
   const rowCls =
     kind === 'bench'
       ? 'bench-chip gd-squad-row is-bench'
@@ -234,7 +237,6 @@ export function renderUnifiedSquadPanel(params: UnifiedSquadPanelParams): void {
 
   const isBenchCollapsed = isGamedayBenchCollapsed();
   const benchToggleLabel = isBenchCollapsed ? 'Show squad & bench' : 'Hide squad & bench';
-  const benchHint = isReadOnly ? 'View only — coaches manage lineups' : 'Drag or tap to pitch • ✓/× availability';
 
   const benchHtml = benchEntries.length
     ? benchEntries.map(e => renderSquadRow(e, 'bench', liveMins, isReadOnly)).join('')
@@ -261,11 +263,11 @@ export function renderUnifiedSquadPanel(params: UnifiedSquadPanelParams): void {
     (isBenchCollapsed ? ' is-collapsed' : '') +
     '">' +
     '<div id="gdBenchHeader" class="bench-dock-header">' +
-    '<div class="bench-label">Bench (' +
+    '<div class="bench-label gd-bench-title-with-info"><span>Bench (' +
     benchEntries.length +
-    ')<br><span class="bench-subhint" style="font-weight:600;text-transform:none;color:#64748b;font-size:0.68rem;">' +
-    benchHint +
-    '</span></div>' +
+    ')</span>' +
+    renderBenchInfoButtonHtml(isReadOnly) +
+    '</div>' +
     '<button type="button" id="gdBenchToggleBtn" class="bench-toggle-btn" aria-expanded="' +
     (isBenchCollapsed ? 'false' : 'true') +
     '" aria-controls="gdBenchListWrap" aria-label="' +
@@ -284,6 +286,8 @@ export function renderUnifiedSquadPanel(params: UnifiedSquadPanelParams): void {
     '</div>' +
     '</div>' +
     '</div>';
+
+  bindBenchInfoPopover(benchEl);
 
   document.getElementById('gdBenchHeader')?.addEventListener('click', () => {
     setGamedayBenchCollapsed(!isGamedayBenchCollapsed(), true);

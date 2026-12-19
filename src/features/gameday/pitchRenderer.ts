@@ -14,8 +14,7 @@ import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
 import { formatPlayingTime, renderLivePlayerMinutesView, type LivePlayerMinutesSummary, type LiveSubEventInput } from './playerMinutes.ts';
 import { renderUnifiedSquadPanel } from './unifiedSquadPanel.ts';
-import { bindMatchNoteTriggers, countNotesForPlayer, renderPlayerNoteBadgeHtml } from './matchNotes.ts';
-import { bindPlayerHoldGesture, openPlayerHoldActionMenu } from './playerHoldMenu.ts';
+import { bindMatchNoteTriggers, renderPlayerNoteBadgeHtml } from './matchNotes.ts';
 
 export interface GameDayRendererContext {
   activeHalf: number;
@@ -350,25 +349,6 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
 
   const pitch = document.getElementById('activeGamePitch');
   bindMatchNoteTriggers(pitch, (pName, pos) => ctx.onOpenMatchNote?.(pName, pos));
-  bindPlayerHoldGesture(
-    pitch,
-    '.pitch-token[data-tok-idx]',
-    el => {
-      const tok = tokens[parseInt(el.getAttribute('data-tok-idx') || '-1', 10)];
-      return tok && tok.playerName ? { playerName: tok.playerName, position: tok.pos } : null;
-    },
-    meta =>
-      openPlayerHoldActionMenu({
-        playerName: meta.playerName,
-        position: meta.position,
-        noteCount: countNotesForPlayer(meta.playerName, ctx.gameMatchNotes),
-        onMakeNote: () => ctx.onOpenMatchNote?.(meta.playerName, meta.position),
-        onOpenProfile: () =>
-          ctx.onOpenPlayerProfile
-            ? ctx.onOpenPlayerProfile(meta.playerName)
-            : (window as any).__afcOpenPlayerProfileByName?.(meta.playerName)
-      })
-  );
   const eligibleGameRoster = getEligibleGameDayPlayers(ctx.gameRosterPlayers, Boolean(ctx.includeTrainOnlyInGame));
   const onPitchNames = new Set(tokens.map(t => t.playerName).filter(Boolean));
   const benchPlayers = eligibleGameRoster.filter(
@@ -402,6 +382,12 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     openLargeGamePitchModal: ctx.openLargeGamePitchModal,
     onLiveSubEvent: ctx.onLiveSubEvent,
     readOnly: isReadOnly,
+    gameMatchNotes: ctx.gameMatchNotes,
+    onOpenMatchNote: ctx.onOpenMatchNote,
+    onOpenPlayerProfile: (pName: string) =>
+      ctx.onOpenPlayerProfile
+        ? ctx.onOpenPlayerProfile(pName)
+        : (window as any).__afcOpenPlayerProfileByName?.(pName),
     showToast: ctx.showToast
   });
   if (liveMins) renderLivePlayerMinutesView(liveMins);

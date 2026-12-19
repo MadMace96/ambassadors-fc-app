@@ -1,7 +1,7 @@
 /* Full-Screen Scrimmage Fixes: Sidebar No-Overlap, Inline Clear Button, & Portrait Tabs */
 
 /* 1. Fix Bench / Roster center sidebar overlap when list exceeds container height */
-.scrimmage-large-sidebar > * {
+.scrimmage-large-sidebar > :not(.lf-gd-sidebar-scroll) {
   flex-shrink: 0;
 }
 .lf-bench-chips-list {
@@ -308,7 +308,7 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .lf-clear-side-btn {
     padding: 1px 5px !important;
     font-size: 0.6rem !important;
-    min-height: 22px;
+    min-height: 28px;
   }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-pitch .pitch-border { inset: 8px; }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .scrimmage-pitch .pitch-halfway { left: 8px; right: 8px; }

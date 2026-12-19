@@ -37,6 +37,7 @@ export interface EndHalfWorkflowContext {
     confirmBtnClass?: string;
     onConfirm?: () => void;
   }) => void;
+  onAfterFullTimeSaved?: () => void;
   showToast: (msg: string) => void;
 }
 
@@ -179,6 +180,7 @@ export function openEndHalfConfirmWorkflow(ctx: EndHalfWorkflowContext): void {
         ctx.showToast(
           '2nd Half ended & match saved (' + subLogs.length + ' sub/pos logs, ' + statTags.length + ' stats)!'
         );
+        ctx.onAfterFullTimeSaved?.();
       }
     }
   });
