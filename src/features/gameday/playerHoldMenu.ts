@@ -269,14 +269,9 @@ export function attachTieredTokenHold(opts: TieredTokenHoldOptions): void {
       el.classList.add('is-hold-pressing');
 
       if (allowMove) {
-        moveTimer = setTimeout(() => {
-          moveTimer = null;
-          if (!active) return;
-          moveReady = true;
-          el.style.zIndex = '40';
-          el.classList.add('is-hold-move-ready');
-          try { navigator.vibrate?.(18); } catch { /* ignore */ }
-        }, HOLD_MOVE_MS);
+        moveReady = true;
+        el.style.zIndex = '40';
+        el.classList.add('is-hold-move-ready');
       }
 
       if (hasPlayer) {
@@ -390,5 +385,5 @@ export function attachTieredTokenHold(opts: TieredTokenHoldOptions): void {
 }
 
 export function formatHoldHintHtml(): string {
-  return escapeHtml('Drag up/down to scroll • Hold 0.25s to move • Hold 2s for note/profile');
+  return escapeHtml('Drag player immediately to move • Hold 2s for note/profile');
 }

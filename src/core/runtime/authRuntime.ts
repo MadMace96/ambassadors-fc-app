@@ -26,6 +26,7 @@ import { hasVisibleDrillContent } from '../../features/drills/index.ts';
 import { renderHomeWorkspaceView } from '../../features/home/index.ts';
 import { getPositionScopedVideosForPlayer, resolveMatchedRosterPlayerForVideos } from '../../features/videos/index.ts';
 import type { AppState } from '../appState.ts';
+import { saveLastFilmSubTab } from '../routePersistence.ts';
 import { showToast } from '../uiFeedback.ts';
 
 export interface AuthRuntimeDeps {
@@ -205,6 +206,7 @@ export function createAuthRuntime(state: AppState, deps: AuthRuntimeDeps) {
       getActiveFilmSubTab: () => state.activeFilmSubTab,
       setActiveFilmSubTab: (tab: 'club' | 'team' | 'drills') => {
         state.activeFilmSubTab = tab;
+        saveLastFilmSubTab(tab);
       },
       getActiveUrlInviteToken: () => state.activeUrlInviteToken,
       setActiveUrlInviteToken: (tok: string) => {

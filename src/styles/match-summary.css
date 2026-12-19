@@ -375,5 +375,6 @@ html[data-resolved-theme="dark"] .sb-match-brief-time {
   color: #cbd5e1;
 }
 .gd-summary-foot {
+  flex-wrap: wrap;
   padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }

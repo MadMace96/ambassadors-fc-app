@@ -372,9 +372,31 @@ export function renderLivePlayerMinutesView(summary: LivePlayerMinutesSummary): 
     '</div>';
 }
 
-export function renderPlayerMinutesInlineMeta(
+export function renderPlayerMinutesPctBadge(
   rawName: string,
   summary: LivePlayerMinutesSummary | null
+): string {
+  const key = String(rawName || '').trim().toLowerCase();
+  if (!key || !summary) return '';
+  const pct = summary.pctByKey.get(key) || 0;
+  const visStyle = summary.hasClockOrSubs ? '' : ' style="display:none;"';
+  return (
+    '<span class="gd-player-mins-pct gd-inline-pct" data-player-mins-inline-pct="' +
+    escapeHtml(key) +
+    '" data-player-mins-row-pct="' +
+    escapeHtml(key) +
+    '"' +
+    visStyle +
+    '>' +
+    pct +
+    '%</span>'
+  );
+}
+
+export function renderPlayerMinutesInlineMeta(
+  rawName: string,
+  summary: LivePlayerMinutesSummary | null,
+  opts?: { omitPct?: boolean }
 ): string {
   const key = String(rawName || '').trim().toLowerCase();
   if (!key || !summary) return '';
@@ -385,6 +407,8 @@ export function renderPlayerMinutesInlineMeta(
         .filter(([, s]) => s > 0)
         .sort((a, b) => b[1] - a[1])
     : [];
+  const omitPct = Boolean(opts?.omitPct);
+  if (omitPct && posEntries.length === 0) return '';
   const visStyle = summary.hasClockOrSubs ? '' : ' style="display:none;"';
   const posHtml = posEntries
     .map(
@@ -397,7 +421,7 @@ export function renderPlayerMinutesInlineMeta(
     .join('');
   return (
     '<div class="gd-card-mins-meta" data-player-mins-meta="' + escapeHtml(key) + '"' + visStyle + '>' +
-    '<span class="gd-player-mins-pct" data-player-mins-row-pct="' + escapeHtml(key) + '">' + pct + '%</span>' +
+    (omitPct ? '' : '<span class="gd-player-mins-pct" data-player-mins-row-pct="' + escapeHtml(key) + '">' + pct + '%</span>') +
     posHtml +
     '</div>'
   );
@@ -411,8 +435,14 @@ export function updateLivePlayerMinutesDom(summary: LivePlayerMinutesSummary): v
     el.textContent = formatPlayingTime(summary.secondsByKey.get(key) || 0);
     el.style.display = summary.hasClockOrSubs ? 'inline-flex' : 'none';
   });
+  document.querySelectorAll<HTMLElement>('[data-player-mins-inline-pct]').forEach(el => {
+    const key = (el.getAttribute('data-player-mins-inline-pct') || '').toLowerCase();
+    if (!key) return;
+    el.textContent = (summary.pctByKey.get(key) || 0) + '%';
+    el.style.display = summary.hasClockOrSubs ? 'inline-flex' : 'none';
+  });
   document.querySelectorAll<HTMLElement>('[data-player-mins-meta]').forEach(el => {
-    el.style.display = summary.hasClockOrSubs ? 'flex' : 'none';
+    el.style.display = summary.hasClockOrSubs && el.children.length > 0 ? 'flex' : 'none';
   });
   document.querySelectorAll<HTMLElement>('[data-player-mins-row-time]').forEach(el => {
     const key = (el.getAttribute('data-player-mins-row-time') || '').toLowerCase();

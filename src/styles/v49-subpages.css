@@ -1,0 +1,173 @@
+/* Club Hub & Profile Sub-Page Dropdown Parity + Swipe Feel */
+
+#tab-videos,
+#tab-profile {
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+#profileProgressSubTabs.film-subtabs-bar {
+  position: sticky;
+  top: var(--top-bar-bottom, 64px);
+  z-index: 38;
+}
+
+#profilePaneAccount.gd-panel-enter-next,
+#profilePaneProgress.gd-panel-enter-next,
+#profilePaneFeedback.gd-panel-enter-next,
+#profilePaneReflections.gd-panel-enter-next {
+  animation: gdSlideFromRight 0.18s ease-out;
+}
+
+#profilePaneAccount.gd-panel-enter-prev,
+#profilePaneProgress.gd-panel-enter-prev,
+#profilePaneFeedback.gd-panel-enter-prev,
+#profilePaneReflections.gd-panel-enter-prev {
+  animation: gdSlideFromLeft 0.18s ease-out;
+}
+
+@media (max-width: 780px) {
+  #profileProgressSubTabs.film-subtabs-bar {
+    position: sticky;
+    top: var(--top-bar-bottom, 64px);
+    z-index: 38;
+    display: block;
+    width: calc(100% + 32px);
+    margin: -18px -16px 18px;
+    padding: 8px 18px;
+    background: var(--afc-bg, #f8fafc);
+    border-top: 1px solid var(--afc-border);
+    border-bottom: 1px solid var(--afc-border);
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+  }
+
+  html[data-resolved-theme="dark"] #profileProgressSubTabs.film-subtabs-bar {
+    background: var(--dark-bg-page, #0b0f19);
+    border-top-color: var(--dark-border);
+    border-bottom-color: var(--dark-border);
+  }
+}
+
+html.mobile-preview-frame #profileProgressSubTabs.film-subtabs-bar {
+  position: sticky;
+  top: var(--top-bar-bottom, 64px);
+  z-index: 38;
+  display: block;
+  width: calc(100% + 32px);
+  margin: -18px -16px 18px;
+  padding: 8px 18px;
+  background: var(--afc-bg, #f8fafc);
+  border-top: 1px solid var(--afc-border);
+  border-bottom: 1px solid var(--afc-border);
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+}
+
+html.mobile-preview-frame[data-resolved-theme="dark"] #profileProgressSubTabs.film-subtabs-bar {
+  background: var(--dark-bg-page, #0b0f19);
+  border-top-color: var(--dark-border);
+  border-bottom-color: var(--dark-border);
+}
+
+.profile-pane-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-pane-item {
+  background: var(--afc-surface-muted, #f8fafc);
+  border: 1px solid var(--afc-border, #e2e8f0);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.profile-pane-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.profile-pane-item-date {
+  font-size: 0.72rem;
+  color: var(--afc-text-subtle, #64748b);
+  font-weight: 700;
+}
+
+.profile-pane-item-note {
+  font-size: 0.82rem;
+  color: var(--afc-text-primary, #1e293b);
+  line-height: 1.45;
+}
+
+.profile-pane-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--afc-text-subtle, #64748b);
+  border: 1px dashed var(--afc-border-strong, #cbd5e1);
+  border-radius: 10px;
+  background: var(--afc-surface-muted, #f8fafc);
+}
+
+html[data-resolved-theme="dark"] .profile-pane-item {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+html[data-resolved-theme="dark"] .profile-pane-item-note {
+  color: #e2e8f0;
+}
+
+html[data-resolved-theme="dark"] .profile-pane-item-date,
+html[data-resolved-theme="dark"] .profile-pane-empty {
+  color: #94a3b8;
+}
+
+html[data-resolved-theme="dark"] .profile-pane-empty {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #profilePaneAccount.gd-panel-enter-next,
+  #profilePaneProgress.gd-panel-enter-next,
+  #profilePaneFeedback.gd-panel-enter-next,
+  #profilePaneReflections.gd-panel-enter-next,
+  #profilePaneAccount.gd-panel-enter-prev,
+  #profilePaneProgress.gd-panel-enter-prev,
+  #profilePaneFeedback.gd-panel-enter-prev,
+  #profilePaneReflections.gd-panel-enter-prev,
+  #filmClubLibraryPane.gd-panel-enter-next,
+  #filmTeamLibraryPane.gd-panel-enter-next,
+  #filmDrillLibraryPane.gd-panel-enter-next,
+  #filmClubLibraryPane.gd-panel-enter-prev,
+  #filmTeamLibraryPane.gd-panel-enter-prev,
+  #filmDrillLibraryPane.gd-panel-enter-prev {
+    animation: none;
+  }
+}
+
+/* Full-width View Stats and Notes CTAs */
+.gd-halftime-cta-btn {
+  width: 100%;
+  min-height: 38px;
+  justify-content: center;
+  text-align: center;
+}
+.gd-banner-header-actions .gd-halftime-cta-btn {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  flex: 1 1 100%;
+  width: 100%;
+}
+#viewHalftimeNotesBtn {
+  flex: 1 1 100%;
+  width: 100%;
+}
+

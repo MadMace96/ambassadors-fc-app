@@ -2,6 +2,7 @@ import type { MatchCoachingNote, MatchNoteCategory } from '../../shared/contract
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
+import { detectMentionedPlayers, getNoteAssociatedPlayers, renderNoteAudioAndTagsHtml } from './playerNameMatcher.ts';
 
 export interface MatchNoteModalContext {
   getRosterPlayers: () => Array<{ name?: string; jerseyNumber?: string | number; positions?: string[] }>;
@@ -42,7 +43,7 @@ function getCurrentPositionForPlayer(playerName: string, lineups: Record<number,
 export function countNotesForPlayer(playerName: string, notes: MatchCoachingNote[] | undefined): number {
   const key = String(playerName || '').trim().toLowerCase();
   if (!key || !Array.isArray(notes) || notes.length === 0) return 0;
-  return notes.filter(n => String(n?.playerName || '').trim().toLowerCase() === key).length;
+  return notes.filter(n => getNoteAssociatedPlayers(n).some(p => p.toLowerCase() === key)).length;
 }
 
 export function renderPlayerNoteBadgeHtml(playerName: string, notes: MatchCoachingNote[] | undefined, pos = ''): string {
@@ -314,7 +315,10 @@ export function openMatchNoteModal(
       textEl.focus();
       return;
     }
-    const targetPlayer = sel.value;
+    const mentioned = detectMentionedPlayers(rawText, ctx.getRosterPlayers());
+    const explicit = sel.value;
+    const allTagged = Array.from(new Set([explicit, ...mentioned].filter(Boolean)));
+    const targetPlayer = explicit || mentioned[0] || '';
     const pos = targetPlayer
       ? (targetPlayer === cleanInitialName && initialPos ? initialPos : getCurrentPositionForPlayer(targetPlayer, ctx.getGameLineups(), half))
       : '';
@@ -322,13 +326,16 @@ export function openMatchNoteModal(
       ? {
           ...currentEditNote,
           playerName: targetPlayer,
+          playerNames: allTagged.length ? allTagged : undefined,
           category: targetPlayer ? (currentEditNote.category === 'team' ? 'work_on' : currentEditNote.category || 'work_on') : 'team',
           text: rawText,
+          needsTranscript: false,
           position: targetPlayer ? (pos || currentEditNote.position || undefined) : undefined
         }
       : {
           id: 'mn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           playerName: targetPlayer,
+          playerNames: allTagged.length ? allTagged : undefined,
           category: targetPlayer ? (initialCategory || 'work_on') : 'team',
           text: rawText,
           minute,
@@ -403,6 +410,7 @@ export function renderMatchNotesFeedView(params: {
                   '</div>' +
                 '</div>' +
                 '<div class="gd-note-feed-text">' + escapeHtml(n.text) + '</div>' +
+                renderNoteAudioAndTagsHtml(n) +
               '</div>'
             );
           }).join('') +
@@ -439,7 +447,7 @@ export function renderPlayerMatchNotesHistoryHtml(
   savedGames.forEach(g => {
     if (!g || !Array.isArray(g.matchNotes)) return;
     g.matchNotes.forEach((n: MatchCoachingNote) => {
-      if (!n || !n.text || String(n.playerName || '').trim().toLowerCase() !== key) return;
+      if (!n || !n.text || !getNoteAssociatedPlayers(n).some(p => p.toLowerCase() === key)) return;
       rows.push({
         date: String(g.date || ''),
         opponent: String(g.opponent || 'Opponent'),

@@ -320,11 +320,17 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
       if (!cat) return;
       const liveClockSecs = typeof ctx.getMatchClockSeconds === 'function' ? ctx.getMatchClockSeconds() : ctx.matchClockSeconds;
       const timestamp = captureLiveMatchTimestamp(liveClockSecs, ctx.matchClockInitialSeconds);
+      const quality =
+        cat === SHOT_ON_TARGET_CAT || cat === 'Foul Won'
+          ? 'positive'
+          : cat === 'Foul Committed'
+            ? 'negative'
+            : 'neutral';
       const nextTag: MatchStatTag = {
         id: 'mtag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         playerName: '',
         category: cat,
-        quality: cat === SHOT_ON_TARGET_CAT ? 'positive' : 'neutral',
+        quality,
         minute: timestamp,
         half: ctx.activeHalf,
         createdAt: Date.now()

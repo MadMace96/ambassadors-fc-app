@@ -1,12 +1,15 @@
 import type { MatchCoachingNote } from '../../shared/contracts.ts';
 import { formatClockSeconds } from './clock.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
+import { startOfflineAudioClipRecorder, type AudioClipRecorderHandle, type CapturedAudioClip } from './offlineAudioCapture.ts';
+import { detectMentionedPlayers, type RosterMatchCandidate } from './playerNameMatcher.ts';
 
 export interface VoiceHoldRecorderContext {
   buttonEl: HTMLButtonElement | null;
   getActiveHalf: () => number;
   getMatchClockSeconds: () => number;
   getAuthorName?: () => string;
+  getRosterPlayers?: () => RosterMatchCandidate[];
   onSaveVoiceNote: (note: MatchCoachingNote) => void;
   onFallbackOpenModal?: () => void;
   showToast?: (msg: string) => void;
@@ -84,6 +87,8 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   btn.dataset.voiceHoldBound = '1';
 
   let rec: SpeechRecLike | null = null;
+  let audioHandle: AudioClipRecorderHandle | null = null;
+  let audioStartToken = 0;
   let pointerActive = false;
   let dragging = false;
   let recording = false;
@@ -129,6 +134,11 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   };
 
   const abortRecQuietly = () => {
+    audioStartToken++;
+    if (audioHandle) {
+      audioHandle.cancel();
+      audioHandle = null;
+    }
     if (rec) {
       try {
         rec.onresult = null;
@@ -142,14 +152,14 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     }
   };
 
-  const commitCapturedNote = (shortPress: boolean) => {
+  const commitCapturedNote = (shortPress: boolean, clip: CapturedAudioClip | null = null) => {
     if (finalizeTimer) { clearTimeout(finalizeTimer); finalizeTimer = null; }
     if (savedThisSession) return;
-    const text = (finalTranscript + ' ' + interimTranscript).replace(/\s+/g, ' ').trim();
+    const rawText = (finalTranscript + ' ' + interimTranscript).replace(/\s+/g, ' ').trim();
     finalTranscript = '';
     interimTranscript = '';
     setIdleUi();
-    if (!text) {
+    if (!rawText && !clip) {
       ctx.showToast?.(
         shortPress
           ? 'Hold to record a voice note (or drag to move the button).'
@@ -158,6 +168,9 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
       return;
     }
     savedThisSession = true;
+    const text = rawText || 'Voice memo (tap play to review)';
+    const matchedPlayers = rawText ? detectMentionedPlayers(rawText, ctx.getRosterPlayers?.()) : [];
+    const primaryPlayer = matchedPlayers[0] || '';
     const half = ctx.getActiveHalf() === 2 ? 2 : 1;
     const secs = Math.max(0, Math.floor(ctx.getMatchClockSeconds() || 0));
     ctx.onSaveVoiceNote({
@@ -165,16 +178,34 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
       createdAt: Date.now(),
       half,
       minute: formatClockSeconds(secs),
-      playerName: '',
-      category: 'team',
+      playerName: primaryPlayer,
+      playerNames: matchedPlayers.length ? matchedPlayers : undefined,
+      category: primaryPlayer ? 'work_on' : 'team',
       text,
-      authorName: ctx.getAuthorName?.() || ''
+      authorName: ctx.getAuthorName?.() || '',
+      audioDataUrl: clip?.dataUrl,
+      audioMimeType: clip?.mimeType,
+      audioDurationMs: clip?.durationMs,
+      needsTranscript: !rawText && Boolean(clip)
     });
+  };
+
+  const finalizeWithAudio = async (shortPress: boolean) => {
+    if (savedThisSession) return;
+    const pendingAudio = audioHandle;
+    audioHandle = null;
+    audioStartToken++;
+    let clip: CapturedAudioClip | null = null;
+    if (pendingAudio) {
+      try { clip = await pendingAudio.stop(); } catch { clip = null; }
+    }
+    commitCapturedNote(shortPress, clip);
   };
 
   const startRecording = () => {
     if (!pointerActive || dragging || recording) return;
-    if (!SpeechRecCtor) {
+    const hasMediaRecorder = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined';
+    if (!SpeechRecCtor && !hasMediaRecorder) {
       pointerActive = false;
       setIdleUi();
       ctx.showToast?.('Voice recording is not supported here — opening note box.');
@@ -185,7 +216,21 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     savedThisSession = false;
     finalTranscript = '';
     interimTranscript = '';
-    setRecordingUi();
+    setRecordingUi(SpeechRecCtor ? '' : 'Recording');
+
+    if (hasMediaRecorder) {
+      const token = ++audioStartToken;
+      void startOfflineAudioClipRecorder().then(handle => {
+        if (!handle) return;
+        if (!recording || token !== audioStartToken) {
+          handle.cancel();
+          return;
+        }
+        audioHandle = handle;
+      });
+    }
+
+    if (!SpeechRecCtor) return;
     try {
       const nextRec: SpeechRecLike = new SpeechRecCtor();
       nextRec.lang = 'en-US';
@@ -211,12 +256,20 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
       nextRec.onerror = (ev: any) => {
         const code = String(ev?.error || '');
         const hadText = Boolean((finalTranscript + interimTranscript).trim());
+        const hasAudioFallback = Boolean(audioHandle);
+        if (rec) {
+          try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.stop(); } catch { /* ignore */ }
+          rec = null;
+        }
+        if (hasAudioFallback && !hadText && (code === 'network' || code === 'no-speech' || code === 'service-not-allowed')) {
+          return; // Keep offline audio recorder active while user is still holding
+        }
         recording = false;
-        abortRecQuietly();
-        if (hadText) {
-          commitCapturedNote(false);
+        if (hadText || hasAudioFallback) {
+          void finalizeWithAudio(false);
           return;
         }
+        abortRecQuietly();
         setIdleUi();
         if (code === 'aborted') return;
         if (code === 'no-speech') {
@@ -224,27 +277,27 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
         } else if (code === 'audio-capture') {
           ctx.showToast?.('No microphone found on this device. Opening note box.');
           ctx.onFallbackOpenModal?.();
-        } else if (code === 'network') {
-          ctx.showToast?.('Voice recognition needs an internet connection. Opening note box.');
-          ctx.onFallbackOpenModal?.();
         } else if (code === 'not-allowed' || code === 'service-not-allowed') {
           ctx.showToast?.('Microphone permission is blocked. Allow microphone access or type your note.');
           ctx.onFallbackOpenModal?.();
         } else {
-          ctx.showToast?.('Could not access microphone. Allow microphone access and try again.');
+          ctx.showToast?.('Voice recognition unavailable — opening note box.');
+          ctx.onFallbackOpenModal?.();
         }
       };
       nextRec.onend = () => {
         rec = null;
-        if (!recording && !dragging) commitCapturedNote(false);
+        if (!recording && !dragging) void finalizeWithAudio(false);
       };
       rec = nextRec;
       nextRec.start();
     } catch {
-      recording = false;
       rec = null;
-      setIdleUi();
-      ctx.showToast?.('Voice recording could not start on this device.');
+      if (!audioHandle) {
+        recording = false;
+        setIdleUi();
+        ctx.showToast?.('Voice recording could not start on this device.');
+      }
     }
   };
 
@@ -304,18 +357,21 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     }
 
     if (!rec) {
-      commitCapturedNote(false);
+      void finalizeWithAudio(false);
       return;
     }
     try {
       rec.stop();
     } catch {
-      commitCapturedNote(false);
+      void finalizeWithAudio(false);
       return;
     }
     finalizeTimer = setTimeout(() => {
-      abortRecQuietly();
-      commitCapturedNote(false);
+      if (rec) {
+        try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.stop(); } catch { /* ignore */ }
+        rec = null;
+      }
+      void finalizeWithAudio(false);
     }, FINALIZE_GRACE_MS);
   };
 

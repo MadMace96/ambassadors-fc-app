@@ -33,6 +33,13 @@ export const SHOT_ON_TARGET_CAT = 'Shot on Target';
 export const GOAL_KICK_CAT = 'Goal Kick';
 export const CORNER_KICK_CAT = 'Corner Kick';
 
+export const CORNER_KICK_OPTIONS = [
+  { id: 'att_left', label: 'Attacking Left', short: 'Att L', x: 3.5, y: 3.5, pitchZone: 'Attacking Left Corner' },
+  { id: 'att_right', label: 'Attacking Right', short: 'Att R', x: 96.5, y: 3.5, pitchZone: 'Attacking Right Corner' },
+  { id: 'def_left', label: 'Defensive Left', short: 'Def L', x: 3.5, y: 96.5, pitchZone: 'Defensive Left Corner' },
+  { id: 'def_right', label: 'Defensive Right', short: 'Def R', x: 96.5, y: 96.5, pitchZone: 'Defensive Right Corner' }
+] as const;
+
 export function isPlottableCategory(category: string): boolean {
   return (
     isTurnoverCategory(category) ||
@@ -248,15 +255,49 @@ export function syncStatPitchPopupModal(
 
   const headerTitle = pendingTag ? 'Click Where Event Happened' : 'Match Field Map (' + visiblePins.length + ')';
 
+  const isPendingCorner = Boolean(pendingTag && pendingTag.category === CORNER_KICK_CAT);
+  const cornerTargetsHtml = isPendingCorner
+    ? CORNER_KICK_OPTIONS.map(
+        c =>
+          '<button type="button" class="stat-pitch-corner-target" data-corner-id="' +
+          c.id +
+          '" style="left:' +
+          c.x +
+          '%;top:' +
+          c.y +
+          '%;" title="' +
+          escapeHtml(c.label) +
+          '" aria-label="Select ' +
+          escapeHtml(c.label) +
+          ' corner">' +
+          escapeHtml(c.short) +
+          '</button>'
+      ).join('')
+    : '';
+  const cornerGridHtml = isPendingCorner
+    ? '<div class="stat-pitch-corner-grid" role="group" aria-label="Select corner kick location">' +
+        CORNER_KICK_OPTIONS.map(
+          c =>
+            '<button type="button" class="stat-pitch-corner-btn" data-corner-id="' +
+            c.id +
+            '">' +
+            escapeHtml(c.label) +
+            '</button>'
+        ).join('') +
+      '</div>'
+    : '';
+
   const topControlsHtml = pendingTag
     ? '<div class="stat-pitch-pending-banner">' +
         '<span>Logged <strong>' + escapeHtml(pendingTag.category) + '</strong>' +
           (pendingTag.minute ? ' (' + escapeHtml(pendingTag.minute) + ')' : '') +
-          (requiredThird
-            ? ' &mdash; click inside the highlighted <strong>' + escapeHtml(requiredThird.label) + '</strong>'
-            : ' &mdash; tap roughly where it happened on the field') +
+          (isPendingCorner
+            ? ' &mdash; choose one of the <strong>4 corner kick locations</strong>'
+            : requiredThird
+              ? ' &mdash; click inside the highlighted <strong>' + escapeHtml(requiredThird.label) + '</strong>'
+              : ' &mdash; tap roughly where it happened on the field') +
         '</span>' +
-      '</div>'
+      '</div>' + cornerGridHtml
     : '<div class="stat-pitch-controls-bar">' +
         '<div class="stat-pitch-select-field">' +
           '<label class="stat-pitch-select-label" for="statPitchStatFilterSelect">Stats</label>' +
@@ -312,6 +353,7 @@ export function syncStatPitchPopupModal(
           '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'mid' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:46%;">MIDDLE THIRD</div>' +
           '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'def' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:77%;">DEFENSIVE THIRD &darr;</div>' +
           pinsHtml +
+          cornerTargetsHtml +
           (!pendingTag && visiblePins.length === 0
             ? '<div class="stat-pitch-empty-hint">No field locations match the selected stat and time period.</div>'
             : '') +
@@ -378,10 +420,25 @@ export function syncStatPitchPopupModal(
     callbacks.onUpdateState({ selectedTagId: null, pendingTagId: null });
   });
 
+  backdrop.querySelectorAll<HTMLButtonElement>('[data-corner-id]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!state.pendingTagId) return;
+      const cornerId = btn.getAttribute('data-corner-id') || '';
+      const corner = CORNER_KICK_OPTIONS.find(c => c.id === cornerId);
+      if (!corner) return;
+      callbacks.onAssignTagCoords(state.pendingTagId, {
+        x: corner.x,
+        y: corner.y,
+        pitchZone: corner.pitchZone
+      });
+    });
+  });
+
   const surface = backdrop.querySelector('#statPitchInteractiveSurface') as HTMLElement | null;
   if (surface) {
     surface.addEventListener('click', (e: MouseEvent) => {
-      if (!state.pendingTagId) return;
+      if (!state.pendingTagId || isPendingCorner) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.stat-pitch-marker')) return;
       const rect = surface.getBoundingClientRect();

@@ -78,6 +78,8 @@ export interface FeedbackLogEntry {
   author: string;
   category: string;
   note: string;
+  visibility?: 'private' | 'public';
+  sourceGameId?: string;
 }
 
 export interface AttendanceHistoryEntry {
@@ -242,6 +244,7 @@ export type MatchNoteCategory = 'strength' | 'work_on' | 'sub_reason' | 'rotatio
 export interface MatchCoachingNote {
   id: string;
   playerName: string;
+  playerNames?: string[];
   category: MatchNoteCategory;
   text: string;
   minute: string;
@@ -249,6 +252,10 @@ export interface MatchCoachingNote {
   position?: string;
   tags?: string[];
   authorName?: string;
+  audioDataUrl?: string;
+  audioMimeType?: string;
+  audioDurationMs?: number;
+  needsTranscript?: boolean;
   createdAt: number;
 }
 

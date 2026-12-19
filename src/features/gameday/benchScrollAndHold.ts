@@ -98,7 +98,12 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
     const initMeta = resolveHoldMeta(el);
     if (!initMeta?.playerName) return;
     el.classList.add('is-hold-target');
-    if (allowMove) el.setAttribute('draggable', 'false');
+    if (allowMove) {
+      el.setAttribute('draggable', 'false');
+      el.dataset.gdAllowMove = '1';
+    } else {
+      delete el.dataset.gdAllowMove;
+    }
     if (allowMove && armedBenchPlayer && initMeta.playerName === armedBenchPlayer) {
       el.classList.add('is-bench-armed');
     }
@@ -111,6 +116,7 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
     let moveReady = false;
     let draggingGhost = false;
     let menuFired = false;
+    let isMousePress = false;
     let lastTouchAt = 0;
     let ghost: HTMLDivElement | null = null;
 
@@ -136,28 +142,37 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
       active = false;
       moveReady = false;
       draggingGhost = false;
+      isMousePress = false;
     };
 
-    const startPress = (target: EventTarget | null, x: number, y: number) => {
+    const startPress = (target: EventTarget | null, x: number, y: number, fromMouse: boolean) => {
       if ((target as HTMLElement | null)?.closest(IGNORE_BENCH_CONTROLS_SEL)) return;
       const meta = resolveHoldMeta(el);
       if (!meta?.playerName) return;
       resetAll();
       active = true;
       menuFired = false;
+      isMousePress = fromMouse;
       startX = x;
       startY = y;
       el.classList.add('is-hold-pressing');
 
       if (allowMove) {
-        moveTimer = setTimeout(() => {
-          moveTimer = null;
-          if (!active) return;
+        if (fromMouse) {
+          // Immediate click-and-drag on mouse press with no 0.25s delay.
           moveReady = true;
           if (scrollEl) scrollEl.dataset.gdMoveActive = '1';
           el.classList.add('is-hold-move-ready');
-          vibrate(18);
-        }, HOLD_MOVE_MS);
+        } else {
+          moveTimer = setTimeout(() => {
+            moveTimer = null;
+            if (!active) return;
+            moveReady = true;
+            if (scrollEl) scrollEl.dataset.gdMoveActive = '1';
+            el.classList.add('is-hold-move-ready');
+            vibrate(18);
+          }, HOLD_MOVE_MS);
+        }
       }
 
       menuTimer = setTimeout(() => {
@@ -190,7 +205,8 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
         return;
       }
 
-      if (allowMove && !draggingGhost && dist > MOVE_CANCEL_PX) {
+      const dragThreshold = isMousePress ? 4 : MOVE_CANCEL_PX;
+      if (allowMove && !draggingGhost && dist > dragThreshold) {
         draggingGhost = true;
         if (menuTimer) { clearTimeout(menuTimer); menuTimer = null; }
         const meta = resolveHoldMeta(el);
@@ -213,6 +229,7 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
       const wasMoveReady = moveReady;
       const wasDragging = draggingGhost;
       const wasMenu = menuFired;
+      const wasMouse = isMousePress;
       const meta = resolveHoldMeta(el);
       const pt = 'changedTouches' in e ? e.changedTouches?.[0] : (e as MouseEvent);
       detachWindowListeners();
@@ -239,7 +256,8 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
         return;
       }
 
-      if (allowMove && wasMoveReady) {
+      // Single tap/click on a moveable player arms them to tap-to-place on the field.
+      if (allowMove && (wasMoveReady || wasMouse)) {
         markGestureHandled();
         const nextArmed = armedBenchPlayer === meta.playerName ? null : meta.playerName;
         setArmedBenchPlayer(nextArmed);
@@ -271,7 +289,7 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
       if (e.button !== 0 || Date.now() - lastTouchAt < 500) return;
       if ((e.target as HTMLElement | null)?.closest(IGNORE_BENCH_CONTROLS_SEL)) return;
       e.preventDefault();
-      startPress(e.target, e.clientX, e.clientY);
+      startPress(e.target, e.clientX, e.clientY, true);
       if (active) {
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onEnd);
@@ -286,7 +304,7 @@ export function bindTieredBenchRosterGestures(params: TieredBenchGesturesParams)
         const pt = e.touches[0];
         if (!pt) return;
         lastTouchAt = Date.now();
-        startPress(e.target, pt.clientX, pt.clientY);
+        startPress(e.target, pt.clientX, pt.clientY, false);
         if (active) {
           window.addEventListener('touchmove', onMove, { passive: false });
           window.addEventListener('touchend', onEnd, { passive: true });

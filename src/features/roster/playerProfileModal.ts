@@ -159,7 +159,11 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
         footBadgeEl.style.display = 'none';
       }
     }
-    if (fbCountEl) fbCountEl.textContent = String((player.feedbackLog || []).length);
+    if (fbCountEl) {
+      const fbAll = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
+      const fbVisible = isPlayerRole ? fbAll.filter((f: any) => f?.visibility !== 'private') : fbAll;
+      fbCountEl.textContent = String(fbVisible.length);
+    }
     if (attChipEl) attChipEl.textContent = stats.total > 0 ? stats.rate + '%' : '—';
     if (revCountEl) {
       const ratedWindows = EVAL_WINDOW_META.filter(
@@ -266,8 +270,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     id: 'profilePositionMultiSelectBtn',
     selected: initialPositions,
     disabled: isPlayerRole,
-    placeholder: 'Select positions...',
-    title: 'Player Positions',
+    placeholder: 'Select primary & secondary positions...',
+    title: 'Primary & Secondary Positions',
     onChange: nextPos => {
       if (posInp) posInp.value = nextPos.join(', ');
       renderPlayerDepthChartEditor({ player, positions: nextPos, currentUserRole });

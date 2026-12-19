@@ -10,7 +10,7 @@ import {
 import { buildWholeScreenClockBoxHtml } from '../gameday/endHalfWorkflow.ts';
 import { isGameDayReadOnly } from '../gameday/gamedayBannerUi.ts';
 import { getEligibleGameDayPlayers } from '../gameday/pitchRenderer.ts';
-import { formatPlayingTime, renderPlayerMinutesInlineMeta } from '../gameday/playerMinutes.ts';
+import { formatPlayingTime, renderPlayerMinutesInlineMeta, renderPlayerMinutesPctBadge } from '../gameday/playerMinutes.ts';
 import { bindMatchNoteTriggers, countNotesForPlayer, renderPlayerNoteBadgeHtml } from '../gameday/matchNotes.ts';
 import {
   bindBenchInfoPopover,
@@ -324,7 +324,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                       '<div class="lf-gd-card-name-wrap">' +
                         jerseyHtml +
                         '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(p.name || '')) + '</span>' +
-                        renderMinsBadge(p.name) + noteBadge(p.name) +
+                        renderMinsBadge(p.name) + renderPlayerMinutesPctBadge(p.name, liveMins) + noteBadge(p.name) +
                       '</div>' +
                       '<div class="lf-gd-card-tags">' +
                         callUpTag + fitBadge +
@@ -332,7 +332,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                         attHtml(p.name, true) +
                       '</div>' +
                     '</div>' +
-                    renderPlayerMinutesInlineMeta(p.name, liveMins) +
+                    renderPlayerMinutesInlineMeta(p.name, liveMins, { omitPct: true }) +
                   '</div>'
                 );
               })
@@ -351,14 +351,14 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                         '<span class="lf-gd-onpitch-name" title="' + escapeHtml(t.playerName) + '">' +
                           '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' +
                           '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(t.playerName)) + '</span>' +
-                          renderMinsBadge(t.playerName) + noteBadge(t.playerName, t.pos) +
+                          renderMinsBadge(t.playerName) + renderPlayerMinutesPctBadge(t.playerName, liveMins) + noteBadge(t.playerName, t.pos) +
                         '</span>' +
                         '<div class="gd-squad-att-actions">' +
                           (isReadOnly ? '' : '<button type="button" class="btn btn-outline btn-sm lf-game-unassign-btn" data-tok-id="' + escapeHtml(t.id) + '" style="padding:2px 6px;font-size:0.64rem;">Bench</button>') +
                           attHtml(t.playerName, true) +
                         '</div>' +
                       '</div>' +
-                      renderPlayerMinutesInlineMeta(t.playerName, liveMins) +
+                      renderPlayerMinutesInlineMeta(t.playerName, liveMins, { omitPct: true }) +
                     '</div>'
                 )
                 .join('')

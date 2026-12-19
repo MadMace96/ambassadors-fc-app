@@ -1,3 +1,5 @@
+import { bindHorizontalSwipeNav, triggerPaneSlideAnimation } from '../../shared/utils/swipeNav.ts';
+
 export type ClubHubSubTab = 'club' | 'team' | 'drills';
 
 const CLUB_HUB_SUBTAB_LABELS: Record<ClubHubSubTab, string> = {
@@ -21,7 +23,7 @@ function ensureFilmDropdownListeners(): void {
 
   document.addEventListener('click', e => {
     const target = e.target as Node | null;
-    const dropdown = document.querySelector('.film-subtab-dropdown');
+    const dropdown = document.querySelector('#filmLibrarySubTabs .film-subtab-dropdown');
     if (dropdown && target && dropdown.contains(target)) return;
     setFilmDropdownOpen(false);
   });
@@ -29,6 +31,17 @@ function ensureFilmDropdownListeners(): void {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') setFilmDropdownOpen(false);
   });
+}
+
+let latestClubHubNav: {
+  activeSub: ClubHubSubTab;
+  available: ClubHubSubTab[];
+  onSelect: (tab: ClubHubSubTab) => void;
+} | null = null;
+
+function animateClubHubPane(tab: ClubHubSubTab, direction: 'next' | 'prev'): void {
+  const paneId = tab === 'team' ? 'filmTeamLibraryPane' : tab === 'drills' ? 'filmDrillLibraryPane' : 'filmClubLibraryPane';
+  triggerPaneSlideAnimation(document.getElementById(paneId), direction);
 }
 
 export function syncFilmSubTabsView(opts: {
@@ -130,5 +143,26 @@ export function syncFilmSubTabsView(opts: {
   if (clubPane) clubPane.style.display = effectiveSub === 'club' ? 'block' : 'none';
   if (teamPane) teamPane.style.display = effectiveSub === 'team' ? 'block' : 'none';
   if (drillsPane) drillsPane.style.display = canDrills && effectiveSub === 'drills' ? 'block' : 'none';
+
+  latestClubHubNav = {
+    activeSub: effectiveSub,
+    available: canDrills ? ['club', 'team', 'drills'] : ['club', 'team'],
+    onSelect: opts.onSelectSubTab
+  };
+
+  const section = document.getElementById('tab-videos');
+  if (section) {
+    bindHorizontalSwipeNav<ClubHubSubTab>({
+      rootEl: section,
+      getAvailable: () => (latestClubHubNav ? latestClubHubNav.available : []),
+      getCurrent: () => (latestClubHubNav ? latestClubHubNav.activeSub : 'club'),
+      onStep: (nextTab, direction) => {
+        if (!latestClubHubNav) return;
+        latestClubHubNav.onSelect(nextTab);
+        animateClubHubPane(nextTab, direction);
+        window.scrollTo({ top: Math.min(window.scrollY, 140), behavior: 'smooth' });
+      }
+    });
+  }
 }
 

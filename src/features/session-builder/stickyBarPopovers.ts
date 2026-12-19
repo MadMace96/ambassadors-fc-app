@@ -1,4 +1,6 @@
 import { closeTransientOverlayModals } from './topBarContextUi.ts';
+import { loadLastGamedaySubpage, saveLastGamedaySubpage } from '../../core/routePersistence.ts';
+import { bindGamedaySwipeNavigation } from './gamedaySwipeNav.ts';
 
 export interface StickyBarPopoverHandlersOptions {
   closeSessionBuilderModal: () => void;
@@ -114,6 +116,7 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
   if (gamedaySubpagesRestrictedForTM && pageKey === 'notes') {
     pageKey = 'stats';
   }
+  saveLastGamedaySubpage(pageKey);
 
   document.querySelectorAll<HTMLElement>('.gameday-subpage-panel').forEach(panel => {
     panel.classList.toggle('active', panel.getAttribute('data-gameday-panel') === pageKey);
@@ -228,8 +231,15 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   });
 
-  const activeGdMenu = document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active');
-  setActiveGamedaySubpage(activeGdMenu?.getAttribute('data-gameday-page') || 'lineup');
+  const savedGdPage = loadLastGamedaySubpage();
+  setActiveGamedaySubpage(gamedaySubpagesRestrictedForTM && savedGdPage === 'notes' ? 'stats' : savedGdPage);
+
+  bindGamedaySwipeNavigation({
+    getAvailablePages: () => (gamedaySubpagesRestrictedForTM ? ['lineup', 'stats'] : ['lineup', 'stats', 'notes']),
+    getCurrentPage: () =>
+      document.querySelector('.gameday-subpage-panel.active')?.getAttribute('data-gameday-panel') || 'lineup',
+    setPage: pageKey => setActiveGamedaySubpage(pageKey)
+  });
 
   const newBlankGameBtn = document.getElementById('newBlankGameBtn');
   if (newBlankGameBtn) {

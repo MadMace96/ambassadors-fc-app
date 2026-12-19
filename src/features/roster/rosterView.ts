@@ -387,7 +387,15 @@ export function renderRosterView(ctx: RosterViewContext): void {
       const cleanSelected = (Array.isArray(player.positions) ? player.positions : []).filter(
         (pos: string) => !isTrainOnlyPositionToken(pos)
       );
-      let latestPositions = [...cleanSelected];
+      const existingPrimary = cleanSelected[0] ? [cleanSelected[0]] : [];
+      const preservedSecondaries = cleanSelected.slice(1);
+      const mergeWithSecondaries = (picked: string[]) => {
+        const nextPrimary = picked[0] ? String(picked[0]).trim().toUpperCase() : '';
+        return nextPrimary
+          ? [nextPrimary, ...preservedSecondaries.filter(p => p !== nextPrimary)]
+          : [...preservedSecondaries];
+      };
+      let latestPrimaryPick = [...existingPrimary];
       let changed = false;
       let committedOnDone = false;
       const commitPositions = (nextPos: string[], showConfirmation: boolean) => {
@@ -404,33 +412,32 @@ export function renderRosterView(ctx: RosterViewContext): void {
         renderGamePitch();
         if (showConfirmation) {
           const shortName = formatPlayerShortName(livePlayer.name);
-          showToast('Saved positions for ' + shortName + (nextPos.length ? ': ' + nextPos.join(', ') : ' (Cleared)'));
+          showToast('Saved primary position for ' + shortName + (nextPos[0] ? ': ' + nextPos[0] : ' (Cleared)'));
         }
       };
       openPositionMultiSelectMenu({
         anchorBtn: btn,
-        title: formatPlayerShortName(player.name) + ' • Positions',
-        selected: cleanSelected,
-        onChange: nextPos => {
+        title: formatPlayerShortName(player.name) + ' • Primary Position',
+        selected: existingPrimary,
+        maxSelections: 1,
+        onChange: nextPick => {
           changed = true;
-          latestPositions = [...nextPos];
+          latestPrimaryPick = [...nextPick];
           const labelSpan = btn.querySelector('.pos-dd-inline-label');
-          const nextLabel = nextPos.length ? nextPos.join('/') : (isTrainOnlyPlayer(player) ? 'Train Only' : 'Unassigned');
-          if (labelSpan) labelSpan.textContent = nextLabel;
-          btn.classList.toggle('is-empty', nextPos.length === 0);
+          const nextPrimary = nextPick[0] || '';
+          if (labelSpan) labelSpan.textContent = nextPrimary || (isTrainOnlyPlayer(player) ? 'Train Only' : 'Unassigned');
+          btn.classList.toggle('is-empty', !nextPrimary);
         },
-        onDone: finalPos => {
+        onDone: finalPick => {
           committedOnDone = true;
-          latestPositions = [...finalPos];
-          const isDiff = finalPos.join('|') !== cleanSelected.join('|');
-          if (changed || isDiff) {
-            commitPositions(finalPos, true);
+          latestPrimaryPick = [...finalPick];
+          const merged = mergeWithSecondaries(finalPick);
+          if (changed || merged.join('|') !== cleanSelected.join('|')) {
+            commitPositions(merged, true);
           }
         },
         onClose: () => {
-          if (changed && !committedOnDone) {
-            commitPositions(latestPositions, false);
-          }
+          if (changed && !committedOnDone) commitPositions(mergeWithSecondaries(latestPrimaryPick), false);
         }
       });
     };

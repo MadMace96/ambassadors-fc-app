@@ -16,6 +16,7 @@ export interface AttendanceStatsSummary {
   excused: number;
   unexcused: number;
   rate: number;
+  currentStreak: number;
   history: Array<Record<string, any>>;
 }
 
@@ -32,9 +33,16 @@ export function getPlayerAttendanceStats(player: Record<string, any>): Attendanc
     else unexcused++;
   });
 
+  const sorted = [...history].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  let currentStreak = 0;
+  for (const entry of sorted) {
+    if (entry.status === 'present') currentStreak++;
+    else break;
+  }
+
   const total = present + excused + unexcused;
   const rate = total > 0 ? Math.round((present / total) * 100) : 100;
-  return { total, present, excused, unexcused, rate, history };
+  return { total, present, excused, unexcused, rate, currentStreak, history };
 }
 
 export function recordEventAttendanceSnapshot(

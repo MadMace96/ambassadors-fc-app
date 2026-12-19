@@ -243,5 +243,7 @@ export const MATCH_STAT_TAG_CATEGORIES: Array<{
   { key: 'turnover_att', label: 'Turnover — Attacking Third', highLeverage: false },
   { key: 'shot_on_target', label: 'Shot on Target', highLeverage: true },
   { key: 'goal_kick', label: 'Goal Kick', highLeverage: false },
-  { key: 'corner_kick', label: 'Corner Kick', highLeverage: false }
+  { key: 'corner_kick', label: 'Corner Kick', highLeverage: false },
+  { key: 'foul_committed', label: 'Foul Committed', highLeverage: false },
+  { key: 'foul_won', label: 'Foul Won', highLeverage: false }
 ];

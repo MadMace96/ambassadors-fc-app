@@ -186,7 +186,11 @@ export function openPositionMultiSelectMenu(opts: {
         '</div>' +
       '</div>' +
       '<div class="pos-dd-footer">' +
-        '<span class="pos-dd-hint">First selected = Primary position</span>' +
+        '<span class="pos-dd-hint">' +
+          (maxSelections === 1
+            ? 'Secondary positions can be set in the player profile'
+            : 'First selected = Primary position • Others = Secondary') +
+        '</span>' +
         '<button type="button" class="btn btn-primary btn-sm pos-dd-done-btn">Done</button>' +
       '</div>';
 

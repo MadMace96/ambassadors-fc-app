@@ -14,6 +14,7 @@ import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
+import { resolveInitialBootRoute } from './routePersistence.ts';
 import type { ClubActivityNotification, MatchCoachingNote, MatchStatTag, TeamFilmLinkRecord } from '../shared/contracts.ts';
 
 export interface AppState {
@@ -178,11 +179,9 @@ function ensureDefaultDrillsPresent(drillLibrary: any[]): void {
 export function createInitialAppState(): AppState {
   const initialOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const { app, auth, db } = initFirebaseClient(initialOffline);
-  const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'profile', 'settings']);
-  const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
-  const initialFilmSubTab: 'club' | 'team' | 'drills' = rawTabParam === 'drills' ? 'drills' : 'club';
-  const resolvedTabParam = rawTabParam === 'home' ? 'calendar' : rawTabParam === 'drills' ? 'videos' : rawTabParam;
-  const initialBootTab = allowedBootTabs.has(resolvedTabParam) ? resolvedTabParam : 'calendar';
+  const initialRoute = resolveInitialBootRoute();
+  const initialFilmSubTab: 'club' | 'team' | 'drills' = initialRoute.filmSubTab;
+  const initialBootTab = initialRoute.tab;
 
   try {
     localStorage.setItem('afc_drills_google_sheet_id', DRILLS_GOOGLE_SHEET_ID);

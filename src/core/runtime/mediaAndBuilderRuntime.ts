@@ -1,3 +1,4 @@
+import { saveLastFilmSubTab } from '../routePersistence.ts';
 import {
   appendRecentDrillTagsMemory,
   applyCachedMediaToDrillLibrary,
@@ -559,14 +560,17 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   function renderVideoLibrary() {
     const canAccessDrills =
-      state.isClubAdmin || state.currentUserRole === 'Head Coach' || state.currentUserRole === 'Assistant Coach';
+      state.isClubAdmin ||
+      state.currentUserRole === 'Head Coach' ||
+      state.currentUserRole === 'Assistant Coach' ||
+      (state.currentUserRole === 'Team Manager' && Boolean(state.userLibraryAccess?.drills));
     const drillsCount = (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length;
     renderFilmWorkspaceView({
       activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
       currentUserRole: state.currentUserRole, rosterPlayers: state.rosterPlayers, teamFilmLinks: state.teamFilmLinks,
       userAccessRegistry: state.userAccessRegistry, publishActivityNotification: deps.publishActivityNotification,
       deletedTeamFilmIds: state.deletedTeamFilmIds, activeFilmSubTab: state.activeFilmSubTab,
-      setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; },
+      setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; saveLastFilmSubTab(tab); },
       canAccessDrills, drillsCount,
       onSubTabChanged: tab => {
         if (tab === 'drills' && canAccessDrills) {

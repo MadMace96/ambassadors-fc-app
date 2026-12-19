@@ -35,30 +35,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 8px 12px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 8px 10px;
   margin-bottom: 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-}
-@media (max-width: 640px) {
-  .inbox-page-card {
-    padding: 14px;
-  }
+  overflow-x: auto;
 }
 .inbox-select-all-control {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 32px;
-  padding: 2px 6px 2px 2px;
+  padding: 2px 4px 2px 0;
   font-size: 0.82rem;
   font-weight: 800;
   color: #1e293b;
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .inbox-checkbox {
   width: 18px;
@@ -71,8 +69,31 @@
 .inbox-toolbar-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .inbox-page-card {
+    padding: 14px;
+  }
+  .inbox-toolbar {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .inbox-select-all-control {
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+  .inbox-toolbar-actions {
+    gap: 5px;
+  }
+  .inbox-toolbar-actions .btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    min-height: 30px;
+  }
 }
 .inbox-delete-btn:disabled {
   opacity: 0.48;

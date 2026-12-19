@@ -37,6 +37,7 @@ export interface EndHalfWorkflowContext {
     confirmBtnClass?: string;
     onConfirm?: () => void;
   }) => void;
+  onAfterHalfTimeSaved?: () => void;
   onAfterFullTimeSaved?: () => void;
   showToast: (msg: string) => void;
 }
@@ -68,6 +69,12 @@ export function syncEndHalfButtonsView(activeHalf: number, completedHalves: numb
     lfBtn.style.display = readOnly ? 'none' : '';
     lfBtn.classList.toggle('is-half-saved', done);
   }
+
+  const h1Done = completedHalves.includes(1);
+  ['viewHalftimeStatsBtn', 'viewHalftimeNotesBtn'].forEach(id => {
+    const htBtn = document.getElementById(id) as HTMLButtonElement | null;
+    if (htBtn) htBtn.style.display = h1Done ? 'inline-flex' : 'none';
+  });
 }
 
 export function buildWholeScreenClockBoxHtml(clockState: { seconds: number; isRunning: boolean }, activeHalf: number): string {
@@ -176,6 +183,7 @@ export function openEndHalfConfirmWorkflow(ctx: EndHalfWorkflowContext): void {
         ctx.showToast(
           '1st Half ended & saved (' + formatClockSeconds(recordedSecs) + ', ' + subLogs.length + ' logs, ' + statTags.length + ' stats). Ready for 2nd Half!'
         );
+        ctx.onAfterHalfTimeSaved?.();
       } else {
         ctx.showToast(
           '2nd Half ended & match saved (' + subLogs.length + ' sub/pos logs, ' + statTags.length + ' stats)!'

@@ -260,9 +260,9 @@ html[data-resolved-theme="dark"] .gd-stats-subtitle {
 .gd-banner-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: center;
   justify-content: flex-end;
-  flex: 1 1 540px;
+  flex: 0 1 auto;
   gap: 10px;
 }
 .gd-match-clock-box {
@@ -280,17 +280,18 @@ html[data-resolved-theme="dark"] .gd-stats-subtitle {
   box-sizing: border-box;
 }
 .gd-score-box {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  flex: 1 1 225px;
+  justify-content: center;
+  flex: 0 0 auto;
   gap: 10px;
   background: #0f172a;
   color: #ffffff;
   padding: 6px 14px;
   border-radius: 10px;
   border: 1px solid #334155;
-  min-width: 225px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
   box-sizing: border-box;
 }
@@ -308,10 +309,10 @@ html[data-resolved-theme="dark"] .gd-score-box {
   flex-shrink: 0;
 }
 .gd-score-values {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  flex: 1 1 auto;
+  justify-content: center;
+  flex: 0 0 auto;
   gap: 8px;
 }
 .gd-score-team {
@@ -325,9 +326,9 @@ html[data-resolved-theme="dark"] .gd-score-box {
   color: #6ee7b7;
 }
 .gd-score-input {
-  width: 60px;
-  flex: 1 1 52px;
-  max-width: 80px;
+  width: 56px;
+  flex: 0 0 56px;
+  max-width: 64px;
   height: 34px;
   font-family: monospace;
   font-variant-numeric: tabular-nums;
@@ -431,8 +432,15 @@ html[data-resolved-theme="dark"] .gd-score-box {
     padding: 6px 10px;
     gap: 5px;
   }
+  .gd-score-box {
+    justify-content: center;
+    gap: 10px;
+    padding: 6px 12px;
+  }
   .gd-score-input {
-    max-width: none;
+    width: 52px;
+    flex: 0 0 52px;
+    max-width: 60px;
     font-size: 1.08rem;
     height: 32px;
   }

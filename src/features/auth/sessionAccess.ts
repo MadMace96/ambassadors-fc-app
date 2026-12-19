@@ -1,5 +1,5 @@
 import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts'; import { clearPreviewedPlayer, getPreviewedPlayer } from '../../core/playerPreview.ts';
-import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts'; import { clearSavedRouteState, resolvePreferredTeam, saveLastActiveTab } from '../../core/routePersistence.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
 import {
@@ -486,8 +486,7 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ) {
     tabKey = 'calendar';
   }
-  ctx.setActiveTabKey(tabKey);
-  notifyNavigationTabChanged(tabKey);
+  ctx.setActiveTabKey(tabKey); saveLastActiveTab(tabKey); notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
@@ -684,9 +683,8 @@ export function enterWorkspaceAsCoachTask(
   ctx.attachFirestoreClubSync();
   const userTeams = ctx.getUserTeams();
   const activeAfterAccess = ctx.getActiveTeamName();
-  const paramTeam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('team') || '').trim() : '';
   if (userTeams.length > 0 && (!activeAfterAccess || !userTeams.includes(activeAfterAccess))) {
-    ctx.loadTeamStateFromStorage(paramTeam && userTeams.includes(paramTeam) ? paramTeam : userTeams[0]);
+    ctx.loadTeamStateFromStorage(resolvePreferredTeam(userTeams));
   }
   ctx.renderDrillLibrary();
   ctx.renderVideoLibrary();
@@ -704,6 +702,7 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   ctx.setUserTeams([]);
   ctx.setActiveTeamName('');
   ctx.setUserLibraryAccess({ drills: false, videos: false });
+  ctx.setActiveTabKey('calendar'); clearSavedRouteState();
   try { localStorage.removeItem('afc_last_signed_in_coach'); } catch { /* ignore */ }
   const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
   if (coachInputEl) coachInputEl.value = '';

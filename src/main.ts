@@ -6,6 +6,7 @@ import {
 } from './core/appLifecycle.ts';
 import { initMobileBackNavigation } from './core/navigationHistory.ts';
 import { onDomReady } from './core/perf.ts';
+import { saveLastFilmSubTab } from './core/routePersistence.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
 import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
@@ -459,7 +460,7 @@ onDomReady(() => {
       rt.switchTab('drills');
       rt.renderDrillLibrary();
     },
-    openFilmSubTab: sub => { state.activeFilmSubTab = sub; rt.switchTab('videos'); },
+    openFilmSubTab: sub => { state.activeFilmSubTab = sub; saveLastFilmSubTab(sub); rt.switchTab('videos'); },
     switchTab: rt.switchTab,
     renderCalendar: rt.renderCalendar,
     showToast

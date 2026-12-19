@@ -1,42 +1,44 @@
-/* Full-width Lineup Actions Dropdown Bar above 1st & 2nd Half */
+/* Compact Lineup Actions Dropdown paired beside Whole Screen */
 #tab-gameday .card.gd-lineup-card {
   overflow: visible;
 }
 .gd-lineup-card .card-body {
   border-radius: 0 0 var(--afc-radius-card) var(--afc-radius-card);
 }
+.gd-actions-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .gd-lineup-actions-wrap {
   position: relative;
   z-index: 25;
-  width: 100%;
-  border-bottom: 1px solid var(--afc-border);
+  flex: 0 0 auto;
 }
 .gd-lineup-actions-trigger {
-  width: 100%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 40px;
-  padding: 9px 16px;
-  border: none;
-  border-radius: calc(var(--afc-radius-card) - 1px) calc(var(--afc-radius-card) - 1px) 0 0;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   background: #f1f5f9;
   color: #0A2647;
   font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
-  text-align: left;
-  transition: background-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 .gd-lineup-actions-trigger:hover,
 .gd-lineup-actions-trigger[aria-expanded="true"] {
   background: #e2e8f0;
 }
 .gd-lineup-actions-caret {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   transition: transform 0.16s ease;
 }
 .gd-lineup-actions-trigger[aria-expanded="true"] .gd-lineup-actions-caret {
@@ -44,13 +46,14 @@
 }
 .gd-lineup-actions-menu {
   position: absolute;
-  left: -1px;
-  right: -1px;
-  top: 100%;
+  right: 0;
+  left: auto;
+  top: calc(100% + 6px);
+  min-width: 224px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 0 0 12px 12px;
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+  border-radius: 10px;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.18);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -58,6 +61,42 @@
 }
 .gd-lineup-actions-menu[hidden] {
   display: none;
+}
+@media (max-width: 768px) {
+  .gd-actions-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .gd-actions-pair .gd-whole-screen-btn,
+  .gd-actions-pair .gd-lineup-actions-wrap,
+  .gd-actions-pair .gd-lineup-actions-trigger {
+    width: 100%;
+    height: 38px;
+    min-width: 0;
+    justify-content: center;
+  }
+  .gd-actions-pair .gd-lineup-actions-menu {
+    right: 0;
+    left: auto;
+    min-width: 220px;
+    max-width: calc(100vw - 36px);
+  }
+}
+html.mobile-preview-frame .gd-actions-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 8px;
+}
+html.mobile-preview-frame .gd-actions-pair .gd-whole-screen-btn,
+html.mobile-preview-frame .gd-actions-pair .gd-lineup-actions-wrap,
+html.mobile-preview-frame .gd-actions-pair .gd-lineup-actions-trigger {
+  width: 100%;
+  height: 38px;
+  min-width: 0;
+  justify-content: center;
 }
 .gd-lineup-action-item {
   width: 100%;
@@ -93,16 +132,14 @@
 .gd-lineup-actions-divider:has(+ #deleteCurrentGameBtn[style*="none"]) {
   display: none;
 }
-html[data-resolved-theme="dark"] .gd-lineup-actions-wrap {
-  border-bottom-color: var(--dark-border);
-}
 html[data-resolved-theme="dark"] .gd-lineup-actions-trigger {
-  background: var(--dark-bg-canvas);
+  background: var(--dark-bg-elevated, #1e293b);
+  border-color: var(--dark-border-strong, #475569);
   color: var(--dark-text-primary);
 }
 html[data-resolved-theme="dark"] .gd-lineup-actions-trigger:hover,
 html[data-resolved-theme="dark"] .gd-lineup-actions-trigger[aria-expanded="true"] {
-  background: var(--dark-bg-elevated);
+  background: #334155;
 }
 html[data-resolved-theme="dark"] .gd-lineup-actions-menu {
   background: var(--dark-bg-surface);

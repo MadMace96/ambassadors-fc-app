@@ -118,8 +118,28 @@
   font-size: 0.82rem;
 }
 
+#filmLibrarySubTabs.film-subtabs-bar {
+  position: sticky;
+  top: var(--top-bar-bottom, 64px);
+  z-index: 38;
+}
+
+#filmClubLibraryPane.gd-panel-enter-next,
+#filmTeamLibraryPane.gd-panel-enter-next,
+#filmDrillLibraryPane.gd-panel-enter-next {
+  animation: gdSlideFromRight 0.18s ease-out;
+}
+#filmClubLibraryPane.gd-panel-enter-prev,
+#filmTeamLibraryPane.gd-panel-enter-prev,
+#filmDrillLibraryPane.gd-panel-enter-prev {
+  animation: gdSlideFromLeft 0.18s ease-out;
+}
+
 @media (max-width: 780px) {
   #filmLibrarySubTabs.film-subtabs-bar {
+    position: sticky;
+    top: var(--top-bar-bottom, 64px);
+    z-index: 38;
     display: block;
     width: calc(100% + 32px);
     margin: -18px -16px 18px;
@@ -144,6 +164,9 @@
 }
 
 html.mobile-preview-frame #filmLibrarySubTabs.film-subtabs-bar {
+  position: sticky;
+  top: var(--top-bar-bottom, 64px);
+  z-index: 38;
   display: block;
   width: calc(100% + 32px);
   margin: -18px -16px 18px;

@@ -122,7 +122,7 @@ export function bindBenchClickDragScroll(scrollEl: HTMLElement | null): void {
     'mousedown',
     e => {
       if (e.button !== 0 || Date.now() - lastTouchAt < 350) return;
-      if ((e.target as HTMLElement | null)?.closest(IGNORE_BENCH_CONTROLS_SEL)) return;
+      if ((e.target as HTMLElement | null)?.closest(IGNORE_BENCH_CONTROLS_SEL + ', [data-gd-allow-move="1"]')) return;
       // Clear any stale move flag from an interrupted press before starting a new drag-scroll check.
       delete scrollEl.dataset.gdMoveActive;
       const target = resolveScrollableContainer(scrollEl);
@@ -143,7 +143,7 @@ export function bindBenchClickDragScroll(scrollEl: HTMLElement | null): void {
 export function renderBenchInfoButtonHtml(isReadOnly: boolean): string {
   const details = isReadOnly
     ? '<div><strong>Scroll:</strong> Drag up/down or swipe</div><div><strong>Hold 2s:</strong> Note or player profile</div>'
-    : '<div><strong>Scroll:</strong> Drag up/down or swipe</div><div><strong>Hold 0.25s:</strong> Move player onto field</div><div><strong>Hold 2s:</strong> Note or player profile</div>';
+    : '<div><strong>Drag player:</strong> Move onto field immediately</div><div><strong>Scroll:</strong> Wheel, swipe, or drag empty space</div><div><strong>Hold 2s:</strong> Note or player profile</div>';
   return (
     '<span class="gd-bench-info-wrap">' +
     '<button type="button" class="gd-bench-info-btn" aria-expanded="false" aria-label="Bench controls help" title="Bench controls help">i</button>' +

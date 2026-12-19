@@ -19,7 +19,7 @@ import {
 } from '../../features/calendar/index.ts';
 import {
   computeLiveMatchPlayerMinutes,
-  formatClockSeconds, createMatchNotesActions, recordLiveSubEvent, rememberActiveGameIdForTeam,
+  formatClockSeconds, createMatchNotesActions, openCurrentMatchSummary, recordLiveSubEvent, rememberActiveGameIdForTeam,
   renderGamePitchView, renderGameRosterView, renderLivePlayerMinutesView, renderMatchStatTaggerView,
   renderSetPieceLabView, renderSubLogListView, resetGamePlannerToBlankTask, stopMatchClockTask,
   syncEndHalfButtonsView, syncLiveGameStatsForState, triggerEndActiveHalfForState,
@@ -582,6 +582,13 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       renderRoster: () => deps.renderRoster(),
       renderSessionParts: () => deps.renderSessionParts(),
       switchTab: tabKey => deps.switchTab(tabKey)
+    });
+  }
+
+  if (typeof window !== 'undefined' && !(window as any).__afcHalftimeListenerBound) {
+    (window as any).__afcHalftimeListenerBound = true;
+    window.addEventListener('afc:open-halftime-summary', () => {
+      openCurrentMatchSummary(state, { persistCurrentTeamState: deps.persistCurrentTeamState, renderRoster: deps.renderRoster }, 1);
     });
   }
 

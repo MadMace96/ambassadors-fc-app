@@ -369,6 +369,7 @@
           <div class="cal-header-actions">
             <div class="cal-tools-group">
               <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring</button>
+              <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="exportStaffIcsBtn" title="Download read-only .ics staff calendar feed">Staff .ics</button>
             </div>
             <div class="cal-view-switcher" role="group" aria-label="Calendar View Mode">
               <button type="button" class="cal-view-btn active" data-cal-view="month">Month</button>
@@ -411,6 +412,7 @@
                 <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
               </div>
               <button type="button" class="btn btn-sm gd-end-half-btn" id="endHalfBtn" title="End this half and save all sub rotations and logged stats">End 1st Half</button>
+              <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeStatsBtn" style="display:none;" title="Review score, stats, playing time, and notes">View Stats and Notes</button>
               <button type="button" id="gdBannerToggleBtn" class="gd-banner-toggle-btn" aria-expanded="true" aria-controls="gdBannerMetaGrid" aria-label="Hide match details" title="Hide match details">
                 <svg class="gd-banner-chevron" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                   <path d="M3.5 5.5 8 11l4.5-5.5H3.5z" />
@@ -449,27 +451,6 @@
       <div class="gameday-subpage-panel active" data-gameday-panel="lineup">
 
         <div class="card gd-lineup-card" id="gdLineupCard" style="margin-bottom:18px;">
-          <div class="gd-lineup-actions-wrap" id="gdLineupActionsWrap">
-            <button
-              type="button"
-              class="gd-lineup-actions-trigger"
-              id="gdLineupActionsBtn"
-              aria-expanded="false"
-              aria-haspopup="menu"
-              aria-controls="gdLineupActionsMenu"
-            >
-              <span class="gd-lineup-actions-title">Lineup Actions</span>
-              <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
-            </button>
-            <div class="gd-lineup-actions-menu" id="gdLineupActionsMenu" role="menu" hidden>
-              <button type="button" class="gd-lineup-action-item" id="copyLastGameLineupBtn" role="menuitem" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last Lineup</button>
-              <button type="button" class="gd-lineup-action-item" id="newBlankGameBtn" role="menuitem">+ New Game</button>
-              <div class="gd-lineup-actions-divider"></div>
-              <button type="button" class="gd-lineup-action-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
-              <button type="button" class="gd-lineup-action-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
-              <button type="button" class="gd-lineup-action-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
-            </div>
-          </div>
           <div class="card-header gd-lineup-card-header">
             <div class="gd-half-switcher-row">
               <div class="gd-half-btn-group">
@@ -519,7 +500,30 @@
                 </select>
                 <button type="button" class="btn btn-outline btn-sm" id="toggleOpponentOverlayBtn">Overlay: OFF</button>
               </div>
-              <button type="button" class="btn btn-outline btn-sm gd-whole-screen-btn" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
+              <div class="gd-actions-pair">
+                <button type="button" class="btn btn-outline btn-sm gd-whole-screen-btn" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
+                <div class="gd-lineup-actions-wrap" id="gdLineupActionsWrap">
+                  <button
+                    type="button"
+                    class="gd-lineup-actions-trigger"
+                    id="gdLineupActionsBtn"
+                    aria-expanded="false"
+                    aria-haspopup="menu"
+                    aria-controls="gdLineupActionsMenu"
+                  >
+                    <span class="gd-lineup-actions-title">Lineup Actions</span>
+                    <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
+                  </button>
+                  <div class="gd-lineup-actions-menu" id="gdLineupActionsMenu" role="menu" hidden>
+                    <button type="button" class="gd-lineup-action-item" id="copyLastGameLineupBtn" role="menuitem" title="Pull forward starting lineups &amp; formation from your previous match">&#128203; Copy Last Lineup</button>
+                    <button type="button" class="gd-lineup-action-item" id="newBlankGameBtn" role="menuitem">+ New Game</button>
+                    <div class="gd-lineup-actions-divider"></div>
+                    <button type="button" class="gd-lineup-action-item" id="autoFillGameHalfBtn" role="menuitem">&#9889; Auto-Fill Roster</button>
+                    <button type="button" class="gd-lineup-action-item" id="copyHalf1ToHalf2Btn" role="menuitem">&#8644; Copy 1st &rarr; 2nd Half</button>
+                    <button type="button" class="gd-lineup-action-item" id="clearGamePlaceholdersBtn" role="menuitem">&#8634; Reset Lineup Placeholders</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <div class="card-body">
@@ -587,11 +591,12 @@
           </div>
         </div>
         <div class="card" style="margin-bottom:20px;">
-          <div class="card-header">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Halftime &amp; Post-Game Coaching Notes</h3>
               <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Notes entered here automatically recommend matching drills in your next Session Builder plan.</p>
             </div>
+            <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeNotesBtn" style="display:none;">View Stats and Notes</button>
           </div>
           <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
             <div>
@@ -1181,6 +1186,53 @@
 
     <!-- 6. PROFILE TAB (PERSONAL ACCOUNT & PHOTO) -->
     <section id="tab-profile" class="workspace-section">
+      <div id="profileProgressSubTabs" class="film-subtabs-bar" aria-label="Profile Views" style="display:none;">
+        <div class="film-subtabs-pills" role="tablist" aria-label="Profile Views">
+          <button type="button" id="profileSubTabAccountBtn" class="film-subtab-btn active" data-profile-subtab="profile" role="tab" aria-selected="true">
+            <span>Profile</span>
+          </button>
+          <button type="button" id="profileSubTabProgressBtn" class="film-subtab-btn" data-profile-subtab="progress" role="tab" aria-selected="false">
+            <span>Progress &amp; Goals</span>
+            <span id="profileProgressSubtabCount" class="film-subtab-count">0</span>
+          </button>
+          <button type="button" id="profileSubTabFeedbackBtn" class="film-subtab-btn" data-profile-subtab="feedback" role="tab" aria-selected="false">
+            <span>Coaching Feedback</span>
+            <span id="profileFeedbackSubtabCount" class="film-subtab-count">0</span>
+          </button>
+          <button type="button" id="profileSubTabReflectionsBtn" class="film-subtab-btn" data-profile-subtab="reflections" role="tab" aria-selected="false">
+            <span id="profileReflectionsSubtabLabel">My Reflections</span>
+            <span id="profileReflectionsSubtabCount" class="film-subtab-count">0</span>
+          </button>
+        </div>
+        <div id="profileSubTabDropdown" class="film-subtab-dropdown">
+          <button type="button" id="profileSubTabDropdownTrigger" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="profileSubTabDropdownMenu">
+            <span class="film-subtab-dropdown-active">
+              <span id="profileSubTabDropdownLabel">Profile</span>
+              <span id="profileSubTabDropdownCount" class="film-subtab-count" style="display:none;">0</span>
+            </span>
+            <svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div id="profileSubTabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Profile Views" hidden>
+            <button type="button" class="film-subtab-dropdown-item active" data-profile-subtab-opt="profile" role="option" aria-selected="true">
+              <span>Profile</span>
+            </button>
+            <button type="button" class="film-subtab-dropdown-item" data-profile-subtab-opt="progress" role="option" aria-selected="false">
+              <span>Progress &amp; Goals</span>
+              <span id="profileProgressDropdownCount" class="film-subtab-count">0</span>
+            </button>
+            <button type="button" class="film-subtab-dropdown-item" data-profile-subtab-opt="feedback" role="option" aria-selected="false">
+              <span>Coaching Feedback</span>
+              <span id="profileFeedbackDropdownCount" class="film-subtab-count">0</span>
+            </button>
+            <button type="button" class="film-subtab-dropdown-item" data-profile-subtab-opt="reflections" role="option" aria-selected="false">
+              <span id="profileReflectionsDropdownLabel">My Reflections</span>
+              <span id="profileReflectionsDropdownCount" class="film-subtab-count">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="profilePaneAccount">
       <div class="card" style="margin-bottom:18px;">
         <div class="card-header">
           <div>
@@ -1264,15 +1316,43 @@
         </div>
       </div>
 
-      <div id="profileProgressAndGoalsCard" class="card" style="margin-bottom:18px;display:none;">
-        <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-          <div>
-            <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Progress &amp; Goals</h2>
-            <p id="profileProgressSubtitle" style="margin:2px 0 0;font-size:0.76rem;color:#64748b;"></p>
+      </div>
+
+      <div id="profilePaneProgress" style="display:none;">
+        <div id="profileProgressAndGoalsCard" class="card" style="margin-bottom:18px;">
+          <div class="card-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Progress &amp; Goals</h2>
+              <p id="profileProgressSubtitle" style="margin:2px 0 0;font-size:0.76rem;color:#64748b;"></p>
+            </div>
+            <select id="profileProgressTeamSelect" class="select" style="display:none;width:auto;padding:4px 10px;font-size:0.76rem;font-weight:700;" aria-label="Select Team for Progress &amp; Goals"></select>
           </div>
-          <select id="profileProgressTeamSelect" class="select" style="display:none;width:auto;padding:4px 10px;font-size:0.76rem;font-weight:700;" aria-label="Select Team for Progress &amp; Goals"></select>
+          <div id="profileProgressBody" class="card-body"></div>
         </div>
-        <div id="profileProgressBody" class="card-body"></div>
+      </div>
+
+      <div id="profilePaneFeedback" style="display:none;">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Coaching Feedback</h2>
+              <span id="profileFeedbackCardCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0</span>
+            </div>
+          </div>
+          <div id="profileFeedbackPaneBody" class="card-body"></div>
+        </div>
+      </div>
+
+      <div id="profilePaneReflections" style="display:none;">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <h2 id="profileReflectionsCardHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">My Reflections</h2>
+              <span id="profileReflectionsCardCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0</span>
+            </div>
+          </div>
+          <div id="profileReflectionsPaneBody" class="card-body"></div>
+        </div>
       </div>
     </section>
 

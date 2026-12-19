@@ -7,6 +7,13 @@ import { openEndHalfConfirmWorkflow, syncEndHalfButtonsView } from './endHalfWor
 import { openMatchNoteModal, renderMatchNotesFeedView } from './matchNotes.ts';
 import { openMatchSummaryModal } from './matchSummaryModal.ts';
 import { bindVoiceNoteHoldButton } from './voiceHoldRecorder.ts';
+import { getNoteAssociatedPlayers } from './playerNameMatcher.ts';
+import {
+  applyMatchApprovalChoices,
+  autoSyncMatchToPlayerProfiles,
+  deleteMatchApprovalItem,
+  openMatchApprovalPromptModal
+} from './matchProfileSync.ts';
 
 export interface GamedayRuntimeStateSlice {
   activeTeamName: string;
@@ -27,6 +34,7 @@ export interface GamedayRuntimeStateSlice {
   matchClockSeconds: number;
   matchClockInitialSeconds?: number;
   matchClockInterval: any;
+  rosterPlayers?: any[];
   currentUser?: any;
 }
 
@@ -113,17 +121,51 @@ export function triggerEndActiveHalfForState(state: GamedayRuntimeStateSlice, cb
     renderRoster: cb.renderRoster,
     renderSessionGameNotesBanner: cb.renderSessionGameNotesBanner,
     openCustomConfirmModal,
-    onAfterFullTimeSaved: () => openCurrentMatchSummary(state),
+    onAfterHalfTimeSaved: () => {
+      autoSyncMatchToPlayerProfiles(state, cb);
+      openCurrentMatchSummary(state, cb, 1);
+    },
+    onAfterFullTimeSaved: () => {
+      const syncRes = autoSyncMatchToPlayerProfiles(state, cb);
+      openCurrentMatchSummary(state, cb, 'all');
+      if (syncRes.items.length > 0) {
+        const opponent = ((document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value ?? 'Opponent').trim() || 'Opponent';
+        setTimeout(() => {
+          openMatchApprovalPromptModal({
+            opponent,
+            items: syncRes.items,
+            onSave: choices => applyMatchApprovalChoices(state, choices, { ...cb, showToast }),
+            onDelete: (removed, remaining) => {
+              deleteMatchApprovalItem(state, removed, { ...cb, showToast });
+              const btn = document.getElementById('matchSummaryApprovalsBtn') as HTMLButtonElement | null;
+              if (btn) {
+                const left = remaining.filter(r => r.visibility === 'private').length;
+                btn.textContent = left > 0 ? `Review Approvals (${left})` : 'Review Approvals';
+              }
+            },
+            showToast
+          });
+        }, 120);
+      }
+    },
     showToast
   });
 }
 
-export function openCurrentMatchSummary(state: GamedayRuntimeStateSlice): void {
+export function openCurrentMatchSummary(
+  state: GamedayRuntimeStateSlice,
+  cb?: Pick<GamedayRuntimeCallbacks, 'persistCurrentTeamState' | 'renderRoster'>,
+  focusHalf: 'all' | 1 | 2 = 'all'
+): void {
   const val = (id: string, fallback = '') =>
     ((document.getElementById(id) as HTMLInputElement | null)?.value ?? fallback).trim();
+  const opponent = val('gameOpponentInput', 'Opponent');
+  const syncRes = autoSyncMatchToPlayerProfiles(state, cb);
+  const privateSyncCount = syncRes.items.filter(i => i.visibility === 'private').length;
   openMatchSummaryModal({
+    focusHalf,
     teamName: state.activeTeamName || 'Ambassadors FC',
-    opponent: val('gameOpponentInput', 'Opponent'),
+    opponent,
     date: val('gameDateInput'),
     time: val('gameTimeInput'),
     location: val('gameLocationInput'),
@@ -138,6 +180,34 @@ export function openCurrentMatchSummary(state: GamedayRuntimeStateSlice): void {
     matchClockInitialSeconds: Number(state.matchClockInitialSeconds || 2400),
     halfDurationsSeconds: state.gameHalfDurations || {},
     completedHalves: Array.isArray(state.gameCompletedHalves) ? state.gameCompletedHalves : [],
+    privateSyncCount,
+    onReviewApprovals:
+      syncRes.items.length > 0
+        ? () => {
+            const fresh = autoSyncMatchToPlayerProfiles(state, cb);
+            openMatchApprovalPromptModal({
+              opponent,
+              items: fresh.items,
+              onSave: choices => {
+                applyMatchApprovalChoices(state, choices, { ...cb, showToast });
+                const btn = document.getElementById('matchSummaryApprovalsBtn') as HTMLButtonElement | null;
+                if (btn) {
+                  const left = choices.filter(c => c.visibility === 'private').length;
+                  btn.textContent = left > 0 ? `Review Approvals (${left})` : 'Review Approvals';
+                }
+              },
+              onDelete: (removed, remaining) => {
+                deleteMatchApprovalItem(state, removed, { ...cb, showToast });
+                const btn = document.getElementById('matchSummaryApprovalsBtn') as HTMLButtonElement | null;
+                if (btn) {
+                  const left = remaining.filter(r => r.visibility === 'private').length;
+                  btn.textContent = left > 0 ? `Review Approvals (${left})` : 'Review Approvals';
+                }
+              },
+              showToast
+            });
+          }
+        : undefined,
     showToast
   });
 }
@@ -146,6 +216,7 @@ export function applyPreservedHalfMeta(record: Record<string, any>, prevGame: Re
   record.halfDurationsSeconds = prevGame?.halfDurationsSeconds ? JSON.parse(JSON.stringify(prevGame.halfDurationsSeconds)) : {};
   record.completedHalves = Array.isArray(prevGame?.completedHalves) ? prevGame.completedHalves.slice() : [];
   record.matchNotes = Array.isArray(prevGame?.matchNotes) ? JSON.parse(JSON.stringify(prevGame.matchNotes)) : [];
+  record.deletedSyncEntryIds = Array.isArray(prevGame?.deletedSyncEntryIds) ? prevGame.deletedSyncEntryIds.slice() : [];
   return record;
 }
 
@@ -213,11 +284,14 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
         getActiveHalf: () => state.activeHalf || 1,
         getMatchClockSeconds: () => state.matchClockSeconds || 0,
         getAuthorName: () => state.currentUser?.displayName || state.currentUser?.email || '',
+        getRosterPlayers: () => state.gameRosterPlayers || [],
         onSaveVoiceNote: note => {
           if (!Array.isArray(state.gameMatchNotes)) state.gameMatchNotes = [];
           state.gameMatchNotes.unshift(note);
           const snippet = note.text.length > 42 ? note.text.slice(0, 42) + '…' : note.text;
-          persistNotes('Voice note saved: "' + snippet + '"');
+          const tagged = getNoteAssociatedPlayers(note);
+          const tagSuffix = tagged.length ? ' → ' + tagged.join(', ') : '';
+          persistNotes((note.needsTranscript ? 'Audio memo saved' : 'Voice note saved') + tagSuffix + ': "' + snippet + '"');
         },
         onFallbackOpenModal: () => openNoteModal(''),
         showToast
@@ -239,6 +313,12 @@ export function bindHalfSelectorAndEndBtn(ctx: {
       if (!isGameDayReadOnly()) ctx.onEndActiveHalf?.();
     };
   }
+  ['viewHalftimeStatsBtn', 'viewHalftimeNotesBtn'].forEach(id => {
+    const htBtn = document.getElementById(id);
+    if (htBtn) {
+      htBtn.onclick = () => window.dispatchEvent(new CustomEvent('afc:open-halftime-summary'));
+    }
+  });
   const h1Btn = document.getElementById('selectHalf1Btn');
   const h2Btn = document.getElementById('selectHalf2Btn');
   if (h1Btn && h2Btn) {

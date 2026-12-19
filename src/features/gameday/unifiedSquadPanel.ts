@@ -9,6 +9,7 @@ import { bindBenchInfoPopover, renderBenchInfoButtonHtml } from './benchScrollAn
 import {
   formatPlayingTime,
   renderPlayerMinutesInlineMeta,
+  renderPlayerMinutesPctBadge,
   type LivePlayerMinutesSummary
 } from './playerMinutes.ts';
 
@@ -154,7 +155,8 @@ function renderSquadRow(
         ' />'
       : '';
 
-  const minsMeta = kind === 'absent' ? '' : renderPlayerMinutesInlineMeta(p.name, liveMins);
+  const pctBadge = kind === 'absent' ? '' : renderPlayerMinutesPctBadge(p.name, liveMins);
+  const minsMeta = kind === 'absent' ? '' : renderPlayerMinutesInlineMeta(p.name, liveMins, { omitPct: true });
 
   return (
     '<div class="' +
@@ -170,6 +172,7 @@ function renderSquadRow(
     displayName +
     '</span>' +
     minsBadge +
+    pctBadge +
     posPill +
     renderAttControls(entry, isReadOnly) +
     '</div>' +

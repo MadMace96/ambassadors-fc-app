@@ -15,6 +15,16 @@ import {
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
+import { dedupePlayerFeedbackLog } from '../gameday/matchProfileSync.ts';
+import {
+  getActiveProfileSubTab,
+  renderFeedbackPaneListHtml,
+  renderSeasonGoalsCardHtml,
+  resetProfileNonPlayerPanes,
+  setActiveProfileSubTab,
+  splitProfileFeedbackLogs,
+  syncProfileSubTabsView
+} from './profileProgressDropdowns.ts';
 import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts'; import type { PlayerLearningSuiteContext } from './playerLearningSuite.ts';
 import { findPreviewedPlayerInRoster } from '../../core/playerPreview.ts';
 
@@ -106,58 +116,6 @@ function renderNumericRubricBadge(rating: unknown): string {
   );
 }
 
-function renderSeasonGoalsCardHtml(
-  goals: Array<{ id?: string; text: string; achieved?: boolean }>,
-  canEditGoals: boolean
-): string {
-  return (
-    '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
-      '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#0A2647;margin-bottom:8px;">' +
-        (canEditGoals ? 'My Season Development Goals' : 'Season Development Goals') +
-        ' (' + goals.length + ')' +
-      '</div>' +
-      (canEditGoals
-        ? '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
-            '<input type="text" id="plsInlineNewGoalInput" class="input" placeholder="Add a personal goal (e.g. Scan before receiving under pressure)" style="padding:6px 10px;font-size:0.8rem;" />' +
-            '<button type="button" id="plsInlineAddGoalBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Add Goal</button>' +
-          '</div>'
-        : '') +
-      (goals.length === 0
-        ? '<div style="font-size:0.78rem;color:#64748b;">' +
-            (canEditGoals ? 'No personal goals set yet. Add 1–3 focus goals above.' : 'No individual goals assigned yet.') +
-          '</div>'
-        : '<div style="display:flex;flex-direction:column;gap:6px;">' +
-          goals
-            .map(
-              (g, gIdx) =>
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.79rem;padding:6px 9px;border:1px solid ' +
-                (g.achieved ? '#86efac' : '#e2e8f0') +
-                ';border-radius:8px;background:' +
-                (g.achieved ? '#ecfdf5' : '#f8fafc') +
-                ';">' +
-                  (canEditGoals
-                    ? '<button type="button" class="pls-inline-toggle-goal-btn" data-gidx="' + gIdx + '" style="background:' +
-                      (g.achieved ? '#059669' : '#eff6ff') + ';color:' + (g.achieved ? '#ffffff' : '#1e4e8c') +
-                      ';border:1px solid ' + (g.achieved ? '#059669' : '#bfdbfe') +
-                      ';border-radius:999px;padding:2px 9px;font-size:0.65rem;font-weight:800;cursor:pointer;white-space:nowrap;">' +
-                        (g.achieved ? '&#10003; Achieved' : 'In Progress') +
-                      '</button>'
-                    : '<span class="badge ' + (g.achieved ? 'badge-emerald' : 'badge-navy') + '" style="font-size:0.62rem;">' +
-                        (g.achieved ? 'Achieved' : 'In Progress') +
-                      '</span>') +
-                  '<span style="flex:1;font-weight:700;color:#0f172a;' +
-                  (g.achieved ? 'text-decoration:line-through;opacity:0.75;' : '') + '">' + escapeHtml(g.text) + '</span>' +
-                  (canEditGoals
-                    ? '<button type="button" class="pls-inline-remove-goal-btn" data-gidx="' + gIdx + '" aria-label="Remove goal" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:0 4px;">&times;</button>'
-                    : '') +
-                '</div>'
-            )
-            .join('') +
-          '</div>') +
-    '</div>'
-  );
-}
-
 function renderMyProgressViewHtml(
   player: PlayerRecord | null,
   rosterPlayers: PlayerRecord[],
@@ -212,7 +170,6 @@ function renderMyProgressViewHtml(
   const overallDelta = visibleAvgs.length >= 2 ? visibleAvgs[visibleAvgs.length - 1].avg - visibleAvgs[0].avg : null;
 
   const goals = Array.isArray(player.developmentGoals) ? player.developmentGoals : [];
-  const feedbackLogs = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
 
   return (
     '<div style="display:flex;flex-direction:column;gap:14px;">' +
@@ -282,14 +239,13 @@ function renderMyProgressViewHtml(
 
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">' +
         renderSeasonGoalsCardHtml(goals, isPlayerViewer) +
-        '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
-          '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#1e4e8c;margin-bottom:5px;">Next-Level Focus</div>' +
-          '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.nextLevelFocus || '', 'No next-level focus set yet.') + '</div>' +
-        '</div>' +
-      '</div>' +
-
-      '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:13px;">' +
-        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">' +
+            '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:11px;padding:12px;">' +
+              '<div style="font-size:0.72rem;font-weight:900;text-transform:uppercase;color:#1e4e8c;margin-bottom:5px;">Next-Level Focus</div>' +
+              '<div style="font-size:0.8rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(player.nextLevelFocus || '', 'No next-level focus set yet.') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:13px;">' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">' +
           '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
             '<strong style="font-size:0.88rem;color:#0A2647;">1–9 Seasonal Rubric Scorecard</strong>' +
             (activeDoc.stream === 'matchday'
@@ -368,32 +324,7 @@ function renderMyProgressViewHtml(
                 );
               })
               .join('')) +
-      '</div>' +
-
-      '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:13px;">' +
-        '<strong style="font-size:0.86rem;color:#0A2647;display:block;margin-bottom:8px;">' +
-          (ctx.currentUserRole === 'Player' ? 'Recent Coaching Feedback &amp; My Reflections' : 'Recent Coaching Feedback &amp; Reflections') +
-          ' (' + feedbackLogs.length + ')</strong>' +
-        (feedbackLogs.length === 0
-          ? '<div style="font-size:0.78rem;color:#64748b;">No coaching notes or reflections logged yet.</div>'
-          : '<div style="display:flex;flex-direction:column;gap:6px;">' +
-            feedbackLogs
-              .slice(0, 8)
-              .map(
-                fb =>
-                  '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;">' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px;">' +
-                      '<span class="badge ' +
-                      (fb.category === 'Player Reflection' ? 'badge-amber' : fb.category === 'Game Evaluation' ? 'badge-emerald' : 'badge-navy') +
-                      '">' + escapeHtml(fb.category || 'Note') + '</span>' +
-                      '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
-                    '</div>' +
-                    '<div style="font-size:0.79rem;color:#1e293b;line-height:1.4;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
-                  '</div>'
-              )
-              .join('') +
-            '</div>') +
-      '</div>' +
+          '</div>' +
     '</div>'
   );
 }
@@ -406,6 +337,8 @@ export function resetProfileProgressSelection(): void {
 export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteContext): void {
   const card = document.getElementById('profileProgressAndGoalsCard');
   const bodyEl = document.getElementById('profileProgressBody');
+  const feedbackBodyEl = document.getElementById('profileFeedbackPaneBody');
+  const reflectionsBodyEl = document.getElementById('profileReflectionsPaneBody');
   if (!card || !bodyEl) return;
 
   const role = String(ctx.currentUserRole || '');
@@ -413,8 +346,10 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
   const assignedTeams = Array.from(new Set((Array.isArray(ctx.userTeams) ? ctx.userTeams : []).filter(Boolean)));
   const teams = assignedTeams;
   if (!ctx.currentUser || !isPlayer || teams.length === 0) {
-    card.style.display = 'none';
+    resetProfileNonPlayerPanes();
     bodyEl.innerHTML = '';
+    if (feedbackBodyEl) feedbackBodyEl.innerHTML = '';
+    if (reflectionsBodyEl) reflectionsBodyEl.innerHTML = '';
     return;
   }
 
@@ -446,7 +381,35 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
       (matchedPlayer ? ' • ' + formatPlayerShortName(matchedPlayer.name) : isPlayer && ctx.currentUser.displayName ? ' • ' + ctx.currentUser.displayName : '');
   }
 
+  const visibleLogs = matchedPlayer
+    ? dedupePlayerFeedbackLog(Array.isArray(matchedPlayer.feedbackLog) ? matchedPlayer.feedbackLog : []).filter(fb => role !== 'Player' || fb?.visibility !== 'private')
+    : [];
+  const { coachFeedback, reflections } = splitProfileFeedbackLogs(visibleLogs);
+  const goalCount = matchedPlayer
+    ? (Array.isArray(matchedPlayer.developmentGoals) ? matchedPlayer.developmentGoals.length : 0)
+    : (Array.isArray(ctx.personalGoals) ? ctx.personalGoals.length : 0);
+
   bodyEl.innerHTML = renderMyProgressViewHtml(matchedPlayer, ctx.rosterPlayers, ctx);
+  if (feedbackBodyEl) {
+    feedbackBodyEl.innerHTML = renderFeedbackPaneListHtml(coachFeedback, 'No coaching feedback shared yet.');
+  }
+  if (reflectionsBodyEl) {
+    reflectionsBodyEl.innerHTML = renderFeedbackPaneListHtml(
+      reflections,
+      isPlayer ? 'No personal reflections logged yet.' : 'No player reflections logged yet.'
+    );
+  }
+  syncProfileSubTabsView({
+    activeSubTab: getActiveProfileSubTab(),
+    isPlayerViewer: isPlayer,
+    progressCount: goalCount,
+    feedbackCount: coachFeedback.length,
+    reflectionsCount: reflections.length,
+    onSelectSubTab: tab => {
+      setActiveProfileSubTab(tab);
+      renderProfileProgressAndGoalsSection(ctx);
+    }
+  });
   const playerSel = document.getElementById('plsProgressPlayerSelect') as HTMLSelectElement | null;
   if (playerSel && role !== 'Player') {
     playerSel.onchange = () => {

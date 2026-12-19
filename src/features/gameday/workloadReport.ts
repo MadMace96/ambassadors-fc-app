@@ -98,7 +98,8 @@ export function computeTeamWorkloadSummary(params: {
     const attList = Array.isArray(sess.attendanceSnapshot) ? sess.attendanceSnapshot : [];
     if (attList.length > 0) {
       attList.forEach(a => {
-        const st = ensureStat(a.name);
+        const key = String((a && a.name) || '').trim().toLowerCase();
+        const st = key ? playerStats.get(key) : null;
         if (!st) return;
         st.sessionsScheduled++;
         if (a.status === 'present') {
@@ -122,7 +123,8 @@ export function computeTeamWorkloadSummary(params: {
     });
     live.rows.forEach(row => {
       if (row.seconds <= 0) return;
-      const st = ensureStat(row.name);
+      const key = String(row.name || '').trim().toLowerCase();
+      const st = key ? playerStats.get(key) : null;
       if (st) {
         st.matchMins += Math.max(1, Math.round(row.seconds / 60));
         st.gamesPlayed++;
