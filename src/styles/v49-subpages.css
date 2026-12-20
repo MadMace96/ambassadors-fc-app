@@ -1,5 +1,13 @@
 /* Club Hub & Profile Sub-Page Dropdown Parity + Swipe Feel */
 
+.film-subtab-dropdown-trigger {
+  min-height: 42px;
+  padding: 6px 14px;
+  box-shadow: none;
+  text-shadow: none;
+  -webkit-font-smoothing: antialiased;
+}
+
 #tab-videos,
 #tab-profile {
   touch-action: pan-y;

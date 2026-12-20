@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../shared/utils/text.ts';
+import { setActiveProfilePage } from './profilePagesController.ts';
 
 export interface AttendanceSheetStatsSummary {
   rate: number;
@@ -18,9 +19,10 @@ export function updateTopBarAttendanceTally(params: {
   const tallyBtn = document.getElementById('topBarAttTallyBtn');
   if (tallyBtn) {
     tallyBtn.innerHTML =
-      'Att: <strong>' + params.stats.present + '/' + params.stats.total + '</strong>' +
+      '<span class="profile-att-btn-label">Scheduled Event Attendance</span>' +
+      '<span class="profile-att-btn-tally"><strong>' + params.stats.present + '/' + params.stats.total + '</strong>' +
       (params.stats.total > 0 ? ' (' + params.stats.rate + '%)' : '') +
-      ' &#9662;';
+      ' &#9662;</span>';
   }
   renderPlayerAttendanceCalendarSheet(params);
 }
@@ -124,12 +126,7 @@ export function bindPlayerAttendanceSheetForProfile(params: {
 }
 
 export function applyProfileInitialSectionState(initialTab?: string): void {
-  const revAcc = document.getElementById('profileAccordionReviews') as HTMLDetailsElement | null;
-  const fbAcc = document.getElementById('profileAccordionFeedback') as HTMLDetailsElement | null;
-  const veoAcc = document.getElementById('profileAccordionVeo') as HTMLDetailsElement | null;
-  if (revAcc) revAcc.open = initialTab === 'reviews';
-  if (fbAcc) fbAcc.open = initialTab === 'feedback';
-  if (veoAcc) veoAcc.open = initialTab === 'veo';
+  setActiveProfilePage(initialTab === 'attendance' ? 'profile' : initialTab);
   if (initialTab === 'attendance') {
     const attSheet = document.getElementById('playerAttendanceCalendarSheet');
     if (attSheet) {

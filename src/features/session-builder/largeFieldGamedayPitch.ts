@@ -1,6 +1,6 @@
 import { FORMATIONS } from '../../shared/constants.ts';
 import { getPositionFullLabel, inferPositionFromPitchCoords } from '../../shared/utils/pitchTacticalZones.ts';
-import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerFieldDisplayName, formatPlayerShortName } from '../../shared/utils/text.ts';
 import {
   clearSelectedGameSwap,
   getSelectedGameSwapIdx,
@@ -64,7 +64,7 @@ export function renderAndBindLargeGamePitch(params: {
             return (
               '<div class="pitch-token ' + (hasPlayer ? 'team-navy' : 'team-white') + (isSwapSel ? ' is-swap-selected' : '') + '" data-tok-idx="' + idx + '" title="' + escapeHtml(tokTitle) + '" style="left:' + tok.x + '%;top:' + tok.y + '%;">' +
                 '<span style="opacity:0.78;font-size:0.66rem;margin-right:4px;">' + escapeHtml(tok.pos) + '</span>' +
-                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
+                (hasPlayer ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerFieldDisplayName(tok.playerName, meta?.nickname)) : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
                 (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
                 (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
               '</div>'

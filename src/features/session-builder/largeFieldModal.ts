@@ -5,7 +5,7 @@ import {
   normalizePlayerPosToken,
   parseSingleRosterEntry
 } from '../../shared/utils/evaluation.ts';
-import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerFieldDisplayName, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { renderLargeFieldGamedayView } from './largeFieldGamedayView.ts';
 import {
   clearLargeFieldPortraitUi,
@@ -569,7 +569,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
         return (
           '<div class="scrimmage-bench-chip lf-bench-chip' + chipKindClass + (isPicked ? ' selected-bench-chip' : '') + '"' +
             (isReadOnly ? '' : ' draggable="true"') + ' data-player="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
-            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(formatPlayerShortName(p.name)) + '</span>' +
+            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(formatPlayerFieldDisplayName(p.name, p.nickname)) + '</span>' +
             '<div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">' +
               (p.isCallUp ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>' : p.isTrial ? '<span class="trial-badge">TRIAL</span>' : p.isGuest ? '<span class="badge badge-amber" style="font-size:0.58rem;padding:1px 5px;">GUEST</span>' : '') +
               (footShort ? '<span style="font-size:0.6rem;font-weight:800;background:#e2e8f0;color:#334155;padding:1px 4px;border-radius:4px;">' + escapeHtml(footShort) + '</span>' : '') +
@@ -597,7 +597,7 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
               '<div class="lf-assigned-row">' +
                 '<span style="font-weight:700;font-size:0.72rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(name) + '">' +
                   (slot ? '<span style="opacity:0.65;margin-right:3px;">' + escapeHtml(slot.pos) + '</span>' : '') +
-                  escapeHtml(formatPlayerShortName(name)) +
+                  escapeHtml(formatPlayerFieldDisplayName(name, poolPlayers.find(pl => pl.name === name)?.nickname)) +
                 '</span>' +
                 (!isReadOnly
                   ? '<div style="display:flex;gap:3px;flex-shrink:0;">' +

@@ -1,0 +1,331 @@
+/* Player Profile 2-row sticky bar, flat matching Preview as button, header layout & swipeable individual pages */
+.top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.sticky-ctx-group[data-sticky-ctx="profile"].profile-sticky-bar-group.active {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.profile-page-dropdown.film-subtab-dropdown {
+  display: block;
+  width: 100%;
+}
+
+.profile-page-dropdown .film-subtab-dropdown-trigger {
+  min-height: 42px;
+  padding: 6px 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.profile-page-dropdown .film-subtab-dropdown-menu {
+  z-index: 95;
+}
+
+.profile-dropdown-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.profile-dropdown-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.profile-dropdown-count[hidden] {
+  display: none;
+}
+
+.film-subtab-dropdown-item .profile-dropdown-count {
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--afc-text-secondary);
+}
+
+.film-subtab-dropdown-item.active .profile-dropdown-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item .profile-dropdown-count {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item.active .profile-dropdown-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.profile-sticky-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+/* Header row 1: Fit/Full Go left, Preview as + collapse triangle right */
+.profile-header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.profile-header-badges-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.profile-header-top-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Bigger Preview as button matching the Player Profile dropdown blue */
+#previewAsPlayerBtn.profile-preview-inline-btn {
+  min-height: 34px !important;
+  padding: 6px 15px !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+  color: #ffffff !important;
+  background: var(--afc-primary) !important;
+  border: 1px solid var(--afc-primary) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-font-smoothing: antialiased;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+#previewAsPlayerBtn.profile-preview-inline-btn:hover {
+  filter: brightness(1.08);
+}
+
+#previewAsPlayerBtn.profile-preview-inline-btn:active {
+  transform: translateY(1px);
+}
+
+html[data-resolved-theme="dark"] #previewAsPlayerBtn.profile-preview-inline-btn {
+  background: var(--dark-accent-blue) !important;
+  border-color: var(--dark-accent-blue) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+/* Full-width player name below row 1 */
+.profile-header-name-row {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.profile-header-name {
+  width: 100%;
+  line-height: 1.2;
+}
+
+/* Keep non-profile subpages focused by hiding the profile-info collapse toggle and attendance button */
+#playerAttendanceModal:not([data-active-profile-page="profile"]) #profileInfoToggleBtn,
+#playerAttendanceModal:not([data-active-profile-page="profile"]) #topBarAttTallyBtn,
+#playerAttendanceModal:not([data-active-profile-page="profile"]) #playerAttModalPositions {
+  display: none;
+}
+
+/* Individual swipeable profile pages */
+#playerAttendanceModal {
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+.profile-page-panel {
+  display: none;
+}
+
+.profile-page-panel.is-active {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-page-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--afc-navy, #0A2647);
+}
+
+html[data-resolved-theme="dark"] .profile-page-section-heading {
+  color: var(--dark-text-primary, #f1f5f9);
+}
+
+.profile-page-panel.gd-panel-enter-next {
+  animation: profilePageEnterNext 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.profile-page-panel.gd-panel-enter-prev {
+  animation: profilePageEnterPrev 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes profilePageEnterNext {
+  from { opacity: 0.55; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes profilePageEnterPrev {
+  from { opacity: 0.55; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-page-panel.gd-panel-enter-next,
+  .profile-page-panel.gd-panel-enter-prev {
+    animation: none;
+  }
+  #previewAsPlayerBtn.profile-preview-inline-btn {
+    transition: none;
+  }
+}
+
+/* Reusable Voice-to-Text dictation trigger next to feedback textareas */
+.field-label-with-dictate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.field-label-with-dictate .label {
+  margin-bottom: 0;
+}
+
+.inline-voice-dictate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inline-voice-dictate-btn.is-listening {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.inline-voice-dictate-btn.is-busy {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+html[data-resolved-theme="dark"] .inline-voice-dictate-btn {
+  background: var(--dark-bg-elevated, #1e293b);
+  border-color: var(--dark-border-strong, #475569);
+  color: var(--dark-text-primary, #f1f5f9);
+}
+
+html[data-resolved-theme="dark"] .inline-voice-dictate-btn.is-listening {
+  background: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+/* One-tap Game Day -> Player Feedback link button */
+.gd-note-link-fb-btn {
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gd-note-link-fb-btn.is-linked {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  cursor: default;
+}
+
+html[data-resolved-theme="dark"] .gd-note-link-fb-btn {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #93c5fd;
+}
+
+html[data-resolved-theme="dark"] .gd-note-link-fb-btn.is-linked {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+/* Subtle field-view nickname chip on Roster rows */
+.roster-nickname-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+html[data-resolved-theme="dark"] .roster-nickname-chip {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.gd-profile-match-note-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

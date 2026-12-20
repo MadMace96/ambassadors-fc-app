@@ -50,6 +50,7 @@ export function syncMasterRosterToGameDayTask(
       merged.name = mp.name;
       merged.positions = Array.isArray(mp.positions) ? [...mp.positions] : [];
       merged.jerseyNumber = mp.jerseyNumber || '';
+      merged.nickname = String(mp.nickname || '').trim();
       merged.preferredFoot = mp.preferredFoot || '';
       merged.dob = mp.dob || '';
       merged.school = mp.school || '';

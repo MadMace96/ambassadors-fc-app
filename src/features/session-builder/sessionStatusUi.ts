@@ -377,9 +377,11 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
     const playerName = (document.getElementById('playerAttModalName')?.textContent || '').trim();
     statusText.textContent = playerName || '360° Player Profile';
     const saveProfileProxy = document.getElementById('stickyProfileSaveBtn');
+    const innerSaveBtn = document.getElementById('savePlayerProfileDetailsBtn');
+    const canSaveProfile = Boolean(innerSaveBtn && innerSaveBtn.style.display !== 'none');
     if (saveProfileProxy) {
-      saveProfileProxy.style.display = 'inline-flex';
-      saveProfileProxy.innerHTML = '&#10003; Save Profile &amp; Sync';
+      saveProfileProxy.style.display = canSaveProfile ? 'inline-flex' : 'none';
+      saveProfileProxy.innerHTML = '&#10003; Save';
     }
   } else {
     pill.style.display = 'none';

@@ -12,6 +12,7 @@ import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhase
 import { closeTransientOverlayModals, initTopBarAndSheetControls, syncInboxTriggerControls, syncPrimaryNavAndDeveloperUi } from '../session-builder/topBarContextUi.ts';
 import { setActiveGamedaySubpage, syncGamedaySubpageRoleAccess } from '../session-builder/stickyBarPopovers.ts';
 import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
+import { syncFilmDrillsRoleVisibility } from '../videos/clubHubSubTabs.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
   auth: any;
@@ -324,11 +325,10 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const videoNavBtn = document.querySelector('.nav-tab[data-tab="videos"]') as HTMLElement | null;
   const rosterNavBtn = document.querySelector('.nav-tab[data-tab="roster"]') as HTMLElement | null;
   const profileNavBtn = document.getElementById('desktopNavProfileBtn') as HTMLElement | null;
-  const drillsSubBtn = document.getElementById('filmSubTabDrillsBtn');
   if (gamedayNavBtn) gamedayNavBtn.style.display = isPlayerView ? 'none' : 'inline-flex';
   if (rosterNavBtn) rosterNavBtn.style.display = isPlayerView || isTeamManager ? 'none' : 'inline-flex';
   if (profileNavBtn) profileNavBtn.style.display = isPlayerView && !isPendingApproval && !isDeniedApproval ? 'inline-flex' : 'none';
-  if (drillsSubBtn) drillsSubBtn.style.display = isCoachOrAdmin ? 'inline-flex' : 'none';
+  syncFilmDrillsRoleVisibility(isCoachOrAdmin);
   if (!isCoachOrAdmin && ctx.getActiveFilmSubTab?.() === 'drills') ctx.setActiveFilmSubTab?.('club');
   if (videoNavBtn) {
     videoNavBtn.classList.toggle('locked-tab', !userLibraryAccess.videos);

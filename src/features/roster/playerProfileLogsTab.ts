@@ -1,6 +1,10 @@
 import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
+import { getNoteAssociatedPlayers } from '../gameday/playerNameMatcher.ts';
+import { isMatchNoteLinkedToPlayer, linkMatchNoteToPlayerFeedback } from '../gameday/matchNoteFeedbackLink.ts';
+import { mountTextareaVoiceDictation } from '../../shared/utils/voiceDictation.ts';
+import { syncProfileDropdownLabels } from './profilePagesController.ts';
 import {
   mountRichTextTextarea,
   renderRichTextDisplayHtml,
@@ -15,6 +19,8 @@ export interface PlayerLogsTabDeps {
   userAccessRegistry?: Record<string, any>;
   publishActivityNotification?: (input: PublishNotificationInput) => void;
   isReadOnlyForPlayer?: boolean;
+  savedGames?: Array<Record<string, any>>;
+  rosterPlayers?: Array<Record<string, any>>;
   stats: {
     rate: number;
     present: number;
@@ -38,6 +44,8 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     userAccessRegistry,
     publishActivityNotification,
     isReadOnlyForPlayer = false,
+    savedGames = [],
+    rosterPlayers = [],
     stats,
     persistCurrentTeamState,
     renderRoster,
@@ -46,20 +54,28 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     reopenAttendanceTab
   } = deps;
 
-  const fbCountEl = document.getElementById('playerProfileFeedbackCount');
   const fbCountBadgeEl = document.getElementById('playerProfileFeedbackCountBadge');
   const fbCatSel = document.getElementById('newFeedbackCategorySelect') as HTMLSelectElement | null;
   const fbNoteInp = document.getElementById('newFeedbackNoteInput') as HTMLTextAreaElement | null;
+  const fbDictateBtn = document.getElementById('dictatePlayerFeedbackBtn') as HTMLButtonElement | null;
   mountRichTextTextarea(fbNoteInp, { minHeight: 72, compact: true });
+  mountTextareaVoiceDictation({
+    textareaEl: fbNoteInp,
+    buttonEl: fbDictateBtn,
+    disabled: isReadOnlyForPlayer,
+    getRosterHints: () => rosterPlayers,
+    showToast
+  });
   const addFbBtn = document.getElementById('addPlayerFeedbackBtn');
   const fbListEl = document.getElementById('playerFeedbackLogList');
+  const matchNotesEl = document.getElementById('playerMatchNotesHistoryList');
 
   const renderFeedbackLog = () => {
     if (!fbListEl) return;
     const logs: Array<Record<string, any>> = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
     const countText = String(logs.length);
-    if (fbCountEl) fbCountEl.textContent = countText;
     if (fbCountBadgeEl) fbCountBadgeEl.textContent = countText;
+    syncProfileDropdownLabels();
     if (logs.length === 0) {
       fbListEl.innerHTML =
         '<div style="font-size:0.78rem;color:#64748b;padding:16px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#f8fafc;">No coaching feedback entries logged yet.</div>';
@@ -99,10 +115,91 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
         player.updatedAt = Date.now();
         persistCurrentTeamState({ immediate: true });
         renderFeedbackLog();
+        renderMatchNotesHistory();
       };
     });
   };
+
+  const renderMatchNotesHistory = () => {
+    if (!matchNotesEl) return;
+    const key = String(player?.name || '').trim().toLowerCase();
+    const matched: Array<{ game: Record<string, any>; note: Record<string, any> }> = [];
+    if (key && Array.isArray(savedGames)) {
+      savedGames.forEach(g => {
+        if (!g || !Array.isArray(g.matchNotes)) return;
+        g.matchNotes.forEach((n: any) => {
+          if (!n || !n.text) return;
+          if (getNoteAssociatedPlayers(n).some(p => p.toLowerCase() === key)) {
+            matched.push({ game: g, note: n });
+          }
+        });
+      });
+    }
+    matched.sort((a, b) =>
+      String(b.game.date || '').localeCompare(String(a.game.date || '')) ||
+      Number(b.note.createdAt || b.game.updatedAt || 0) - Number(a.note.createdAt || a.game.updatedAt || 0)
+    );
+    if (matched.length === 0) {
+      matchNotesEl.style.display = 'none';
+      matchNotesEl.innerHTML = '';
+      return;
+    }
+    matchNotesEl.style.display = 'block';
+    matchNotesEl.innerHTML =
+      '<div class="gd-profile-match-notes-wrap">' +
+        '<div class="gd-profile-match-notes-head">Tagged Game Day Notes (' + matched.length + ')</div>' +
+        matched.map((item, idx) => {
+          const linked = isMatchNoteLinkedToPlayer(player, item.note.id);
+          const opp = String(item.game.opponent || 'Opponent');
+          const dt = String(item.game.date || '');
+          const pos = item.note.position ? ' • ' + String(item.note.position) : '';
+          return (
+            '<div class="gd-profile-match-note-item">' +
+              '<div class="gd-profile-match-note-head-row">' +
+                '<div class="gd-profile-match-note-meta">' +
+                  '<strong>vs ' + escapeHtml(opp) + '</strong>' +
+                  (dt ? '<span>' + escapeHtml(dt) + '</span>' : '') +
+                  '<span>H' + (Number(item.note.half) === 2 ? 2 : 1) + ' ' + escapeHtml(String(item.note.minute || '00:00')) + escapeHtml(pos) + '</span>' +
+                '</div>' +
+                (!isReadOnlyForPlayer
+                  ? '<button type="button" class="gd-note-link-fb-btn copy-match-note-fb-btn' + (linked ? ' is-linked' : '') + '" data-mn-idx="' + idx + '"' + (linked ? ' disabled' : '') + '>' +
+                      (linked ? '&#10003; Linked' : '+ Copy to Feedback') +
+                    '</button>'
+                  : '') +
+              '</div>' +
+              '<div class="gd-profile-match-note-text">' + escapeHtml(String(item.note.text || '')) + '</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+
+    matchNotesEl.querySelectorAll<HTMLButtonElement>('.copy-match-note-fb-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (isReadOnlyForPlayer) return;
+        const idx = parseInt(btn.getAttribute('data-mn-idx') || '-1', 10);
+        const item = matched[idx];
+        if (!item) return;
+        const author =
+          (currentUser && (currentUser.displayName || (currentUser.email ? String(currentUser.email).split('@')[0] : ''))) ||
+          item.note.authorName ||
+          'Coach';
+        const res = linkMatchNoteToPlayerFeedback({
+          player,
+          note: item.note as any,
+          ctx: { opponent: String(item.game.opponent || ''), date: String(item.game.date || ''), author }
+        });
+        if (res.added) {
+          persistCurrentTeamState({ immediate: true });
+          renderFeedbackLog();
+          renderMatchNotesHistory();
+          showToast('Added Game Day note to ' + player.name + '’s Coaching Feedback!');
+        }
+      };
+    });
+  };
+
   renderFeedbackLog();
+  renderMatchNotesHistory();
 
   if (addFbBtn && fbNoteInp) {
     addFbBtn.onclick = () => {

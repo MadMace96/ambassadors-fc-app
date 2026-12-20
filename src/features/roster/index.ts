@@ -10,3 +10,4 @@ export * from './rosterCardRenderer.ts';
 export * from './positionMultiSelect.ts';
 export * from './rosterSubTabs.ts';
 export * from './playerPreviewController.ts';
+export * from './profilePagesController.ts';

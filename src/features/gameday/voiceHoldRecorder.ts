@@ -1,5 +1,6 @@
 import type { MatchCoachingNote } from '../../shared/contracts.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
+import { transcribeAudioClipToText } from './audioTranscribeClient.ts';
 import { formatClockSeconds } from './clock.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 import { startOfflineAudioClipRecorder, type AudioClipRecorderHandle, type CapturedAudioClip } from './offlineAudioCapture.ts';
@@ -93,6 +94,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   let pointerActive = false;
   let dragging = false;
   let recording = false;
+  let transcribing = false;
   let startX = 0;
   let startY = 0;
   let origLeft = 0;
@@ -103,6 +105,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   let finalizeTimer: ReturnType<typeof setTimeout> | null = null;
   let savedThisSession = false;
   let activePointerId: number | null = null;
+  const previewEl = typeof document !== 'undefined' ? document.getElementById('gameVoiceLivePreview') : null;
 
   const winAny = window as any;
   const SpeechRecCtor = winAny.SpeechRecognition || winAny.webkitSpeechRecognition;
@@ -115,20 +118,39 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     btn.innerHTML = MIC_ICON_SVG + '<span class="gd-voice-fab-label">' + escapeHtml(label) + '</span>';
   };
 
+  const setPreviewText = (text: string, isBusy = false) => {
+    if (!previewEl) return;
+    const clean = text.trim();
+    previewEl.textContent = clean;
+    previewEl.classList.toggle('has-text', Boolean(clean));
+    previewEl.classList.toggle('is-busy', isBusy);
+  };
+
   const setIdleUi = () => {
-    btn.classList.remove('is-recording', 'is-dragging');
+    btn.classList.remove('is-recording', 'is-dragging', 'is-transcribing');
     btn.dataset.voiceRecording = '0';
     btn.setAttribute('aria-pressed', 'false');
-    renderLabel('Hold Voice');
+    renderLabel('Hold to Talk');
+    setPreviewText('', false);
+  };
+
+  const setTranscribingUi = () => {
+    btn.classList.remove('is-recording', 'is-dragging');
+    btn.classList.add('is-transcribing');
+    btn.dataset.voiceRecording = '1';
+    btn.setAttribute('aria-pressed', 'true');
+    renderLabel('Converting…');
+    setPreviewText('Converting speech to text…', true);
   };
 
   const setRecordingUi = (preview = '') => {
     btn.classList.add('is-recording');
-    btn.classList.remove('is-dragging');
+    btn.classList.remove('is-dragging', 'is-transcribing');
     btn.dataset.voiceRecording = '1';
     btn.setAttribute('aria-pressed', 'true');
     const clean = preview.trim();
     renderLabel(clean ? 'Listening' : 'Release');
+    setPreviewText(clean ? '“' + clean + '”' : 'Listening…', false);
   };
 
   const clearTimers = () => {
@@ -155,24 +177,11 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     }
   };
 
-  const commitCapturedNote = (shortPress: boolean, clip: CapturedAudioClip | null = null) => {
-    if (finalizeTimer) { clearTimeout(finalizeTimer); finalizeTimer = null; }
-    if (savedThisSession) return;
-    const rawText = (finalTranscript + ' ' + interimTranscript).replace(/\s+/g, ' ').trim();
-    finalTranscript = '';
-    interimTranscript = '';
-    setIdleUi();
-    if (!rawText && !clip) {
-      ctx.showToast?.(
-        shortPress
-          ? 'Hold to record a voice note (or drag to move the button).'
-          : 'No speech detected. Hold the button and speak clearly.'
-      );
-      return;
-    }
+  const saveTranscribedText = (rawText: string) => {
+    const clean = rawText.replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
     savedThisSession = true;
-    const text = rawText || 'Voice memo (tap play to review)';
-    const matchedPlayers = rawText ? detectMentionedPlayers(rawText, ctx.getRosterPlayers?.()) : [];
+    const matchedPlayers = detectMentionedPlayers(clean, ctx.getRosterPlayers?.());
     const primaryPlayer = matchedPlayers[0] || '';
     const half = ctx.getActiveHalf() === 2 ? 2 : 1;
     const secs = Math.max(0, Math.floor(ctx.getMatchClockSeconds() || 0));
@@ -184,34 +193,72 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
       playerName: primaryPlayer,
       playerNames: matchedPlayers.length ? matchedPlayers : undefined,
       category: primaryPlayer ? 'work_on' : 'team',
-      text,
-      authorName: ctx.getAuthorName?.() || '',
-      audioDataUrl: clip?.dataUrl,
-      audioMimeType: clip?.mimeType,
-      audioDurationMs: clip?.durationMs,
-      needsTranscript: !rawText && Boolean(clip)
+      text: clean,
+      authorName: ctx.getAuthorName?.() || ''
     });
+    return true;
   };
 
   const finalizeWithAudio = async (shortPress: boolean) => {
-    if (savedThisSession) return;
+    if (finalizeTimer) { clearTimeout(finalizeTimer); finalizeTimer = null; }
+    if (savedThisSession || transcribing) return;
+
+    const liveText = (finalTranscript + ' ' + interimTranscript).replace(/\s+/g, ' ').trim();
+    finalTranscript = '';
+    interimTranscript = '';
+
     const pendingAudio = audioHandle;
     audioHandle = null;
     audioStartToken++;
+
+    // Fast path: live speech recognition produced text — discard audio immediately.
+    if (liveText) {
+      pendingAudio?.cancel();
+      saveTranscribedText(liveText);
+      setIdleUi();
+      return;
+    }
+
     let clip: CapturedAudioClip | null = null;
     if (pendingAudio) {
       try { clip = await pendingAudio.stop(); } catch { clip = null; }
     }
-    commitCapturedNote(shortPress, clip);
+
+    if (!clip) {
+      setIdleUi();
+      ctx.showToast?.(
+        shortPress
+          ? 'Hold to speak and convert to text.'
+          : 'No speech detected. Hold the button and speak clearly.'
+      );
+      return;
+    }
+
+    // Fallback: transcribe the temporary clip server-side, then discard audio.
+    transcribing = true;
+    setTranscribingUi();
+    const result = await transcribeAudioClipToText(clip, ctx.getRosterPlayers?.());
+    transcribing = false;
+    setIdleUi();
+
+    if (result.ok && result.text) {
+      saveTranscribedText(result.text);
+      return;
+    }
+    if (result.ok && !result.text) {
+      ctx.showToast?.('No speech detected. Hold the button and speak clearly.');
+      return;
+    }
+    ctx.showToast?.(result.error || 'Could not convert speech to text.');
   };
 
   const startRecording = () => {
-    if (!pointerActive || dragging || recording) return;
+    if (!pointerActive || dragging || recording || transcribing) return;
     const hasMediaRecorder = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined';
     if (!SpeechRecCtor && !hasMediaRecorder) {
       pointerActive = false;
       setIdleUi();
-      ctx.showToast?.('Voice recording is not supported here — opening note box.');
+      ctx.showToast?.('Speech-to-text is not supported here — opening note box.');
       ctx.onFallbackOpenModal?.();
       return;
     }
@@ -357,7 +404,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
 
     if (!wasRecording) {
       setIdleUi();
-      ctx.showToast?.('Hold to record a voice note (or drag to move).');
+      ctx.showToast?.('Hold to speak and convert to text.');
       return;
     }
 
@@ -383,7 +430,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   const onPointerDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     syncReadOnlyState();
-    if (isGameDayReadOnly()) return;
+    if (isGameDayReadOnly() || transcribing) return;
     e.preventDefault();
     clearTimers();
     abortRecQuietly();

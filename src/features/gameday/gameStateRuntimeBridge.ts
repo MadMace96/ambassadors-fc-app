@@ -9,6 +9,7 @@ import { openMatchSummaryModal } from './matchSummaryModal.ts';
 import { bindVoiceNoteHoldButton } from './voiceHoldRecorder.ts';
 import { initVoicePopoutDock } from './voicePopoutDock.ts';
 import { getNoteAssociatedPlayers } from './playerNameMatcher.ts';
+import { isMatchNoteLinkedToPlayer, linkMatchNoteToPlayersByName } from './matchNoteFeedbackLink.ts';
 import {
   applyMatchApprovalChoices,
   autoSyncMatchToPlayerProfiles,
@@ -271,6 +272,36 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
       containerEl: document.getElementById('matchNotesFeedBox'),
       notes: state.gameMatchNotes,
       isReadOnly: isGameDayReadOnly(),
+      isNoteLinked: note => {
+        const tagged = getNoteAssociatedPlayers(note);
+        if (tagged.length === 0) return false;
+        const roster = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
+        return tagged.every(nm => {
+          const p = roster.find((rp: any) => rp && String(rp.name || '').trim().toLowerCase() === nm.toLowerCase());
+          return p ? isMatchNoteLinkedToPlayer(p, note.id) : false;
+        });
+      },
+      onSendToFeedback: note => {
+        const roster = Array.isArray(state.rosterPlayers) ? state.rosterPlayers : [];
+        const opp = (document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || '';
+        const date = (document.getElementById('gameDateInput') as HTMLInputElement | null)?.value || '';
+        const author = state.currentUser?.displayName || state.currentUser?.email || 'Coach';
+        const res = linkMatchNoteToPlayersByName({
+          rosterPlayers: roster,
+          note,
+          ctx: { opponent: opp, date, author }
+        });
+        if (res.addedNames.length > 0) {
+          void cb.persistCurrentTeamState({ immediate: true });
+          cb.renderRoster();
+          renderMatchNotesFeed();
+          showToast('Linked note to Coaching Feedback for ' + res.addedNames.join(', ') + '!');
+        } else if (res.alreadyLinkedNames.length > 0) {
+          showToast('Already linked to ' + res.alreadyLinkedNames.join(', ') + '’s Coaching Feedback.');
+        } else {
+          showToast('Could not match tagged player on Master Roster.');
+        }
+      },
       onAddNote: () => openNoteModal(''),
       onEditPlayerNote: (p, pos, editId) => openNoteModal(p, pos, editId),
       onDeleteNote: deleteNote
@@ -292,7 +323,7 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
           const snippet = note.text.length > 42 ? note.text.slice(0, 42) + '…' : note.text;
           const tagged = getNoteAssociatedPlayers(note);
           const tagSuffix = tagged.length ? ' → ' + tagged.join(', ') : '';
-          persistNotes((note.needsTranscript ? 'Audio memo saved' : 'Voice note saved') + tagSuffix + ': "' + snippet + '"');
+          persistNotes('Note saved' + tagSuffix + ': "' + snippet + '"');
         },
         onFallbackOpenModal: () => openNoteModal(''),
         showToast

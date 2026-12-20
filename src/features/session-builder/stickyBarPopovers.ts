@@ -1,5 +1,7 @@
 import { closeTransientOverlayModals } from './topBarContextUi.ts';
 import { bindGamedaySwipeNavigation } from './gamedaySwipeNav.ts';
+import { initGamedayFullscreen } from '../gameday/gamedayFullscreen.ts';
+import { closeProfilePagesDropdown, getActiveProfilePageKey } from '../roster/profilePagesController.ts';
 
 export interface StickyBarPopoverHandlersOptions {
   closeSessionBuilderModal: () => void;
@@ -32,7 +34,7 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
   }
 
   document.querySelectorAll<HTMLElement>(
-    '#stickyGamedayDesktopPages [data-gameday-page="notes"], #stickyGamedayPagesMenu [data-gameday-page="notes"], #gdSubtabDropdownMenu [data-gameday-page="notes"]'
+    '#stickyGamedayDesktopPages [data-gameday-page="notes"], #stickyGamedayPagesMenu [data-gameday-page="notes"], #gdSubtabDropdownMenu [data-gameday-page="notes"], #gdFullscreenBar [data-gameday-page="notes"]'
   ).forEach(el => {
     el.style.display = isTeamManager ? 'none' : '';
     el.hidden = isTeamManager;
@@ -130,7 +132,7 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
   document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu .sticky-up-menu-item').forEach(item => {
     item.classList.toggle('active', item.getAttribute('data-gameday-page') === pageKey);
   });
-  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page]').forEach(btn => {
+  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page], #gdFullscreenBar [data-gameday-page]').forEach(btn => {
     const isMatch = btn.getAttribute('data-gameday-page') === pageKey;
     btn.classList.toggle('active', isMatch);
     btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
@@ -162,6 +164,7 @@ export function closeAllStickyUpMenus(): void {
   document.querySelectorAll('.sticky-menu-trigger[aria-expanded="true"], #stickyBuilderMoreBtn[aria-expanded="true"], #topBarAttTallyBtn[aria-expanded="true"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
   });
+  closeProfilePagesDropdown();
 }
 
 export function isPlayerProfileViewOpen(): boolean {
@@ -172,8 +175,8 @@ export function isPlayerProfileViewOpen(): boolean {
 
 export function getActivePlayerProfileSubtab(): string {
   if (typeof document === 'undefined') return 'profile';
-  const activeBtn = document.querySelector('#playerAttendanceModal .profile-subtab-btn.active');
-  return activeBtn?.getAttribute('data-profile-tab') || 'profile';
+  const activePanel = document.querySelector('#playerAttendanceModal .profile-page-panel.is-active');
+  return activePanel?.getAttribute('data-profile-page') || getActiveProfilePageKey() || 'profile';
 }
 
 let stickyBarBound = false;
@@ -251,7 +254,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
-  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page], #stickyGamedayDesktopPages [data-gameday-page], #gdSubtabDropdownMenu [data-gameday-page]').forEach(el => {
+  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page], #stickyGamedayDesktopPages [data-gameday-page], #gdSubtabDropdownMenu [data-gameday-page], #gdFullscreenBar [data-gameday-page]').forEach(el => {
     el.addEventListener('click', () => {
       const pageKey = el.getAttribute('data-gameday-page') || 'lineup';
       setActiveGamedaySubpage(pageKey);
@@ -269,6 +272,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       setActiveGamedaySubpage(pageKey);
     }
   });
+  initGamedayFullscreen();
 
   const activeGdMenu = document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active');
   setActiveGamedaySubpage(activeGdMenu?.getAttribute('data-gameday-page') || 'lineup');
@@ -328,9 +332,6 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
 
   document.addEventListener('click', e => {
     const target = e.target as HTMLElement | null;
-    if (target && target.closest('#playerAttendanceModal .profile-subtab-btn')) {
-      setTimeout(() => opts.updateStickyActionBar(), 0);
-    }
     if (lineupActionsWrap && lineupActionsMenu && !lineupActionsMenu.hidden && !target?.closest('#gdLineupActionsWrap')) {
       setLineupActionsOpen(false);
     }

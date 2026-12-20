@@ -1,7 +1,7 @@
 import { FORMATIONS } from '../../shared/constants.ts';
 import type { FormationSlot } from '../../shared/contracts.ts';
 import { assignPlayersToSlotsByPosition } from '../../shared/utils/evaluation.ts';
-import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerFieldDisplayName, formatPlayerShortName } from '../../shared/utils/text.ts';
 import {
   clearSelectedGameSwap,
   placeGameDayBenchPlayer,
@@ -243,7 +243,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                   '<div class="bench-chip lf-game-bench-chip lf-gd-bench-card" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
                     '<div class="lf-gd-card-name-wrap">' +
                       jerseyHtml +
-                      '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerShortName(p.name || '')) + '</span>' +
+                      '<span class="lf-gd-card-name">' + escapeHtml(formatPlayerFieldDisplayName(p.name || '', p.nickname)) + '</span>' +
                     '</div>' +
                     '<div class="lf-gd-card-tags">' +
                       callUpTag +
@@ -265,7 +265,7 @@ export function renderLargeFieldGamedayView(params: LargeFieldGamedayViewParams)
                   t =>
                     '<div class="lf-assigned-row">' +
                       '<span class="lf-gd-onpitch-name" title="' + escapeHtml(t.playerName) + '">' +
-                        '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' + escapeHtml(formatPlayerShortName(t.playerName)) +
+                        '<span class="lf-gd-slot-pos">' + escapeHtml(t.pos) + '</span> ' + escapeHtml(formatPlayerFieldDisplayName(t.playerName, playerMetaByName.get(String(t.playerName || '').trim().toLowerCase())?.nickname)) +
                       '</span>' +
                       (isReadOnly
                         ? ''

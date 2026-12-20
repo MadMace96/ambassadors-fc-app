@@ -74,6 +74,9 @@ export function renderMasterRosterTableHtml(params: {
                       '<span class="roster-desktop-full-name">' + escapeHtml(player.name) + '</span>' +
                       '<span class="roster-mobile-short-name">' + escapeHtml(shortName) + '</span>' +
                     '</button>' +
+                    (player.nickname && String(player.nickname).trim()
+                      ? '<span class="roster-nickname-chip" title="Shown on field views as ' + escapeHtml(String(player.nickname).trim()) + '">&ldquo;' + escapeHtml(String(player.nickname).trim()) + '&rdquo;</span>'
+                      : '') +
                     (footShort
                       ? '<span class="roster-foot-chip" title="Preferred Foot: ' + escapeHtml(player.preferredFoot) + '">' + escapeHtml(footShort) + '</span>'
                       : '') +

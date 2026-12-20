@@ -148,6 +148,15 @@ export function formatPlayerShortName(fullName: unknown): string {
   return initial ? `${parts[0]} ${initial}.` : parts[0];
 }
 
+export function formatPlayerFieldDisplayName(
+  fullName: unknown,
+  nickname?: unknown
+): string {
+  const nick = String(nickname || '').replace(/\s+/g, ' ').trim();
+  if (nick) return nick;
+  return formatPlayerShortName(fullName);
+}
+
 export function validateAndFormatDob(rawDob: unknown): {
   valid: boolean;
   iso: string;

@@ -1,4 +1,4 @@
-/* Embedded Coaching Notes Voice Home & Siri-Style Bottom Pop-Out Sheet */
+/* Embedded Coaching Notes Voice Home & Top Pull-Down Pop-Out Sheet */
 
 /* 1. Embedded home bar inside Live Player & Team Notes */
 .gd-voice-home-dock {
@@ -81,29 +81,30 @@ body .gd-voice-fab:not([data-voice-docked="1"]):not([data-voice-sheet="1"]) {
   display: none !important;
 }
 
-/* 2. Sleek Siri-style Bottom Edge Peek Handle (Lineup / Live Stats / Fullscreen Pitch) */
+/* 2. Sleek Pull-Down Handle tucked beneath the Game Day top bar (avoids Android bottom gestures & +1 buttons) */
 .gd-voice-peek-handle {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--bottom-nav-height, 0px) + env(safe-area-inset-bottom, 0px));
+  top: var(--top-bar-bottom, 64px);
+  bottom: auto;
   transform: translateX(-50%);
-  z-index: 332;
+  z-index: 220;
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 120px;
-  height: 28px;
-  padding: 4px 16px 5px;
+  min-width: 128px;
+  height: 26px;
+  padding: 4px 16px 3px;
   border: 1px solid rgba(110, 231, 183, 0.35);
-  border-bottom: none;
-  border-radius: 14px 14px 0 0;
-  background: rgba(10, 38, 71, 0.88);
+  border-top: none;
+  border-radius: 0 0 13px 13px;
+  background: rgba(10, 38, 71, 0.9);
   color: #d1fae5;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 -4px 14px rgba(10, 38, 71, 0.22);
+  box-shadow: 0 4px 12px rgba(10, 38, 71, 0.2);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -113,18 +114,14 @@ body .gd-voice-fab:not([data-voice-docked="1"]):not([data-voice-sheet="1"]) {
 .gd-voice-peek-handle.is-available {
   display: inline-flex;
 }
-@media (max-width: 780px) {
-  body.has-gd-save-bottom-bar:not(.clean-preview-mode):not(.large-field-fullbleed):not(.sb-modal-open) .gd-voice-peek-handle {
-    bottom: calc(var(--bottom-nav-height, 0px) + 45px + env(safe-area-inset-bottom, 0px));
-  }
-}
-html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):not(.large-field-fullbleed):not(.sb-modal-open) .gd-voice-peek-handle {
-  bottom: calc(var(--bottom-nav-height, 0px) + 45px + env(safe-area-inset-bottom, 0px));
+body.large-field-fullbleed .gd-voice-peek-handle {
+  top: env(safe-area-inset-top, 0px);
+  z-index: 332;
 }
 .gd-voice-peek-handle.is-hidden {
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 100%);
+  transform: translate(-50%, -100%);
 }
 .gd-voice-peek-handle:hover {
   background: rgba(14, 48, 88, 0.96);
@@ -134,7 +131,7 @@ html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):n
   outline-offset: 2px;
 }
 .gd-voice-peek-pill {
-  width: 34px;
+  width: 32px;
   height: 3px;
   border-radius: 999px;
   background: rgba(209, 250, 229, 0.65);
@@ -143,7 +140,7 @@ html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):n
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1;
@@ -154,15 +151,24 @@ html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):n
   display: block;
 }
 
-/* 3. Siri-style Pop-Out Backdrop & Slide-Up Tray */
+/* Give the first Game Day card breathing room under the hanging Voice Note tab */
+body.gd-voice-popout-ready #tab-gameday {
+  padding-top: 12px;
+}
+
+/* 3. Pull-Down Pop-Out Backdrop & Slide-Down Tray */
 .gd-voice-sheet-backdrop {
   position: fixed;
-  inset: 0;
-  z-index: 334;
+  inset: var(--top-bar-bottom, 64px) 0 0 0;
+  z-index: 225;
   background: rgba(2, 6, 23, 0.42);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
+}
+body.large-field-fullbleed .gd-voice-sheet-backdrop {
+  inset: 0;
+  z-index: 334;
 }
 .gd-voice-sheet-backdrop.is-open {
   opacity: 1;
@@ -172,19 +178,20 @@ html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):n
 .gd-voice-sheet {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--bottom-nav-height, 0px) + env(safe-area-inset-bottom, 0px));
-  transform: translate(-50%, calc(100% + var(--bottom-nav-height, 80px) + env(safe-area-inset-bottom, 0px) + 40px));
-  z-index: 336;
+  top: var(--top-bar-bottom, 64px);
+  bottom: auto;
+  transform: translate(-50%, calc(-100% - 24px));
+  z-index: 228;
   width: min(360px, calc(100vw - 20px));
-  padding: 10px 18px 18px;
-  border-radius: 22px 22px 0 0;
+  padding: 14px 18px 10px;
+  border-radius: 0 0 22px 22px;
   border: 1px solid rgba(110, 231, 183, 0.45);
-  border-bottom: none;
-  background: linear-gradient(180deg, rgba(10, 38, 71, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border-top: none;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 38, 71, 0.96) 100%);
   color: #f8fafc;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 -10px 36px rgba(16, 185, 129, 0.22), 0 -4px 18px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 10px 36px rgba(16, 185, 129, 0.2), 0 4px 18px rgba(0, 0, 0, 0.36);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -194,6 +201,10 @@ html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):n
   pointer-events: none;
   touch-action: none;
   transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, visibility 0.24s step-end, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+body.large-field-fullbleed .gd-voice-sheet {
+  top: env(safe-area-inset-top, 0px);
+  z-index: 336;
 }
 body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet,
 body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backdrop {
@@ -213,7 +224,7 @@ body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backd
 }
 .gd-voice-sheet.is-recording {
   border-color: rgba(252, 165, 165, 0.8);
-  box-shadow: 0 -12px 44px rgba(239, 68, 68, 0.38), 0 -4px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 44px rgba(239, 68, 68, 0.38), 0 4px 18px rgba(0, 0, 0, 0.4);
 }
 .gd-voice-sheet-grab {
   width: 40px;
@@ -221,6 +232,7 @@ body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backd
   border-radius: 999px;
   background: rgba(226, 232, 240, 0.45);
   flex-shrink: 0;
+  margin-top: 2px;
 }
 .gd-voice-sheet-header {
   width: 100%;
@@ -235,8 +247,8 @@ body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backd
   color: #ecfdf5;
 }
 .gd-voice-sheet-close {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
@@ -257,6 +269,31 @@ body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backd
   justify-content: center;
   padding: 4px 0 2px;
 }
+.gd-voice-sheet-preview {
+  display: none;
+  width: 100%;
+  max-height: 76px;
+  overflow-y: auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(110, 231, 183, 0.25);
+  color: #ecfdf5;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.gd-voice-sheet-preview.has-text {
+  display: block;
+}
+.gd-voice-sheet-preview.is-busy {
+  color: #a7f3d0;
+  font-style: italic;
+}
+.gd-voice-fab.is-transcribing {
+  opacity: 0.82;
+  cursor: wait !important;
+}
 .gd-voice-sheet-hint {
   font-size: 0.7rem;
   color: #94a3b8;
@@ -275,11 +312,11 @@ html[data-resolved-theme="dark"] .gd-voice-home-sub {
   color: var(--dark-text-muted);
 }
 html[data-resolved-theme="dark"] .gd-voice-peek-handle {
-  background: rgba(20, 24, 32, 0.92);
+  background: rgba(20, 24, 32, 0.94);
   border-color: rgba(52, 211, 153, 0.35);
 }
 html[data-resolved-theme="dark"] .gd-voice-sheet {
-  background: linear-gradient(180deg, rgba(18, 22, 30, 0.97) 0%, rgba(10, 12, 16, 0.99) 100%);
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.99) 0%, rgba(18, 22, 30, 0.97) 100%);
 }
 
 @media (max-width: 600px) {
@@ -294,14 +331,14 @@ html[data-resolved-theme="dark"] .gd-voice-sheet {
     width: 100vw;
     border-left: none;
     border-right: none;
-    border-radius: 22px 22px 0 0;
+    border-radius: 0 0 22px 22px;
   }
 }
 html.mobile-preview-frame .gd-voice-sheet {
   width: 100%;
   border-left: none;
   border-right: none;
-  border-radius: 22px 22px 0 0;
+  border-radius: 0 0 22px 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {

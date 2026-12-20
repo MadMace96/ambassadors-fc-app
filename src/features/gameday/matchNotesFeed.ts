@@ -8,11 +8,13 @@ export function renderMatchNotesFeedView(params: {
   containerEl: HTMLElement | null;
   notes: MatchCoachingNote[];
   isReadOnly: boolean;
+  isNoteLinked?: (note: MatchCoachingNote) => boolean;
+  onSendToFeedback?: (note: MatchCoachingNote) => void;
   onAddNote: () => void;
   onEditPlayerNote: (playerName: string, pos?: string, editingNoteId?: string) => void;
   onDeleteNote: (noteId: string) => void;
 }): void {
-  const { containerEl, notes, isReadOnly, onAddNote, onEditPlayerNote, onDeleteNote } = params;
+  const { containerEl, notes, isReadOnly, isNoteLinked, onSendToFeedback, onAddNote, onEditPlayerNote, onDeleteNote } = params;
   if (!containerEl) return;
   const list = Array.isArray(notes) ? notes : [];
   const filtered = list.filter(n => {
@@ -42,6 +44,9 @@ export function renderMatchNotesFeedView(params: {
       : '<div class="gd-notes-feed-list">' +
           filtered.map(n => {
             const who = n.playerName ? formatPlayerShortName(n.playerName) : 'Whole Team';
+            const taggedPlayers = getNoteAssociatedPlayers(n);
+            const canLink = !isReadOnly && Boolean(onSendToFeedback) && taggedPlayers.length > 0;
+            const linked = canLink && Boolean(isNoteLinked?.(n));
             return (
               '<div class="gd-note-feed-item">' +
                 '<div class="gd-note-feed-top">' +
@@ -53,6 +58,11 @@ export function renderMatchNotesFeedView(params: {
                     '<span class="gd-note-mini-time">H' + (n.half || 1) + ' • ' + escapeHtml(n.minute) + '</span>' +
                   '</div>' +
                   '<div class="gd-note-feed-actions">' +
+                    (canLink
+                      ? '<button type="button" class="gd-note-link-fb-btn' + (linked ? ' is-linked' : '') + '" data-link-fb-id="' + escapeHtml(n.id) + '"' + (linked ? ' disabled' : '') + ' title="' + (linked ? 'Already linked to player Coaching Feedback' : 'Copy note to player Coaching Feedback') + '">' +
+                          (linked ? '&#10003; Linked' : '&rarr; Feedback') +
+                        '</button>'
+                      : '') +
                     (isReadOnly ? '' : '<button type="button" class="gd-note-edit-btn" data-edit-id="' + escapeHtml(n.id) + '" data-open-player="' + escapeHtml(n.playerName || '') + '" data-open-pos="' + escapeHtml(n.position || '') + '" aria-label="Edit note">Edit</button>') +
                     (isReadOnly ? '' : '<button type="button" class="gd-note-del-btn" data-del-id="' + escapeHtml(n.id) + '" aria-label="Delete note">&times;</button>') +
                   '</div>' +
@@ -73,6 +83,13 @@ export function renderMatchNotesFeedView(params: {
   document.getElementById('gdAddMatchNoteFeedBtn')?.addEventListener('click', onAddNote);
   containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-feed-who').forEach(btn => {
     btn.onclick = () => onEditPlayerNote(btn.dataset.openPlayer || '', btn.dataset.openPos || '');
+  });
+  containerEl.querySelectorAll<HTMLButtonElement>('[data-link-fb-id]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.linkFbId || '';
+      const target = list.find(item => item && item.id === id);
+      if (target && onSendToFeedback) onSendToFeedback(target);
+    };
   });
   containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-edit-btn').forEach(btn => {
     btn.onclick = () => onEditPlayerNote(btn.dataset.openPlayer || '', btn.dataset.openPos || '', btn.dataset.editId || undefined);

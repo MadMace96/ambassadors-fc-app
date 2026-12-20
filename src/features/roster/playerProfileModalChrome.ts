@@ -6,7 +6,8 @@ import {
   isTrainOnlyPositionToken,
   resolveRubricRoleFromPositions
 } from '../../shared/utils/evaluation.ts';
-import { formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
+import { validateAndFormatDob } from '../../shared/utils/text.ts';
+import { syncProfileDropdownLabels } from './profilePagesController.ts';
 
 export function refreshPlayerProfileHeaderDom(
   player: Record<string, any>,
@@ -18,22 +19,27 @@ export function refreshPlayerProfileHeaderDom(
   const posEl = document.getElementById('playerAttModalPositions');
   const fitBadgeEl = document.getElementById('playerProfileFitnessBadge');
   const footBadgeEl = document.getElementById('playerProfileFootBadge');
-  const fbCountEl = document.getElementById('playerProfileFeedbackCount');
   const fbCountBadgeEl = document.getElementById('playerProfileFeedbackCountBadge');
-  const attChipEl = document.getElementById('playerProfileAttRateChip');
   const attChipBadgeEl = document.getElementById('playerProfileAttRateChipBadge');
-  const revCountEl = document.getElementById('playerProfileReviewsCount');
   const revCountBadgeEl = document.getElementById('playerProfileReviewsCountBadge');
-  const veoCountEl = document.getElementById('playerProfileVeoCount');
   const veoCountBadgeEl = document.getElementById('playerProfileVeoCountBadge');
 
   if (badgeEl) badgeEl.textContent = activeTeamName || 'Team Roster';
   if (nameEl) {
-    const shortLbl = formatPlayerShortName(player.name);
-    nameEl.textContent =
-      (player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : '') +
-      player.name +
-      (shortLbl && shortLbl !== player.name ? ' (' + shortLbl + ')' : '');
+    nameEl.textContent = (player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : '') + player.name;
+  }
+  const summaryEl = document.getElementById('profileInfoCollapsedSummary');
+  if (summaryEl) {
+    const cleanPosSum = Array.isArray(player.positions)
+      ? player.positions.filter((pos: string) => !isTrainOnlyPositionToken(pos))
+      : [];
+    const parts = [
+      player.jerseyNumber ? '#' + player.jerseyNumber : '',
+      String(player.name || '').trim(),
+      player.nickname ? '“' + String(player.nickname).trim() + '”' : '',
+      cleanPosSum.length ? cleanPosSum.join('/') : ''
+    ].filter(Boolean);
+    summaryEl.textContent = parts.join(' • ');
   }
   if (posEl) {
     const dobInfo = validateAndFormatDob(player.dob);
@@ -68,20 +74,17 @@ export function refreshPlayerProfileHeaderDom(
     }
   }
   const fbText = String((player.feedbackLog || []).length);
-  if (fbCountEl) fbCountEl.textContent = fbText;
   if (fbCountBadgeEl) fbCountBadgeEl.textContent = fbText;
   const attText = stats.total > 0 ? stats.rate + '%' : '—';
-  if (attChipEl) attChipEl.textContent = attText;
   if (attChipBadgeEl) attChipBadgeEl.textContent = attText;
   const ratedWindows = EVAL_WINDOW_META.filter(
     w => countEvaluationRatedFields(player.evaluations && player.evaluations[w.id]) > 0
   ).length;
   const revText = ratedWindows + '/3';
-  if (revCountEl) revCountEl.textContent = revText;
   if (revCountBadgeEl) revCountBadgeEl.textContent = revText;
   const veoText = String((player.veoClips || []).length);
-  if (veoCountEl) veoCountEl.textContent = veoText;
   if (veoCountBadgeEl) veoCountBadgeEl.textContent = veoText;
+  syncProfileDropdownLabels();
 }
 
 export function applyPlayerProfileRolePermissions(params: {
@@ -91,6 +94,7 @@ export function applyPlayerProfileRolePermissions(params: {
   isNotesReadOnly: boolean;
   jerseyInp: HTMLInputElement | null;
   nameInp: HTMLInputElement | null;
+  nicknameInp?: HTMLInputElement | null;
   dobInp: HTMLInputElement | null;
   schoolInp: HTMLInputElement | null;
   gradeInp: HTMLInputElement | null;
@@ -106,6 +110,7 @@ export function applyPlayerProfileRolePermissions(params: {
     isNotesReadOnly,
     jerseyInp,
     nameInp,
+    nicknameInp,
     dobInp,
     schoolInp,
     gradeInp,
@@ -121,20 +126,21 @@ export function applyPlayerProfileRolePermissions(params: {
   const veoAddBox = document.getElementById('playerVeoAddClipBox');
   const fbComposerBox = document.getElementById('playerFeedbackComposerBox');
   const aiIdpBtn = document.getElementById('aiSynthesizePlayerIdpBtn');
-  const profileEditTabBtn = document.querySelector('#playerAttendanceModal .profile-subtab-btn[data-profile-tab="profile"]') as HTMLElement | null;
+  const stickySaveBtn = document.getElementById('stickyProfileSaveBtn');
 
   if (jerseyInp) {
     jerseyInp.disabled = isPlayerRole;
     jerseyInp.title = isPlayerRole ? 'Jersey # is assigned by your coach' : '';
   }
   if (nameInp) nameInp.disabled = isPlayerRole;
+  if (nicknameInp) nicknameInp.disabled = isPlayerRole;
   if (dobInp) dobInp.disabled = isPlayerRole;
   if (schoolInp) schoolInp.disabled = isPlayerRole;
   if (gradeInp) gradeInp.disabled = isPlayerRole;
   if (footSel) footSel.disabled = isPlayerRole;
   if (posInp) posInp.disabled = isPlayerRole;
   if (saveProfileBtn) saveProfileBtn.style.display = isPlayerRole ? 'none' : 'inline-flex';
-  if (profileEditTabBtn) profileEditTabBtn.style.display = isPlayerRole ? 'none' : '';
+  if (stickySaveBtn) stickySaveBtn.style.display = isPlayerRole ? 'none' : 'inline-flex';
   if (fitRow) fitRow.style.display = isPlayerRole ? 'none' : 'block';
   if (fitNoteRow) {
     fitNoteRow.style.display =

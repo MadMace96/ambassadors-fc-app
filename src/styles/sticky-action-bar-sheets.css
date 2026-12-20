@@ -1,0 +1,247 @@
+/* Split continuation from src/styles/sticky-action-bar.css */
+.sticky-up-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: #0A2647;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.sticky-up-menu-item:hover {
+  background: #eff6ff;
+  border-color: #60a5fa;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item {
+  background: var(--dark-bg-elevated, #383a40);
+  border-color: var(--dark-border, #3f4147);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item:hover {
+  background: #273449;
+  border-color: #60a5fa;
+}
+
+.sticky-up-menu-item-danger {
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.35) !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-danger {
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+.sticky-up-menu-item-danger:hover {
+  background: #fef2f2 !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-danger:hover {
+  background: rgba(153, 27, 27, 0.28) !important;
+}
+
+.sticky-up-menu-item-emerald {
+  background: #059669 !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+.sticky-up-menu-item-emerald:hover {
+  background: #047857 !important;
+  border-color: #065f46 !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-emerald {
+  background: #059669 !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item-emerald:hover {
+  background: #047857 !important;
+  border-color: #34d399 !important;
+}
+
+.sticky-up-menu-item.active {
+  background: #0A2647;
+  border-color: #0A2647;
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-item.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+.sticky-up-menu-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 2px 4px;
+}
+
+.sticky-mobile-only-item {
+  display: none !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-divider {
+  background: var(--dark-border, #3f4147);
+}
+
+.sticky-up-menu-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+  padding-top: 2px;
+  line-height: 1.35;
+}
+
+html[data-resolved-theme="dark"] .sticky-up-menu-meta {
+  color: var(--dark-text-muted, #949ba4);
+}
+
+/* Game Day Sub-Pages */
+.gameday-subpage-panel {
+  display: none;
+}
+
+.gameday-subpage-panel.active {
+  display: block;
+}
+
+/* Compact corner back/close controls inside Session Builder banner */
+.sb-banner-top-right {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.sb-duration-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  padding: 8px 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0;
+  font-size: 0.79rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sb-banner-corner-btn {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  border: none !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 0.79rem;
+  font-weight: 800;
+}
+
+.sb-banner-corner-btn:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.sb-saved-inline-badge {
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  font-size: 0.72rem !important;
+  padding: 4px 10px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sticky-mobile-only-inline {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sticky-action-bar {
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sticky-action-inner {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-height: 34px;
+  }
+
+  .unsaved-status-pill {
+    display: none !important;
+  }
+
+  .sticky-action-controls {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 5px;
+    margin-left: auto;
+  }
+
+  .sticky-action-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sticky-ctx-group.active {
+    width: auto;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .sticky-hide-mobile,
+  .sticky-desktop-only-btn {
+    display: none !important;
+  }
+
+  .sticky-mobile-only-item {
+    display: flex !important;
+  }
+
+  .sticky-up-menu-divider.sticky-mobile-only-item {
+    display: block !important;
+  }
+
+  .sticky-bar-ghost-btn,
+  .sticky-bar-ai-btn,
+  .sticky-bar-primary-btn {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    min-height: 31px;
+    flex-shrink: 0;
+  }
+}
+
+@media print {
+  .sticky-action-bar,
+  .sticky-sheet-backdrop {
+    display: none !important;
+  }
+}

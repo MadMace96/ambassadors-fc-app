@@ -1,0 +1,395 @@
+/* Full-Screen Game Day Mode: distraction-free, swipeable full-viewport views for Lineup, Live Stats & Coaching Notes */
+
+/* Launch button inside the normal Game Day action bar */
+.gd-fullscreen-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: var(--afc-radius-control, 8px);
+  border: 1px solid var(--afc-border-strong, #cbd5e1);
+  background: var(--afc-surface, #ffffff);
+  color: var(--afc-navy, #0A2647);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.gd-fullscreen-launch-btn:hover {
+  background: var(--afc-surface-muted, #f1f5f9);
+}
+
+html[data-resolved-theme="dark"] .gd-fullscreen-launch-btn {
+  background: var(--dark-bg-surface, #1e293b);
+  border-color: var(--dark-border-strong, #475569);
+  color: var(--dark-text-primary, #f1f5f9);
+}
+
+html[data-resolved-theme="dark"] .gd-fullscreen-launch-btn:hover {
+  background: var(--dark-bg-elevated, #334155);
+}
+
+@media (max-width: 780px) {
+  .sticky-ctx-group[data-sticky-ctx="gameday"].active {
+    gap: 8px;
+    align-items: center;
+  }
+  .sticky-ctx-group[data-sticky-ctx="gameday"].active #gdMobileSubtabDropdown {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .gd-fullscreen-launch-btn {
+    min-height: 42px;
+    padding: 6px 11px;
+    margin-left: 0;
+  }
+}
+
+html.mobile-preview-frame .sticky-ctx-group[data-sticky-ctx="gameday"].active {
+  gap: 8px;
+  align-items: center;
+}
+html.mobile-preview-frame .sticky-ctx-group[data-sticky-ctx="gameday"].active #gdMobileSubtabDropdown {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.mobile-preview-frame .gd-fullscreen-launch-btn {
+  min-height: 42px;
+  padding: 6px 11px;
+  margin-left: 0;
+}
+
+/* Slim top bar rendered only while in Full-Screen Game Day mode */
+.gd-fullscreen-bar {
+  display: none;
+}
+
+.gd-fullscreen-bar[hidden] {
+  display: none !important;
+}
+
+body.gd-fullscreen-mode {
+  overflow: hidden !important;
+}
+
+body.gd-fullscreen-mode .top-bar,
+body.gd-fullscreen-mode #bottomPrimaryNavBar,
+body.gd-fullscreen-mode #gamedayBottomSaveBar,
+body.gd-fullscreen-mode #gdMatchInfoBanner {
+  display: none !important;
+}
+
+body.gd-fullscreen-mode #tab-gameday.active {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: var(--afc-bg, #f8fafc);
+  overflow: hidden;
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+html[data-resolved-theme="dark"] body.gd-fullscreen-mode #tab-gameday.active {
+  background: var(--dark-bg-page, #0b0f19);
+}
+
+body.gd-fullscreen-mode #gdFullscreenBar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 4px calc(10px + env(safe-area-inset-left, 0px));
+  background: #0A2647;
+  color: #ffffff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.gd-fs-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gd-fs-tab-btn {
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gd-fs-tab-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gd-fs-tab-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.gd-fs-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.gd-fs-score-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gd-fs-clock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: monospace;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gd-fs-clock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.gd-fs-clock-btn.is-running {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #d1fae5;
+}
+
+.gd-fs-clock-btn.is-running .gd-fs-clock-dot {
+  background: #34d399;
+}
+
+.gd-fs-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.gd-fs-exit-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Tuck the Voice-to-Text pull-down tab directly beneath the slim full-screen bar */
+body.gd-fullscreen-mode .gd-voice-peek-handle {
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  z-index: 230;
+}
+
+body.gd-fullscreen-mode .gd-voice-sheet-backdrop {
+  inset: calc(48px + env(safe-area-inset-top, 0px)) 0 0 0;
+  z-index: 225;
+}
+
+body.gd-fullscreen-mode .gd-voice-sheet {
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  z-index: 228;
+}
+
+/* Full-bleed scrollable page panels inside Full-Screen mode */
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.active {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px calc(10px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+}
+
+body.gd-fullscreen-mode.gd-voice-popout-ready #tab-gameday .gameday-subpage-panel.active {
+  padding-top: 28px;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel > .card {
+  border-radius: 12px;
+  margin-bottom: 10px !important;
+}
+
+/* Full-Screen Page 1: Lineup */
+body.gd-fullscreen-mode #gdLineupCard > .card-header {
+  padding: 7px 10px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+body.gd-fullscreen-mode #gdLineupCard > .card-body {
+  padding: 8px 10px;
+}
+
+@media (min-width: 640px), (orientation: landscape) {
+  body.gd-fullscreen-mode #tab-gameday .game-lineup-layout {
+    display: grid;
+    grid-template-columns: minmax(195px, 255px) minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday .gd-squad-sidebar {
+    max-height: calc(100dvh - 122px);
+    overflow-y: auto;
+  }
+
+  /* Full-Screen Page 2: Live Stats */
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 1.15fr) !important;
+    gap: 8px;
+  }
+
+  /* Full-Screen Page 3: Coaching Notes */
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"].active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 10px;
+    align-items: start;
+    align-content: start;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday #matchNotesFeedBox .gd-notes-feed-list {
+    max-height: calc(100dvh - 230px);
+    overflow-y: auto;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday #halftimeTalkInput,
+  body.gd-fullscreen-mode #tab-gameday #postGameNotesInput {
+    min-height: calc((100dvh - 220px) / 2);
+  }
+}
+
+/* Compact header polish for narrow phones inside Full-Screen mode */
+@media (max-width: 520px) {
+  .gd-fs-tab-btn {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+  }
+  .gd-fs-score-pill {
+    display: none;
+  }
+  .gd-fs-exit-label {
+    display: none;
+  }
+}
+
+/* Compact Live Stats header inside Full-Screen mode */
+body.gd-fullscreen-mode #tab-gameday .gd-stats-top-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gd-stats-controls {
+  width: auto;
+  margin-left: auto;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel > .card-body {
+  padding: 10px;
+  gap: 10px;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-inc-btn,
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-dec-btn {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-next {
+  animation: gdFsEnterNext 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-prev {
+  animation: gdFsEnterPrev 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gdFsEnterNext {
+  from { opacity: 0.6; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes gdFsEnterPrev {
+  from { opacity: 0.6; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-next,
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-prev {
+    animation: none;
+  }
+}

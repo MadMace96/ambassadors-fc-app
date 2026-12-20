@@ -23,6 +23,8 @@ import {
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
 import { bindAndRenderPlayerFeedbackAndAttendanceTabs } from './playerProfileLogsTab.ts';
 import { bindAndRenderPlayerVeoClipsTab, populatePlayerVeoSkillSuggestions } from './playerProfileVeoTab.ts';
+import { bindProfilePagesDropdownAndSwipe, syncProfileDropdownLabels } from './profilePagesController.ts';
+import { mountTextareaVoiceDictation } from '../../shared/utils/voiceDictation.ts';
 
 export interface PlayerProfileModalContext {
   playerIdx: number;
@@ -30,6 +32,7 @@ export interface PlayerProfileModalContext {
   focusFieldId?: string;
   returnTab?: string;
   rosterPlayers: Array<Record<string, any>>;
+  savedGames?: Array<Record<string, any>>;
   drillLibrary: Array<Record<string, any>>;
   activeTeamName: string;
   currentUser: Record<string, any> | null;
@@ -70,6 +73,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     focusFieldId,
     returnTab = 'roster',
     rosterPlayers,
+    savedGames = [],
     drillLibrary,
     activeTeamName,
     currentUser,
@@ -116,6 +120,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   const jerseyInp = document.getElementById('profileEditJerseyInput') as HTMLInputElement | null;
   const nameInp = document.getElementById('profileEditNameInput') as HTMLInputElement | null;
+  const nicknameInp = document.getElementById('profileEditNicknameInput') as HTMLInputElement | null;
   const dobInp = document.getElementById('profileEditDobInput') as HTMLInputElement | null;
   const dobHintEl = document.getElementById('profileEditDobHint') as HTMLElement | null;
   const schoolInp = document.getElementById('profileEditSchoolInput') as HTMLInputElement | null;
@@ -135,6 +140,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     isNotesReadOnly,
     jerseyInp,
     nameInp,
+    nicknameInp,
     dobInp,
     schoolInp,
     gradeInp,
@@ -147,6 +153,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   if (jerseyInp) jerseyInp.value = player.jerseyNumber || '';
   if (nameInp) nameInp.value = player.name || '';
+  if (nicknameInp) nicknameInp.value = player.nickname || '';
   if (dobInp) {
     dobInp.value = /^\d{4}-\d{2}-\d{2}$/.test(player.dob || '') ? player.dob : '';
     updateRosterDobHint(player.dob || '');
@@ -237,6 +244,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const typedTrainOnly = rawPosTokens.some(isTrainOnlyPositionToken);
       const nextPos = getParsedPositions();
       player.name = nextName;
+      player.nickname = (nicknameInp ? nicknameInp.value : '').replace(/\s+/g, ' ').trim();
       player.dob = dobCheck.iso;
       player.school = schoolCheck.value;
       if (schoolInp) schoolInp.value = schoolCheck.value;
@@ -335,9 +343,23 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     renderSessionGoalsAndFilmRefPanel,
     showToast
   });
+  mountTextareaVoiceDictation({
+    textareaEl: document.getElementById('profileSuperpowersInput') as HTMLTextAreaElement | null,
+    buttonEl: document.getElementById('dictateSuperpowersBtn') as HTMLButtonElement | null,
+    disabled: isNotesReadOnly,
+    getRosterHints: () => rosterPlayers,
+    showToast
+  });
+  mountTextareaVoiceDictation({
+    textareaEl: document.getElementById('profileNextLevelFocusInput') as HTMLTextAreaElement | null,
+    buttonEl: document.getElementById('dictateNextLevelFocusBtn') as HTMLButtonElement | null,
+    disabled: isNotesReadOnly,
+    getRosterHints: () => rosterPlayers,
+    showToast
+  });
   bindAndRenderPlayerFeedbackAndAttendanceTabs({
     player, currentUser, activeTeamName, userAccessRegistry, publishActivityNotification,
-    isReadOnlyForPlayer: isNotesReadOnly, stats, persistCurrentTeamState, renderRoster, openCustomPromptModal, showToast,
+    isReadOnlyForPlayer: isNotesReadOnly, savedGames, rosterPlayers, stats, persistCurrentTeamState, renderRoster, openCustomPromptModal, showToast,
     reopenAttendanceTab: () => openPlayerProfileModalController({ ...ctx, initialTab: 'attendance', focusFieldId: undefined })
   });
 
@@ -355,7 +377,12 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     renderRoster,
     showToast
   });
+  bindProfilePagesDropdownAndSwipe(nextPage => {
+    onStateSync(playerIdx, nextPage);
+    onTabChange(nextPage);
+  });
   applyProfileInitialSectionState(initialTab);
+  syncProfileDropdownLabels();
   onTabChange(initialTab || (isPlayerRole ? 'idp' : 'profile'));
 
   document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.remove('active'));
@@ -368,8 +395,8 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       returnTab === 'profile' ? '&larr; Back to Profile' : returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
   }
   if (doneBtn) {
-    doneBtn.textContent =
-      returnTab === 'profile' ? 'Done / Back to Profile' : returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
+    doneBtn.innerHTML =
+      returnTab === 'profile' ? '&larr; Profile' : returnTab === 'calendar' ? '&larr; Calendar' : '&larr; Back';
   }
 
   const resetTopScroll = () => {
@@ -379,6 +406,33 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   };
   resetTopScroll();
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetTopScroll);
+
+  const infoCard = document.getElementById('profileInfoCollapsibleCard');
+  const infoToggleBtn = document.getElementById('profileInfoToggleBtn') as HTMLButtonElement | null;
+  const INFO_COLLAPSE_KEY = 'afc_profile_info_collapsed';
+  const applyInfoCollapsed = (collapsed: boolean) => {
+    if (infoCard) infoCard.classList.toggle('is-collapsed', collapsed);
+    modal.classList.toggle('is-info-collapsed', collapsed);
+    if (infoToggleBtn) {
+      infoToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      const lbl = collapsed ? 'Expand player info' : 'Collapse player info';
+      infoToggleBtn.setAttribute('aria-label', lbl);
+      infoToggleBtn.setAttribute('title', lbl);
+    }
+  };
+  if (infoCard) {
+    let savedCollapsed = false;
+    try { savedCollapsed = localStorage.getItem(INFO_COLLAPSE_KEY) === '1'; } catch { /* ignore */ }
+    if (focusFieldId && infoCard.querySelector('#' + focusFieldId)) savedCollapsed = false;
+    applyInfoCollapsed(savedCollapsed);
+  }
+  if (infoToggleBtn && infoCard) {
+    infoToggleBtn.onclick = () => {
+      const nextCollapsed = !infoCard.classList.contains('is-collapsed');
+      applyInfoCollapsed(nextCollapsed);
+      try { localStorage.setItem(INFO_COLLAPSE_KEY, nextCollapsed ? '1' : '0'); } catch { /* ignore */ }
+    };
+  }
 
   if (focusFieldId) {
     setTimeout(() => {

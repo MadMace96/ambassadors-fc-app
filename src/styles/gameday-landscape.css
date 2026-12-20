@@ -1,0 +1,178 @@
+/* Game Day Landscape Organization: side-by-side layouts & compact sideline grids */
+
+#tab-gameday,
+#tab-gameday .gameday-subpage-panel {
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+/* Landscape phone/tablet organization for Game Day Lineup, Live Stats & Coaching Notes */
+@media (orientation: landscape) and (max-height: 620px),
+       (orientation: landscape) and (max-width: 1080px) {
+  /* Tighter outer chrome so live match tools fill the landscape viewport */
+
+  #tab-gameday .gd-match-banner {
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+  }
+
+  #tab-gameday .gd-banner-heading {
+    font-size: 1.02rem;
+    line-height: 1.15;
+  }
+
+  #tab-gameday .gd-banner-kicker {
+    display: none;
+  }
+
+  #tab-gameday .gd-banner-meta-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+
+  /* --- PAGE 1: GAMEDAY LINEUP --- */
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="lineup"].active .card-body {
+    padding: 10px 12px;
+  }
+
+  #tab-gameday .game-lineup-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  #tab-gameday .gd-squad-sidebar {
+    max-height: 68vh;
+    overflow-y: auto;
+  }
+
+  #tab-gameday .gd-lineup-card-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  /* --- PAGE 2: LIVE STATS --- */
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="stats"].active .stat-tagger-card {
+    margin-bottom: 12px;
+  }
+
+  #tab-gameday .gd-stats-top-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  #tab-gameday .gd-stats-title {
+    font-size: 0.96rem;
+    margin: 0;
+  }
+
+  #tab-gameday .gd-stats-controls {
+    width: auto;
+    margin-left: auto;
+  }
+
+  #tab-gameday .gd-score-box {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+
+  #liveMatchStatTaggerPanel > .card-body {
+    padding: 10px 12px;
+    gap: 9px;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-metric-box {
+    padding: 8px 9px;
+    gap: 6px;
+    border-radius: 10px;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-metric-label {
+    font-size: 0.66rem;
+    line-height: 1.2;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-metric-val {
+    font-size: 1.12rem !important;
+  }
+
+  #liveMatchStatTaggerPanel .stat-quick-inc-btn,
+  #liveMatchStatTaggerPanel .stat-quick-dec-btn {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 0.84rem;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-composer {
+    padding: 9px 11px;
+  }
+
+  #liveMatchStatTaggerPanel .stat-tagger-composer > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 1.15fr) !important;
+    gap: 8px;
+  }
+
+  #liveMatchStatTaggerPanel #statTaggerLoggedList {
+    max-height: 160px;
+  }
+
+  /* --- PAGE 3: COACHING NOTES (2-column landscape layout) --- */
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"].active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"].active > .card {
+    margin-bottom: 12px !important;
+  }
+
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"] .card-header {
+    padding: 8px 12px;
+  }
+
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"] .card-body {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  #tab-gameday .gd-voice-home-dock {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  #tab-gameday #matchNotesFeedBox .gd-notes-feed-list {
+    max-height: 46vh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  #tab-gameday #halftimeTalkInput,
+  #tab-gameday #postGameNotesInput {
+    min-height: 82px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Keep landscape desktop monitors (>1080px wide, >620px tall) clean too without squishing Coaching Notes */
+@media (min-width: 1081px) and (min-height: 621px) {
+  #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"].active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 16px;
+    align-items: start;
+  }
+}

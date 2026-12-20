@@ -219,6 +219,7 @@ export function mergeRosterArrays<T extends Record<string, any>>(
       merged.developmentGoals = fastClone(older.developmentGoals);
     }
     if (!merged.jerseyNumber && older.jerseyNumber) merged.jerseyNumber = older.jerseyNumber;
+    if (!merged.nickname && older.nickname) merged.nickname = older.nickname;
     if (!merged.dob && older.dob) merged.dob = older.dob;
     if (!merged.school && older.school) merged.school = older.school;
     if (!merged.grade && older.grade) merged.grade = older.grade;

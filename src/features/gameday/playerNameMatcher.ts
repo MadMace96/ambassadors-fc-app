@@ -109,16 +109,5 @@ export function renderNoteAudioAndTagsHtml(note: MatchCoachingNote): string {
         .join('') +
       '</div>'
     : '';
-  const hasSafeAudio =
-    typeof note.audioDataUrl === 'string' &&
-    /^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,[A-Za-z0-9+/=]+$/i.test(note.audioDataUrl);
-  const audioHtml = hasSafeAudio
-    ? '<div class="gd-note-audio-wrap">' +
-      '<audio class="gd-note-audio-player" controls preload="metadata" src="' +
-      escapeHtml(note.audioDataUrl!) +
-      '"></audio>' +
-      (note.needsTranscript ? '<span class="gd-note-transcript-flag">Audio saved offline</span>' : '') +
-      '</div>'
-    : '';
-  return tagHtml + audioHtml;
+  return tagHtml;
 }

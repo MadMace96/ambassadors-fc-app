@@ -9,7 +9,7 @@ import {
   normalizePlayerPosToken
 } from '../../shared/utils/evaluation.ts';
 import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
-import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerFieldDisplayName, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
 import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
 
@@ -320,7 +320,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               escapeHtml(tok.pos) +
               '</span>' +
               (hasPlayer
-                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName))
+                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerFieldDisplayName(tok.playerName, meta?.nickname))
                 : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
               (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
               (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
@@ -366,7 +366,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
                     '<span class="bench-chip" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
                       '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
                         (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
-                        escapeHtml(formatPlayerShortName(p.name)) +
+                        escapeHtml(formatPlayerFieldDisplayName(p.name, p.nickname)) +
                       '</span>' +
                       callUpTag +
                       fitBadge +

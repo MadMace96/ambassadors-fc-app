@@ -1,0 +1,239 @@
+/* Split continuation from src/styles/hub-dropdowns.css */
+
+/* Player Profile Sticky Bar — matches Roster & Game Day strip uniformity */
+.top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) {
+  padding: 8px 16px !important;
+  background: var(--afc-bg, #f8fafc) !important;
+  border-top: 1px solid var(--afc-border) !important;
+  border-bottom: 1px solid var(--afc-border) !important;
+  box-shadow: none !important;
+}
+
+.top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) .sticky-action-inner {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  gap: 0;
+  min-height: 0;
+}
+
+.top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) .unsaved-status-pill {
+  display: none !important;
+}
+
+.top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) .sticky-action-controls {
+  width: 100%;
+  margin-left: 0;
+  justify-content: space-between;
+  overflow: visible;
+}
+
+.sticky-ctx-group[data-sticky-ctx="profile"].profile-sticky-bar-group.active {
+  display: flex !important;
+  width: 100% !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-left: 0 !important;
+  min-width: 0;
+}
+
+.sticky-ctx-group[data-sticky-ctx="profile"] .profile-sticky-back-btn,
+.sticky-ctx-group[data-sticky-ctx="profile"] .profile-sticky-save-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sticky-ctx-group[data-sticky-ctx="profile"] .profile-sticky-back-btn {
+  background: #ffffff !important;
+  color: #0A2647 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+html[data-resolved-theme="dark"] .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="profile"].active) {
+  background: var(--dark-bg-page, #0b0f19) !important;
+  border-top-color: var(--dark-border) !important;
+  border-bottom-color: var(--dark-border) !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="profile"] .profile-sticky-back-btn {
+  background: var(--dark-bg-elevated, #1e293b) !important;
+  color: var(--dark-text-primary, #f1f5f9) !important;
+  border-color: var(--dark-border-strong, #475569) !important;
+}
+
+/* Full-width Scheduled Event Attendance button beneath player info */
+.profile-scheduled-att-btn {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(16, 185, 129, 0.1) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-scheduled-att-btn:hover {
+  background: rgba(16, 185, 129, 0.16) !important;
+}
+
+.profile-att-btn-tally {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html[data-resolved-theme="dark"] .profile-scheduled-att-btn {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+
+/* Player Profile header badges row + inline Preview as button + name row with far-right toggle */
+.profile-header-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-preview-inline-btn {
+  min-height: 24px !important;
+  padding: 2px 9px !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+}
+
+.profile-header-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.profile-header-name {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #0A2647;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.profile-header-toggle-btn {
+  flex-shrink: 0;
+}
+
+/* Collapsible Player Info card controlled by triangle next to player name */
+.profile-info-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-info-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-info-card.is-collapsed,
+#playerAttendanceModal.is-info-collapsed .profile-info-card {
+  display: none;
+}
+
+#playerAttendanceModal.is-info-collapsed .profile-header-toggle-btn .bench-chevron {
+  transform: rotate(90deg);
+}
+
+html[data-resolved-theme="dark"] .profile-info-card {
+  background: var(--dark-bg-surface, #1e293b);
+  border-color: var(--dark-border, #334155);
+}
+
+/* Player Profile identity grid: Jersey # + Player Name, Nickname directly beneath Player Name */
+.profile-identity-grid {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+}
+
+.profile-nickname-cell {
+  grid-column: 2;
+}
+
+@media (max-width: 520px) {
+  .profile-identity-grid {
+    grid-template-columns: 88px 1fr;
+    gap: 10px;
+  }
+  .profile-nickname-cell {
+    grid-column: 1 / -1;
+  }
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-menu {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+  color: var(--dark-text-primary);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-trigger {
+  background: var(--dark-accent-blue);
+  border-color: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-active {
+  background: transparent;
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item.active {
+  background: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .hub-dropdown-chevron {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-trigger .hub-dropdown-chevron {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item:hover {
+  background: var(--dark-bg-elevated);
+  border-color: transparent;
+  color: var(--dark-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-dropdown-chevron {
+    transition: none;
+  }
+}

@@ -89,8 +89,8 @@ export function createPlayerPreviewController(deps: PlayerPreviewControllerDeps)
     const canPreview = Boolean(basePerms && basePerms.isAdmin && !getPreviewedPlayer() && targetPlayer);
     previewBtn.style.display = canPreview ? 'inline-flex' : 'none';
     if (canPreview && targetPlayer) {
-      const shortLbl = formatPlayerShortName(targetPlayer.name || 'Player');
-      previewBtn.textContent = 'Preview as ' + (shortLbl.split(' ')[0] || 'Player');
+      previewBtn.textContent = 'Preview as';
+      previewBtn.title = 'Preview as ' + (targetPlayer.name || 'Player');
       previewBtn.onclick = () => enterPlayerPreview(targetPlayer);
     }
   };

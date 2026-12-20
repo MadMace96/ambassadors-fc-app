@@ -6,11 +6,12 @@ import {
   placeOrExpandPitchSlot,
   selectExpandedFormationForCount
 } from '../../shared/utils/pitchTacticalZones.ts';
-import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
+import { escapeHtml, formatPlayerFieldDisplayName } from '../../shared/utils/text.ts';
 import { getSelectedScrimmagePitchSwap } from './scrimmageSwapHelpers.ts';
 
 export interface ScrimmagePoolPlayer {
   name: string;
+  nickname?: string;
   positions: string[];
   preferredFoot: string;
   isGuest: boolean;
@@ -30,6 +31,7 @@ export function getScrimmagePoolPlayers(
     part && Array.isArray(part.scrimmageGuests) ? part.scrimmageGuests : [];
   const combined: ScrimmagePoolPlayer[] = presentPlayers.map(p => ({
     name: p.name,
+    nickname: String(p.nickname || '').trim(),
     positions: p.positions || [],
     preferredFoot: p.preferredFoot || '',
     isGuest: false,
@@ -287,7 +289,7 @@ export function renderScrimmageSidePitchHtml(
               ' title="' + escapeHtml(tokTitle) + '"' +
               ' style="left:' + tok.x + '%;top:' + tok.y + '%;' + emptyStyle + roStyle + '">' +
               '<span style="opacity:0.78;font-size:0.62rem;margin-right:3px;">' + escapeHtml(tok.pos) + '</span>' +
-              (hasPlayer ? escapeHtml(formatPlayerShortName(tok.playerName)) : '<span style="font-style:italic;opacity:0.72;">Open</span>') +
+              (hasPlayer ? escapeHtml(formatPlayerFieldDisplayName(tok.playerName, meta?.nickname)) : '<span style="font-style:italic;opacity:0.72;">Open</span>') +
               (isCallUpTok
                 ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>'
                 : isTrialTok

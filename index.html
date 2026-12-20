@@ -306,6 +306,10 @@
                 <button type="button" class="film-subtab-dropdown-item" data-gameday-page="notes" role="option" aria-selected="false">Coaching Notes</button>
               </div>
             </div>
+            <button type="button" id="enterGamedayFullscreenBtn" class="gd-fullscreen-launch-btn" aria-pressed="false" aria-label="Open full screen Game Day" title="Open full screen Game Day view">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
+              <span>Full Screen</span>
+            </button>
           </div>
 
           <!-- Roster Tab Controls -->
@@ -328,10 +332,37 @@
           </div>
 
           <!-- 360° Player Profile Controls -->
-          <div class="sticky-ctx-group" data-sticky-ctx="profile">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn" id="donePlayerAttModalBtn">&larr; Back</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn top-att-tally-btn sticky-menu-trigger" id="topBarAttTallyBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="playerAttendanceCalendarSheet" title="View attendance calendar" aria-label="Attendance">0/0</button>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save Profile</button>
+          <div class="sticky-ctx-group profile-sticky-bar-group" data-sticky-ctx="profile">
+            <div class="film-subtab-dropdown profile-page-dropdown" id="profileSubtabDropdown">
+              <button type="button" id="profileSubtabDropdownBtn" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="profileSubtabDropdownMenu">
+                <span class="film-subtab-dropdown-active">
+                  <span id="profileSubtabDropdownLabel">Player Profile</span>
+                  <span class="profile-dropdown-count" id="profileSubtabDropdownCount" hidden></span>
+                </span>
+                <svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+              </button>
+              <div id="profileSubtabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Player Profile Pages" hidden>
+                <button type="button" class="film-subtab-dropdown-item active" data-profile-dropdown-opt="profile" role="option" aria-selected="true">
+                  <span class="profile-dropdown-item-label">Player Profile</span>
+                </button>
+                <button type="button" class="film-subtab-dropdown-item" data-profile-dropdown-opt="reviews" role="option" aria-selected="false">
+                  <span class="profile-dropdown-item-label">Reviews &amp; Rubrics</span>
+                  <span class="profile-dropdown-count" id="playerProfileReviewsCountBadge">0/3</span>
+                </button>
+                <button type="button" class="film-subtab-dropdown-item" data-profile-dropdown-opt="feedback" role="option" aria-selected="false">
+                  <span class="profile-dropdown-item-label">Coaching Feedback</span>
+                  <span class="profile-dropdown-count" id="playerProfileFeedbackCountBadge">0</span>
+                </button>
+                <button type="button" class="film-subtab-dropdown-item" data-profile-dropdown-opt="veo" role="option" aria-selected="false">
+                  <span class="profile-dropdown-item-label">Film</span>
+                  <span class="profile-dropdown-count" id="playerProfileVeoCountBadge">0</span>
+                </button>
+              </div>
+            </div>
+            <div class="profile-sticky-actions-row">
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn profile-sticky-back-btn" id="donePlayerAttModalBtn">&larr; Back</button>
+              <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn profile-sticky-save-btn" id="stickyProfileSaveBtn" style="display:none;">&#10003; Save</button>
+            </div>
           </div>
         </div>
       </div>
@@ -420,6 +451,24 @@
 
     <!-- 2. GAME DAY LINEUPS TAB -->
     <section id="tab-gameday" class="workspace-section">
+      <div id="gdFullscreenBar" class="gd-fullscreen-bar" hidden>
+        <div class="gd-fs-tabs" role="tablist" aria-label="Game Day Full-Screen Pages">
+          <button type="button" class="gd-fs-tab-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Lineup</button>
+          <button type="button" class="gd-fs-tab-btn" data-gameday-page="stats" role="tab" aria-selected="false">Stats</button>
+          <button type="button" class="gd-fs-tab-btn" data-gameday-page="notes" role="tab" aria-selected="false">Notes</button>
+        </div>
+        <div class="gd-fs-telemetry">
+          <span id="gdFsScorePill" class="gd-fs-score-pill" aria-label="Score AFC 0 Opponent 0">0 - 0</span>
+          <button type="button" id="gdFsClockToggleBtn" class="gd-fs-clock-btn" aria-label="Start match clock" title="Start or pause match clock">
+            <span class="gd-fs-clock-dot" aria-hidden="true"></span>
+            <span id="gdFsClockText">00:00</span>
+          </button>
+        </div>
+        <button type="button" id="exitGamedayFullscreenBtn" class="gd-fs-exit-btn" aria-label="Exit full screen Game Day" title="Exit full screen">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4"/></svg>
+          <span class="gd-fs-exit-label">Exit</span>
+        </button>
+      </div>
       <div id="gdMatchInfoBanner" class="session-banner gd-match-banner">
         <div class="gd-banner-single-row">
           <div class="gd-banner-header-row">
@@ -617,8 +666,8 @@
           <div class="card-body">
             <div id="gameVoiceHomeDock" class="gd-voice-home-dock">
               <div class="gd-voice-home-copy">
-                <div class="gd-voice-home-title">Voice Note</div>
-                <div class="gd-voice-home-sub">Hold to record straight into notes. Swipe up from the bottom on Lineup or Stats to pop out.</div>
+                <div class="gd-voice-home-title">Voice to Text</div>
+                <div class="gd-voice-home-sub">Hold to speak — converts straight into written notes. Pull down beneath the Game Day bar on Lineup or Stats.</div>
               </div>
               <div id="gameVoiceHomeSlot" class="gd-voice-home-slot"></div>
             </div>
@@ -916,37 +965,38 @@
     </section>
 
     <!-- 5C. DEDICATED FULL-PAGE 360° PLAYER PROFILE & IDP VIEW -->
-    <section id="playerAttendanceModal" class="workspace-section profile-fullpage-view" aria-label="360° Player Profile">
+    <section id="playerAttendanceModal" class="workspace-section profile-fullpage-view" data-active-profile-page="profile" aria-label="360° Player Profile">
       <div class="card" style="margin-bottom:18px;">
         <div class="profile-fullpage-header">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;">
-            <button type="button" class="btn btn-outline btn-sm" id="previewAsPlayerBtn" style="display:none;" title="Switch into Player view as this player to see and test what they see">Preview as Player</button>
-          </div>
-          <div style="margin-top:12px;">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-              <span class="badge badge-navy" id="playerAttModalTeamBadge">Team Roster</span>
+          <div class="profile-header-top-row">
+            <div class="profile-header-badges-left">
               <span class="fitness-pill fitness-fit" id="playerProfileFitnessBadge">Fit / Full Go</span>
               <span class="badge badge-amber" id="playerProfileFootBadge" style="display:none;">Right-Footed</span>
             </div>
-            <h2 id="playerAttModalName" style="margin:6px 0 3px;font-size:1.35rem;font-weight:900;color:#0A2647;">Player Name</h2>
-            <div id="playerAttModalPositions" style="font-size:0.8rem;font-weight:700;color:#64748b;line-height:1.4;">Positions: &mdash;</div>
+            <div class="profile-header-top-right">
+              <button type="button" class="btn btn-outline btn-sm profile-preview-inline-btn" id="previewAsPlayerBtn" style="display:none;" title="Switch into Player view to test what they see">Preview as</button>
+              <button type="button" id="profileInfoToggleBtn" class="bench-toggle-btn profile-header-toggle-btn" aria-expanded="true" aria-controls="profileInfoCollapsibleCard" aria-label="Collapse player info" title="Collapse player info">
+                <svg class="bench-chevron" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 5.5 8 11l4.5-5.5H3.5z" /></svg>
+              </button>
+            </div>
           </div>
-        </div>
-
-        <!-- Clean Single-Row Horizontal Navigation Strip -->
-        <div class="profile-horizontal-tabs" role="tablist" aria-label="Player Profile Sections">
-          <button type="button" class="profile-subtab-btn" data-profile-tab="idp">Goals &amp; Summary</button>
-          <button type="button" class="profile-subtab-btn active" data-profile-tab="profile">Edit Profile &amp; #</button>
-          <button type="button" class="profile-subtab-btn" data-profile-tab="reviews">Reviews &amp; Rubric (<span id="playerProfileReviewsCount">0/3</span>)</button>
-          <button type="button" class="profile-subtab-btn" data-profile-tab="feedback">Coaching Feedback (<span id="playerProfileFeedbackCount">0</span>)</button>
-          <button type="button" class="profile-subtab-btn" data-profile-tab="veo">Veo Film (<span id="playerProfileVeoCount">0</span>)</button>
-          <button type="button" class="profile-subtab-btn" data-profile-tab="attendance">Attendance Log (<span id="playerProfileAttRateChip">100%</span>)</button>
+          <div class="profile-header-name-row">
+            <h2 id="playerAttModalName" class="profile-header-name">Player Name</h2>
+          </div>
+          <div id="playerAttModalPositions" style="font-size:0.8rem;font-weight:700;color:#64748b;line-height:1.4;">Positions: &mdash;</div>
+          <button type="button" class="btn btn-sm sticky-menu-trigger profile-scheduled-att-btn" id="topBarAttTallyBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="playerAttendanceCalendarSheet" title="View scheduled event attendance" aria-label="Scheduled Event Attendance">
+            <span class="profile-att-btn-label">Scheduled Event Attendance</span>
+            <span class="profile-att-btn-tally"><strong>0/0</strong> &#9662;</span>
+          </button>
         </div>
 
         <div class="card-body profile-fullpage-body">
-          <!-- UNIFIED TOP BIO AREA (Profile Details, Depth Chart, Season Goals, Superpowers & Next Level Focus) -->
+          <!-- PAGE 1: PLAYER PROFILE (Bio, Depth Chart, Goals & Summary) -->
+          <div id="profilePageProfile" class="profile-page-panel is-active" data-profile-page="profile">
           <div id="playerProfileTab-profile" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:14px;">
-            <div style="display:grid;grid-template-columns:110px 1fr;gap:12px;">
+            <div id="profileInfoCollapsibleCard" class="profile-info-card">
+              <div id="profileInfoCardBody" class="profile-info-card-body">
+            <div class="profile-identity-grid">
               <div>
                 <label class="label" for="profileEditJerseyInput">Jersey #</label>
                 <input type="text" id="profileEditJerseyInput" class="input" maxlength="4" placeholder="e.g. 4" style="font-weight:900;text-align:center;">
@@ -954,6 +1004,10 @@
               <div>
                 <label class="label" for="profileEditNameInput">Player Name</label>
                 <input type="text" id="profileEditNameInput" class="input" placeholder="First &amp; Last Name" style="font-weight:800;">
+              </div>
+              <div class="profile-nickname-cell">
+                <label class="label" for="profileEditNicknameInput">Nickname</label>
+                <input type="text" id="profileEditNicknameInput" class="input" maxlength="24" placeholder="Shown on field views (optional)">
               </div>
             </div>
 
@@ -1021,6 +1075,8 @@
               <input type="hidden" id="profileEditPositionsInput" value="">
               <div id="profilePositionPickerGrid"></div>
             </div>
+              </div>
+            </div>
 
             <!-- Staff-Only Positional Depth Chart Rankings (Strict Role Guardrail) -->
             <div id="playerDepthChartCard" class="depth-chart-card" style="display:none;"></div>
@@ -1040,11 +1096,17 @@
 
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
                 <div>
-                  <label class="label" for="profileSuperpowersInput">&#11088; Superpowers / Strengths</label>
+                  <div class="field-label-with-dictate">
+                    <label class="label" for="profileSuperpowersInput">&#11088; Superpowers / Strengths</label>
+                    <button type="button" class="inline-voice-dictate-btn" id="dictateSuperpowersBtn" aria-pressed="false" title="Dictate strengths with voice" style="display:none;"><span aria-hidden="true">&#127908;</span><span>Dictate</span></button>
+                  </div>
                   <textarea id="profileSuperpowersInput" class="textarea" rows="4" placeholder="What this player excels at (e.g. 1v1 recovery pace, composed weak-foot passing)..."></textarea>
                 </div>
                 <div>
-                  <label class="label" for="profileNextLevelFocusInput">&#127919; Next Level Focus / Areas to Improve</label>
+                  <div class="field-label-with-dictate">
+                    <label class="label" for="profileNextLevelFocusInput">&#127919; Next Level Focus / Areas to Improve</label>
+                    <button type="button" class="inline-voice-dictate-btn" id="dictateNextLevelFocusBtn" aria-pressed="false" title="Dictate focus areas with voice" style="display:none;"><span aria-hidden="true">&#127908;</span><span>Dictate</span></button>
+                  </div>
                   <textarea id="profileNextLevelFocusInput" class="textarea" rows="4" placeholder="1–2 priority growth areas to take their game up a level..."></textarea>
                 </div>
               </div>
@@ -1068,75 +1130,55 @@
             </div>
           </div>
 
-          <!-- VERTICALLY STACKED FULL-WIDTH COLLAPSIBLE ACCORDIONS -->
-          <div class="profile-accordions-stack">
-            <!-- ACCORDION 1: REVIEWS & RUBRIC -->
-            <details id="profileAccordionReviews" class="profile-accordion">
-              <summary class="profile-accordion-summary">
-                <span>Reviews &amp; Rubrics</span>
-                <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileReviewsCountBadge">0/3</span>
-                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
-                </span>
-              </summary>
-              <div class="profile-accordion-body">
-                <div id="playerProfileTab-reviews" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">
-                    <div class="eval-window-tabs" id="playerEvalWindowTabs">
-                      <button type="button" class="eval-window-btn active" data-eval-window="session_1">Session 1</button>
-                      <button type="button" class="eval-window-btn" data-eval-window="session_2">Session 2</button>
-                      <button type="button" class="eval-window-btn" data-eval-window="session_3">Session 3</button>
-                      <button type="button" class="eval-window-btn" data-eval-window="compare">&#128202; Side-by-Side Compare</button>
-                      <button type="button" class="eval-window-btn" data-eval-window="multiyear">&#128197; Multi-Year History</button>
-                    </div>
-                  </div>
-                  <div id="playerEvalWorkspaceBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+          </div>
+
+          <!-- PAGE 2: REVIEWS & RUBRICS -->
+          <div id="profilePageReviews" class="profile-page-panel" data-profile-page="reviews">
+            <h3 class="profile-page-section-heading">Reviews &amp; Rubrics</h3>
+            <div id="playerProfileTab-reviews" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;">
+                <div class="eval-window-tabs" id="playerEvalWindowTabs">
+                  <button type="button" class="eval-window-btn active" data-eval-window="session_1">Session 1</button>
+                  <button type="button" class="eval-window-btn" data-eval-window="session_2">Session 2</button>
+                  <button type="button" class="eval-window-btn" data-eval-window="session_3">Session 3</button>
+                  <button type="button" class="eval-window-btn" data-eval-window="compare">&#128202; Side-by-Side Compare</button>
+                  <button type="button" class="eval-window-btn" data-eval-window="multiyear">&#128197; Multi-Year History</button>
                 </div>
               </div>
-            </details>
+              <div id="playerEvalWorkspaceBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+            </div>
+          </div>
 
-            <!-- ACCORDION 2: COACHING FEEDBACK -->
-            <details id="profileAccordionFeedback" class="profile-accordion">
-              <summary class="profile-accordion-summary">
-                <span>Coaching Feedback</span>
-                <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileFeedbackCountBadge">0</span>
-                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
-                </span>
-              </summary>
-              <div class="profile-accordion-body">
-                <div id="playerProfileTab-feedback" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
-                  <div id="playerFeedbackComposerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                      <select id="newFeedbackCategorySelect" class="select" style="max-width:190px;font-weight:700;">
-                        <option value="Training Note">Training Note</option>
-                        <option value="Game Evaluation">Game Evaluation</option>
-                        <option value="1-on-1 Check-In">1-on-1 Check-In</option>
-                      </select>
-                      <span style="font-size:0.72rem;color:#64748b;">Automatically stamped with today's date &amp; your name</span>
-                    </div>
-                    <textarea id="newFeedbackNoteInput" class="textarea" rows="2" placeholder="Write specific observation or coaching feedback..."></textarea>
-                    <div style="display:flex;justify-content:flex-end;">
-                      <button type="button" class="btn btn-primary btn-sm" id="addPlayerFeedbackBtn">+ Log Coaching Feedback</button>
-                    </div>
+          <!-- PAGE 3: COACHING FEEDBACK -->
+          <div id="profilePageFeedback" class="profile-page-panel" data-profile-page="feedback">
+            <h3 class="profile-page-section-heading">Coaching Feedback</h3>
+            <div id="playerProfileTab-feedback" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+              <div id="playerFeedbackComposerBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <select id="newFeedbackCategorySelect" class="select" style="max-width:190px;font-weight:700;">
+                      <option value="Training Note">Training Note</option>
+                      <option value="Game Evaluation">Game Evaluation</option>
+                      <option value="1-on-1 Check-In">1-on-1 Check-In</option>
+                    </select>
+                    <span style="font-size:0.72rem;color:#64748b;">Stamped with today's date &amp; your name</span>
                   </div>
-                  <div id="playerFeedbackLogList" style="display:flex;flex-direction:column;gap:8px;"></div>
-                  <div id="playerMatchNotesHistoryList" style="display:none;"></div>
+                  <button type="button" class="inline-voice-dictate-btn" id="dictatePlayerFeedbackBtn" aria-pressed="false" title="Dictate feedback with voice" style="display:none;"><span aria-hidden="true">&#127908;</span><span>Dictate</span></button>
+                </div>
+                <textarea id="newFeedbackNoteInput" class="textarea" rows="2" placeholder="Write or dictate coaching feedback..."></textarea>
+                <div style="display:flex;justify-content:flex-end;">
+                  <button type="button" class="btn btn-primary btn-sm" id="addPlayerFeedbackBtn">+ Log Coaching Feedback</button>
                 </div>
               </div>
-            </details>
+              <div id="playerFeedbackLogList" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <div id="playerMatchNotesHistoryList" style="display:none;"></div>
+            </div>
+          </div>
 
-            <!-- ACCORDION 3: FILM (VEO) -->
-            <details id="profileAccordionVeo" class="profile-accordion">
-              <summary class="profile-accordion-summary">
-                <span>Film</span>
-                <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileVeoCountBadge">0</span>
-                  <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
-                </span>
-              </summary>
-              <div class="profile-accordion-body">
-                <div id="playerProfileTab-veo" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
+          <!-- PAGE 4: FILM (VEO) -->
+          <div id="profilePageVeo" class="profile-page-panel" data-profile-page="veo">
+            <h3 class="profile-page-section-heading">Film</h3>
+            <div id="playerProfileTab-veo" class="player-profile-tabpanel" style="display:flex;flex-direction:column;gap:12px;">
                   <div id="playerVeoAddClipBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
                       <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">&#127909; Add Player Veo Film Clip</span>
@@ -1227,9 +1269,7 @@
                     </div>
                   </div>
                   <div id="playerVeoClipsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-                </div>
-              </div>
-            </details>
+            </div>
           </div>
 
           <div id="playerProfileTab-attendance" style="display:none;">
@@ -3032,24 +3072,25 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
 
   <!-- Main JavaScript App Entry Point -->
   <script type="module" src="/src/main.ts"></script>
-  <button type="button" id="gameVoicePeekHandle" class="gd-voice-peek-handle" aria-expanded="false" aria-controls="gameVoiceSheet" aria-label="Swipe up or tap for Voice Note">
-    <span class="gd-voice-peek-pill" aria-hidden="true"></span>
+  <button type="button" id="gameVoicePeekHandle" class="gd-voice-peek-handle" aria-expanded="false" aria-controls="gameVoiceSheet" aria-label="Pull down or tap for Voice to Text">
     <span class="gd-voice-peek-row">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
-      <span>Voice Note</span>
+      <span>Voice to Text</span>
     </span>
+    <span class="gd-voice-peek-pill" aria-hidden="true"></span>
   </button>
   <div id="gameVoiceSheetBackdrop" class="gd-voice-sheet-backdrop" aria-hidden="true"></div>
-  <div id="gameVoiceSheet" class="gd-voice-sheet" role="dialog" aria-label="Voice Note Recorder" aria-hidden="true">
-    <span class="gd-voice-sheet-grab" aria-hidden="true"></span>
+  <div id="gameVoiceSheet" class="gd-voice-sheet" role="dialog" aria-label="Voice to Text" aria-hidden="true">
     <div class="gd-voice-sheet-header">
-      <span class="gd-voice-sheet-title">Quick Voice Note</span>
-      <button type="button" id="gameVoiceSheetCloseBtn" class="gd-voice-sheet-close" aria-label="Hide voice note">&times;</button>
+      <span class="gd-voice-sheet-title">Voice to Text</span>
+      <button type="button" id="gameVoiceSheetCloseBtn" class="gd-voice-sheet-close" aria-label="Hide voice to text">&times;</button>
     </div>
     <div id="gameVoiceSheetSlot" class="gd-voice-sheet-slot">
-      <button type="button" class="gd-voice-fab" id="gameVoiceHoldBtn" data-voice-sheet="1" aria-pressed="false" aria-label="Hold to record a voice note" title="Hold to record a voice note"></button>
+      <button type="button" class="gd-voice-fab" id="gameVoiceHoldBtn" data-voice-sheet="1" aria-pressed="false" aria-label="Hold to speak a text note" title="Hold to speak a text note"></button>
     </div>
-    <div class="gd-voice-sheet-hint">Hold to record &middot; Swipe down to tuck away</div>
+    <div id="gameVoiceLivePreview" class="gd-voice-sheet-preview" aria-live="polite"></div>
+    <div class="gd-voice-sheet-hint">Hold to speak &middot; Saves as text &middot; Swipe up to tuck away</div>
+    <span class="gd-voice-sheet-grab" aria-hidden="true"></span>
   </div>
 </body>
 </html>

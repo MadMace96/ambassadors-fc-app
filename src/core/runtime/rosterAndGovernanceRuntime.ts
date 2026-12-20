@@ -10,7 +10,7 @@ import {
 } from '../../features/governance/index.ts';
 import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { normalizeHexColor, saveCalendarHiddenTeams } from '../../features/calendar/index.ts';
-import { createPlayerPreviewController, openPlayerProfileModalController, recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase, refreshRosterReportIfActive, renderRosterView } from '../../features/roster/index.ts';
+import { createPlayerPreviewController, openPlayerProfileModalController, recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase, refreshRosterReportIfActive, renderRosterView, setActiveProfilePage } from '../../features/roster/index.ts';
 import type { PlayerLearningSuiteContext } from '../../features/roster/playerLearningSuite.ts';
 import { getLocalTodayIso, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { createBlankEvaluationWindow, resolveRubricRoleFromPositions } from '../../shared/utils/evaluation.ts';
@@ -139,12 +139,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
 
   function switchPlayerProfileTab(tabKey?: string) {
     state.activePlayerProfileTabKey = tabKey || 'profile';
-    const rev = document.getElementById('profileAccordionReviews') as HTMLDetailsElement | null;
-    const fb = document.getElementById('profileAccordionFeedback') as HTMLDetailsElement | null;
-    const veo = document.getElementById('profileAccordionVeo') as HTMLDetailsElement | null;
-    if (rev) rev.open = state.activePlayerProfileTabKey === 'reviews';
-    if (fb) fb.open = state.activePlayerProfileTabKey === 'feedback';
-    if (veo) veo.open = state.activePlayerProfileTabKey === 'veo';
+    setActiveProfilePage(state.activePlayerProfileTabKey);
   }
 
   const playerPreview = createPlayerPreviewController({
@@ -168,6 +163,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       focusFieldId,
       returnTab: resolvedReturnTab,
       rosterPlayers: state.rosterPlayers,
+      savedGames: state.savedGames,
       drillLibrary: state.drillLibrary,
       activeTeamName: state.activeTeamName,
       currentUser: state.currentUser,

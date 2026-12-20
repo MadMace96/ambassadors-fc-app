@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerAiSynthesisRoutes } from './server/aiSynthesisRoute.ts';
+import { registerAudioTranscribeRoutes } from './server/audioTranscribeRoute.ts';
 import { registerBulkImportRoutes } from './server/bulkImportRoute.ts';
 import { registerCalendarProxyRoutes } from './server/calendarProxyRoute.ts';
 import { PUBLIC_DRILLS_DIR, registerDrillMediaUploadRoutes } from './server/drillMediaUploadRoute.ts';
@@ -54,6 +55,7 @@ async function startServer() {
   const buildId = isProduction ? readProductionBuildId(distDir) : `dev-${APP_VERSION}`;
 
   app.use('/api/synthesize-session', createRateLimiter({ windowMs: 60_000, max: 15, keyPrefix: 'ai' }));
+  app.use('/api/transcribe-audio', createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'transcribe' }));
   app.use('/api/upload-drill-media', createRateLimiter({ windowMs: 60_000, max: 10, keyPrefix: 'upload' }));
   app.use('/api/push/', createRateLimiter({ windowMs: 60_000, max: 25, keyPrefix: 'push' }));
   app.use('/api/sheet-proxy', createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: 'sheet' }));
@@ -74,6 +76,7 @@ async function startServer() {
   app.use('/drills', express.static(PUBLIC_DRILLS_DIR, { maxAge: '1d' }));
 
   registerAiSynthesisRoutes(app);
+  registerAudioTranscribeRoutes(app);
   registerCalendarProxyRoutes(app);
   registerDriveMediaRoutes(app);
   registerMediaMetaRoutes(app);
