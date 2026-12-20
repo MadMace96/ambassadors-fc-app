@@ -1,0 +1,313 @@
+/* Embedded Coaching Notes Voice Home & Siri-Style Bottom Pop-Out Sheet */
+
+/* 1. Embedded home bar inside Live Player & Team Notes */
+.gd-voice-home-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+.gd-voice-home-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.gd-voice-home-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0A2647;
+  line-height: 1.2;
+}
+.gd-voice-home-sub {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+.gd-voice-home-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Override legacy floating FAB rules when docked or inside the pop-out sheet */
+.gd-voice-fab[data-voice-docked="1"],
+.gd-voice-fab[data-voice-sheet="1"] {
+  position: relative !important;
+  inset: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  top: auto !important;
+  cursor: pointer !important;
+}
+
+/* Docked compact pill/button inside Notes home */
+.gd-voice-fab[data-voice-docked="1"] {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  width: auto !important;
+  height: 44px !important;
+  padding: 0 14px !important;
+  border-radius: 9999px !important;
+  gap: 7px !important;
+  box-shadow: 0 2px 8px rgba(10, 38, 71, 0.16) !important;
+}
+.gd-voice-fab[data-voice-docked="1"] .gd-voice-fab-icon {
+  width: 18px;
+  height: 18px;
+}
+.gd-voice-fab[data-voice-docked="1"] .gd-voice-fab-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Full circular mic inside the Siri-style pop-out sheet */
+.gd-voice-fab[data-voice-sheet="1"] {
+  display: inline-flex !important;
+  width: 82px !important;
+  height: 82px !important;
+  border-radius: 9999px !important;
+}
+
+/* Hide legacy floating FAB outside explicit dock/sheet control */
+body .gd-voice-fab:not([data-voice-docked="1"]):not([data-voice-sheet="1"]) {
+  display: none !important;
+}
+
+/* 2. Sleek Siri-style Bottom Edge Peek Handle (Lineup / Live Stats / Fullscreen Pitch) */
+.gd-voice-peek-handle {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-nav-height, 0px) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 332;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 120px;
+  height: 28px;
+  padding: 4px 16px 5px;
+  border: 1px solid rgba(110, 231, 183, 0.35);
+  border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  background: rgba(10, 38, 71, 0.88);
+  color: #d1fae5;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 -4px 14px rgba(10, 38, 71, 0.22);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, background-color 0.16s ease;
+}
+.gd-voice-peek-handle.is-available {
+  display: inline-flex;
+}
+@media (max-width: 780px) {
+  body.has-gd-save-bottom-bar:not(.clean-preview-mode):not(.large-field-fullbleed):not(.sb-modal-open) .gd-voice-peek-handle {
+    bottom: calc(var(--bottom-nav-height, 0px) + 45px + env(safe-area-inset-bottom, 0px));
+  }
+}
+html.mobile-preview-frame body.has-gd-save-bottom-bar:not(.clean-preview-mode):not(.large-field-fullbleed):not(.sb-modal-open) .gd-voice-peek-handle {
+  bottom: calc(var(--bottom-nav-height, 0px) + 45px + env(safe-area-inset-bottom, 0px));
+}
+.gd-voice-peek-handle.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 100%);
+}
+.gd-voice-peek-handle:hover {
+  background: rgba(14, 48, 88, 0.96);
+}
+.gd-voice-peek-handle:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+.gd-voice-peek-pill {
+  width: 34px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(209, 250, 229, 0.65);
+}
+.gd-voice-peek-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.gd-voice-peek-row svg {
+  width: 11px;
+  height: 11px;
+  display: block;
+}
+
+/* 3. Siri-style Pop-Out Backdrop & Slide-Up Tray */
+.gd-voice-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 334;
+  background: rgba(2, 6, 23, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.gd-voice-sheet-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gd-voice-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-nav-height, 0px) + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, calc(100% + var(--bottom-nav-height, 80px) + env(safe-area-inset-bottom, 0px) + 40px));
+  z-index: 336;
+  width: min(360px, calc(100vw - 20px));
+  padding: 10px 18px 18px;
+  border-radius: 22px 22px 0 0;
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  border-bottom: none;
+  background: linear-gradient(180deg, rgba(10, 38, 71, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  color: #f8fafc;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 -10px 36px rgba(16, 185, 129, 0.22), 0 -4px 18px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  touch-action: none;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, visibility 0.24s step-end, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet,
+body:not(.gd-voice-popout-ready):not(.gd-voice-sheet-open) .gd-voice-sheet-backdrop {
+  display: none !important;
+}
+.gd-voice-sheet.is-open {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, visibility 0s linear, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.gd-voice-sheet.is-dragging-sheet {
+  opacity: 1;
+  visibility: visible;
+  transition: none !important;
+}
+.gd-voice-sheet.is-recording {
+  border-color: rgba(252, 165, 165, 0.8);
+  box-shadow: 0 -12px 44px rgba(239, 68, 68, 0.38), 0 -4px 18px rgba(0, 0, 0, 0.4);
+}
+.gd-voice-sheet-grab {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(226, 232, 240, 0.45);
+  flex-shrink: 0;
+}
+.gd-voice-sheet-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gd-voice-sheet-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ecfdf5;
+}
+.gd-voice-sheet-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gd-voice-sheet-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.gd-voice-sheet-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0 2px;
+}
+.gd-voice-sheet-hint {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* Dark theme parity */
+html[data-resolved-theme="dark"] .gd-voice-home-dock {
+  background: var(--dark-bg-muted);
+  border-color: var(--dark-border);
+}
+html[data-resolved-theme="dark"] .gd-voice-home-title {
+  color: var(--dark-text-primary);
+}
+html[data-resolved-theme="dark"] .gd-voice-home-sub {
+  color: var(--dark-text-muted);
+}
+html[data-resolved-theme="dark"] .gd-voice-peek-handle {
+  background: rgba(20, 24, 32, 0.92);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+html[data-resolved-theme="dark"] .gd-voice-sheet {
+  background: linear-gradient(180deg, rgba(18, 22, 30, 0.97) 0%, rgba(10, 12, 16, 0.99) 100%);
+}
+
+@media (max-width: 600px) {
+  .gd-voice-home-dock {
+    padding: 9px 10px;
+    gap: 10px;
+  }
+  .gd-voice-home-sub {
+    font-size: 0.7rem;
+  }
+  .gd-voice-sheet {
+    width: 100vw;
+    border-left: none;
+    border-right: none;
+    border-radius: 22px 22px 0 0;
+  }
+}
+html.mobile-preview-frame .gd-voice-sheet {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  border-radius: 22px 22px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-voice-peek-handle,
+  .gd-voice-sheet,
+  .gd-voice-sheet-backdrop {
+    transition: none;
+  }
+}

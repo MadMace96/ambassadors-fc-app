@@ -1,0 +1,320 @@
+/* Roster Stats & Summary Match Record Cards + Global Top-Bar Team Switcher */
+
+/* Full-width Team Selector Bar between Top Banner and Sub-Tab Dropdown */
+.top-team-switcher-bar {
+  width: 100%;
+  padding: 7px 18px;
+  background: rgba(8, 30, 58, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Hide full-width team selector bar on desktop and on the Home tab */
+@media (min-width: 781px) {
+  html:not(.mobile-preview-frame) #topBarTeamSwitcherBar {
+    display: none !important;
+  }
+}
+
+.top-bar:has(.nav-tab[data-tab="calendar"].active) #topBarTeamSwitcherBar,
+.top-bar:has(.sticky-ctx-group[data-sticky-ctx="calendar"].active) #topBarTeamSwitcherBar,
+body:has(#tab-calendar.active) #topBarTeamSwitcherBar,
+body:has(#tab-home.active) #topBarTeamSwitcherBar {
+  display: none !important;
+}
+
+/* Compact Desktop-Only Team Switcher inside Top Bar Utilities */
+.desktop-topbar-team-select {
+  height: 34px;
+  max-width: 190px;
+  min-width: 130px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.desktop-topbar-team-select:hover,
+.desktop-topbar-team-select:focus-visible {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #93c5fd;
+}
+.desktop-topbar-team-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+@media (max-width: 780px) {
+  .desktop-topbar-team-select {
+    display: none !important;
+  }
+}
+html.mobile-preview-frame .desktop-topbar-team-select {
+  display: none !important;
+}
+
+.top-team-switcher-bar-inner {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-team-switcher-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #93c5fd;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-team-select-full {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.top-team-select-full:hover,
+.top-team-select-full:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #93c5fd;
+}
+
+html[data-resolved-theme="dark"] .top-team-switcher-bar {
+  background: var(--dark-bg-surface, #2b2d31);
+  border-top-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .top-team-switcher-label {
+  color: var(--dark-text-muted, #b5bac1);
+}
+
+html[data-resolved-theme="dark"] .top-team-select-full {
+  background: var(--dark-bg-elevated, #232428);
+  border-color: var(--dark-border-strong, #4e5058);
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+/* Match Game Day mobile dropdown width & padding to Club Hub and Roster */
+@media (max-width: 780px) {
+  .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="gameday"].active) {
+    padding: 8px 16px !important;
+  }
+  #gdMobileSubtabDropdown {
+    display: block;
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+  }
+}
+
+html.mobile-preview-frame .top-bar .sticky-action-bar:has(.sticky-ctx-group[data-sticky-ctx="gameday"].active) {
+  padding: 8px 16px !important;
+}
+html.mobile-preview-frame #gdMobileSubtabDropdown {
+  display: block;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+
+.roster-stats-record-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .roster-stats-record-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+html.mobile-preview-frame .roster-stats-record-wrap {
+  grid-template-columns: 1fr;
+}
+
+.roster-record-card {
+  background: var(--afc-surface-muted, #f8fafc);
+  border: 1px solid var(--afc-border-strong, #cbd5e1);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.roster-record-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.roster-record-card-title {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: var(--afc-primary, #0A2647);
+  letter-spacing: 0.01em;
+}
+
+.roster-record-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 78, 140, 0.12);
+  color: var(--afc-primary, #0A2647);
+  white-space: nowrap;
+}
+
+.roster-record-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 980px) {
+  .roster-record-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.roster-record-stat {
+  background: var(--afc-surface, #ffffff);
+  border: 1px solid var(--afc-border, #e2e8f0);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roster-record-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--afc-text-subtle, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.roster-record-val {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--afc-primary, #0A2647);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.roster-record-val.is-pos {
+  color: #059669;
+}
+
+.roster-record-val.is-neg {
+  color: #dc2626;
+}
+
+.roster-record-empty {
+  font-size: 0.75rem;
+  color: var(--afc-text-subtle, #64748b);
+  line-height: 1.35;
+}
+
+.roster-kpi-card {
+  background: var(--afc-surface-muted, #f8fafc);
+  border: 1px solid var(--afc-border-strong, #cbd5e1);
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+
+.roster-kpi-lbl {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--afc-text-subtle, #64748b);
+  text-transform: uppercase;
+}
+
+.roster-kpi-val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--afc-primary, #0A2647);
+  font-variant-numeric: tabular-nums;
+}
+
+.roster-kpi-val.is-emerald {
+  color: #059669;
+}
+
+.roster-kpi-val.is-blue {
+  color: #1e4e8c;
+}
+
+.roster-kpi-val.is-sm {
+  font-size: 1.02rem;
+}
+
+/* Dark Mode Parity */
+html[data-resolved-theme="dark"] .roster-record-card,
+html[data-resolved-theme="dark"] .roster-kpi-card {
+  background: var(--dark-bg-elevated, #232428);
+  border-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .roster-record-stat {
+  background: var(--dark-bg-surface, #2b2d31);
+  border-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .roster-record-card-title,
+html[data-resolved-theme="dark"] .roster-record-val,
+html[data-resolved-theme="dark"] .roster-kpi-val {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .roster-record-badge {
+  background: rgba(59, 130, 246, 0.22);
+  color: #bfdbfe;
+}
+
+html[data-resolved-theme="dark"] .roster-record-lbl,
+html[data-resolved-theme="dark"] .roster-record-empty,
+html[data-resolved-theme="dark"] .roster-kpi-lbl {
+  color: var(--dark-text-muted, #b5bac1);
+}
+
+html[data-resolved-theme="dark"] .roster-record-val.is-pos,
+html[data-resolved-theme="dark"] .roster-kpi-val.is-emerald {
+  color: #34d399;
+}
+
+html[data-resolved-theme="dark"] .roster-record-val.is-neg {
+  color: #f87171;
+}
+
+html[data-resolved-theme="dark"] .roster-kpi-val.is-blue {
+  color: #60a5fa;
+}

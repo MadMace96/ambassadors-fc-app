@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Version-controlled Firestore security rules matching the collections used by
+// Ambassadors FC Training App. Review before deploying to your live project.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isNonAnonymousUser() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Shared club libraries, branding, team registry, security settings, and notifications.
+    // Note: Once app roles are mirrored into Firebase Auth custom claims, tighten writes to
+    // request.auth.token.role in ['Club Admin', 'Head Coach', ...] and require isNonAnonymousUser().
+    match /afc_club/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Per-team training sessions, rosters, game day lineups, drills, and videos.
+    match /afc_teams/{teamSlug} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Namespaced mirror paths used by legacy/dual-write sync.
+    match /artifacts/ambassadors-fc/public/data/afc_club/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /artifacts/ambassadors-fc/public/data/afc_teams/{teamSlug} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Trigger Email extension queue: create-only for verified signed-in users, no client read/modify/delete.
+    match /mail/{mailId} {
+      allow create: if isNonAnonymousUser()
+        && request.resource.data.keys().hasAll(['to', 'message'])
+        && request.resource.data.to is list
+        && request.resource.data.to.size() > 0
+        && request.resource.data.to.size() <= 5
+        && request.resource.data.message is map
+        && request.resource.data.message.subject is string
+        && request.resource.data.message.subject.size() > 0
+        && request.resource.data.message.subject.size() <= 200;
+      allow read, update, delete: if false;
+    }
+
+    // Deny all other collections by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
