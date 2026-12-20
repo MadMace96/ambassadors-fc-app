@@ -85,8 +85,10 @@ export function bindHorizontalSwipeNav<T extends string>(
     if (list.length < 2) return;
     const cur = opts.getCurrent();
     const idx = Math.max(0, list.indexOf(cur));
-    const nextIdx = direction === 'next' ? idx + 1 : idx - 1;
-    if (nextIdx < 0 || nextIdx >= list.length) return;
+    const nextIdx =
+      direction === 'next'
+        ? (idx + 1) % list.length
+        : (idx - 1 + list.length) % list.length;
     opts.onStep(list[nextIdx], direction);
   };
 

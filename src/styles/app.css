@@ -24,6 +24,7 @@
 @import "./settings-permissions-mobile.css";
 @import "./inbox.css";
 @import "./merged-action-bar.css";
+@import "./add-player-sheet.css";
 @import "./scrimmage-tabs.css";
 @import "./scrimmage-lineup.css";
 @import "./scrimmage-fullscreen.css";
@@ -44,3 +45,5 @@
 @import "./typography-polish.css";
 @import "./v49-polish.css";
 @import "./v49-subpages.css";
+@import "./roster-subtabs.css";
+@import "./gameday-sideline-touch.css";

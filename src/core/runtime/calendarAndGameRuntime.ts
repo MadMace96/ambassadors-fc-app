@@ -165,7 +165,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
         state.currentEditingGameId && state.savedGames.some(g => g.id === state.currentEditingGameId)
       );
       const isReadOnly = typeof document !== 'undefined' && Boolean(document.body?.classList.contains('team-manager-gameday-readonly'));
-      delGameBtn.style.display = isReadOnly ? 'none' : 'flex';
+      delGameBtn.style.display = isReadOnly ? 'none' : 'inline-flex';
       delGameBtn.setAttribute('data-unsaved', isExistingGame ? 'false' : 'true');
       delGameBtn.title = isExistingGame
         ? 'Delete this saved game from the Calendar'

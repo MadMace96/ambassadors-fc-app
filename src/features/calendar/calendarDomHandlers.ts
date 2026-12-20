@@ -5,7 +5,6 @@ import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
 import { createCalendarFeedSyncController } from './calendarFeedSyncModal.ts';
 import { createRecurringTrainingController } from './calendarRecurringModal.ts';
 import { setSelectedMobileCalendarDateIso } from './calendarView.ts';
-import { downloadReadOnlyStaffIcs } from './staffIcsExport.ts';
 
 export interface CalendarDomContext {
   getCurrentUser?: () => Record<string, any> | null;
@@ -91,21 +90,6 @@ export function initCalendarDomHandlers(ctx: CalendarDomContext): void {
   }
 
   const openBulkScheduleBtn = document.getElementById('openBulkScheduleModalBtn');
-  const exportStaffIcsBtn = document.getElementById('exportStaffIcsBtn');
-  if (exportStaffIcsBtn) {
-    exportStaffIcsBtn.onclick = () => {
-      const count = downloadReadOnlyStaffIcs({
-        teamName: ctx.getActiveTeamName(),
-        sessions: ctx.getSavedSessions(),
-        games: ctx.getSavedGames()
-      });
-      ctx.showToast(
-        count > 0
-          ? `Exported ${count} event${count === 1 ? '' : 's'} as a read-only staff .ics calendar file.`
-          : 'No scheduled trainings or games to export yet.'
-      );
-    };
-  }
   const openCalendarSyncBtn = document.getElementById('openCalendarSyncModalBtn');
   const calBulkModal = document.getElementById('calendarBulkSyncModal');
 

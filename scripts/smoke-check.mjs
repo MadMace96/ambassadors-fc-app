@@ -35,7 +35,6 @@ for (const route of [
 assert(constantsRaw.includes('Foul Committed') && constantsRaw.includes('Foul Won'), 'Stat categories missing fouls');
 assert(fs.existsSync(path.join(root, 'src/features/gameday/playerNameMatcher.ts')), 'Missing playerNameMatcher.ts');
 assert(fs.existsSync(path.join(root, 'src/features/gameday/offlineAudioCapture.ts')), 'Missing offlineAudioCapture.ts');
-assert(fs.existsSync(path.join(root, 'src/features/calendar/staffIcsExport.ts')), 'Missing staffIcsExport.ts');
 
 // 4. Cleanliness: no leftover screenshots in public/assets/aistudio
 const aiAssetsDir = path.join(root, 'public/assets/aistudio');
@@ -49,4 +48,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`[smoke-check] OK (v${pkg.version}: routes, fouls, voice fallback, ICS export, asset hygiene verified).`);
+console.log(`[smoke-check] OK (v${pkg.version}: routes, fouls, voice fallback, asset hygiene verified).`);

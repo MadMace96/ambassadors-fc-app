@@ -15,6 +15,7 @@ import { rememberActiveGameIdForTeam } from './liveStatsPersistence.ts';
 import { initGamedayBannerUi, isGameDayReadOnly } from './gamedayBannerUi.ts';
 import { applyPreservedHalfMeta, bindHalfSelectorAndEndBtn } from './gameStateRuntimeBridge.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
+import { openCustomConfirmModal } from '../../core/uiFeedback.ts';
 
 export interface GameDayDomContext {
   getActiveTeamName: () => string;
@@ -201,7 +202,16 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       if (isGameDayReadOnly()) return;
       const id = ctx.getCurrentEditingGameId();
       if (!id) return ctx.showToast('No saved calendar game selected.');
-      ctx.openDeleteCalendarEventModal('game', id);
+      openCustomConfirmModal({
+        title: 'Delete Game',
+        message: 'Are you sure you want to delete this game?',
+        confirmLabel: 'Delete Game',
+        cancelLabel: 'Cancel',
+        confirmBtnClass: 'btn btn-danger btn-sm',
+        onConfirm: () => {
+          ctx.openDeleteCalendarEventModal('game', id);
+        }
+      });
     };
   }
 

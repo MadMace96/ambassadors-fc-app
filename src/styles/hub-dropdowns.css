@@ -54,9 +54,7 @@
   transition: transform 0.16s ease;
 }
 
-.film-subtab-dropdown-trigger[aria-expanded="true"] .hub-dropdown-chevron,
-#stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"] .hub-dropdown-chevron,
-#stickyRosterActionsBtn.gd-mobile-pages-trigger[aria-expanded="true"] .hub-dropdown-chevron {
+.film-subtab-dropdown-trigger[aria-expanded="true"] .hub-dropdown-chevron {
   transform: rotate(180deg);
 }
 
@@ -110,8 +108,7 @@
   color: #ffffff;
 }
 
-.film-subtab-dropdown-item.active::after,
-#stickyGamedayPagesMenu .sticky-up-menu-item.active::after {
+.film-subtab-dropdown-item.active::after {
   content: "✓";
   margin-left: auto;
   font-weight: 900;
@@ -226,134 +223,6 @@ html.mobile-preview-frame .film-subtab-dropdown {
   background: transparent !important;
 }
 
-body:not(.player-readonly-mode) .sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger {
-  display: inline-flex !important;
-}
-
-/* Game Day & Roster Actions Triggers — match Club Hub full-width blue dropdown format */
-.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger,
-.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger:hover,
-.sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"],
-.sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger,
-.sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger:hover,
-.sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger[aria-expanded="true"] {
-  width: 100%;
-  justify-content: space-between !important;
-  padding: 6px 14px !important;
-  gap: 10px;
-  min-height: 44px;
-  background: var(--afc-primary) !important;
-  border: 1px solid var(--afc-primary) !important;
-  border-radius: var(--afc-radius-surface) !important;
-  color: #ffffff !important;
-}
-
-#stickyGamedayPagesBtn.gd-mobile-pages-trigger .gd-trigger-label,
-#stickyRosterActionsBtn.gd-mobile-pages-trigger .gd-trigger-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  padding: 0;
-  background: transparent;
-  color: #ffffff;
-  font-size: 0.84rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-#stickyGamedayPagesBtn.gd-mobile-pages-trigger .hub-dropdown-chevron,
-#stickyRosterActionsBtn.gd-mobile-pages-trigger .hub-dropdown-chevron {
-  color: rgba(255, 255, 255, 0.92);
-}
-
-/* Game Day & Roster Actions Dropdown Sheets — match Club Hub dropdown aesthetic */
-#stickyGamedayPagesSheet.sticky-sheet-backdrop,
-#stickyRosterActionsSheet.sticky-sheet-backdrop {
-  background: rgba(2, 6, 23, 0.34);
-  padding: 8px 18px 0;
-  align-items: flex-start;
-  justify-content: center;
-}
-
-@media (max-width: 780px) {
-  #stickyGamedayPagesSheet.sticky-sheet-backdrop,
-  #stickyRosterActionsSheet.sticky-sheet-backdrop {
-    padding: 8px 16px 0;
-  }
-}
-
-html.mobile-preview-frame #stickyGamedayPagesSheet.sticky-sheet-backdrop,
-html.mobile-preview-frame #stickyRosterActionsSheet.sticky-sheet-backdrop {
-  padding: 8px 16px 0;
-}
-
-#stickyGamedayPagesSheet .sticky-popup-sheet,
-#stickyRosterActionsSheet .sticky-popup-sheet {
-  width: 100%;
-  max-width: 520px;
-  padding: 6px;
-  background: var(--afc-surface);
-  color: var(--afc-text-primary);
-  border: 1px solid var(--afc-border);
-  border-radius: var(--afc-radius-surface);
-  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.22);
-  animation: stickySheetDropDown 160ms ease-out forwards;
-}
-
-#stickyGamedayPagesSheet .sticky-sheet-handle,
-#stickyGamedayPagesSheet .sticky-sheet-header,
-#stickyRosterActionsSheet .sticky-sheet-handle,
-#stickyRosterActionsSheet .sticky-sheet-header {
-  display: none;
-}
-
-#stickyGamedayPagesSheet .sticky-sheet-options,
-#stickyRosterActionsSheet .sticky-sheet-options {
-  gap: 4px;
-  padding-top: 0;
-}
-
-#stickyGamedayPagesMenu .sticky-up-menu-item,
-#stickyRosterActionsMenu .sticky-up-menu-item {
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--afc-radius-control);
-  background: transparent;
-  color: var(--afc-text-secondary);
-  font-size: 0.84rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
-  transition: background-color var(--afc-ease), color var(--afc-ease);
-}
-
-#stickyGamedayPagesMenu .sticky-up-menu-item:hover,
-#stickyRosterActionsMenu .sticky-up-menu-item:hover {
-  background: var(--afc-surface-muted);
-  border-color: transparent;
-  color: var(--afc-primary);
-}
-
-#stickyGamedayPagesMenu .sticky-up-menu-item.active {
-  background: var(--afc-primary);
-  border-color: transparent;
-  color: #ffffff;
-}
-
-#stickyRosterActionsMenu .sticky-up-menu-item.sticky-up-menu-item-emerald {
-  background: #ecfdf5;
-  color: #065f46;
-}
-
-#stickyRosterActionsMenu .sticky-up-menu-item.sticky-up-menu-item-emerald:hover {
-  background: #d1fae5;
-  color: #064e3b;
-}
-
 /* Dark Mode Parity */
 @media (max-width: 780px) {
   html[data-resolved-theme="dark"] #filmLibrarySubTabs.film-subtabs-bar {
@@ -375,9 +244,7 @@ html[data-resolved-theme="dark"] .top-bar .sticky-action-bar:has(.sticky-ctx-gro
   border-bottom-color: var(--dark-border) !important;
 }
 
-html[data-resolved-theme="dark"] .film-subtab-dropdown-menu,
-html[data-resolved-theme="dark"] #stickyGamedayPagesSheet .sticky-popup-sheet,
-html[data-resolved-theme="dark"] #stickyRosterActionsSheet .sticky-popup-sheet {
+html[data-resolved-theme="dark"] .film-subtab-dropdown-menu {
   background: var(--dark-bg-surface);
   border-color: var(--dark-border);
   color: var(--dark-text-primary);
@@ -395,14 +262,7 @@ html[data-resolved-theme="dark"] .film-subtab-dropdown-active {
   color: #ffffff;
 }
 
-html[data-resolved-theme="dark"] #stickyGamedayPagesBtn.gd-mobile-pages-trigger .gd-trigger-label,
-html[data-resolved-theme="dark"] #stickyRosterActionsBtn.gd-mobile-pages-trigger .gd-trigger-label {
-  background: transparent;
-  color: #ffffff;
-}
-
-html[data-resolved-theme="dark"] .film-subtab-dropdown-item.active,
-html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item.active {
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item.active {
   background: var(--dark-accent-blue);
   color: #ffffff;
 }
@@ -411,52 +271,21 @@ html[data-resolved-theme="dark"] .hub-dropdown-chevron {
   color: var(--dark-text-muted);
 }
 
-html[data-resolved-theme="dark"] .film-subtab-dropdown-trigger .hub-dropdown-chevron,
-html[data-resolved-theme="dark"] #stickyGamedayPagesBtn.gd-mobile-pages-trigger .hub-dropdown-chevron,
-html[data-resolved-theme="dark"] #stickyRosterActionsBtn.gd-mobile-pages-trigger .hub-dropdown-chevron {
+html[data-resolved-theme="dark"] .film-subtab-dropdown-trigger .hub-dropdown-chevron {
   color: rgba(255, 255, 255, 0.92);
 }
 
-html[data-resolved-theme="dark"] .film-subtab-dropdown-item,
-html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item,
-html[data-resolved-theme="dark"] #stickyRosterActionsMenu .sticky-up-menu-item {
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item {
   color: var(--dark-text-muted);
 }
 
-html[data-resolved-theme="dark"] .film-subtab-dropdown-item:hover,
-html[data-resolved-theme="dark"] #stickyGamedayPagesMenu .sticky-up-menu-item:hover,
-html[data-resolved-theme="dark"] #stickyRosterActionsMenu .sticky-up-menu-item:hover {
+html[data-resolved-theme="dark"] .film-subtab-dropdown-item:hover {
   background: var(--dark-bg-elevated);
   border-color: transparent;
   color: var(--dark-text-primary);
 }
 
-html[data-resolved-theme="dark"] #stickyRosterActionsMenu .sticky-up-menu-item.sticky-up-menu-item-emerald {
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
-}
-
-html[data-resolved-theme="dark"] #stickyRosterActionsMenu .sticky-up-menu-item.sticky-up-menu-item-emerald:hover {
-  background: rgba(16, 185, 129, 0.28);
-  color: #a7f3d0;
-}
-
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger,
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger:hover,
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="gameday"].active > #stickyGamedayPagesBtn.gd-mobile-pages-trigger[aria-expanded="true"],
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger,
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger:hover,
-html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].active > #stickyRosterActionsBtn.gd-mobile-pages-trigger[aria-expanded="true"] {
-  background: var(--dark-accent-blue) !important;
-  border-color: var(--dark-accent-blue) !important;
-  color: #ffffff !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  #stickyGamedayPagesSheet .sticky-popup-sheet {
-    animation: none;
-  }
-
   .hub-dropdown-chevron {
     transition: none;
   }

@@ -11,6 +11,7 @@ import {
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { openPositionMultiSelectMenu } from './positionMultiSelect.ts';
 import { renderMasterRosterTableHtml } from './rosterCardRenderer.ts';
+import { refreshRosterReportIfActive } from './rosterSubTabs.ts';
 
 export type MasterRosterSortKey = 'name' | 'jersey' | 'position' | 'school' | 'dob' | 'grade';
 
@@ -89,7 +90,7 @@ export function renderRosterView(ctx: RosterViewContext): void {
   const isPlayerRole = currentUserRole === 'Player';
   const canDeleteMasterPlayers = canManageMasterRosterDeletes();
 
-  ['stickyRosterActionsBtn', 'stickyOpenAddPlayerBtn'].forEach(btnId => {
+  ['rosterInlineAddPlayerBtn', 'stickyOpenAddPlayerBtn'].forEach(btnId => {
     const el = document.getElementById(btnId);
     if (el) el.style.display = isPlayerRole ? 'none' : '';
   });
@@ -442,4 +443,5 @@ export function renderRosterView(ctx: RosterViewContext): void {
       });
     };
   });
+  refreshRosterReportIfActive();
 }

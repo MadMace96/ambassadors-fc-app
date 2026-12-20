@@ -59,8 +59,7 @@ function stepPhaseByDelta(delta: -1 | 1): boolean {
   if (!st || st.phaseKeys.length < 2) return false;
   const idx = st.phaseKeys.indexOf(st.activePhase);
   if (idx < 0) return false;
-  const nextIdx = idx + delta;
-  if (nextIdx < 0 || nextIdx >= st.phaseKeys.length) return false;
+  const nextIdx = (idx + delta + st.phaseKeys.length) % st.phaseKeys.length;
   pendingEnterAnim = delta > 0 ? 'right' : 'left';
   st.onSelectPhase(st.phaseKeys[nextIdx]);
   return true;
@@ -140,13 +139,7 @@ function bindModalBodySwipeOnce(): void {
       }
 
       lastDx = dx;
-      const st = currentSwipeState;
-      const idx = st ? st.phaseKeys.indexOf(st.activePhase) : -1;
-      const atEdge =
-        !st || idx < 0 || (dx > 0 && idx === 0) || (dx < 0 && idx === st.phaseKeys.length - 1);
-      const offset = atEdge
-        ? Math.sign(dx) * Math.min(26, Math.abs(dx) * 0.16)
-        : Math.sign(dx) * Math.min(84, Math.abs(dx) * 0.42);
+      const offset = Math.sign(dx) * Math.min(84, Math.abs(dx) * 0.42);
       getSwipeTargets().forEach(el => {
         el.style.transition = 'none';
         el.style.transform = 'translateX(' + offset + 'px)';

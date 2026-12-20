@@ -5,6 +5,11 @@ import { closeAllStickyUpMenus } from '../session-builder/stickyBarPopovers.ts';
 import { closeTransientOverlayModals } from '../session-builder/topBarContextUi.ts';
 import { ensureStandardTeamTalkPart, isTeamTalkPart } from '../session-builder/templates.ts';
 import {
+  initRosterSubTabs,
+  setActiveRosterPane,
+  setRosterSubTabCallbacks
+} from '../roster/rosterSubTabs.ts';
+import {
   buildWorkloadReportCsv,
   computeTeamWorkloadSummary,
   renderWorkloadSummaryModalDom
@@ -25,6 +30,7 @@ export interface WorkloadModalContext {
   persistCurrentTeamState: (opts?: any) => void;
   switchTab: (tabKey: string) => void;
   updateStickyActionBar?: () => void;
+  onOpenPlayerProfile?: (playerIdx: number) => void;
   showToast: (msg: string) => void;
 }
 
@@ -33,35 +39,43 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
 } {
   const loadModal = document.getElementById('loadSummaryModal');
   const loadRangeSel = document.getElementById('loadSummaryRangeSelect') as HTMLSelectElement | null;
+  const attRangeSel = document.getElementById('rosterAttendanceRangeSelect') as HTMLSelectElement | null;
   const closeLoadBtn = document.getElementById('closeLoadSummaryModalBtn');
   const doneLoadBtn = document.getElementById('doneLoadSummaryModalBtn');
   mountRichTextTextarea('loadSummaryCarryoverNotesInput', { minHeight: 68, compact: true });
   let latestWorkloadReport: any = null;
 
-  const summaryTriggerBtns = [
-    document.getElementById('openRosterLoadSummaryBtn'),
-    document.getElementById('rosterActionsLoadSummaryBtn')
-  ].filter((el): el is HTMLElement => Boolean(el));
-  const syncSummaryTriggerState = (isOpen: boolean) => {
-    summaryTriggerBtns.forEach(btn => {
-      btn.classList.toggle('active', isOpen);
-      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
+  const isNotesReadOnly = () => {
+    const role = ctx.getCurrentUserRole ? ctx.getCurrentUserRole() : '';
+    return role === 'Player' || role === 'Team Manager';
   };
 
-  const closeLoadModal = () => {
-    const wasOpen = Boolean(loadModal && (loadModal.classList.contains('open') || loadModal.classList.contains('active')));
-    if (loadModal) loadModal.classList.remove('active', 'open');
-    syncSummaryTriggerState(false);
-    if (wasOpen && !document.querySelector('.workspace-section.active')) {
-      ctx.switchTab(isNotesReadOnly() ? 'calendar' : 'roster');
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    } else {
-      ctx.updateStickyActionBar?.();
-    }
+  const syncSummaryTitlesAndPermissions = () => {
+    const readOnlyNotes = isNotesReadOnly();
+    const notesBox = document.querySelector('#rosterPaneSummary .attendance-carryover-box') as HTMLElement | null;
+    const notesLabel = (notesBox || document).querySelector('label[for="loadSummaryCarryoverNotesInput"]') as HTMLElement | null;
+    const notesInp = document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null;
+    const notesHost =
+      notesInp && notesInp.nextElementSibling && notesInp.nextElementSibling.classList.contains('rich-textarea-host')
+        ? (notesInp.nextElementSibling as HTMLElement)
+        : null;
+    mountRichTextTextarea(notesInp, { minHeight: 68, compact: true, readOnly: readOnlyNotes });
+    if (notesLabel) notesLabel.style.display = readOnlyNotes ? 'none' : '';
+    if (notesHost) notesHost.style.display = readOnlyNotes ? 'none' : '';
+    const focusBtn = document.getElementById('pushLoadToSessionFocusBtn');
+    const idpBtn = document.getElementById('pushLoadToPlayerIdpsBtn');
+    if (focusBtn) focusBtn.style.display = readOnlyNotes ? 'none' : '';
+    if (idpBtn) idpBtn.style.display = readOnlyNotes ? 'none' : '';
+    const teamLabel = ctx.getActiveTeamName() || 'Team';
+    const titleEl = document.getElementById('loadSummaryModalTitle');
+    if (titleEl) titleEl.textContent = teamLabel + ' — Summary';
+    const attTitleEl = document.getElementById('rosterAttendanceTitle');
+    if (attTitleEl) attTitleEl.textContent = teamLabel + ' — Attendance';
   };
+
   const renderLoadSummaryModal = () => {
     const rangeVal = (loadRangeSel && loadRangeSel.value) || '30';
+    if (attRangeSel && attRangeSel.value !== rangeVal) attRangeSel.value = rangeVal;
     const report = computeTeamWorkloadSummary({
       rangeDaysOrAll: rangeVal,
       savedSessions: ctx.getSavedSessions(),
@@ -75,58 +89,72 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
     renderWorkloadSummaryModalDom(report, { showCoachPositionSplits: isCoachOnlyRole(role) });
   };
 
-  const isNotesReadOnly = () => {
-    const role = ctx.getCurrentUserRole ? ctx.getCurrentUserRole() : '';
-    return role === 'Player' || role === 'Team Manager';
+  const refreshReportView = () => {
+    syncSummaryTitlesAndPermissions();
+    renderLoadSummaryModal();
+  };
+
+  const closeLoadModal = () => {
+    if (loadModal) loadModal.classList.remove('active', 'open');
+    setActiveRosterPane('roster', { animate: false, scrollTop: false });
+    ctx.updateStickyActionBar?.();
   };
 
   const openLoadSummaryModal = () => {
-    if (!loadModal) return;
     closeAllStickyUpMenus();
     closeTransientOverlayModals();
-    const readOnlyNotes = isNotesReadOnly();
-    const notesLabel = loadModal.querySelector('label[for="loadSummaryCarryoverNotesInput"]') as HTMLElement | null;
-    const notesInp = document.getElementById('loadSummaryCarryoverNotesInput') as HTMLTextAreaElement | null;
-    const notesHost =
-      notesInp && notesInp.nextElementSibling && notesInp.nextElementSibling.classList.contains('rich-textarea-host')
-        ? (notesInp.nextElementSibling as HTMLElement)
-        : null;
-    mountRichTextTextarea(notesInp, { minHeight: 68, compact: true, readOnly: readOnlyNotes });
-    if (notesLabel) notesLabel.style.display = readOnlyNotes ? 'none' : '';
-    if (notesHost) notesHost.style.display = readOnlyNotes ? 'none' : '';
-    const focusBtn = document.getElementById('pushLoadToSessionFocusBtn');
-    const idpBtn = document.getElementById('pushLoadToPlayerIdpsBtn');
-    if (focusBtn) focusBtn.style.display = readOnlyNotes ? 'none' : '';
-    if (idpBtn) idpBtn.style.display = readOnlyNotes ? 'none' : '';
-    const titleEl = document.getElementById('loadSummaryModalTitle');
-    if (titleEl) titleEl.textContent = (ctx.getActiveTeamName() || 'Team') + ' — Attendance Summary';
-    renderLoadSummaryModal();
-    document.querySelectorAll('.workspace-section').forEach(sec => {
-      sec.classList.remove('active');
-      if (sec.id === 'playerAttendanceModal') sec.classList.remove('open');
-    });
-    loadModal.classList.add('active', 'open');
-    syncSummaryTriggerState(true);
+    ctx.switchTab('roster');
+    setActiveRosterPane('summary', { direction: 'next', animate: true, scrollTop: true });
     ctx.updateStickyActionBar?.();
-    const resetTopScroll = () => {
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    };
-    resetTopScroll();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resetTopScroll);
   };
 
+  setRosterSubTabCallbacks({
+    onEnterReportPane: () => refreshReportView(),
+    onRefreshReport: () => refreshReportView()
+  });
+  initRosterSubTabs();
+
+  const summaryTriggerBtns = [
+    document.getElementById('openRosterLoadSummaryBtn'),
+    document.getElementById('rosterActionsLoadSummaryBtn')
+  ].filter((el): el is HTMLElement => Boolean(el));
   summaryTriggerBtns.forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
-    btn.onclick = () => {
-      if (loadModal?.classList.contains('open')) closeLoadModal();
-      else openLoadSummaryModal();
-    };
+    btn.onclick = () => openLoadSummaryModal();
   });
-  if (loadRangeSel) loadRangeSel.onchange = renderLoadSummaryModal;
+  if (loadRangeSel) {
+    loadRangeSel.onchange = () => {
+      if (attRangeSel) attRangeSel.value = loadRangeSel.value;
+      renderLoadSummaryModal();
+    };
+  }
+  if (attRangeSel) {
+    attRangeSel.onchange = () => {
+      if (loadRangeSel) loadRangeSel.value = attRangeSel.value;
+      renderLoadSummaryModal();
+    };
+  }
   if (closeLoadBtn) closeLoadBtn.onclick = closeLoadModal;
   if (doneLoadBtn) doneLoadBtn.onclick = closeLoadModal;
+
+  const loadTableBox = document.getElementById('loadSummaryTableContainer');
+  if (loadTableBox) {
+    const openRowProfile = (target: EventTarget | null) => {
+      const row = (target as HTMLElement | null)?.closest<HTMLElement>('tr[data-player-idx]');
+      if (!row || !ctx.onOpenPlayerProfile) return;
+      const idx = parseInt(row.getAttribute('data-player-idx') || '-1', 10);
+      if (idx >= 0) ctx.onOpenPlayerProfile(idx);
+    };
+    loadTableBox.addEventListener('click', e => openRowProfile(e.target));
+    loadTableBox.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const row = (e.target as HTMLElement | null)?.closest<HTMLElement>('tr[data-player-idx]');
+        if (!row) return;
+        e.preventDefault();
+        openRowProfile(row);
+      }
+    });
+  }
 
   const exportCsvBtn = document.getElementById('exportLoadSummaryCsvBtn');
   if (exportCsvBtn) {

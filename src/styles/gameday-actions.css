@@ -7,6 +7,8 @@
 }
 .gd-actions-pair {
   display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
 }
@@ -286,4 +288,88 @@ html[data-resolved-theme="dark"] .gd-attendance-action-check input[type="checkbo
 }
 html[data-resolved-theme="dark"] .gd-lineup-action-item.is-accent {
   color: #38bdf8;
+}
+
+/* Inline Delete & Save Game row inside Game Day Lineups collapsible info */
+.gd-banner-game-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+.gd-banner-delete-btn,
+.gd-banner-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gd-banner-delete-btn {
+  margin-right: auto;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  color: #fecaca;
+}
+.gd-banner-delete-btn:hover {
+  background: rgba(220, 38, 38, 0.34);
+  border-color: #fca5a5;
+  color: #ffffff;
+}
+.gd-banner-delete-btn[data-unsaved="true"] {
+  opacity: 0.65;
+}
+.gd-banner-save-btn.is-dirty {
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55);
+}
+.gd-banner-unsaved-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.92;
+}
+body.player-readonly-mode .gd-banner-game-actions {
+  display: none !important;
+}
+@media (max-width: 768px) {
+  .gd-banner-game-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-banner-game-actions:has(#deleteCurrentGameBtn[style*="none"]) {
+    grid-template-columns: 1fr;
+  }
+  .gd-banner-delete-btn {
+    margin-right: 0;
+  }
+  .gd-banner-delete-btn,
+  .gd-banner-save-btn {
+    width: 100%;
+    min-height: 40px;
+  }
+}
+html.mobile-preview-frame .gd-banner-game-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.mobile-preview-frame .gd-banner-game-actions:has(#deleteCurrentGameBtn[style*="none"]) {
+  grid-template-columns: 1fr;
+}
+html.mobile-preview-frame .gd-banner-delete-btn {
+  margin-right: 0;
+}
+html.mobile-preview-frame .gd-banner-delete-btn,
+html.mobile-preview-frame .gd-banner-save-btn {
+  width: 100%;
+  min-height: 40px;
 }

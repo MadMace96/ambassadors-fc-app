@@ -91,7 +91,7 @@ export function updateMatchClockDisplayView(
   const prefixEl = document.getElementById('matchClockPrefixLabel');
   if (prefixEl) {
     prefixEl.style.display = isActiveOrElapsed ? 'none' : 'inline-block';
-    if (!isActiveOrElapsed) prefixEl.textContent = 'COUNT TO:';
+    if (!isActiveOrElapsed) prefixEl.textContent = 'CLOCK:';
   }
   const displayEl = document.getElementById('matchClockDisplay');
   if (displayEl) {

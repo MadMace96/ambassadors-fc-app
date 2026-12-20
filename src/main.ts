@@ -433,6 +433,7 @@ onDomReady(() => {
     persistCurrentTeamState: rt.persistCurrentTeamState,
     switchTab: rt.switchTab,
     updateStickyActionBar: rt.updateStickyActionBar,
+    onOpenPlayerProfile: idx => rt.openPlayerAttendanceModal(idx, 'attendance', undefined, 'roster'),
     showToast
   });
 

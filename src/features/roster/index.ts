@@ -8,3 +8,4 @@ export * from './depthChart.ts';
 export * from './playerAttendanceSheet.ts';
 export * from './rosterCardRenderer.ts';
 export * from './positionMultiSelect.ts';
+export * from './rosterSubTabs.ts';

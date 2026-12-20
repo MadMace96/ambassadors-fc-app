@@ -1026,7 +1026,7 @@
 }
 .roster-bar-header {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: minmax(270px, 2fr) minmax(106px, 0.65fr) minmax(115px, 1fr) 66px 102px minmax(145px, 1fr);
   gap: 8px;
   align-items: center;
   background: #0A2647;
@@ -1075,7 +1075,7 @@
 }
 .roster-bar-row {
   display: grid;
-  grid-template-columns: minmax(205px, 1.7fr) minmax(160px, 1.15fr) minmax(125px, 1.05fr) 74px 106px minmax(140px, 1fr);
+  grid-template-columns: minmax(270px, 2fr) minmax(106px, 0.65fr) minmax(115px, 1fr) 66px 102px minmax(145px, 1fr);
   gap: 8px;
   align-items: center;
   background: #ffffff;

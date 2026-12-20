@@ -9,6 +9,7 @@ import {
 } from './seasonPlayingTimeTracker.ts';
 
 export interface PlayerWorkloadRow {
+  playerIdx: number;
   name: string;
   jerseyNumber: string;
   positions: string[];
@@ -58,6 +59,7 @@ export function computeTeamWorkloadSummary(params: {
   const playerStats = new Map<
     string,
     {
+      playerIdx: number;
       name: string;
       jerseyNumber: string;
       positions: string[];
@@ -69,11 +71,12 @@ export function computeTeamWorkloadSummary(params: {
     }
   >();
 
-  const ensureStat = (name: string, meta?: PlayerRecord) => {
+  const ensureStat = (name: string, meta?: PlayerRecord, playerIdx = -1) => {
     const key = String(name || '').trim().toLowerCase();
     if (!key) return null;
     if (!playerStats.has(key)) {
       playerStats.set(key, {
+        playerIdx,
         name: String(name).trim(),
         jerseyNumber: (meta && meta.jerseyNumber) || '',
         positions: meta && Array.isArray(meta.positions) ? [...meta.positions] : [],
@@ -87,8 +90,8 @@ export function computeTeamWorkloadSummary(params: {
     return playerStats.get(key) || null;
   };
 
-  rosterPlayers.forEach(p => {
-    if (p && p.name) ensureStat(p.name, p);
+  rosterPlayers.forEach((p, idx) => {
+    if (p && p.name) ensureStat(p.name, p, idx);
   });
 
   rangeSessions.forEach(sess => {
@@ -187,7 +190,11 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary, opts?
           report.players
             .map(
               p =>
-                '<tr>' +
+                '<tr' +
+                  (p.playerIdx >= 0
+                    ? ' class="roster-att-row-clickable" data-player-idx="' + p.playerIdx + '" role="button" tabindex="0" aria-label="Open ' + escapeHtml(p.name) + ' profile"'
+                    : '') +
+                '>' +
                   '<td><strong>' + (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(p.name) + '</strong>' + (p.positions.length ? ' <span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') + '</td>' +
                   '<td>' + p.sessionsAttended + '/' + p.sessionsScheduled + ' (' + p.attendancePct + '%)</td>' +
                   '<td>' + p.trainingMins + ' min</td>' +

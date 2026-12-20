@@ -1,0 +1,424 @@
+/* Roster Two-Tab Bar, Inline Add Player Button & 3-Pane Horizontal Swipe */
+
+@keyframes rosterSlideFromRight {
+  from {
+    opacity: 0.6;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes rosterSlideFromLeft {
+  from {
+    opacity: 0.6;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+#tab-roster {
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+}
+
+.roster-swipe-pane[hidden] {
+  display: none !important;
+}
+
+.roster-swipe-pane.gd-panel-enter-next {
+  animation: rosterSlideFromRight 0.18s ease-out;
+}
+
+.roster-swipe-pane.gd-panel-enter-prev {
+  animation: rosterSlideFromLeft 0.18s ease-out;
+}
+
+/* Sticky Top Two-Tab Bar ("Roster" | "Attendance and Summary") — matches Game Day & Club Hub segmented tabs */
+.sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active {
+  display: inline-flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  width: auto !important;
+  max-width: 100%;
+  gap: 6px;
+  padding: 5px !important;
+  border-radius: var(--afc-radius-surface, 10px) !important;
+  border: 1px solid var(--afc-border) !important;
+  background: var(--afc-surface) !important;
+  overflow: visible;
+}
+
+.roster-top-tabs-bar .roster-top-tab-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  margin: 0;
+  border: 1px solid transparent !important;
+  border-radius: var(--afc-radius-control, 8px) !important;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: transparent !important;
+  color: var(--afc-text-secondary) !important;
+  transition: background-color var(--afc-ease), color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.roster-top-tabs-bar .roster-top-tab-btn:hover {
+  background: var(--afc-surface-muted) !important;
+  color: var(--afc-primary) !important;
+}
+
+.roster-top-tabs-bar .roster-top-tab-btn.active {
+  background: var(--afc-primary) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active {
+  background: var(--dark-bg-surface) !important;
+  border-color: var(--dark-border) !important;
+}
+
+html[data-resolved-theme="dark"] .roster-top-tabs-bar .roster-top-tab-btn {
+  color: var(--dark-text-muted) !important;
+}
+
+html[data-resolved-theme="dark"] .roster-top-tabs-bar .roster-top-tab-btn:hover {
+  background: var(--dark-bg-elevated) !important;
+  color: var(--dark-text-primary) !important;
+}
+
+html[data-resolved-theme="dark"] .roster-top-tabs-bar .roster-top-tab-btn.active {
+  background: var(--dark-accent-blue) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 780px) {
+  .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) { padding: 8px 16px !important; }
+  .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) .sticky-action-inner { width: 100%; max-width: none; gap: 0; min-height: 0; }
+  .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) .sticky-action-controls { width: 100%; margin-left: 0; justify-content: flex-start; overflow: visible; }
+  .sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active { display: flex !important; width: 100% !important; padding: 0 !important; border: none !important; background: transparent !important; border-radius: 0 !important; }
+  .roster-top-tabs-bar > .roster-top-tab-btn { display: none !important; }
+  #rosterMobileSubtabDropdown { display: block; max-width: 1220px; margin: 0 auto; }
+  .roster-report-controls { width: auto; }
+  .roster-subpane-switch { display: none !important; }
+}
+
+html.mobile-preview-frame .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) { padding: 8px 16px !important; }
+html.mobile-preview-frame .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) .sticky-action-inner { width: 100%; max-width: none; gap: 0; min-height: 0; }
+html.mobile-preview-frame .top-bar .sticky-action-bar:has(.roster-top-tabs-bar.active) .sticky-action-controls { width: 100%; margin-left: 0; justify-content: flex-start; overflow: visible; }
+html.mobile-preview-frame .sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active { display: flex !important; width: 100% !important; padding: 0 !important; border: none !important; background: transparent !important; border-radius: 0 !important; }
+html.mobile-preview-frame .roster-top-tabs-bar > .roster-top-tab-btn { display: none !important; }
+html.mobile-preview-frame #rosterMobileSubtabDropdown { display: block; max-width: 1220px; margin: 0 auto; }
+html.mobile-preview-frame .roster-report-controls { width: auto; }
+html.mobile-preview-frame .roster-subpane-switch { display: none !important; }
+html.mobile-preview-frame .roster-filter-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; margin-bottom: 10px; }
+html.mobile-preview-frame .roster-search-input { max-width: none; width: 100%; }
+html.mobile-preview-frame .roster-filter-selects-row { width: 100%; margin-left: 0; gap: 6px; }
+html.mobile-preview-frame #masterRosterPosFilterSelect { flex: 1 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }
+html.mobile-preview-frame #masterRosterSortSelect { flex: 1.25 1 0; min-width: 0; font-size: 0.75rem; padding: 6px 8px; }
+
+/* Desktop Roster has clickable column headers, so hide duplicate Sort By dropdown */
+@media (min-width: 781px) {
+  html:not(.mobile-preview-frame) #masterRosterSortSelect {
+    display: none;
+  }
+}
+
+/* Inline "+ Add Player" Button beneath Position & Sort Filters */
+body.player-readonly-mode #rosterInlineAddPlayerBtn {
+  display: none !important;
+}
+
+.roster-inline-add-player-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #2563eb;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.roster-inline-add-player-btn:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.roster-inline-add-player-btn:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 768px) {
+  .roster-inline-add-player-btn {
+    width: 100%;
+    min-height: 40px;
+    font-size: 0.84rem;
+  }
+}
+
+html.mobile-preview-frame .roster-inline-add-player-btn {
+  width: 100%;
+  min-height: 40px;
+  font-size: 0.84rem;
+}
+
+/* Single-line Roster rows with streak pill aligned beside Position */
+.roster-bar-row .roster-bar-cell-name {
+  min-width: 0;
+}
+.roster-bar-row .roster-name-inline {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.roster-bar-row .jersey-num-pill,
+.roster-bar-row .roster-foot-chip,
+.roster-bar-row .fitness-pill {
+  flex-shrink: 0;
+}
+.roster-bar-row .roster-player-name-btn {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-bar-row .attendance-streak-pill {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.roster-bar-row .roster-bar-cell-pos {
+  flex: 0 0 auto;
+}
+@media (max-width: 780px) {
+  .roster-bar-row .roster-bar-cell-name { flex: 1 1 auto; }
+  .roster-bar-row .roster-mobile-short-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+html.mobile-preview-frame .roster-bar-row .roster-bar-cell-name { flex: 1 1 auto; }
+html.mobile-preview-frame .roster-bar-row .roster-mobile-short-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Summary & Attendance Sub-Pane Header & Switcher */
+.roster-report-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.roster-report-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.roster-report-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: var(--afc-text-primary, #0A2647);
+}
+
+.roster-report-range-select {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.roster-subpane-switch {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: var(--afc-radius-surface, 10px);
+  background: var(--afc-surface);
+  border: 1px solid var(--afc-border);
+}
+
+.roster-subpane-switch .roster-subpane-switch-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--afc-radius-control, 8px);
+  min-height: 40px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--afc-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.roster-subpane-switch .roster-subpane-switch-btn:hover {
+  background: var(--afc-surface-muted);
+  color: var(--afc-primary);
+}
+
+.roster-subpane-switch .roster-subpane-switch-btn.active {
+  background: var(--afc-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .roster-report-controls { width: 100%; gap: 6px; }
+  .roster-subpane-switch { flex: 1 1 auto; padding: 3px; gap: 3px; }
+  .roster-subpane-switch .roster-subpane-switch-btn { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 6px 8px; font-size: 0.78rem; }
+  .roster-report-range-select { height: 44px; min-height: 44px; padding: 6px 22px 6px 8px; font-size: 0.76rem; }
+}
+
+html.mobile-preview-frame .roster-report-controls { width: 100%; gap: 6px; }
+html.mobile-preview-frame .roster-subpane-switch { flex: 1 1 auto; padding: 3px; gap: 3px; }
+html.mobile-preview-frame .roster-subpane-switch .roster-subpane-switch-btn { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 6px 8px; font-size: 0.78rem; }
+html.mobile-preview-frame .roster-report-range-select { height: 44px; min-height: 44px; padding: 6px 22px 6px 8px; font-size: 0.76rem; }
+
+.roster-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .roster-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html.mobile-preview-frame .roster-kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.roster-table-scroll-wrap {
+  overflow-x: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.roster-summary-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Dark Mode Parity */
+html[data-resolved-theme="dark"] .roster-report-title {
+  color: var(--dark-text-primary, #f2f3f5);
+}
+
+html[data-resolved-theme="dark"] .roster-subpane-switch {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] .roster-subpane-switch .roster-subpane-switch-btn {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .roster-subpane-switch .roster-subpane-switch-btn:hover {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .roster-subpane-switch .roster-subpane-switch-btn.active {
+  background: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .roster-table-scroll-wrap {
+  border-color: var(--dark-border, #3f4147);
+}
+
+html[data-resolved-theme="dark"] .roster-inline-add-player-btn {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .roster-inline-add-player-btn:hover {
+  background: #1d4ed8;
+  border-color: #2563eb;
+}
+
+@media (max-width: 780px) {
+  html[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active {
+    background: transparent !important;
+    border-color: transparent !important;
+  }
+}
+
+html.mobile-preview-frame[data-resolved-theme="dark"] .sticky-ctx-group[data-sticky-ctx="roster"].roster-top-tabs-bar.active {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.roster-att-row-clickable {
+  cursor: pointer;
+  transition: background-color var(--afc-ease);
+}
+
+.roster-att-row-clickable:hover,
+.roster-att-row-clickable:focus-visible {
+  background: rgba(37, 99, 235, 0.08);
+  outline: none;
+}
+
+.roster-att-row-clickable:focus-visible td:first-child {
+  box-shadow: inset 3px 0 0 var(--afc-primary);
+}
+
+html[data-resolved-theme="dark"] .roster-att-row-clickable:hover,
+html[data-resolved-theme="dark"] .roster-att-row-clickable:focus-visible {
+  background: rgba(59, 130, 246, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roster-swipe-pane.gd-panel-enter-next,
+  .roster-swipe-pane.gd-panel-enter-prev {
+    animation: none;
+  }
+
+  .roster-inline-add-player-btn,
+  .roster-subpane-switch .roster-subpane-switch-btn,
+  .roster-top-tabs-bar .roster-top-tab-btn,
+  .roster-att-row-clickable {
+    transition: none;
+  }
+}

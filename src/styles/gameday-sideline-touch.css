@@ -1,0 +1,177 @@
+/* Mobile Sideline Ergonomics: >=44px touch targets & cleaner Game Day controls */
+
+@media (max-width: 780px) {
+  .gd-banner-header-actions .gd-match-clock-start-btn,
+  .gd-banner-header-actions .gd-match-clock-reset-btn,
+  #endHalfBtn,
+  #viewHalftimeStatsBtn,
+  #gdBannerToggleBtn,
+  .gd-banner-delete-btn,
+  .gd-banner-save-btn {
+    min-height: 44px;
+    font-size: 0.84rem;
+  }
+
+  .gd-banner-header-actions .gd-match-clock-start-btn {
+    min-width: 82px;
+    padding: 8px 14px;
+  }
+
+  .gd-lineup-label {
+    display: none;
+  }
+
+  .gd-half-btn-group .btn {
+    min-height: 44px;
+    font-size: 0.84rem;
+    font-weight: 800;
+  }
+
+  .gd-shape-picker,
+  .gd-whole-screen-btn,
+  .gd-lineup-actions-trigger,
+  .gd-squad-sidebar-head .gd-attendance-actions-trigger,
+  .gd-squad-note-trigger-btn {
+    min-height: 44px;
+    height: auto;
+    font-size: 0.82rem;
+  }
+
+  #toggleOpponentOverlayBtn {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
+  .gd-squad-att-btn,
+  .gd-squad-remove-callup {
+    width: 36px;
+    height: 36px;
+    font-size: 0.88rem;
+    border-radius: 8px;
+  }
+
+  .gd-squad-row {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .stat-tagger-clock-bar .btn,
+  #statTaggerHalf1Btn,
+  #statTaggerHalf2Btn,
+  #statTaggerViewMapBtn {
+    min-height: 44px;
+    padding: 8px 12px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .stat-quick-inc-btn,
+  .stat-quick-dec-btn {
+    min-height: 46px;
+    font-size: 0.96rem !important;
+    padding: 8px 12px !important;
+  }
+
+  #statLogGoalForBtn,
+  #statLogGoalAgainstBtn,
+  .turnover-sheet-trigger-btn {
+    min-height: 44px;
+    font-size: 0.82rem;
+  }
+
+  .stat-tag-remove-btn,
+  .turnover-row-remove-btn {
+    min-width: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-start-btn,
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-reset-btn,
+html.mobile-preview-frame #endHalfBtn,
+html.mobile-preview-frame #viewHalftimeStatsBtn,
+html.mobile-preview-frame #gdBannerToggleBtn,
+html.mobile-preview-frame .gd-banner-delete-btn,
+html.mobile-preview-frame .gd-banner-save-btn {
+  min-height: 44px;
+  font-size: 0.84rem;
+}
+
+html.mobile-preview-frame .gd-banner-header-actions .gd-match-clock-start-btn {
+  min-width: 82px;
+  padding: 8px 14px;
+}
+
+html.mobile-preview-frame .gd-lineup-label {
+  display: none;
+}
+
+html.mobile-preview-frame .gd-half-btn-group .btn {
+  min-height: 44px;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+html.mobile-preview-frame .gd-shape-picker,
+html.mobile-preview-frame .gd-whole-screen-btn,
+html.mobile-preview-frame .gd-lineup-actions-trigger,
+html.mobile-preview-frame .gd-squad-sidebar-head .gd-attendance-actions-trigger,
+html.mobile-preview-frame .gd-squad-note-trigger-btn {
+  min-height: 44px;
+  height: auto;
+  font-size: 0.82rem;
+}
+
+html.mobile-preview-frame #toggleOpponentOverlayBtn {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+}
+
+html.mobile-preview-frame .gd-squad-att-btn,
+html.mobile-preview-frame .gd-squad-remove-callup {
+  width: 36px;
+  height: 36px;
+  font-size: 0.88rem;
+  border-radius: 8px;
+}
+
+html.mobile-preview-frame .gd-squad-row {
+  padding: 8px 10px;
+  gap: 6px;
+}
+
+html.mobile-preview-frame .stat-tagger-clock-bar .btn,
+html.mobile-preview-frame #statTaggerHalf1Btn,
+html.mobile-preview-frame #statTaggerHalf2Btn,
+html.mobile-preview-frame #statTaggerViewMapBtn {
+  min-height: 44px;
+  padding: 8px 12px !important;
+  font-size: 0.8rem !important;
+}
+
+html.mobile-preview-frame .stat-quick-inc-btn,
+html.mobile-preview-frame .stat-quick-dec-btn {
+  min-height: 46px;
+  font-size: 0.96rem !important;
+  padding: 8px 12px !important;
+}
+
+html.mobile-preview-frame #statLogGoalForBtn,
+html.mobile-preview-frame #statLogGoalAgainstBtn,
+html.mobile-preview-frame .turnover-sheet-trigger-btn {
+  min-height: 44px;
+  font-size: 0.82rem;
+}
+
+html.mobile-preview-frame .stat-tag-remove-btn,
+html.mobile-preview-frame .turnover-row-remove-btn {
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

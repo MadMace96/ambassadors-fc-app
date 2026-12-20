@@ -65,7 +65,7 @@
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <button type="button" class="btn btn-outline btn-sm" id="cleanPreviewBenchToggleBtn" style="display:none;">Bench &amp; Swaps</button>
       <button type="button" class="btn btn-emerald btn-sm" id="cleanPreviewSaveSwapsBtn" style="display:none;">&#10003; Save Swaps</button>
-      <button type="button" class="btn btn-emerald btn-sm" onclick="window.print()">Save PDF</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Save PDF</button>
       <button type="button" class="btn btn-outline btn-sm" id="exitCleanPreviewBtn">Exit Preview</button>
     </div>
   </div>
@@ -288,17 +288,43 @@
 
           <!-- Game Day Tab Controls -->
           <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="gameday">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyGamedayPagesBtn" aria-expanded="false" aria-haspopup="dialog"><span class="gd-trigger-label"><span class="sticky-hide-mobile">Page: </span>Gameday Lineup</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
             <div class="gd-desktop-pages-tabs" id="stickyGamedayDesktopPages" role="tablist" aria-label="Game Day Pages">
-              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Gameday Lineup</button>
+              <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn active" data-gameday-page="lineup" role="tab" aria-selected="true"><span class="sticky-hide-mobile">Gameday </span>Lineup</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="stats" role="tab" aria-selected="false">Live Stats</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn gd-desktop-page-btn" data-gameday-page="notes" role="tab" aria-selected="false">Coaching Notes</button>
+            </div>
+            <div class="film-subtab-dropdown" id="gdMobileSubtabDropdown">
+              <button type="button" id="gdSubtabDropdownTrigger" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="gdSubtabDropdownMenu">
+                <span class="film-subtab-dropdown-active">
+                  <span id="gdSubtabDropdownLabel">Gameday Lineup</span>
+                </span>
+                <svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+              </button>
+              <div id="gdSubtabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Game Day Pages" hidden>
+                <button type="button" class="film-subtab-dropdown-item active" data-gameday-page="lineup" role="option" aria-selected="true">Gameday Lineup</button>
+                <button type="button" class="film-subtab-dropdown-item" data-gameday-page="stats" role="option" aria-selected="false">Live Stats</button>
+                <button type="button" class="film-subtab-dropdown-item" data-gameday-page="notes" role="option" aria-selected="false">Coaching Notes</button>
+              </div>
             </div>
           </div>
 
           <!-- Roster Tab Controls -->
-          <div class="sticky-ctx-group sticky-merged-action-bar" data-sticky-ctx="roster">
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger gd-mobile-pages-trigger" id="stickyRosterActionsBtn" aria-expanded="false" aria-haspopup="dialog"><span class="gd-trigger-label">Roster Actions</span><svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+          <div class="sticky-ctx-group roster-top-tabs-bar" data-sticky-ctx="roster" role="tablist" aria-label="Roster Views">
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn roster-top-tab-btn active" id="rosterTopTabRosterBtn" data-roster-tab="roster" role="tab" aria-selected="true">Roster</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn roster-top-tab-btn" id="rosterTopTabAttSummaryBtn" data-roster-tab="summary" role="tab" aria-selected="false">Attendance and Summary</button>
+            <div class="film-subtab-dropdown" id="rosterMobileSubtabDropdown">
+              <button type="button" id="rosterSubtabDropdownTrigger" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="rosterSubtabDropdownMenu">
+                <span class="film-subtab-dropdown-active">
+                  <span id="rosterSubtabDropdownLabel">Roster</span>
+                </span>
+                <svg class="hub-dropdown-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+              </button>
+              <div id="rosterSubtabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Roster Views" hidden>
+                <button type="button" class="film-subtab-dropdown-item active" data-roster-dropdown-opt="roster" role="option" aria-selected="true">Roster</button>
+                <button type="button" class="film-subtab-dropdown-item" data-roster-dropdown-opt="summary" role="option" aria-selected="false">Summary</button>
+                <button type="button" class="film-subtab-dropdown-item" data-roster-dropdown-opt="attendance" role="option" aria-selected="false">Attendance</button>
+              </div>
+            </div>
           </div>
 
           <!-- 360° Player Profile Controls -->
@@ -369,7 +395,6 @@
           <div class="cal-header-actions">
             <div class="cal-tools-group">
               <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="openBulkScheduleModalBtn" title="Schedule recurring weekly trainings">&#128197; Recurring</button>
-              <button type="button" class="btn btn-outline btn-sm cal-header-tool-btn" id="exportStaffIcsBtn" title="Download read-only .ics staff calendar feed">Staff .ics</button>
             </div>
             <div class="cal-view-switcher" role="group" aria-label="Calendar View Mode">
               <button type="button" class="cal-view-btn active" data-cal-view="month">Month</button>
@@ -399,12 +424,12 @@
         <div class="gd-banner-single-row">
           <div class="gd-banner-header-row">
             <div class="gd-banner-title-block">
-              <span class="gd-banner-kicker">Ambassadors FC &bull; Match Day Command</span>
+              <span class="gd-banner-kicker">Match Day</span>
               <h1 class="gd-banner-heading">Game Day Lineups</h1>
             </div>
             <div class="gd-banner-header-actions">
               <div id="matchClockBox" class="gd-match-clock-box">
-                <span id="matchClockPrefixLabel" class="gd-match-clock-label">COUNT TO:</span>
+                <span id="matchClockPrefixLabel" class="gd-match-clock-label">CLOCK:</span>
                 <span id="matchClockDisplay" class="gd-match-clock-display" style="display:none;" aria-live="polite" title="Current elapsed match time">00:00</span>
                 <span id="matchClockSep" class="gd-match-clock-sep" style="display:none;" aria-hidden="true">/</span>
                 <input type="text" id="matchClockTargetInput" value="40:00" placeholder="40:00" aria-label="Time to count up to" title="Enter the time to count up to (e.g. 40:00)">
@@ -412,7 +437,7 @@
                 <button type="button" class="btn btn-outline btn-sm gd-match-clock-reset-btn" id="resetMatchClockBtn">Reset</button>
               </div>
               <button type="button" class="btn btn-sm gd-end-half-btn" id="endHalfBtn" title="End this half and save all sub rotations and logged stats">End 1st Half</button>
-              <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeStatsBtn" style="display:none;" title="Review score, stats, playing time, and notes">View Stats and Notes</button>
+              <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeStatsBtn" style="display:none;" title="Review score, stats, playing time, and notes">View Stats</button>
               <button type="button" id="gdBannerToggleBtn" class="gd-banner-toggle-btn" aria-expanded="true" aria-controls="gdBannerMetaGrid" aria-label="Hide match details" title="Hide match details">
                 <svg class="gd-banner-chevron" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                   <path d="M3.5 5.5 8 11l4.5-5.5H3.5z" />
@@ -424,7 +449,7 @@
 
           <div id="gdBannerMetaGrid" class="session-meta-grid gd-banner-meta-grid">
             <div>
-              <label class="session-meta-label" for="gameTeamSelect">Ambassadors FC Team</label>
+              <label class="session-meta-label" for="gameTeamSelect">Team</label>
               <select id="gameTeamSelect" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);color:#ffffff;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:0.85rem;font-weight:700;width:100%;cursor:pointer;"></select>
             </div>
             <div>
@@ -432,16 +457,20 @@
               <input type="text" id="gameOpponentInput" value="Opponent FC" placeholder="e.g. Force SC">
             </div>
             <div>
-              <label class="session-meta-label" for="gameDateInput">Match Date</label>
+              <label class="session-meta-label" for="gameDateInput">Date</label>
               <input type="date" id="gameDateInput">
             </div>
             <div>
-              <label class="session-meta-label" for="gameTimeInput">Kickoff Time</label>
+              <label class="session-meta-label" for="gameTimeInput">Kickoff</label>
               <input type="text" id="gameTimeInput" value="10:00 AM" placeholder="e.g. 10:30 AM">
             </div>
             <div>
-              <label class="session-meta-label" for="gameLocationInput">Field / Location</label>
+              <label class="session-meta-label" for="gameLocationInput">Field</label>
               <input type="text" id="gameLocationInput" value="Field 1" placeholder="e.g. Complex Field 3">
+            </div>
+            <div class="gd-banner-game-actions">
+              <button type="button" class="btn btn-sm gd-banner-delete-btn" id="deleteCurrentGameBtn" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
+              <button type="button" class="btn btn-emerald btn-sm gd-banner-save-btn" id="saveGameBtn">&#10003; Save Game</button>
             </div>
           </div>
         </div>
@@ -461,7 +490,7 @@
             </div>
             <div class="gd-shape-controls-group">
               <div class="team-shape-picker gd-shape-picker">
-                <span class="gd-shape-picker-label">Formation:</span>
+                <span class="gd-shape-picker-label">Form:</span>
                 <select id="gameFormationSelect">
                   <optgroup label="Indoor &amp; Small-Sided Formations">
                     <option value="4-3-2">4-3-2 (10v10)</option>
@@ -487,7 +516,7 @@
                 </select>
               </div>
               <div class="team-shape-picker gd-shape-picker">
-                <span class="gd-shape-picker-label">Opp Shape:</span>
+                <span class="gd-shape-picker-label">Opp:</span>
                 <select id="opponentFormationSelect">
                   <option value="4-2-2">4-2-2 (9v9)</option>
                   <option value="3-4-1">3-4-1 (9v9)</option>
@@ -531,14 +560,14 @@
               <div class="gd-squad-sidebar" id="gdSquadSidebar">
                 <div class="gd-squad-sidebar-head">
                   <div class="gd-squad-title-wrap">
-                    <h3 class="gd-squad-title" id="gameRosterTitle">Squad &amp; Availability</h3>
+                    <h3 class="gd-squad-title" id="gameRosterTitle">Squad</h3>
                     <p class="gd-squad-summary" id="gameRosterSummaryText">0 Available • 0 Not Available</p>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                    <button type="button" id="openMatchNoteBtn" class="btn btn-emerald btn-sm gd-squad-note-trigger-btn no-clean-preview" title="Log a coaching note for the whole team">+ Team Note</button>
+                    <button type="button" id="openMatchNoteBtn" class="btn btn-outline btn-sm gd-squad-note-trigger-btn no-clean-preview" title="Log a coaching note for the whole team">+ Note</button>
                     <div id="gdAttendanceActionsWrap" class="gd-attendance-actions-wrap no-clean-preview">
                     <button type="button" id="gdAttendanceActionsBtn" class="gd-attendance-actions-trigger" aria-expanded="false" aria-controls="gdAttendanceActionsMenu">
-                      <span>Roster Actions</span>
+                      <span>Roster</span>
                       <span class="gd-lineup-actions-caret" aria-hidden="true">&#9662;</span>
                     </button>
                     <div id="gdAttendanceActionsMenu" class="gd-attendance-actions-menu" hidden>
@@ -568,7 +597,6 @@
           <div class="card-header">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Sub &amp; Position Log</h3>
-              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Subs and position changes made on the pitch are logged automatically.</p>
             </div>
           </div>
           <div class="card-body">
@@ -583,7 +611,7 @@
           <div class="card-header">
             <div>
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Live Player &amp; Team Notes</h3>
-              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Use <strong>+ Team Note</strong> for team-wide notes, or click and hold any player during a match to write a note or open their profile. Notes automatically inform next week&rsquo;s Session Plan.</p>
+              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Hold any player or tap <strong>+ Note</strong>.</p>
             </div>
           </div>
           <div class="card-body">
@@ -593,19 +621,18 @@
         <div class="card" style="margin-bottom:20px;">
           <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <div>
-              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Halftime &amp; Post-Game Coaching Notes</h3>
-              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Notes entered here automatically recommend matching drills in your next Session Builder plan.</p>
+              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Match Notes</h3>
             </div>
-            <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeNotesBtn" style="display:none;">View Stats and Notes</button>
+            <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeNotesBtn" style="display:none;">View Stats</button>
           </div>
           <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
             <div>
-              <label class="label" for="halftimeTalkInput">Halftime Talk Key Points</label>
+              <label class="label" for="halftimeTalkInput">Halftime Talk</label>
               <textarea id="halftimeTalkInput" class="textarea" rows="4" placeholder="1. Positives from 1st half...&#10;2. Key tactical adjustment..."></textarea>
             </div>
             <div>
-              <label class="label" for="postGameNotesInput">Post-Game Notes &amp; Next Training Priorities</label>
-              <textarea id="postGameNotesInput" class="textarea" rows="4" placeholder="e.g. Finishing under pressure in the final third, first touch out of tight spaces, pressing recovery runs..."></textarea>
+              <label class="label" for="postGameNotesInput">Post-Game &amp; Next Focus</label>
+              <textarea id="postGameNotesInput" class="textarea" rows="4" placeholder="Next session priorities..."></textarea>
             </div>
           </div>
         </div>
@@ -617,7 +644,6 @@
           <div class="card-header gd-stats-top-header">
             <div class="gd-stats-title-group">
               <h3 class="gd-stats-title">Live Match Stats</h3>
-              <p class="gd-stats-subtitle">Tap +1 for turnovers, shots, goal kicks &amp; corner kicks to mark where it happened on the field, and log goals &amp; assists by player.</p>
             </div>
             <div class="gd-banner-controls gd-stats-controls">
               <div class="gd-score-box">
@@ -703,7 +729,7 @@
                 <h2 id="videoLibraryHeading" style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Club Library</h2>
                 <span id="videoLibraryCountBadge" class="badge badge-navy" style="font-size:0.74rem;padding:4px 10px;">0 Clips Loaded</span>
               </div>
-              <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Club-wide film automatically synced across Google Sheet tabs. Browse, watch, and edit categories or #tags.</p>
+              <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Synced club film library.</p>
             </div>
           </div>
 
@@ -741,7 +767,7 @@
               <button type="button" id="drillLockUnlockBtn" class="btn btn-emerald">Unlock</button>
             </div>
             <div id="drillLockPreviewSwitchWrap" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
-              <button type="button" id="drillLockPreviewAdminBtn" class="btn btn-outline btn-sm">Switch to Preview Admin Mode (Full Library) &rarr;</button>
+              <button type="button" id="drillLockPreviewAdminBtn" class="btn btn-outline btn-sm">Preview Admin Mode &rarr;</button>
             </div>
           </div>
         </div>
@@ -759,13 +785,13 @@
             <div class="film-club-filter-bar">
               <input type="text" id="drillSearchInput" class="input film-club-search-input" placeholder="Search drills by title or tag...">
               <select id="drillCategoryFilter" class="select film-club-filter-select" aria-label="Filter drills by category">
-                <option value="ALL">All Categories</option>
+                <option value="ALL">Categories</option>
               </select>
               <select id="drillSubCategoryFilter" class="select film-club-filter-select" aria-label="Filter drills by sub-category">
-                <option value="ALL">All Sub-Categories</option>
+                <option value="ALL">Sub-Categories</option>
               </select>
               <select id="drillTagFilter" class="select film-club-filter-select" aria-label="Filter drills by tag">
-                <option value="ALL">All Tags</option>
+                <option value="ALL">Tags</option>
               </select>
             </div>
             <div id="drillLibraryGrid" class="library-grid"></div>
@@ -776,47 +802,108 @@
 
     <!-- 5B. MASTER TEAM ROSTER TAB (6-Column Position Board + Quick Search & Status Filter Bar) -->
     <section id="tab-roster" class="workspace-section">
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-header roster-card-header">
-          <div class="roster-header-main">
-            <div class="roster-header-title-row">
-              <h2 id="masterRosterTitle" class="roster-header-heading">Roster</h2>
-              <select id="rosterTeamSelect" class="select roster-team-select" aria-label="Select Team for Roster"></select>
+      <!-- Pane 1: Roster -->
+      <div id="rosterPaneList" class="roster-swipe-pane active" data-roster-pane="roster">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header roster-card-header">
+            <div class="roster-header-main">
+              <div class="roster-header-title-row">
+                <h2 id="masterRosterTitle" class="roster-header-heading">Roster</h2>
+                <select id="rosterTeamSelect" class="select roster-team-select" aria-label="Select Team for Roster"></select>
+              </div>
+              <div class="roster-header-meta-row">
+                <span id="masterRosterSummaryText" class="roster-header-count">0 Players</span>
+                <span id="masterRosterReviewProgressChip" class="badge badge-navy roster-progress-badge">0/0 Reviewed</span>
+              </div>
             </div>
-            <div class="roster-header-meta-row">
-              <span id="masterRosterSummaryText" class="roster-header-count">0 Players</span>
-              <span id="masterRosterReviewProgressChip" class="badge badge-navy roster-progress-badge">0/0 Reviewed</span>
+          </div>
+
+          <div class="card-body">
+            <!-- Quick Search, Position Filter, Sort Bar & Inline Add Player Button -->
+            <div class="roster-filter-bar">
+              <input type="text" id="masterRosterSearchInput" class="input roster-search-input" placeholder="&#128269; Search name, #, school, pos...">
+              <div class="roster-filter-selects-row">
+                <select id="masterRosterPosFilterSelect" class="select roster-filter-select" aria-label="Filter by Position Group">
+                  <option value="ALL">Select Position</option>
+                  <option value="GK">GK — Goalkeeper</option>
+                  <option value="CB">CB — Center-Back</option>
+                  <option value="WB">WB — Fullback</option>
+                  <option value="CM">CM — Center Mid</option>
+                  <option value="AM">AM — Attacking Mid</option>
+                  <option value="ST">ST — Striker</option>
+                  <option value="UNASSIGNED">Unassigned</option>
+                </select>
+                <select id="masterRosterSortSelect" class="select roster-filter-select roster-sort-select" aria-label="Sort Roster By">
+                  <option value="name">Sort By: Name (A–Z)</option>
+                  <option value="jersey">Sort By: Jersey #</option>
+                  <option value="position">Sort By: Position</option>
+                  <option value="school">Sort By: School</option>
+                  <option value="dob">Sort By: Date of Birth</option>
+                  <option value="grade">Sort By: Grade</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm roster-inline-add-player-btn" id="rosterInlineAddPlayerBtn">+ Add Player</button>
+            </div>
+
+            <div id="masterRosterGrid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: Summary -->
+      <div id="rosterPaneSummary" class="roster-swipe-pane" data-roster-pane="summary" hidden>
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header roster-report-header">
+            <h2 class="roster-report-title" id="loadSummaryModalTitle">Team Summary</h2>
+            <div class="roster-report-controls">
+              <div class="roster-subpane-switch" role="tablist" aria-label="Attendance and Summary Views">
+                <button type="button" class="roster-subpane-switch-btn active" data-roster-pane-target="summary" role="tab" aria-selected="true">Summary</button>
+                <button type="button" class="roster-subpane-switch-btn" data-roster-pane-target="attendance" role="tab" aria-selected="false">Attendance</button>
+              </div>
+              <select id="loadSummaryRangeSelect" class="select roster-report-range-select" aria-label="Attendance Date Range">
+                <option value="14">Last 14 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="all">Full Season</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div id="loadSummaryKpiStrip" class="roster-kpi-grid"></div>
+            <div class="attendance-carryover-box">
+              <label class="label" for="loadSummaryCarryoverNotesInput">Summary &amp; Next-Week Focus</label>
+              <textarea id="loadSummaryCarryoverNotesInput" class="textarea" rows="3" placeholder="Trends, follow-ups, and next-week focus..."></textarea>
+              <div class="roster-summary-actions-row">
+                <button type="button" class="btn btn-outline btn-sm" id="exportLoadSummaryCsvBtn">Export CSV</button>
+                <button type="button" class="btn btn-outline btn-sm" id="pushLoadToSessionFocusBtn">Send to Builder</button>
+                <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn">Log to IDPs</button>
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="card-body">
-          <!-- Quick Search, Position Filter & Multi-Column Sort Bar -->
-          <div class="roster-filter-bar">
-            <input type="text" id="masterRosterSearchInput" class="input roster-search-input" placeholder="&#128269; Search name, #, school, pos...">
-            <div class="roster-filter-selects-row">
-              <select id="masterRosterPosFilterSelect" class="select roster-filter-select" aria-label="Filter by Position Group">
-                <option value="ALL">Select Position</option>
-                <option value="GK">GK — Goalkeeper</option>
-                <option value="CB">CB — Center-Back</option>
-                <option value="WB">WB — Fullback</option>
-                <option value="CM">CM — Center Mid</option>
-                <option value="AM">AM — Attacking Mid</option>
-                <option value="ST">ST — Striker</option>
-                <option value="UNASSIGNED">Unassigned</option>
-              </select>
-              <select id="masterRosterSortSelect" class="select roster-filter-select roster-sort-select" aria-label="Sort Roster By">
-                <option value="name">Sort By: Name (A–Z)</option>
-                <option value="jersey">Sort By: Jersey #</option>
-                <option value="position">Sort By: Position</option>
-                <option value="school">Sort By: School</option>
-                <option value="dob">Sort By: Date of Birth</option>
-                <option value="grade">Sort By: Grade</option>
+      <!-- Pane 3: Attendance -->
+      <div id="rosterPaneAttendance" class="roster-swipe-pane" data-roster-pane="attendance" hidden>
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header roster-report-header">
+            <h2 class="roster-report-title" id="rosterAttendanceTitle">Attendance Breakdown</h2>
+            <div class="roster-report-controls">
+              <div class="roster-subpane-switch" role="tablist" aria-label="Attendance and Summary Views">
+                <button type="button" class="roster-subpane-switch-btn" data-roster-pane-target="summary" role="tab" aria-selected="false">Summary</button>
+                <button type="button" class="roster-subpane-switch-btn active" data-roster-pane-target="attendance" role="tab" aria-selected="true">Attendance</button>
+              </div>
+              <select id="rosterAttendanceRangeSelect" class="select roster-report-range-select" aria-label="Attendance Date Range">
+                <option value="14">Last 14 Days</option>
+                <option value="30" selected>Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+                <option value="all">Full Season</option>
               </select>
             </div>
           </div>
-
-          <div id="masterRosterGrid"></div>
+          <div class="card-body">
+            <div id="loadSummaryTableContainer" class="roster-table-scroll-wrap"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -826,7 +913,7 @@
       <div class="card" style="margin-bottom:18px;">
         <div class="profile-fullpage-header">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;">
-            <button type="button" class="btn btn-primary btn-sm" id="previewAsPlayerBtn" style="display:none;" title="Switch into Player view as this player to see and test what they see">Preview as Player</button>
+            <button type="button" class="btn btn-outline btn-sm" id="previewAsPlayerBtn" style="display:none;" title="Switch into Player view as this player to see and test what they see">Preview as Player</button>
           </div>
           <div style="margin-top:12px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
@@ -939,7 +1026,7 @@
                 </div>
                 <div id="playerIdpGoalComposer" style="display:flex;gap:6px;margin-bottom:10px;">
                   <input type="text" id="newIdpGoalInput" class="input" placeholder="Add goal (e.g. Scan before receiving under pressure)">
-                  <button type="button" class="btn btn-primary btn-sm" id="addIdpGoalBtn" style="white-space:nowrap;">+ Add Goal</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="addIdpGoalBtn" style="white-space:nowrap;">+ Add Goal</button>
                 </div>
                 <div id="playerIdpGoalsList" style="display:flex;flex-direction:column;gap:6px;"></div>
               </div>
@@ -961,7 +1048,7 @@
                     <span style="font-size:0.82rem;font-weight:900;color:#0A2647;">&#127919; Recommended Drills for Evaluation Gaps &amp; IDP</span>
                     <div style="font-size:0.71rem;color:#475569;">Matched from Below Standard rubric areas, Next Level Focus &amp; active goals</div>
                   </div>
-                  <button type="button" class="btn btn-primary btn-sm" id="aiSynthesizePlayerIdpBtn">&#10024; AI IDP Drill Plan</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="aiSynthesizePlayerIdpBtn">&#10024; AI IDP Drill Plan</button>
                 </div>
                 <div id="playerIdpRecommendedDrillsBox" style="display:flex;flex-direction:column;gap:6px;"></div>
                 <div id="aiPlayerIdpResultBox" style="display:none;margin-top:8px;background:#ffffff;border:1px solid #93c5fd;border-radius:10px;padding:10px;"></div>
@@ -1147,42 +1234,7 @@
       </div>
     </section>
 
-    <!-- 5D. DEDICATED FULL-PAGE TEAM ATTENDANCE SUMMARY VIEW -->
-    <section id="loadSummaryModal" class="workspace-section profile-fullpage-view" aria-label="Team Attendance Summary">
-      <div class="card" style="margin-bottom:18px;">
-        <div class="profile-fullpage-header">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-            <button type="button" class="btn btn-outline btn-sm" id="closeLoadSummaryModalBtn">&larr; Back to Roster</button>
-            <select id="loadSummaryRangeSelect" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" aria-label="Attendance Date Range">
-              <option value="14">Last 14 Days</option>
-              <option value="30" selected>Last 30 Days</option>
-              <option value="90">Last 90 Days</option>
-              <option value="all">Full Season</option>
-            </select>
-          </div>
-          <div style="margin-top:12px;">
-            <span class="badge badge-emerald">&#128202; Attendance &amp; Participation Report</span>
-            <h2 style="margin:6px 0 0;font-size:1.2rem;font-weight:900;color:#0A2647;" id="loadSummaryModalTitle">Team Attendance Summary</h2>
-          </div>
-        </div>
-        <div class="profile-fullpage-body" style="display:flex;flex-direction:column;gap:14px;">
-          <div id="loadSummaryKpiStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"></div>
-          <div id="loadSummaryTableContainer" style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px;"></div>
-          <div class="attendance-carryover-box">
-            <label class="label" for="loadSummaryCarryoverNotesInput">Coach Attendance Summary &amp; Next-Week Carryover Focus</label>
-            <textarea id="loadSummaryCarryoverNotesInput" class="textarea" rows="3" placeholder="Summarize attendance trends, players needing follow-up or rotation, and next-week training focus..."></textarea>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-              <button type="button" class="btn btn-outline btn-sm" id="exportLoadSummaryCsvBtn">&#11015; Export CSV</button>
-              <button type="button" class="btn btn-outline btn-sm" id="pushLoadToSessionFocusBtn">&rarr; Send Focus to Session Builder</button>
-              <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn">&#10003; Log Notes to Player IDPs</button>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:flex-end;">
-            <button type="button" class="btn btn-outline btn-sm" id="doneLoadSummaryModalBtn">&larr; Back to Roster</button>
-          </div>
-        </div>
-      </div>
-    </section>
+
 
     <!-- 6. PROFILE TAB (PERSONAL ACCOUNT & PHOTO) -->
     <section id="tab-profile" class="workspace-section">
@@ -1362,7 +1414,6 @@
         <div class="card-header">
           <div>
             <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Settings</h2>
-            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Teams, display, backup, and club controls.</p>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <span id="syncIndicatorBadge" style="display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 10px;border-radius:999px;font-size:0.76rem;font-weight:800;">
@@ -1379,10 +1430,10 @@
               <div class="settings-card-top-row">
                 <div>
                   <h3 class="settings-card-title">Teams</h3>
-                  <p class="settings-card-sub">Toggle teams to show or hide schedules on the Calendar.</p>
+                  <p class="settings-card-sub">Show or hide teams on Calendar.</p>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  <button type="button" class="btn btn-emerald btn-sm" id="joinTeamWithCodeBtn">+ Join Code</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="joinTeamWithCodeBtn">+ Join Code</button>
                   <button type="button" class="btn btn-primary btn-sm" id="createNewTeamFromSettingsBtn" style="display:none;">+ New Team</button>
                 </div>
               </div>
@@ -1427,7 +1478,7 @@
             <div class="settings-card-top-row" style="margin-bottom:10px;">
               <div>
                 <h3 class="settings-card-title">Pending Approvals</h3>
-                <p id="coachPendingApprovalsHint" class="settings-card-sub">Review access requests for your team(s).</p>
+                <p id="coachPendingApprovalsHint" class="settings-card-sub">Team access requests.</p>
               </div>
               <span id="coachPendingApprovalsCountBadge" class="badge badge-emerald">0 Pending</span>
             </div>
@@ -1439,11 +1490,11 @@
             <div class="settings-card-top-row">
               <div>
                 <h3 class="settings-card-title">Club Backup &amp; Restore</h3>
-                <p class="settings-card-sub">Export or restore a full offline club snapshot (.json).</p>
+                <p class="settings-card-sub">Offline club snapshot (.json).</p>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-primary btn-sm" id="exportFullClubBackupBtn">&#11015; Export Backup</button>
-                <button type="button" class="btn btn-outline btn-sm" id="triggerRestoreClubBackupBtn">&#11014; Restore Backup</button>
+                <button type="button" class="btn btn-primary btn-sm" id="exportFullClubBackupBtn">Export</button>
+                <button type="button" class="btn btn-outline btn-sm" id="triggerRestoreClubBackupBtn">Restore</button>
                 <input type="file" id="restoreClubBackupInput" accept=".json,application/json" style="display:none;" />
               </div>
             </div>
@@ -1458,7 +1509,7 @@
               <summary class="settings-accordion-summary">
                 <div class="settings-accordion-title-wrap">
                   <span class="settings-accordion-title">Shareable Onboarding Links</span>
-                  <span class="settings-accordion-subtitle">Set links for Club Admin, team coaches &amp; team managers</span>
+                  <span class="settings-accordion-subtitle">Invite links by role and team</span>
                 </div>
                 <div class="settings-accordion-meta">
                   <span class="badge badge-navy">Quick Links</span>
@@ -1471,11 +1522,11 @@
                   <div class="onboarding-section-header">
                     <div>
                       <div class="onboarding-section-title">Club Admin</div>
-                      <div class="onboarding-section-sub">Private link for club administrators with automatic access to all teams.</div>
+                      <div class="onboarding-section-sub">Full club admin access.</div>
                     </div>
                     <div class="onboarding-admin-actions">
-                      <button type="button" class="btn btn-emerald btn-sm" id="copyClubAdminOnboardingLinkBtn">Copy Admin Link</button>
-                      <button type="button" class="btn btn-outline btn-sm" id="rotateClubAdminOnboardingLinkBtn" title="Invalidate the old Club Admin link and generate a fresh key">Rotate Link</button>
+                      <button type="button" class="btn btn-emerald btn-sm" id="copyClubAdminOnboardingLinkBtn">Copy Link</button>
+                      <button type="button" class="btn btn-outline btn-sm" id="rotateClubAdminOnboardingLinkBtn" title="Invalidate the old Club Admin link and generate a fresh key">Rotate</button>
                     </div>
                   </div>
                   <div id="clubAdminLinkPreviewText" class="onboarding-url-preview"></div>
@@ -1486,7 +1537,7 @@
                   <div class="onboarding-section-header">
                     <div>
                       <div class="onboarding-section-title">Team Onboarding Links</div>
-                      <div class="onboarding-section-sub">One-click copy links pre-set to each team for coaches and team managers.</div>
+                      <div class="onboarding-section-sub">Pre-set links per team.</div>
                     </div>
                   </div>
                   <div id="presetTeamOnboardingLinksContainer"></div>
@@ -1494,7 +1545,7 @@
 
                 <!-- 3. Custom Multi-Team / Player Link Builder -->
                 <details class="onboarding-custom-builder">
-                  <summary class="onboarding-custom-summary">Custom Link Builder (Multi-Team or Player)</summary>
+                  <summary class="onboarding-custom-summary">Custom Link Builder</summary>
                   <div class="onboarding-custom-body">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
                       <div>
@@ -1508,8 +1559,8 @@
                         </select>
                       </div>
                       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                        <button type="button" class="btn btn-primary btn-sm" id="generateShareableLinkBtn">Generate Link</button>
-                        <button type="button" class="btn btn-emerald btn-sm" id="copyShareableLinkBtn" style="display:none;">Copy Link</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="generateShareableLinkBtn">Generate</button>
+                        <button type="button" class="btn btn-outline btn-sm" id="copyShareableLinkBtn" style="display:none;">Copy Link</button>
                       </div>
                     </div>
                     <div>
@@ -1555,7 +1606,7 @@
               <summary class="settings-accordion-summary">
                 <div class="settings-accordion-title-wrap">
                   <span class="settings-accordion-title">Curriculum &amp; Club Branding</span>
-                  <span class="settings-accordion-subtitle">Monthly training themes, alignment &amp; club crest/colors</span>
+                  <span class="settings-accordion-subtitle">Monthly themes &amp; club branding</span>
                 </div>
                 <div class="settings-accordion-meta">
                   <span class="badge badge-navy" id="activeSeasonSettingsBadge">Season 2026-2027</span>
@@ -1578,10 +1629,10 @@
                       <label class="label" for="docThemeKeywordsInput">Aligned Drill Tags / Keywords</label>
                       <input type="text" id="docThemeKeywordsInput" class="input" placeholder="e.g. passing, first touch, build up" />
                     </div>
-                    <button type="button" class="btn btn-emerald btn-sm" id="saveDocThemeBtn" style="height:36px;">+ Save Month Focus</button>
+                    <button type="button" class="btn btn-emerald btn-sm" id="saveDocThemeBtn" style="height:36px;">+ Save Focus</button>
                   </div>
                   <div>
-                    <label class="label" for="docThemeGuidanceInput">DOC Coaching Guidance (Shown to Coaches)</label>
+                    <label class="label" for="docThemeGuidanceInput">Coaching Guidance</label>
                     <input type="text" id="docThemeGuidanceInput" class="input" placeholder="e.g. Emphasize open body shape, checking shoulders, and supporting angles in all technical blocks." />
                   </div>
                   <div id="docThemesListContainer" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;"></div>
@@ -1589,7 +1640,7 @@
 
                 <div class="settings-inner-panel" style="margin-bottom:12px;">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-                    <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">Club Curriculum Alignment Compliance</span>
+                    <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">Curriculum Alignment</span>
                     <select id="complianceMonthSelect" class="select" style="width:auto;padding:4px 8px;font-size:0.75rem;"></select>
                   </div>
                   <div id="docComplianceDashboardContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1597,15 +1648,15 @@
 
                 <div class="settings-inner-panel">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-                    <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">Club Branding &amp; Printable Handout Identity</span>
+                    <span style="font-size:0.8rem;font-weight:900;color:#0A2647;">Club Branding</span>
                     <div style="display:flex;gap:6px;">
-                      <button type="button" class="btn btn-outline btn-sm" id="resetClubBrandingBtn">Reset Default</button>
-                      <button type="button" class="btn btn-primary btn-sm" id="saveClubBrandingBtn">Save &amp; Apply Theme</button>
+                      <button type="button" class="btn btn-outline btn-sm" id="resetClubBrandingBtn">Reset</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="saveClubBrandingBtn">Save</button>
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;">
                     <div>
-                      <label class="label" for="brandingClubNameInput">Club / App Display Title</label>
+                      <label class="label" for="brandingClubNameInput">Club Name</label>
                       <input type="text" id="brandingClubNameInput" class="input" placeholder="Ambassadors FC" />
                     </div>
                     <div>
@@ -1633,7 +1684,7 @@
                     </div>
                   </div>
                   <div style="margin-top:8px;">
-                    <label class="label" for="brandingPrintMottoInput">Printable IDP Handout Motto / Header Subtitle</label>
+                    <label class="label" for="brandingPrintMottoInput">Handout Motto</label>
                     <input type="text" id="brandingPrintMottoInput" class="input" placeholder="e.g. Whole-Player Technical, Tactical & Character Development" />
                   </div>
                 </div>
@@ -1645,17 +1696,17 @@
               <div class="settings-card-top-row">
                 <div>
                   <h3 class="settings-card-title">Seasons &amp; Archives</h3>
-                  <p class="settings-card-sub" id="settingsSeasonSummaryText">Manage year-end rollovers while preserving multi-year IDP history.</p>
+                  <p class="settings-card-sub" id="settingsSeasonSummaryText">Rollovers and archived seasons.</p>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" id="settingsOpenSeasonModalBtn">&#128467; Manage Seasons</button>
+                <button type="button" class="btn btn-primary btn-sm" id="settingsOpenSeasonModalBtn">Manage Seasons</button>
               </div>
             </div>
 
             <details id="appVersionAccordion" class="version-accordion-card">
               <summary class="version-accordion-summary">
                 <div class="version-accordion-title-wrap">
-                  <span class="version-accordion-title">App Build Version &amp; Reversion Log</span>
-                  <span class="version-accordion-subtitle">Expand to view completed features by category &amp; release history</span>
+                  <span class="version-accordion-title">Version Log</span>
+                  <span class="version-accordion-subtitle">Release history &amp; checkpoints</span>
                 </div>
                 <div class="version-accordion-meta">
                   <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.9.1</span>
@@ -1708,11 +1759,7 @@
     </div>
   </div>
 
-  <div id="gamedayBottomSaveBar" class="gd-bottom-save-bar" aria-label="Game Day Actions">
-    <div class="gd-bottom-save-bar-inner">
-      <button type="button" class="btn btn-emerald gd-bottom-save-btn sticky-menu-trigger" id="gamedayActionsTriggerBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="stickyGamedayActionsSheet">Game Actions &#9652;</button>
-    </div>
-  </div>
+
 
   <!-- Dedicated Persistent Bottom Navigation Bar (Home/Calendar, Roster, Game Day, Film, Inbox) -->
   <nav id="bottomPrimaryNavBar" class="bottom-primary-nav" aria-label="Primary Workspace Navigation">
@@ -1835,59 +1882,6 @@
     </div>
   </div>
 
-  <div id="stickyGamedayPagesSheet" class="sticky-sheet-backdrop" aria-hidden="true">
-    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Day Pages">
-      <div class="sticky-sheet-handle" aria-hidden="true"></div>
-      <div class="sticky-sheet-header">
-        <div>
-          <h3 class="sticky-sheet-heading">Game Day Pages</h3>
-          <p class="sticky-sheet-sub">Switch between gameday lineup (attendance &amp; sub rotation), live stats, and coaching notes.</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
-      </div>
-      <div class="sticky-sheet-options" id="stickyGamedayPagesMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item active" data-gameday-page="lineup" role="menuitem">Gameday Lineup</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="stats" role="menuitem">Live Stats</button>
-        <button type="button" class="sticky-up-menu-item" data-gameday-page="notes" role="menuitem">Coaching Notes</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="stickyRosterActionsSheet" class="sticky-sheet-backdrop" aria-hidden="true">
-    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Manage Roster &amp; Actions">
-      <div class="sticky-sheet-handle" aria-hidden="true"></div>
-      <div class="sticky-sheet-header">
-        <div>
-          <h3 class="sticky-sheet-heading">Roster Actions</h3>
-          <p class="sticky-sheet-sub">Attendance summary, seasons, and adding players.</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
-      </div>
-      <div class="sticky-sheet-options" id="stickyRosterActionsMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item" id="rosterActionsLoadSummaryBtn" role="menuitem">&#128202; Attendance Summary</button>
-        <button type="button" class="sticky-up-menu-item" id="openSeasonManagerModalBtn" role="menuitem" title="Archive current season or switch/rollover to a new season">&#128467; Seasons &amp; Archive</button>
-        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-emerald" id="rosterActionsAddPlayerBtn" role="menuitem">+ Add Player</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="stickyGamedayActionsSheet" class="sticky-sheet-backdrop gd-actions-bottom-sheet" aria-hidden="true">
-    <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Game Actions">
-      <div class="sticky-sheet-handle" aria-hidden="true"></div>
-      <div class="sticky-sheet-header">
-        <div>
-          <h3 class="sticky-sheet-heading">Game Actions</h3>
-          <p class="sticky-sheet-sub">Save your match details and lineups, or delete this game from the schedule.</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm sticky-sheet-close-btn" aria-label="Close">&times;</button>
-      </div>
-      <div class="sticky-sheet-options" id="stickyGamedayActionsMenu" role="menu">
-        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-emerald" id="saveGameBtn" role="menuitem">&#10003; Save Game</button>
-        <button type="button" class="sticky-up-menu-item sticky-up-menu-item-danger" id="deleteCurrentGameBtn" role="menuitem" title="Delete this saved game from the Calendar">&#128465; Delete Game</button>
-      </div>
-    </div>
-  </div>
-
   <div id="stickyAddPlayerSheet" class="sticky-sheet-backdrop" aria-hidden="true">
     <div class="sticky-popup-sheet" role="dialog" aria-modal="true" aria-label="Add Player">
       <div class="sticky-sheet-handle" aria-hidden="true"></div>
@@ -1985,11 +1979,11 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
       <div id="sessionBuilderModalBody" class="sb-modal-body">
         <div id="sessionCloudConflictBanner" class="no-clean-preview" style="display:none;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin-bottom:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
           <div style="font-size:0.82rem;font-weight:700;color:#92400e;">
-            &#9888; <span id="sessionCloudConflictText">This session was updated on another device while this editor was open.</span>
+            &#9888; <span id="sessionCloudConflictText">Updated on another device.</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm" id="loadLatestCloudSessionBtn">Load Latest Version</button>
-            <button type="button" class="btn btn-outline btn-sm" id="keepLocalSessionEditsBtn">Keep My Edits</button>
+            <button type="button" class="btn btn-primary btn-sm" id="loadLatestCloudSessionBtn">Load Latest</button>
+            <button type="button" class="btn btn-outline btn-sm" id="keepLocalSessionEditsBtn">Keep Mine</button>
           </div>
         </div>
 
@@ -2013,7 +2007,7 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
             <div id="sessionPlanMetaDrawer" class="sb-meta-collapsible" hidden>
               <div class="session-meta-grid" id="sessionEditableMetaGrid">
                 <div>
-                  <label class="session-meta-label" for="sessionTitleInput">Session Topic / Title</label>
+                  <label class="session-meta-label" for="sessionTitleInput">Session Title</label>
                   <input type="text" id="sessionTitleInput" value="First-Touch Control & Finishing" placeholder="e.g. Playing Out From the Back">
                 </div>
                 <div>
@@ -2038,7 +2032,7 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
 
             <div class="sb-banner-top-right">
               <div class="sb-duration-chip">
-                Total Duration: <span id="totalSessionMinutes">15</span> min
+                Total: <span id="totalSessionMinutes">15</span> min
               </div>
               <button type="button" class="btn btn-sm sb-banner-corner-btn sb-banner-close-x no-clean-preview" id="closeSessionBuilderModalBtn" aria-label="Close Session Builder">Close</button>
             </div>
@@ -2053,8 +2047,8 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
 
         <div id="builderAddPartCard" class="card no-clean-preview" style="display:none;flex-direction:column;gap:10px;margin-bottom:16px;padding:14px 18px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Activity Block (Tap to Add &amp; Open Phase):</span>
-            <button type="button" class="btn btn-outline btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">&#128269; Search Drills by Category &amp; #Tag</button>
+            <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#0A2647;">Add Block:</span>
+            <button type="button" class="btn btn-outline btn-sm" id="openBuilderDrillSearchBtn" title="Search your Drill Library by Category, Subcategory, and #Tags">&#128269; Search Drills</button>
           </div>
           <div id="quickAddActivityButtons" style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" class="btn btn-outline quick-add-part-btn" data-part-type="devotional">+ Devotional</button>
@@ -2851,13 +2845,13 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
         <div>
           <span class="badge badge-navy">&#10024; AI Session Architect</span>
-          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Synthesize Training Session from Library</h2>
+          <h2 style="margin:4px 0 0;font-size:1.12rem;font-weight:900;color:#0A2647;">Build Session with AI</h2>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="closeAiSynthesizeModalBtn">&times;</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px;">
         <div>
-          <label class="label" for="aiSynthThemeInput">Tactical / Technical Theme *</label>
+          <label class="label" for="aiSynthThemeInput">Theme *</label>
           <input type="text" id="aiSynthThemeInput" class="input" placeholder="e.g. Breaking Lines &amp; Finishing" />
         </div>
         <div>
@@ -2871,12 +2865,12 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
       </div>
       <div id="aiSynthContextSummary" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:0.74rem;color:#334155;margin-bottom:10px;"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Generate Session Plan</button>
+        <button type="button" class="btn btn-emerald" id="runAiSynthesizeBtn">&#10024; Generate Plan</button>
       </div>
       <div id="aiSynthesizeResultArea" style="max-height:46vh;overflow-y:auto;"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
         <button type="button" class="btn btn-outline btn-sm" id="cancelAiSynthesizeModalBtn">Close</button>
-        <button type="button" class="btn btn-primary btn-sm" id="applyAiSynthesizedSessionBtn" style="display:none;">&#10003; Apply to Session Builder</button>
+        <button type="button" class="btn btn-primary btn-sm" id="applyAiSynthesizedSessionBtn" style="display:none;">&#10003; Apply Plan</button>
       </div>
     </div>
   </div>

@@ -186,10 +186,8 @@ export function initSeasonAndCallUpModals(ctx: SeasonAndCallUpContext): {
     renderSeasonManagerModal();
     seasonModal.classList.add('open');
   };
-  const openSeasonBtn1 = document.getElementById('openSeasonManagerModalBtn');
-  const openSeasonBtn2 = document.getElementById('settingsOpenSeasonModalBtn');
-  if (openSeasonBtn1) openSeasonBtn1.onclick = openSeasonModal;
-  if (openSeasonBtn2) openSeasonBtn2.onclick = openSeasonModal;
+  const openSeasonBtn = document.getElementById('settingsOpenSeasonModalBtn');
+  if (openSeasonBtn) openSeasonBtn.onclick = openSeasonModal;
   if (closeSeasonModalBtn) closeSeasonModalBtn.onclick = closeSeasonModal;
   if (doneSeasonModalBtn) doneSeasonModalBtn.onclick = closeSeasonModal;
   if (seasonModal) seasonModal.addEventListener('click', (e) => { if (e.target === seasonModal) closeSeasonModal(); });

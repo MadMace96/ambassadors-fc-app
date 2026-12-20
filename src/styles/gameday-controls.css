@@ -88,9 +88,11 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .gd-shape-picker {
-  width: 274px;
+  width: auto;
+  flex: 0 0 auto;
   height: 36px;
   box-sizing: border-box;
   justify-content: space-between;
@@ -101,9 +103,9 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   flex-shrink: 0;
 }
 .gd-shape-picker select {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  width: 100%;
+  width: auto;
 }
 #toggleOpponentOverlayBtn {
   padding: 3px 8px;
@@ -113,8 +115,10 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   white-space: nowrap;
 }
 .gd-whole-screen-btn {
-  width: 274px;
+  width: auto;
+  flex: 0 0 auto;
   height: 36px;
+  padding: 0 14px;
   box-sizing: border-box;
   justify-content: center;
   white-space: nowrap;
