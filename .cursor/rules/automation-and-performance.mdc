@@ -1,0 +1,14 @@
+---
+description: Automated boot performance, lazy loading, and anti-bloat guardrails for AFC Training App
+globs:
+  - "src/**/*"
+  - "server/**/*"
+  - "index.html"
+---
+
+# Automation & Anti-Bloat Rules
+- Always run `npm run verify` (`tsc --noEmit && node scripts/check-architecture.mjs && vite build`) after adding or editing features.
+- Never add new code into any file over 500 LOC; extract a focused helper, view, or modal sub-module (150–300 LOC) and re-export through the feature's `index.ts`.
+- Never place external blocking `<script>` tags inside `index.html <head>`; load third-party SDKs (Firebase, etc.) asynchronously via `src/core/firebaseClient.ts`.
+- Lazy-load heavyweight data tables, print formatters, or secondary modals with dynamic `import('./...')` so initial workspace & preview login stay instant.
+- Apply Shift Nudge visual clarity (`.cursor/skills/nudge/SKILL.md`): clear hierarchy, concise plain labels, zero redundant chrome or overlapping status boxes.

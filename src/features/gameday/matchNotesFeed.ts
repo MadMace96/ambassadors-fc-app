@@ -2,7 +2,26 @@ import type { MatchCoachingNote } from '../../shared/contracts.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { getNoteAssociatedPlayers, renderNoteAudioAndTagsHtml } from './playerNameMatcher.ts';
 
-let activeNotesFilter: 'all' | 'players' | 'team' = 'all';
+function bindMatchNotesSubtabs(): void {
+  const tabsWrap = document.querySelector<HTMLElement>('.gd-match-notes-tabs');
+  if (!tabsWrap || tabsWrap.dataset.mnTabsBound === '1') return;
+  tabsWrap.dataset.mnTabsBound = '1';
+  const buttons = tabsWrap.querySelectorAll<HTMLButtonElement>('[data-mn-tab]');
+  const card = tabsWrap.closest('.gd-match-notes-card');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.mnTab || 'halftime';
+      buttons.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      card?.querySelectorAll<HTMLElement>('[data-mn-pane]').forEach(pane => {
+        pane.classList.toggle('is-active', pane.dataset.mnPane === key);
+      });
+    });
+  });
+}
 
 export function renderMatchNotesFeedView(params: {
   containerEl: HTMLElement | null;
@@ -15,34 +34,22 @@ export function renderMatchNotesFeedView(params: {
   onDeleteNote: (noteId: string) => void;
 }): void {
   const { containerEl, notes, isReadOnly, isNoteLinked, onSendToFeedback, onAddNote, onEditPlayerNote, onDeleteNote } = params;
+  bindMatchNotesSubtabs();
+
+  const headerAddBtn = document.getElementById('gdAddMatchNoteFeedBtn') as HTMLButtonElement | null;
+  if (headerAddBtn) {
+    headerAddBtn.style.display = isReadOnly ? 'none' : '';
+    headerAddBtn.onclick = onAddNote;
+  }
+
   if (!containerEl) return;
   const list = Array.isArray(notes) ? notes : [];
-  const filtered = list.filter(n => {
-    if (activeNotesFilter === 'all') return true;
-    if (activeNotesFilter === 'players') return Boolean(n.playerName);
-    if (activeNotesFilter === 'team') return !n.playerName;
-    return true;
-  });
-
-  const filters: Array<{ key: typeof activeNotesFilter; label: string }> = [
-    { key: 'all', label: 'All (' + list.length + ')' },
-    { key: 'players', label: 'Players' },
-    { key: 'team', label: 'Team' }
-  ];
 
   containerEl.innerHTML =
-    '<div class="gd-notes-toolbar">' +
-      '<div class="gd-notes-filters">' +
-        filters.map(f =>
-          '<button type="button" class="gd-notes-filter-btn' + (activeNotesFilter === f.key ? ' is-active' : '') + '" data-notes-filter="' + f.key + '">' + escapeHtml(f.label) + '</button>'
-        ).join('') +
-      '</div>' +
-      (isReadOnly ? '' : '<button type="button" class="btn btn-emerald btn-sm" id="gdAddMatchNoteFeedBtn">+ Team Note</button>') +
-    '</div>' +
-    (filtered.length === 0
-      ? '<div class="gd-notes-empty">No live match notes logged yet. Click and hold any player during a match to add a note or open their profile, or use <strong>+ Team Note</strong> for the whole team.</div>'
+    list.length === 0
+      ? '<div class="gd-notes-empty">No live match notes logged yet. Hold any player during a match to add a note, or tap <strong>+ Team Note</strong> above.</div>'
       : '<div class="gd-notes-feed-list">' +
-          filtered.map(n => {
+          list.map(n => {
             const who = n.playerName ? formatPlayerShortName(n.playerName) : 'Whole Team';
             const taggedPlayers = getNoteAssociatedPlayers(n);
             const canLink = !isReadOnly && Boolean(onSendToFeedback) && taggedPlayers.length > 0;
@@ -72,15 +79,8 @@ export function renderMatchNotesFeedView(params: {
               '</div>'
             );
           }).join('') +
-        '</div>');
+        '</div>';
 
-  containerEl.querySelectorAll<HTMLButtonElement>('[data-notes-filter]').forEach(btn => {
-    btn.onclick = () => {
-      activeNotesFilter = (btn.dataset.notesFilter as typeof activeNotesFilter) || 'all';
-      renderMatchNotesFeedView(params);
-    };
-  });
-  document.getElementById('gdAddMatchNoteFeedBtn')?.addEventListener('click', onAddNote);
   containerEl.querySelectorAll<HTMLButtonElement>('.gd-note-feed-who').forEach(btn => {
     btn.onclick = () => onEditPlayerNote(btn.dataset.openPlayer || '', btn.dataset.openPos || '');
   });

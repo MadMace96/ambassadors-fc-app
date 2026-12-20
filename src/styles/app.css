@@ -58,6 +58,7 @@
 @import "./gameday-sideline-touch.css";
 @import "./gameday-landscape.css";
 @import "./gameday-fullscreen-pages.css";
+@import "./gameday-fullscreen-stats.css";
 @import "./voice-popout.css";
 @import "./roster-stats.css";
 @import "./player-profile-pages.css";

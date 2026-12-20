@@ -1,0 +1,382 @@
+/* Full-Screen Game Day panels: single-screen Live Stats, Lineup modal dock & Notes layout */
+
+/* Unified full-screen Game Day Lineup modal uses the entire viewport (bar slides over top when popped out) */
+#scrimmageLargeFieldModal.is-gd-unified-fs {
+  inset: 0 !important;
+  padding: 0 !important;
+  background: transparent;
+  z-index: 215 !important;
+}
+
+#scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-modal-box,
+#scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-modal-box.is-fullbleed {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+}
+
+body.gd-fullscreen-mode #scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-modal-box {
+  padding-top: calc(30px + env(safe-area-inset-top, 0px));
+}
+
+body.gd-fullscreen-mode.gd-voice-bottom-dock #scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-modal-box {
+  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+}
+
+body.gd-voice-bottom-dock.gd-fullscreen-mode #scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-modal-box,
+body.gd-voice-bottom-dock.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.active {
+  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+}
+
+#scrimmageLargeFieldModal.is-gd-unified-fs #largeFieldModalModeBadge,
+#scrimmageLargeFieldModal.is-gd-unified-fs #closeLargeFieldModalBtn,
+#scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-footer {
+  display: none !important;
+}
+
+#scrimmageLargeFieldModal.is-gd-unified-fs .scrimmage-large-header {
+  min-height: 38px;
+  padding-left: 88px;
+  padding-bottom: 5px;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  body.gd-fullscreen-mode #scrimmageLargeFieldModal.is-gd-unified-fs #largeFieldModalTitle {
+    display: none;
+  }
+}
+
+/* Full-bleed page panels inside Full-Screen mode */
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.active {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(30px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+}
+
+body.gd-fullscreen-mode.gd-voice-bottom-dock #tab-gameday .gameday-subpage-panel.active {
+  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"] > .card:first-child > .card-header {
+  min-height: 40px;
+  padding-left: 92px;
+  display: flex;
+  align-items: center;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel > .card {
+  border-radius: 12px;
+  margin-bottom: 10px !important;
+}
+
+/* Live Stats single-screen layout: everything fits inside 100dvh with internal list scroll only */
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="stats"].active {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="stats"] > .stat-tagger-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0 !important;
+  overflow: hidden;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gd-stats-top-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 10px 5px 92px;
+  flex-shrink: 0;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gd-stats-controls {
+  width: auto;
+  margin-left: auto;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel > .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-clock-bar {
+  flex-shrink: 0;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-box {
+  padding: 6px 8px;
+  gap: 5px;
+  border-radius: 10px;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-label {
+  font-size: 0.66rem;
+  line-height: 1.15;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-val {
+  font-size: 1.1rem !important;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-inc-btn,
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-dec-btn {
+  min-height: 36px;
+  padding: 3px 8px;
+  font-size: 0.84rem;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .turnover-card-list {
+  max-height: 62px;
+  overflow-y: auto;
+  padding-top: 4px;
+  gap: 3px;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer {
+  padding: 7px 10px;
+  flex-shrink: 0;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:first-child {
+  margin-bottom: 5px !important;
+}
+
+body.gd-fullscreen-mode #liveMatchStatTaggerPanel #statTaggerLoggedList {
+  flex: 1 1 0;
+  min-height: 44px;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+/* Full-Screen Page 1: Lineup fallback (when modal not active) */
+body.gd-fullscreen-mode #gdLineupCard > .card-header {
+  padding: 7px 10px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+body.gd-fullscreen-mode #gdLineupCard > .card-body {
+  padding: 8px 10px;
+}
+
+@media (orientation: landscape) {
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-top-header {
+    padding: 4px 10px 4px 92px;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-title {
+    font-size: 0.88rem;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-score-box {
+    padding: 2px 8px;
+    gap: 5px;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-score-box .input {
+    min-height: 28px !important;
+    height: 28px;
+    width: 48px;
+    padding: 2px 6px;
+    font-size: 0.84rem;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-clock-bar {
+    padding: 3px 8px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-clock-bar .btn {
+    min-height: 28px !important;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-box {
+    padding: 4px 6px;
+    gap: 4px;
+    border-radius: 8px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-label {
+    font-size: 0.56rem;
+    line-height: 1.1;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metric-val {
+    font-size: 0.96rem !important;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-inc-btn,
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-quick-dec-btn {
+    min-height: 30px !important;
+    height: 30px;
+    padding: 2px 6px;
+    font-size: 0.78rem;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer {
+    padding: 5px 8px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:first-child {
+    margin-bottom: 4px !important;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer .label {
+    font-size: 0.6rem;
+    margin-bottom: 2px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer .select,
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel #statLogGoalForBtn,
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel #statLogGoalAgainstBtn {
+    min-height: 32px !important;
+    height: 32px;
+    padding: 2px 7px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 640px), (orientation: landscape) {
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:last-child {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto !important;
+    gap: 6px;
+  }
+
+  /* Full-Screen Page 3: Coaching Notes */
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"].active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 10px;
+    align-items: stretch;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel[data-gameday-panel="notes"] > .card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 0 !important;
+    overflow: hidden;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday .gd-notes-live-body,
+  body.gd-fullscreen-mode #tab-gameday .gd-match-notes-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    overflow: hidden;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday #matchNotesFeedBox {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday #matchNotesFeedBox .gd-notes-feed-list {
+    max-height: none;
+    overflow: visible;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday .gd-match-notes-pane.is-active {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday .gd-match-notes-pane .textarea,
+  body.gd-fullscreen-mode #tab-gameday .gd-match-notes-pane .sb-rich-editor,
+  body.gd-fullscreen-mode #tab-gameday .gd-match-notes-pane .sb-rich-textarea-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  body.gd-fullscreen-mode #tab-gameday #halftimeTalkInput,
+  body.gd-fullscreen-mode #tab-gameday #postGameNotesInput {
+    height: 100%;
+    min-height: 0;
+    resize: none;
+  }
+}
+
+/* Compact Live Stats fit for narrow portrait phones */
+@media (max-width: 599px) and (orientation: portrait) {
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer > div:last-child > div:last-child {
+    grid-column: 1 / -1;
+  }
+  body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-composer .select {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Slide animations & reduced motion */
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-next {
+  animation: gdFsEnterNext 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-prev {
+  animation: gdFsEnterPrev 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gdFsEnterNext {
+  from { opacity: 0.6; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes gdFsEnterPrev {
+  from { opacity: 0.6; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.gd-fullscreen-mode #gdFullscreenBar:not([hidden]),
+  body.gd-fullscreen-mode .gd-voice-peek-handle,
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-next,
+  body.gd-fullscreen-mode #tab-gameday .gameday-subpage-panel.gd-panel-enter-prev {
+    animation: none;
+    transition: none;
+  }
+}

@@ -90,16 +90,19 @@ export function bindPlayerHoldGesture(
   if (!containerEl) return;
   const ignoreSel = '.att-toggle-btn, .remove-game-callup-btn, .game-absence-reason-input, .lf-game-unassign-btn, [data-note-player]';
 
-  containerEl.addEventListener(
-    'click',
-    e => {
-      if (Date.now() - lastHoldFiredAt < 650) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-    },
-    true
-  );
+  if (containerEl.dataset.gdHoldClickGuard !== '1') {
+    containerEl.dataset.gdHoldClickGuard = '1';
+    containerEl.addEventListener(
+      'click',
+      e => {
+        if (Date.now() - lastHoldFiredAt < 650) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      },
+      true
+    );
+  }
 
   containerEl.querySelectorAll<HTMLElement>(selector).forEach(el => {
     const initialMeta = resolvePlayer(el);
@@ -386,4 +389,28 @@ export function attachTieredTokenHold(opts: TieredTokenHoldOptions): void {
 
 export function formatHoldHintHtml(): string {
   return escapeHtml('Drag player immediately to move • Hold 2s for note/profile');
+}
+
+export interface GamedayPlayerMenuActions {
+  onMakeNote: (playerName: string, pos?: string) => void;
+  onOpenProfile: (playerName: string) => void;
+  getNoteCount?: (playerName: string) => number;
+}
+
+let gamedayMenuActions: GamedayPlayerMenuActions | null = null;
+
+export function registerGamedayPlayerMenuActions(actions: GamedayPlayerMenuActions): void {
+  gamedayMenuActions = actions;
+}
+
+export function openGamedayPlayerHoldMenu(playerName: string, position?: string): void {
+  const clean = String(playerName || '').trim();
+  if (!clean || !gamedayMenuActions) return;
+  openPlayerHoldActionMenu({
+    playerName: clean,
+    position,
+    noteCount: gamedayMenuActions.getNoteCount ? gamedayMenuActions.getNoteCount(clean) : 0,
+    onMakeNote: () => gamedayMenuActions?.onMakeNote(clean, position),
+    onOpenProfile: () => gamedayMenuActions?.onOpenProfile(clean)
+  });
 }

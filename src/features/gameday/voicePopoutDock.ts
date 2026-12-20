@@ -1,7 +1,7 @@
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 
-const SWIPE_OPEN_THRESHOLD_PX = 36;
-const SWIPE_CLOSE_THRESHOLD_PX = 44;
+const SWIPE_OPEN_THRESHOLD_PX = 18;
+const SWIPE_CLOSE_THRESHOLD_PX = 40;
 
 function isGameDayTabActive(): boolean {
   const tab = document.getElementById('tab-gameday');
@@ -19,6 +19,22 @@ function getActiveGameDaySubpage(): string {
   return (active && active.getAttribute('data-gameday-panel')) || 'lineup';
 }
 
+function isLandscapeViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.innerWidth > window.innerHeight) return true;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(orientation: landscape)').matches;
+  }
+  return false;
+}
+
+function shouldUseBottomDock(): boolean {
+  return (
+    isLandscapeViewport() &&
+    (document.body.classList.contains('gd-fullscreen-mode') || isFullscreenGameDayOpen())
+  );
+}
+
 export function initVoicePopoutDock(): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
 
@@ -30,16 +46,19 @@ export function initVoicePopoutDock(): () => void {
   const backdrop = document.getElementById('gameVoiceSheetBackdrop');
   const peekHandle = document.getElementById('gameVoicePeekHandle');
   const closeSheetBtn = document.getElementById('gameVoiceSheetCloseBtn');
+  const sheetHint = sheet?.querySelector<HTMLElement>('.gd-voice-sheet-hint') || null;
   if (!btn || !sheet || !sheetSlot || !backdrop || !peekHandle) return () => {};
   if (sheet.dataset.voiceDockBound === '1') return () => {};
   sheet.dataset.voiceDockBound = '1';
 
   let sheetOpen = false;
+  let bottomDocked = false;
   let swipeStartY = 0;
   let swipeStartX = 0;
   let swipeTracking: 'open' | 'close' | null = null;
   let currentDragDeltaY = 0;
-  let lastPointerWasDrag = false;
+  let maxOpenDragPx = 0;
+  let lastPointerUpAt = 0;
 
   const isRecordingNow = () => btn.dataset.voiceRecording === '1' || btn.classList.contains('is-recording');
 
@@ -81,7 +100,7 @@ export function initVoicePopoutDock(): () => void {
     const fsActive = isFullscreenGameDayOpen();
     const subpage = getActiveGameDaySubpage();
     const showHome = !readOnly && gdActive && !fsActive && subpage === 'notes' && Boolean(homeSlot);
-    const showPopoutControls = !readOnly && ((gdActive && subpage !== 'notes') || fsActive);
+    const showPopoutControls = !readOnly && (gdActive || fsActive) && !showHome;
 
     if (homeWrap) {
       const nextDisplay = readOnly ? 'none' : '';
@@ -116,11 +135,32 @@ export function initVoicePopoutDock(): () => void {
       }
     }
 
+    bottomDocked = showPopoutControls && shouldUseBottomDock();
+    if (document.body.classList.contains('gd-voice-bottom-dock') !== bottomDocked) {
+      document.body.classList.toggle('gd-voice-bottom-dock', bottomDocked);
+    }
+    const nextPeekLabel = bottomDocked
+      ? 'Pull up or tap for Voice to Text'
+      : 'Pull down or tap for Voice to Text';
+    if (peekHandle.getAttribute('aria-label') !== nextPeekLabel) {
+      peekHandle.setAttribute('aria-label', nextPeekLabel);
+    }
+    if (sheetHint) {
+      const nextHint = bottomDocked
+        ? 'Hold to speak \u00b7 Saves as text \u00b7 Swipe down to tuck away'
+        : 'Hold to speak \u00b7 Saves as text \u00b7 Swipe up to tuck away';
+      if (sheetHint.textContent !== nextHint) sheetHint.textContent = nextHint;
+    }
+
     peekHandle.classList.toggle('is-available', showPopoutControls);
     peekHandle.classList.toggle('is-hidden', !showPopoutControls || sheetOpen);
     sheet.classList.toggle('is-recording', isRecordingNow());
-    document.body.classList.toggle('gd-voice-in-notes-home', showHome);
-    document.body.classList.toggle('gd-voice-popout-ready', showPopoutControls);
+    if (document.body.classList.contains('gd-voice-in-notes-home') !== showHome) {
+      document.body.classList.toggle('gd-voice-in-notes-home', showHome);
+    }
+    if (document.body.classList.contains('gd-voice-popout-ready') !== showPopoutControls) {
+      document.body.classList.toggle('gd-voice-popout-ready', showPopoutControls);
+    }
   };
 
   const onPeekPointerDown = (e: PointerEvent) => {
@@ -130,23 +170,28 @@ export function initVoicePopoutDock(): () => void {
     swipeStartY = e.clientY;
     swipeStartX = e.clientX;
     currentDragDeltaY = 0;
-    lastPointerWasDrag = false;
+    maxOpenDragPx = 0;
     try { peekHandle.setPointerCapture(e.pointerId); } catch { /* ignore */ }
   };
 
   const onPeekPointerMove = (e: PointerEvent) => {
     if (swipeTracking !== 'open') return;
-    const dy = e.clientY - swipeStartY;
+    const rawDy = e.clientY - swipeStartY;
+    const openDist = bottomDocked ? -rawDy : rawDy;
     const dx = Math.abs(e.clientX - swipeStartX);
-    if (dy > 8 && dy > dx) {
-      lastPointerWasDrag = true;
-      currentDragDeltaY = dy;
+    if (openDist > 6 && openDist >= dx) {
+      currentDragDeltaY = openDist;
+      if (openDist > maxOpenDragPx) maxOpenDragPx = openDist;
       sheet.classList.add('is-dragging-sheet');
       if (e.cancelable) e.preventDefault();
-      const clamped = Math.max(0, Math.min(230, dy));
+      const clamped = Math.max(0, Math.min(230, openDist));
       const progress = Math.min(1, clamped / 170);
-      sheet.style.transform = 'translate(-50%, calc(-100% + ' + clamped + 'px))';
+      sheet.style.transform = bottomDocked
+        ? 'translate(-50%, calc(100% - ' + clamped + 'px))'
+        : 'translate(-50%, calc(-100% + ' + clamped + 'px))';
       backdrop.style.opacity = String((progress * 0.55).toFixed(2));
+    } else if (openDist < currentDragDeltaY) {
+      currentDragDeltaY = openDist;
     }
   };
 
@@ -154,24 +199,28 @@ export function initVoicePopoutDock(): () => void {
     if (swipeTracking !== 'open') return;
     try { peekHandle.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     const cancelled = e.type === 'pointercancel';
-    const shouldOpen = !cancelled && currentDragDeltaY >= SWIPE_OPEN_THRESHOLD_PX;
+    const draggedBackToCancel = maxOpenDragPx >= 24 && currentDragDeltaY < 14;
+    const flickedAway = currentDragDeltaY < -10 && maxOpenDragPx < 16;
+    const shouldOpen =
+      !cancelled &&
+      !draggedBackToCancel &&
+      !flickedAway &&
+      (maxOpenDragPx < 16 || currentDragDeltaY >= SWIPE_OPEN_THRESHOLD_PX);
     swipeTracking = null;
     currentDragDeltaY = 0;
+    maxOpenDragPx = 0;
+    lastPointerUpAt = Date.now();
     if (cancelled) {
       resetSheetTransform();
       return;
     }
-    if (lastPointerWasDrag) {
-      setSheetOpen(shouldOpen);
-    } else {
-      setSheetOpen(true);
-    }
+    setSheetOpen(shouldOpen);
   };
 
-  const onPeekClick = (e: MouseEvent) => {
-    if (e.detail === 0 && peekHandle.classList.contains('is-available')) {
-      setSheetOpen(!sheetOpen);
-    }
+  const onPeekClick = () => {
+    if (!peekHandle.classList.contains('is-available')) return;
+    if (Date.now() - lastPointerUpAt < 350) return;
+    setSheetOpen(!sheetOpen);
   };
 
   const onSheetPointerDown = (e: PointerEvent) => {
@@ -187,21 +236,24 @@ export function initVoicePopoutDock(): () => void {
 
   const onSheetPointerMove = (e: PointerEvent) => {
     if (swipeTracking !== 'close') return;
-    const dy = e.clientY - swipeStartY;
+    const rawDy = e.clientY - swipeStartY;
+    const closeDist = bottomDocked ? rawDy : -rawDy;
     const dx = Math.abs(e.clientX - swipeStartX);
-    if (dy < -6 && Math.abs(dy) > dx) {
-      currentDragDeltaY = dy;
+    if (closeDist > 6 && closeDist > dx) {
+      currentDragDeltaY = closeDist;
       if (e.cancelable) e.preventDefault();
-      const clamped = Math.max(-260, Math.min(0, dy));
-      const progress = 1 - Math.min(1, Math.abs(clamped) / 200);
-      sheet.style.transform = 'translate(-50%, ' + clamped + 'px)';
+      const clamped = Math.max(0, Math.min(260, closeDist));
+      const progress = 1 - Math.min(1, clamped / 200);
+      sheet.style.transform = bottomDocked
+        ? 'translate(-50%, ' + clamped + 'px)'
+        : 'translate(-50%, ' + -clamped + 'px)';
       backdrop.style.opacity = String((progress * 0.55).toFixed(2));
     }
   };
 
   const onSheetPointerUp = () => {
     if (swipeTracking !== 'close') return;
-    const shouldClose = currentDragDeltaY <= -SWIPE_CLOSE_THRESHOLD_PX;
+    const shouldClose = currentDragDeltaY >= SWIPE_CLOSE_THRESHOLD_PX;
     swipeTracking = null;
     currentDragDeltaY = 0;
     setSheetOpen(!shouldClose);
@@ -220,11 +272,15 @@ export function initVoicePopoutDock(): () => void {
   const fsModal = document.getElementById('scrimmageLargeFieldModal');
   if (gdTab) observer.observe(gdTab, { attributes: true, attributeFilter: ['class'] });
   if (fsModal) observer.observe(fsModal, { attributes: true, attributeFilter: ['class'] });
+  observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.querySelectorAll('#tab-gameday .gameday-subpage-panel').forEach(panel => {
     observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
   });
   observer.observe(btn, { attributes: true, attributeFilter: ['data-voice-recording', 'data-gd-readonly', 'class'] });
 
+  const onViewportChange = () => syncDockPlacement();
+  window.addEventListener('resize', onViewportChange);
+  window.addEventListener('orientationchange', onViewportChange);
   peekHandle.addEventListener('pointerdown', onPeekPointerDown);
   peekHandle.addEventListener('click', onPeekClick);
   window.addEventListener('pointermove', onPeekPointerMove, { passive: false });
@@ -242,6 +298,8 @@ export function initVoicePopoutDock(): () => void {
 
   return () => {
     observer.disconnect();
+    window.removeEventListener('resize', onViewportChange);
+    window.removeEventListener('orientationchange', onViewportChange);
     peekHandle.removeEventListener('pointerdown', onPeekPointerDown);
     peekHandle.removeEventListener('click', onPeekClick);
     window.removeEventListener('pointermove', onPeekPointerMove);
@@ -254,6 +312,7 @@ export function initVoicePopoutDock(): () => void {
     backdrop.removeEventListener('click', onBackdropClick);
     closeSheetBtn?.removeEventListener('click', onCloseClick);
     window.removeEventListener('keydown', onKeyDown);
+    document.body.classList.remove('gd-voice-bottom-dock');
     delete sheet.dataset.voiceDockBound;
   };
 }

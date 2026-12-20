@@ -118,12 +118,13 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   white-space: nowrap;
 }
 .gd-actions-pair {
-  display: inline-flex;
+  display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
+  flex: 1 1 200px;
+  width: 100%;
   min-width: 0;
 }
 .gd-whole-screen-btn {
@@ -168,9 +169,9 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
     flex: none;
   }
   .gd-actions-pair {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
     width: 100%;
+    flex: none;
     gap: 8px;
   }
   .gd-whole-screen-btn {
@@ -199,9 +200,9 @@ html.mobile-preview-frame .gd-shape-picker {
   flex: none;
 }
 html.mobile-preview-frame .gd-actions-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   width: 100%;
+  flex: none;
   gap: 8px;
 }
 html.mobile-preview-frame .gd-whole-screen-btn {

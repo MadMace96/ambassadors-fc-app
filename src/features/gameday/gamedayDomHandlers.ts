@@ -13,6 +13,7 @@ import { bindMatchClockControls } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
 import { rememberActiveGameIdForTeam } from './liveStatsPersistence.ts';
 import { initGamedayBannerUi, isGameDayReadOnly } from './gamedayBannerUi.ts';
+import { applyPreservedHalfMeta } from './gameStateRuntimeBridge.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
 
 export interface GameDayDomContext {
@@ -147,6 +148,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         updatedAt: Date.now(),
         attendanceSnapshot
       };
+      applyPreservedHalfMeta(gameRecord, prevGame);
       if (existingIdx >= 0) savedGames[existingIdx] = gameRecord;
       else savedGames.push(gameRecord);
       ctx.setCurrentEditingGameId(gameRecord.id);

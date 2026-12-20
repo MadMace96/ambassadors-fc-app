@@ -5,7 +5,12 @@ import {
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
-import { bindBenchInfoPopover, renderBenchInfoButtonHtml } from './benchScrollAndHold.ts';
+import {
+  bindBenchClickDragScroll,
+  bindBenchInfoPopover,
+  renderBenchInfoButtonHtml
+} from './benchScrollAndHold.ts';
+import { bindPlayerHoldGesture, openGamedayPlayerHoldMenu } from './playerHoldMenu.ts';
 import {
   formatPlayingTime,
   renderPlayerMinutesInlineMeta,
@@ -291,6 +296,17 @@ export function renderUnifiedSquadPanel(params: UnifiedSquadPanelParams): void {
     '</div>';
 
   bindBenchInfoPopover(benchEl);
+  bindBenchClickDragScroll(benchEl.querySelector<HTMLElement>('#gdBenchListWrap'));
+  bindPlayerHoldGesture(
+    benchEl,
+    '.gd-squad-row',
+    el => {
+      const playerName = (el.getAttribute('data-player-name') || el.getAttribute('data-hold-player') || '').trim();
+      const position = (el.getAttribute('data-hold-pos') || '').trim() || undefined;
+      return playerName ? { playerName, position } : null;
+    },
+    meta => openGamedayPlayerHoldMenu(meta.playerName, meta.position)
+  );
 
   document.getElementById('gdBenchHeader')?.addEventListener('click', () => {
     setGamedayBenchCollapsed(!isGamedayBenchCollapsed(), true);

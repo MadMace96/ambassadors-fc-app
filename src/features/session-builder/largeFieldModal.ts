@@ -28,9 +28,16 @@ import {
   toastScrimmagePlacement
 } from './scrimmageSwapHelpers.ts';
 
+import {
+  enterGamedayFullscreenOnLineup,
+  isGamedayFullscreen,
+  registerGamedayLineupFsBridge,
+  setGamedayFullscreen
+} from '../gameday/gamedayFullscreen.ts';
+
 export type LargeFieldOpenOptions =
   | { mode: 'scrimmage'; partIdx: number; side: 'navy' | 'white' }
-  | { mode: 'gameday' };
+  | { mode: 'gameday'; fromUnifiedFullscreen?: boolean };
 
 export interface LargeFieldModalContext {
   getActiveTeamName: () => string;
@@ -202,22 +209,30 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     }
   }
 
-  function closeLargeFieldModal(): void {
+  function closeLargeFieldModal(closeOpts?: { keepUnifiedFullscreen?: boolean }): void {
+    const modal = getModalEl();
+    const wasUnifiedGd = Boolean(modal?.classList.contains('is-gd-unified-fs'));
+    const keepUnified = Boolean(closeOpts?.keepUnifiedFullscreen);
+    if (modal) modal.classList.remove('is-gd-unified-fs');
     syncFullbleedClasses(false);
-    restoreOrientationOnClose();
-    const box = getModalEl()?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
+    if (!keepUnified) {
+      restoreOrientationOnClose();
+    }
+    const box = modal?.querySelector('.scrimmage-large-modal-box') as HTMLElement | null;
     if (box) box.removeAttribute('data-lf-side-mode');
     syncSideTabsPlacement(false);
     clearLargeFieldPortraitUi(box);
     ctx.setSelectedBenchPlayer(null);
     ctx.setSelectedBenchPartIdx(-1);
     clearSelectedScrimmagePitchSwap();
-    const modal = getModalEl();
     if (modal) modal.classList.remove('open');
     const prevMode = activeState?.mode;
     activeState = null;
     if (prevMode === 'scrimmage') ctx.renderSessionParts();
     else if (prevMode === 'gameday') ctx.renderGamePitch();
+    if (!keepUnified && wasUnifiedGd && isGamedayFullscreen()) {
+      setGamedayFullscreen(false);
+    }
   }
 
   function bindStaticControlsOnce(): void {
@@ -226,8 +241,8 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     const modal = getModalEl();
     const closeBtn = document.getElementById('closeLargeFieldModalBtn');
     const doneBtn = document.getElementById('doneLargeFieldModalBtn');
-    if (closeBtn) closeBtn.onclick = closeLargeFieldModal;
-    if (doneBtn) doneBtn.onclick = closeLargeFieldModal;
+    if (closeBtn) closeBtn.onclick = () => closeLargeFieldModal();
+    if (doneBtn) doneBtn.onclick = () => closeLargeFieldModal();
     if (modal) {
       modal.addEventListener('click', e => {
         if (e.target === modal) closeLargeFieldModal();
@@ -1221,20 +1236,23 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
 
   function openLargeFieldModal(opts: LargeFieldOpenOptions): void {
     bindStaticControlsOnce();
+    if (opts.mode === 'gameday' && !opts.fromUnifiedFullscreen) {
+      enterGamedayFullscreenOnLineup();
+      return;
+    }
+    const modal = getModalEl();
     activeState = opts;
     if (opts.mode === 'gameday') {
       isPortraitView = false;
-      if (isCompactTouchViewport()) {
-        requestLandscapeOrientation();
-      }
+      if (modal) modal.classList.add('is-gd-unified-fs');
     } else {
       isPortraitView = true;
       activePortraitTab = 'fields';
+      if (modal) modal.classList.remove('is-gd-unified-fs');
       if (isCompactTouchViewport()) {
         requestLandscapeOrientation();
       }
     }
-    const modal = getModalEl();
     if (modal) modal.classList.add('open');
     syncFullbleedClasses(true);
     render();
@@ -1244,6 +1262,12 @@ export function createLargeFieldModalController(ctx: LargeFieldModalContext) {
     if (isInternalRender || !isOpen()) return;
     render();
   }
+
+  registerGamedayLineupFsBridge({
+    openLineup: () => openLargeFieldModal({ mode: 'gameday', fromUnifiedFullscreen: true }),
+    closeLineup: () => closeLargeFieldModal({ keepUnifiedFullscreen: true }),
+    isLineupOpen: () => Boolean(isOpen() && activeState?.mode === 'gameday')
+  });
 
   return {
     openLargeFieldModal,

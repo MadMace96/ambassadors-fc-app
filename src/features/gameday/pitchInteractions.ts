@@ -7,6 +7,11 @@ import {
 } from '../../shared/utils/pitchTacticalZones.ts';
 import { formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
+import {
+  bindPlayerHoldGesture,
+  HOLD_MENU_MS,
+  openGamedayPlayerHoldMenu
+} from './playerHoldMenu.ts';
 
 let selectedGameSwap: { half: number; idx: number } | null = null;
 
@@ -141,7 +146,18 @@ export function bindGamePitchInteractions(params: {
       }
     });
 
-    if (isReadOnly) return;
+    if (isReadOnly) {
+      bindPlayerHoldGesture(
+        pitchEl,
+        '.pitch-token',
+        el => {
+          const tok = tokens[parseInt(el.getAttribute('data-tok-idx') || '-1', 10)];
+          return tok?.playerName ? { playerName: tok.playerName, position: tok.pos } : null;
+        },
+        meta => openGamedayPlayerHoldMenu(meta.playerName, meta.position)
+      );
+      return;
+    }
 
     pitchEl.addEventListener('dragover', e => {
       e.preventDefault();
@@ -186,6 +202,30 @@ export function bindGamePitchInteractions(params: {
       let startY = 0;
       let origX = Number(tokens[idx]?.x ?? 50);
       let origY = Number(tokens[idx]?.y ?? 50);
+      let menuFired = false;
+      let menuTimer: ReturnType<typeof setTimeout> | null = null;
+      const clearHoldMenu = () => {
+        if (menuTimer) { clearTimeout(menuTimer); menuTimer = null; }
+        el.classList.remove('is-hold-pressing');
+      };
+      const startHoldMenu = () => {
+        const pName = (tokens[idx]?.playerName || '').trim();
+        if (!pName) return;
+        el.classList.add('is-hold-pressing');
+        menuTimer = setTimeout(() => {
+          menuTimer = null;
+          if (!dragging || moved) return;
+          menuFired = true;
+          dragging = false;
+          window.removeEventListener('mousemove', onPointerMove);
+          window.removeEventListener('mouseup', onMouseUp);
+          window.removeEventListener('touchmove', onPointerMove);
+          window.removeEventListener('touchend', onTouchEnd);
+          clearHoldMenu();
+          try { navigator.vibrate?.(24); } catch { /* ignore */ }
+          openGamedayPlayerHoldMenu(pName, tokens[idx]?.pos);
+        }, HOLD_MENU_MS);
+      };
 
       el.addEventListener('dragover', e => {
         e.preventDefault();
@@ -218,7 +258,11 @@ export function bindGamePitchInteractions(params: {
       const onPointerMove = (e: MouseEvent | TouchEvent) => {
         if (!dragging || !tokens[idx]) return;
         const pt = 'touches' in e && e.touches.length ? e.touches[0] : (e as MouseEvent);
-        if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) moved = true;
+        if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > 4) {
+          moved = true;
+          clearHoldMenu();
+        }
+        if (moved && 'touches' in e && e.cancelable) e.preventDefault();
         const rect = pitchEl.getBoundingClientRect();
         const pctX = Math.max(6, Math.min(94, ((pt.clientX - rect.left) / rect.width) * 100));
         const pctY = Math.max(5, Math.min(95, ((pt.clientY - rect.top) / rect.height) * 100));
@@ -231,9 +275,10 @@ export function bindGamePitchInteractions(params: {
       const finishDrag = () => {
         if (!dragging) return;
         dragging = false;
+        clearHoldMenu();
         el.style.zIndex = '10';
         const curTok = tokens[idx];
-        if (!curTok) return;
+        if (!curTok || menuFired) return;
 
         if (moved) {
           clearSelectedGameSwap();
@@ -316,25 +361,47 @@ export function bindGamePitchInteractions(params: {
       const onMouseUp = () => {
         window.removeEventListener('mousemove', onPointerMove);
         window.removeEventListener('mouseup', onMouseUp);
+        window.removeEventListener('blur', onMouseUp);
         finishDrag();
       };
 
       const onTouchEnd = () => {
         window.removeEventListener('touchmove', onPointerMove);
         window.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('touchcancel', onTouchEnd);
         finishDrag();
       };
 
+      el.addEventListener('contextmenu', e => {
+        const pName = (tokens[idx]?.playerName || '').trim();
+        if (!pName) return;
+        e.preventDefault();
+        dragging = false;
+        window.removeEventListener('mousemove', onPointerMove);
+        window.removeEventListener('mouseup', onMouseUp);
+        window.removeEventListener('blur', onMouseUp);
+        window.removeEventListener('touchmove', onPointerMove);
+        window.removeEventListener('touchend', onTouchEnd);
+        window.removeEventListener('touchcancel', onTouchEnd);
+        clearHoldMenu();
+        openGamedayPlayerHoldMenu(pName, tokens[idx]?.pos);
+      });
+
       el.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        e.preventDefault();
         dragging = true;
         moved = false;
+        menuFired = false;
         startX = e.clientX;
         startY = e.clientY;
         origX = Number(tokens[idx]?.x ?? 50);
         origY = Number(tokens[idx]?.y ?? 50);
         el.style.zIndex = '40';
+        startHoldMenu();
         window.addEventListener('mousemove', onPointerMove);
         window.addEventListener('mouseup', onMouseUp);
+        window.addEventListener('blur', onMouseUp);
       });
 
       el.addEventListener(
@@ -342,14 +409,17 @@ export function bindGamePitchInteractions(params: {
         e => {
           dragging = true;
           moved = false;
+          menuFired = false;
           const pt = e.touches[0];
           startX = pt.clientX;
           startY = pt.clientY;
           origX = Number(tokens[idx]?.x ?? 50);
           origY = Number(tokens[idx]?.y ?? 50);
           el.style.zIndex = '40';
-          window.addEventListener('touchmove', onPointerMove, { passive: true });
+          startHoldMenu();
+          window.addEventListener('touchmove', onPointerMove, { passive: false });
           window.addEventListener('touchend', onTouchEnd);
+          window.addEventListener('touchcancel', onTouchEnd);
         },
         { passive: true }
       );

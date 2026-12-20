@@ -1,6 +1,10 @@
 import { closeTransientOverlayModals } from './topBarContextUi.ts';
 import { bindGamedaySwipeNavigation } from './gamedaySwipeNav.ts';
-import { initGamedayFullscreen } from '../gameday/gamedayFullscreen.ts';
+import {
+  initGamedayFullscreen,
+  registerGamedaySubpageSetter,
+  syncGamedayLineupFullscreenForPage
+} from '../gameday/gamedayFullscreen.ts';
 import { closeProfilePagesDropdown, getActiveProfilePageKey } from '../roster/profilePagesController.ts';
 
 export interface StickyBarPopoverHandlersOptions {
@@ -153,6 +157,7 @@ export function setActiveGamedaySubpage(rawPageKey: string): void {
   if (dropdownLabel) {
     dropdownLabel.textContent = GAMEDAY_DROPDOWN_LABELS[pageKey] || GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Gameday Lineup';
   }
+  syncGamedayLineupFullscreenForPage(pageKey);
 }
 
 export function closeAllStickyUpMenus(): void {
@@ -272,6 +277,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       setActiveGamedaySubpage(pageKey);
     }
   });
+  registerGamedaySubpageSetter(setActiveGamedaySubpage);
   initGamedayFullscreen();
 
   const activeGdMenu = document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active');

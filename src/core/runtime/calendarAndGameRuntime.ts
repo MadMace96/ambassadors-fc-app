@@ -10,7 +10,8 @@ import {
   renderSetPieceLabView, renderSubLogListView, resetGamePlannerToBlankTask, stopMatchClockTask,
   syncLiveGameStatsToSavedGamesTask, updateMatchClockDisplayView
 } from '../../features/gameday/index.ts';
-import { createMatchNotesActions } from '../../features/gameday/gameStateRuntimeBridge.ts';
+import { bindGamedayHalvesAndSummary, createMatchNotesActions } from '../../features/gameday/gameStateRuntimeBridge.ts';
+import { syncEndHalfButtonsView } from '../../features/gameday/endHalfWorkflow.ts';
 import { DEFAULT_MOVABLE_PHASE_KEYS, isCustomPartTabKey, loadMovablePhaseOrder, resolvePartTabKey, type BuilderPhaseTabKey, type MovableBuilderPhaseKey } from '../../features/session-builder/partsEditor.ts';
 import type { AppState } from '../appState.ts';
 import { getTeamDocSlug } from '../snapshotMerge.ts';
@@ -222,10 +223,10 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
   let matchNotesActions: ReturnType<typeof createMatchNotesActions> | null = null;
   const initMatchNotesAndVoice = () => {
     if (matchNotesActions) return;
-    matchNotesActions = createMatchNotesActions(state, {
+    const gamedayCb = {
       recordEventAttendanceSnapshot: deps.recordEventAttendanceSnapshot,
       markGameDirty,
-      persistCurrentTeamState: opts => deps.persistCurrentTeamState(opts),
+      persistCurrentTeamState: (opts?: { immediate?: boolean }) => deps.persistCurrentTeamState(opts),
       updateMatchClockDisplay,
       renderSubLogList,
       renderGameRoster,
@@ -233,13 +234,15 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       renderCalendar,
       renderRoster: () => deps.renderRoster(),
       renderSessionGameNotesBanner: () => deps.renderSessionGameNotesBanner()
-    });
+    };
+    matchNotesActions = createMatchNotesActions(state, gamedayCb);
     const openNoteBtn = document.getElementById('openMatchNoteBtn');
     if (openNoteBtn && !openNoteBtn.dataset.matchNoteBound) {
       openNoteBtn.dataset.matchNoteBound = '1';
       openNoteBtn.addEventListener('click', () => matchNotesActions?.openNoteModal(''));
     }
     matchNotesActions.renderMatchNotesFeed();
+    bindGamedayHalvesAndSummary(state, gamedayCb);
   };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
@@ -538,6 +541,7 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
       switchTab: tabKey => deps.switchTab(tabKey)
     }, opts);
     matchNotesActions?.renderMatchNotesFeed();
+    syncEndHalfButtonsView(state.activeHalf || 1, state.gameCompletedHalves || []);
   }
 
   function loadSessionIntoBuilder(s: any, opts?: { startInEditMode?: boolean }) {
@@ -601,6 +605,10 @@ export function createCalendarAndGameRuntime(state: AppState, deps: CalendarAndG
     openDeleteCalendarEventModal,
     closeDeleteCalendarEventModal,
     executeDeleteCalendarEvent,
+    openMatchNoteModal: (playerName = '', pos = '', editingNoteId?: string) => {
+      initMatchNotesAndVoice();
+      matchNotesActions?.openNoteModal(playerName, pos, editingNoteId);
+    },
     loadGameIntoPlanner,
     loadSessionIntoBuilder
   };

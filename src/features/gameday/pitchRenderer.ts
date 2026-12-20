@@ -12,6 +12,8 @@ import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerFieldDisplayName, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
 import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
+import { bindBenchClickDragScroll } from './benchDragScroll.ts';
+import { bindPlayerHoldGesture, openGamedayPlayerHoldMenu } from './playerHoldMenu.ts';
 
 export interface GameDayRendererContext {
   activeHalf: number;
@@ -382,6 +384,16 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     document.getElementById('gdBenchHeader')?.addEventListener('click', () => {
       setGamedayBenchCollapsed(!isGamedayBenchCollapsed(), true);
     });
+    bindBenchClickDragScroll(benchEl.querySelector<HTMLElement>('#gdBenchListWrap'));
+    bindPlayerHoldGesture(
+      benchEl,
+      '.bench-chip',
+      el => {
+        const playerName = (el.getAttribute('data-player-name') || '').trim();
+        return playerName ? { playerName, position: 'Bench' } : null;
+      },
+      meta => openGamedayPlayerHoldMenu(meta.playerName, meta.position)
+    );
   }
 
   bindGamePitchInteractions({

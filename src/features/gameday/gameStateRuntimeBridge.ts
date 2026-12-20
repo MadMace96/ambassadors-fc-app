@@ -366,3 +366,21 @@ export function bindHalfSelectorAndEndBtn(ctx: {
     h2Btn.onclick = () => activate(2);
   }
 }
+
+export function bindGamedayHalvesAndSummary(
+  state: GamedayRuntimeStateSlice,
+  cb: GamedayRuntimeCallbacks
+): void {
+  bindHalfSelectorAndEndBtn({
+    setActiveHalf: half => {
+      state.activeHalf = half;
+    },
+    getGameCompletedHalves: () => state.gameCompletedHalves || [],
+    onEndActiveHalf: () => triggerEndActiveHalfForState(state, cb),
+    renderGamePitch: cb.renderGamePitch
+  });
+  window.addEventListener('afc:open-halftime-summary', () => {
+    openCurrentMatchSummary(state, cb, 'all');
+  });
+  syncEndHalfButtonsView(state.activeHalf || 1, state.gameCompletedHalves || []);
+}

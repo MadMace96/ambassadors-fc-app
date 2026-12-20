@@ -451,6 +451,11 @@
 
     <!-- 2. GAME DAY LINEUPS TAB -->
     <section id="tab-gameday" class="workspace-section">
+      <button type="button" id="gdFullscreenPeekBtn" class="gd-fs-peek-btn" hidden aria-label="Show Game Day navigation bar" title="Show Game Day navigation &amp; clock">
+        <svg class="gd-fs-peek-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+        <span class="gd-fs-peek-dot" aria-hidden="true"></span>
+        <span id="gdFsPeekClock" class="gd-fs-peek-clock">00:00</span>
+      </button>
       <div id="gdFullscreenBar" class="gd-fullscreen-bar" hidden>
         <div class="gd-fs-tabs" role="tablist" aria-label="Game Day Full-Screen Pages">
           <button type="button" class="gd-fs-tab-btn active" data-gameday-page="lineup" role="tab" aria-selected="true">Lineup</button>
@@ -459,10 +464,17 @@
         </div>
         <div class="gd-fs-telemetry">
           <span id="gdFsScorePill" class="gd-fs-score-pill" aria-label="Score AFC 0 Opponent 0">0 - 0</span>
-          <button type="button" id="gdFsClockToggleBtn" class="gd-fs-clock-btn" aria-label="Start match clock" title="Start or pause match clock">
-            <span class="gd-fs-clock-dot" aria-hidden="true"></span>
-            <span id="gdFsClockText">00:00</span>
-          </button>
+          <div class="gd-fs-clock-group" role="group" aria-label="Match clock controls">
+            <span id="gdFsClockText" class="gd-fs-clock-text" aria-live="polite">00:00</span>
+            <button type="button" id="gdFsClockToggleBtn" class="gd-fs-clock-btn" aria-label="Start match clock" title="Start or pause match clock">
+              <span class="gd-fs-clock-dot" aria-hidden="true"></span>
+              <span id="gdFsClockActionLabel">Start</span>
+            </button>
+            <button type="button" id="gdFsClockResetBtn" class="gd-fs-clock-reset-btn" aria-label="Stop and reset match clock" title="Stop and reset match clock">
+              <span aria-hidden="true">&#9632;</span>
+              <span class="gd-fs-clock-reset-label">Stop</span>
+            </button>
+          </div>
         </div>
         <button type="button" id="exitGamedayFullscreenBtn" class="gd-fs-exit-btn" aria-label="Exit full screen Game Day" title="Exit full screen">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4"/></svg>
@@ -579,7 +591,6 @@
                 <button type="button" class="btn btn-outline btn-sm" id="toggleOpponentOverlayBtn">Overlay: OFF</button>
               </div>
               <div class="gd-actions-pair">
-                <button type="button" class="btn btn-outline btn-sm gd-whole-screen-btn" id="openLargeGamePitchBtn" title="Open Whole Screen tactical pitch &amp; bench">&#9974; Whole Screen</button>
                 <div class="gd-lineup-actions-wrap" id="gdLineupActionsWrap">
                   <button
                     type="button"
@@ -656,39 +667,33 @@
 
       <!-- Page 3: Halftime & Post-Game Coaching Notes -->
       <div class="gameday-subpage-panel" data-gameday-panel="notes">
-        <div class="card" style="margin-bottom:16px;">
-          <div class="card-header">
-            <div>
+        <div class="card gd-notes-live-card" style="margin-bottom:16px;">
+          <div class="card-header gd-notes-live-head">
+            <div style="min-width:0;">
               <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Live Player &amp; Team Notes</h3>
-              <p style="margin:2px 0 0;font-size:0.74rem;color:#64748b;">Hold any player or tap <strong>+ Note</strong>.</p>
+              <p style="margin:1px 0 0;font-size:0.72rem;color:#64748b;">Hold any player to log a note.</p>
             </div>
+            <button type="button" class="btn btn-emerald btn-sm" id="gdAddMatchNoteFeedBtn" style="flex-shrink:0;white-space:nowrap;">+ Team Note</button>
           </div>
-          <div class="card-body">
-            <div id="gameVoiceHomeDock" class="gd-voice-home-dock">
-              <div class="gd-voice-home-copy">
-                <div class="gd-voice-home-title">Voice to Text</div>
-                <div class="gd-voice-home-sub">Hold to speak — converts straight into written notes. Pull down beneath the Game Day bar on Lineup or Stats.</div>
-              </div>
-              <div id="gameVoiceHomeSlot" class="gd-voice-home-slot"></div>
-            </div>
+          <div class="card-body gd-notes-live-body">
             <div id="matchNotesFeedBox"></div>
           </div>
         </div>
-        <div class="card" style="margin-bottom:20px;">
-          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-            <div>
-              <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;">Match Notes</h3>
+        <div class="card gd-match-notes-card" style="margin-bottom:20px;">
+          <div class="card-header gd-match-notes-head">
+            <h3 style="margin:0;font-size:0.95rem;font-weight:900;color:#0A2647;white-space:nowrap;">Match Notes</h3>
+            <div class="gd-match-notes-tabs" role="tablist" aria-label="Match Notes Sections">
+              <button type="button" class="gd-match-notes-tab is-active" data-mn-tab="halftime" role="tab" aria-selected="true">Halftime</button>
+              <button type="button" class="gd-match-notes-tab" data-mn-tab="postgame" role="tab" aria-selected="false">Post-Game</button>
             </div>
             <button type="button" class="btn btn-sm gd-halftime-cta-btn" id="viewHalftimeNotesBtn" style="display:none;">View Stats</button>
           </div>
-          <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
-            <div>
-              <label class="label" for="halftimeTalkInput">Halftime Talk</label>
-              <textarea id="halftimeTalkInput" class="textarea" rows="4" placeholder="1. Positives from 1st half...&#10;2. Key tactical adjustment..."></textarea>
+          <div class="card-body gd-match-notes-body">
+            <div class="gd-match-notes-pane is-active" data-mn-pane="halftime" role="tabpanel">
+              <textarea id="halftimeTalkInput" class="textarea" rows="6" aria-label="Halftime Talk"></textarea>
             </div>
-            <div>
-              <label class="label" for="postGameNotesInput">Post-Game &amp; Next Focus</label>
-              <textarea id="postGameNotesInput" class="textarea" rows="4" placeholder="Next session priorities..."></textarea>
+            <div class="gd-match-notes-pane" data-mn-pane="postgame" role="tabpanel">
+              <textarea id="postGameNotesInput" class="textarea" rows="6" aria-label="Post-Game and Next Focus"></textarea>
             </div>
           </div>
         </div>

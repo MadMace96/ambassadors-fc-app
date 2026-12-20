@@ -1,3 +1,6 @@
+import { setGamedayFullscreen } from '../features/gameday/gamedayFullscreen.ts';
+import { registerGamedayPlayerMenuActions } from '../features/gameday/playerHoldMenu.ts';
+import { getNoteAssociatedPlayers } from '../features/gameday/playerNameMatcher.ts';
 import { buildStandard5PartTemplate as buildStandard5PartTemplateBase } from '../features/session-builder/index.ts';
 import { createInitialAppState, type AppState } from './appState.ts';
 import { bindCloudNetworkListeners, loadFirebaseCompatSdkInBackground } from './firebaseClient.ts';
@@ -9,6 +12,7 @@ import {
   type RosterAndGovernanceRuntimeDeps
 } from './runtime/rosterAndGovernanceRuntime.ts';
 import { createSyncRuntime, type SyncRuntimeDeps } from './runtime/syncRuntime.ts';
+import { showToast } from './uiFeedback.ts';
 
 type RuntimeBus = AuthRuntimeDeps &
   SyncRuntimeDeps &
@@ -30,6 +34,29 @@ export function createAppRuntime() {
   const rosterGovRt = createRosterAndGovernanceRuntime(state, bus);
 
   Object.assign(bus, authRt, syncRt, mediaBuilderRt, calendarGameRt, rosterGovRt);
+
+  registerGamedayPlayerMenuActions({
+    getNoteCount: playerName => {
+      const target = playerName.trim().toLowerCase();
+      return (state.gameMatchNotes || []).filter(n =>
+        n && getNoteAssociatedPlayers(n).some(nm => nm.trim().toLowerCase() === target)
+      ).length;
+    },
+    onMakeNote: (playerName, pos) => calendarGameRt.openMatchNoteModal(playerName, pos || ''),
+    onOpenProfile: playerName => {
+      const target = playerName.trim().toLowerCase();
+      const idx = (state.rosterPlayers || []).findIndex(
+        p => p && String(p.name || '').trim().toLowerCase() === target
+      );
+      if (idx < 0) {
+        showToast(playerName + ' is not on the Master Roster yet (call-up or trialist).');
+        return;
+      }
+      if (document.body?.classList.contains('gd-fullscreen-mode')) setGamedayFullscreen(false);
+      mediaBuilderRt.closeLargeFieldModal?.();
+      rosterGovRt.openPlayerAttendanceModal(idx, 'profile', undefined, 'gameday');
+    }
+  });
 
   bindCloudNetworkListeners({
     getDb: () => state.db,
