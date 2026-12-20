@@ -124,6 +124,8 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -142,7 +144,16 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 34px;
   padding: 5px 9px;
   font-size: 0.78rem;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lf-gd-bench-card.is-hold-move-ready {
+  cursor: grabbing;
+}
+#largeGamePitchCanvas .pitch-token.is-swap-drop-hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 0 0 4px #38bdf8, 0 6px 14px rgba(0, 0, 0, 0.4);
+  z-index: 35;
 }
 .lf-gd-card-name-wrap {
   display: flex;

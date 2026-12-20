@@ -341,6 +341,67 @@ html.mobile-preview-frame .gd-voice-sheet {
   border-radius: 0 0 22px 22px;
 }
 
+/* Bottom-docked Voice to Text pull-up tab & sheet for landscape full-screen mode */
+body.gd-voice-bottom-dock .gd-voice-peek-handle,
+body.gd-voice-bottom-dock.gd-fullscreen-mode .gd-voice-peek-handle,
+body.gd-voice-bottom-dock.gd-fullscreen-mode.gd-fs-bar-visible .gd-voice-peek-handle,
+body.gd-voice-bottom-dock.large-field-fullbleed .gd-voice-peek-handle,
+body.gd-voice-bottom-dock.gd-fullscreen-mode.large-field-fullbleed .gd-voice-peek-handle,
+body.gd-voice-bottom-dock.gd-fullscreen-mode.gd-fs-bar-visible.large-field-fullbleed .gd-voice-peek-handle {
+  top: auto;
+  bottom: env(safe-area-inset-bottom, 0px);
+  flex-direction: column-reverse;
+  padding: 3px 16px 4px;
+  border-top: 1px solid rgba(110, 231, 183, 0.35);
+  border-bottom: none;
+  border-radius: 13px 13px 0 0;
+  box-shadow: 0 -4px 12px rgba(10, 38, 71, 0.22);
+}
+
+body.gd-voice-bottom-dock .gd-voice-peek-handle.is-hidden,
+body.gd-voice-bottom-dock.gd-fullscreen-mode .gd-voice-peek-handle.is-hidden {
+  transform: translate(-50%, 100%);
+}
+
+body.gd-voice-bottom-dock .gd-voice-sheet-backdrop,
+body.gd-voice-bottom-dock.gd-fullscreen-mode .gd-voice-sheet-backdrop,
+body.gd-voice-bottom-dock.large-field-fullbleed .gd-voice-sheet-backdrop {
+  inset: 0;
+  z-index: 344;
+}
+
+body.gd-voice-bottom-dock .gd-voice-sheet,
+body.gd-voice-bottom-dock.gd-fullscreen-mode .gd-voice-sheet,
+body.gd-voice-bottom-dock.gd-fullscreen-mode.gd-fs-bar-visible .gd-voice-sheet,
+body.gd-voice-bottom-dock.large-field-fullbleed .gd-voice-sheet,
+body.gd-voice-bottom-dock.gd-fullscreen-mode.large-field-fullbleed .gd-voice-sheet {
+  top: auto;
+  bottom: env(safe-area-inset-bottom, 0px);
+  transform: translate(-50%, calc(100% + 24px));
+  z-index: 345;
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px 22px 0 0;
+  border-top: 1px solid rgba(110, 231, 183, 0.45);
+  border-bottom: none;
+  background: linear-gradient(0deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 38, 71, 0.96) 100%);
+  box-shadow: 0 -10px 36px rgba(16, 185, 129, 0.2), 0 -4px 18px rgba(0, 0, 0, 0.36);
+}
+
+html[data-resolved-theme="dark"] body.gd-voice-bottom-dock .gd-voice-sheet {
+  background: linear-gradient(0deg, rgba(10, 12, 16, 0.99) 0%, rgba(18, 22, 30, 0.97) 100%);
+}
+
+body.gd-voice-bottom-dock .gd-voice-sheet.is-open,
+body.gd-voice-bottom-dock.gd-fullscreen-mode .gd-voice-sheet.is-open {
+  transform: translate(-50%, 0);
+}
+
+body.gd-voice-bottom-dock .gd-voice-sheet-grab {
+  order: -1;
+  margin-top: 0;
+  margin-bottom: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gd-voice-peek-handle,
   .gd-voice-sheet,
