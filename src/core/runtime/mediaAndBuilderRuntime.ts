@@ -1,75 +1,26 @@
-import { saveLastFilmSubTab } from '../routePersistence.ts';
 import {
-  appendRecentDrillTagsMemory,
-  applyCachedMediaToDrillLibrary,
-  computeRecommendedDrillsFromSignals,
-  computeSquadRubricGaps as computeSquadRubricGapsBase,
-  createDrillEditorController,
-  evaluateTeamDocCompliance as evaluateTeamDocComplianceBase,
-  hasVisibleDrillContent,
-  matchDrillsForPlayerRubricGaps as matchDrillsForPlayerRubricGapsBase,
-  openCreatorDrillsPageController,
-  openDrillVideoInModalController,
-  openEnlargedDiagramModalView,
-  renderDrillLibraryView,
-  syncDrillsFromDriveFolderTask,
-  syncLocalDrillMediaFilesTask,
-  uploadAndSyncDrillMediaTask,
-  syncDrillsFromGitHubRepoTask,
-  syncDrillsFromGoogleSheetTask
+  appendRecentDrillTagsMemory, applyCachedMediaToDrillLibrary, computeRecommendedDrillsFromSignals, computeSquadRubricGaps as computeSquadRubricGapsBase,
+  createDrillEditorController, evaluateTeamDocCompliance as evaluateTeamDocComplianceBase, hasVisibleDrillContent, matchDrillsForPlayerRubricGaps as matchDrillsForPlayerRubricGapsBase,
+  openCreatorDrillsPageController, openDrillVideoInModalController, openEnlargedDiagramModalView, renderDrillLibraryView,
+  syncDrillsFromDriveFolderTask, syncLocalDrillMediaFilesTask, uploadAndSyncDrillMediaTask, syncDrillsFromGitHubRepoTask, syncDrillsFromGoogleSheetTask
 } from '../../features/drills/index.ts';
-import { createWholeScreenGamedayBridge } from '../../features/gameday/wholeScreenClockBridge.ts';
 import {
-  appendCoachingLineToPartTask,
-  buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase,
-  buildStandard5PartTemplate as buildStandard5PartTemplateBase,
-  type BuilderPhaseTabKey,
-  createLargeFieldModalController,
-  getScrimmagePoolPlayers as getScrimmagePoolPlayersBase,
-  hideSessionCloudConflictBannerView, isSessionBuilderModalOpen,
-  type LargeFieldOpenOptions,
-  type MovableBuilderPhaseKey,
-  openInBuilderDrillDrawerView,
-  openInBuilderVideoPickerModalView,
-  renderInBuilderDrillDrawerListView,
-  renderInBuilderVideoPickerListView,
-  renderSessionDocThemeBannerView,
-  renderSessionGameNotesBannerView,
-  renderSessionPartsView,
-  resolveAssignableCoachesForSession,
-  resolvePartPhaseKey,
-  showSessionCloudConflictBannerView,
-  syncLiveSessionAttendanceSnapshotTask,
-  updateEditingSessionUIView,
-  updateStickyActionBarView
+  appendCoachingLineToPartTask, buildDefaultScrimmageSlots as buildDefaultScrimmageSlotsBase, buildStandard5PartTemplate as buildStandard5PartTemplateBase,
+  type BuilderPhaseTabKey, createLargeFieldModalController, getScrimmagePoolPlayers as getScrimmagePoolPlayersBase, hideSessionCloudConflictBannerView,
+  isSessionBuilderModalOpen, type LargeFieldOpenOptions, type MovableBuilderPhaseKey, openInBuilderDrillDrawerView, openInBuilderVideoPickerModalView,
+  renderInBuilderDrillDrawerListView, renderInBuilderVideoPickerListView, renderSessionDocThemeBannerView, renderSessionGameNotesBannerView,
+  renderSessionPartsView, resolveAssignableCoachesForSession, resolvePartPhaseKey, showSessionCloudConflictBannerView,
+  syncLiveSessionAttendanceSnapshotTask, updateEditingSessionUIView, updateStickyActionBarView
 } from '../../features/session-builder/index.ts';
 import { addSessionPartToBuilderTask, appendDrillToCurrentSessionTask } from '../../features/session-builder/sessionPartActions.ts';
 import {
-  getFilmDedupeKey,
-  isTechnicalVideoEntry,
-  loadRecentWatchedFilms as loadRecentWatchedFilmsBase,
-  mergeMigratedDrillsIntoDrillLibrary as mergeMigratedDrillsIntoDrillLibraryBase,
-  openSendLibraryVideoToPlayerModal,
-  openVideoMetadataModalView,
-  openVideoModalViewer,
-  removeWatchedFilmFromHistory as removeWatchedFilmFromHistoryBase,
-  renderFilmWorkspaceView,
-  saveWatchedFilmInHistory,
-  SEED_TECHNICAL_VIMEO_DRILLS,
-  syncVideosFromGoogleSheetTask,
-  teardownActiveVimeoPlayer
+  getFilmDedupeKey, isTechnicalVideoEntry, loadRecentWatchedFilms as loadRecentWatchedFilmsBase, mergeMigratedDrillsIntoDrillLibrary as mergeMigratedDrillsIntoDrillLibraryBase,
+  openSendLibraryVideoToPlayerModal, openVideoMetadataModalView, openVideoModalViewer, removeWatchedFilmFromHistory as removeWatchedFilmFromHistoryBase,
+  renderFilmWorkspaceView, saveWatchedFilmInHistory, SEED_TECHNICAL_VIMEO_DRILLS, syncVideosFromGoogleSheetTask, teardownActiveVimeoPlayer
 } from '../../features/videos/index.ts';
-import { connectGoogleDriveAccount } from '../driveOAuthClient.ts'; import type { AppState } from '../appState.ts';
-import { notifyPlayerVideoWatched } from '../../features/videos/index.ts';
-import {
-  type ClubEngagementStore,
-  getSessionReviewSummary,
-  getVideoWatchSummary,
-  hasUserReviewedSession,
-  hasUserWatchedVideo,
-  recordVideoWatchedFullyForUser,
-  toggleSessionReviewedForUser
-} from '../engagementTracking.ts';
+import { connectGoogleDriveAccount } from '../driveOAuthClient.ts';
+import type { AppState } from '../appState.ts';
+import { type ClubEngagementStore, getSessionReviewSummary, getVideoWatchSummary, hasUserReviewedSession, hasUserWatchedVideo, recordVideoWatchedFullyForUser, toggleSessionReviewedForUser } from '../engagementTracking.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
 import { fastClone } from '../perf.ts';
 import { getTeamDocSlug, normalizeTombstoneMap } from '../snapshotMerge.ts';
@@ -97,63 +48,27 @@ export interface MediaAndBuilderRuntimeDeps {
 export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuilderRuntimeDeps) {
   function getSessionStatusUiContext() {
     return {
-      currentUser: state.currentUser,
-      currentUserRole: state.currentUserRole,
-      isClubAdmin: state.isClubAdmin,
-      userTeams: state.userTeams,
-      activeTabKey: state.activeTabKey,
-      activeFilmSubTab: state.activeFilmSubTab,
-      activeTeamName: state.activeTeamName,
-      userLibraryAccess: state.userLibraryAccess,
-      currentEditingSessionId: state.currentEditingSessionId,
-      currentEditingGameId: state.currentEditingGameId,
-      savedSessions: state.savedSessions,
-      savedGames: state.savedGames,
-      rosterPlayers: state.rosterPlayers,
-      sessionEditBannerDismissed: state.sessionEditBannerDismissed,
-      isSessionReadOnlyView: state.isSessionReadOnlyView,
-      setIsSessionReadOnlyView: (ro: boolean) => {
-        state.isSessionReadOnlyView = Boolean(ro);
-      },
-      activeBuilderPhaseTab: state.activeBuilderPhaseTab,
-      scrimmageEditUnlocked: state.scrimmageEditUnlocked,
-      onSaveScrimmageLineupOnly: saveScrimmageLineupOnly,
-      hasUnsavedSessionChanges: state.hasUnsavedSessionChanges,
+      currentUser: state.currentUser, currentUserRole: state.currentUserRole, isClubAdmin: state.isClubAdmin,
+      userTeams: state.userTeams, activeTabKey: state.activeTabKey, activeFilmSubTab: state.activeFilmSubTab,
+      activeTeamName: state.activeTeamName, userLibraryAccess: state.userLibraryAccess,
+      currentEditingSessionId: state.currentEditingSessionId, currentEditingGameId: state.currentEditingGameId,
+      savedSessions: state.savedSessions, savedGames: state.savedGames, rosterPlayers: state.rosterPlayers,
+      sessionEditBannerDismissed: state.sessionEditBannerDismissed, isSessionReadOnlyView: state.isSessionReadOnlyView,
+      setIsSessionReadOnlyView: (ro: boolean) => { state.isSessionReadOnlyView = Boolean(ro); },
+      activeBuilderPhaseTab: state.activeBuilderPhaseTab, scrimmageEditUnlocked: state.scrimmageEditUnlocked,
+      onSaveScrimmageLineupOnly: saveScrimmageLineupOnly, hasUnsavedSessionChanges: state.hasUnsavedSessionChanges,
       hasUnsavedGameChanges: state.hasUnsavedGameChanges,
-      setLoadedEditingSessionUpdatedAt: (ts: number) => {
-        state.loadedEditingSessionUpdatedAt = ts;
-      },
-      setPendingCloudConflictSession: (sess: any) => {
-        state.pendingCloudConflictSession = sess;
-      },
+      setLoadedEditingSessionUpdatedAt: (ts: number) => { state.loadedEditingSessionUpdatedAt = ts; },
+      setPendingCloudConflictSession: (sess: any) => { state.pendingCloudConflictSession = sess; },
       recordEventAttendanceSnapshot: (eventMeta: any) => deps.recordEventAttendanceSnapshot(eventMeta),
       openInBuilderDrillDrawer
     };
   }
-
-  function syncLiveSessionAttendanceSnapshot() {
-    syncLiveSessionAttendanceSnapshotTask(getSessionStatusUiContext());
-  }
-
-  function hideSessionCloudConflictBanner() {
-    hideSessionCloudConflictBannerView(sess => {
-      state.pendingCloudConflictSession = sess;
-    });
-  }
-
-  function showSessionCloudConflictBanner(cloudSess: Record<string, any>) {
-    showSessionCloudConflictBannerView(cloudSess, sess => {
-      state.pendingCloudConflictSession = sess;
-    });
-  }
-
-  function updateEditingSessionUI() {
-    updateEditingSessionUIView(getSessionStatusUiContext());
-  }
-
-  function updateStickyActionBar() {
-    updateStickyActionBarView(getSessionStatusUiContext());
-  }
+  const syncLiveSessionAttendanceSnapshot = () => syncLiveSessionAttendanceSnapshotTask(getSessionStatusUiContext());
+  const hideSessionCloudConflictBanner = () => hideSessionCloudConflictBannerView(sess => { state.pendingCloudConflictSession = sess; });
+  const showSessionCloudConflictBanner = (cloudSess: Record<string, any>) => showSessionCloudConflictBannerView(cloudSess, sess => { state.pendingCloudConflictSession = sess; });
+  const updateEditingSessionUI = () => updateEditingSessionUIView(getSessionStatusUiContext());
+  const updateStickyActionBar = () => updateStickyActionBarView(getSessionStatusUiContext());
 
   function markSessionDirty(isDirty: boolean) {
     state.hasUnsavedSessionChanges = Boolean(isDirty);
@@ -187,7 +102,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
   function openVideoItemInModal(item: any, options?: any) {
     openVideoModalViewer(item, {
       ...(options || {}),
-      enforceFirstWatchNoScrub: state.currentUserRole === 'Player',
       onRecordHistory: recordWatchedFilmInHistory,
       getVideoWatchStatus: targetItem => {
         const { email } = getActiveUserIdentity();
@@ -209,10 +123,17 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
           role,
           method
         });
-        state.clubEngagement = res.store; void deps.persistCurrentTeamState();
-        notifyPlayerVideoWatched({ role, email, displayName: name, teamName: state.activeTeamName || '', targetItem, method, watchCount: res.watchCount, rosterPlayers: state.rosterPlayers, userAccessRegistry: state.userAccessRegistry, publishActivityNotification: deps.publishActivityNotification });
-        renderVideoLibrary(); if (isSessionBuilderModalOpen()) renderSessionParts();
-        showToast((method === 'manual' ? 'Marked watched: ' : 'Completed video: ') + (targetItem.title || 'Training Video') + ' (' + res.watchCount + '×)');
+        state.clubEngagement = res.store;
+        void deps.persistCurrentTeamState();
+        renderVideoLibrary();
+        if (isSessionBuilderModalOpen()) renderSessionParts();
+        showToast(
+          (method === 'manual' ? 'Marked watched: ' : 'Completed video: ') +
+            (targetItem.title || 'Training Video') +
+            ' (' +
+            res.watchCount +
+            '×)'
+        );
       }
     });
   }
@@ -280,7 +201,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     return computeRecommendedDrillsFromSignals({
       liveHalftimeTalk: (document.getElementById('halftimeTalkInput') as HTMLTextAreaElement | null)?.value || '',
       livePostGameNotes: (document.getElementById('postGameNotesInput') as HTMLTextAreaElement | null)?.value || '',
-      liveMatchNotes: state.gameMatchNotes,
       liveOpponent: (document.getElementById('gameOpponentInput') as HTMLInputElement | null)?.value || '',
       currentEditingGameId: state.currentEditingGameId,
       savedGames: state.savedGames,
@@ -303,7 +223,7 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
     try {
       const localSnap = JSON.parse(localStorage.getItem('afc_team_state_' + teamName) || 'null');
       if (localSnap) return localSnap;
-    } catch (e) {}
+    } catch { /* fall back to latest cloud snapshot if local cache is unreadable */ }
     if (state.latestCloudTeamSnapshots[teamName]) {
       return state.latestCloudTeamSnapshots[teamName];
     }
@@ -560,17 +480,14 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
 
   function renderVideoLibrary() {
     const canAccessDrills =
-      state.isClubAdmin ||
-      state.currentUserRole === 'Head Coach' ||
-      state.currentUserRole === 'Assistant Coach' ||
-      (state.currentUserRole === 'Team Manager' && Boolean(state.userLibraryAccess?.drills));
+      state.isClubAdmin || state.currentUserRole === 'Head Coach' || state.currentUserRole === 'Assistant Coach';
     const drillsCount = (Array.isArray(state.drillLibrary) ? state.drillLibrary : []).filter(hasVisibleDrillContent).length;
     renderFilmWorkspaceView({
       activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
       currentUserRole: state.currentUserRole, rosterPlayers: state.rosterPlayers, teamFilmLinks: state.teamFilmLinks,
       userAccessRegistry: state.userAccessRegistry, publishActivityNotification: deps.publishActivityNotification,
       deletedTeamFilmIds: state.deletedTeamFilmIds, activeFilmSubTab: state.activeFilmSubTab,
-      setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; saveLastFilmSubTab(tab); },
+      setActiveFilmSubTab: tab => { state.activeFilmSubTab = tab; },
       canAccessDrills, drillsCount,
       onSubTabChanged: tab => {
         if (tab === 'drills' && canAccessDrills) {
@@ -645,14 +562,15 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       openVideoMetadataModal,
       openSendVideoToPlayerModal: vidItem =>
         openSendLibraryVideoToPlayerModal(vidItem, {
-          activeTeamName: state.activeTeamName, userTeams: state.userTeams, currentUser: state.currentUser,
-          rosterPlayers: state.rosterPlayers as any[], teamFilmLinks: state.teamFilmLinks,
-          userAccessRegistry: state.userAccessRegistry, cloudSnapshots: state.latestCloudTeamSnapshots,
-          saveTeamSnapshotLocally: deps.saveTeamSnapshotLocally,
-          writeMergedTeamSnapshotToCloud: deps.writeMergedTeamSnapshotToCloud,
+          activeTeamName: state.activeTeamName,
+          currentUser: state.currentUser,
+          rosterPlayers: state.rosterPlayers as any[],
+          teamFilmLinks: state.teamFilmLinks,
+          userAccessRegistry: state.userAccessRegistry,
           publishActivityNotification: deps.publishActivityNotification,
           onPersistTeamState: () => deps.persistCurrentTeamState({ immediate: true }),
-          onRefreshFilmTab: () => renderVideoLibrary(), showToast
+          onRefreshFilmTab: () => renderVideoLibrary(),
+          showToast
         }),
       openCustomConfirmModal,
       copyTextToClipboard,
@@ -909,7 +827,6 @@ export function createMediaAndBuilderRuntime(state: AppState, deps: MediaAndBuil
       if (typeof deps.markGameDirty === 'function') deps.markGameDirty(dirty);
       else state.hasUnsavedGameChanges = Boolean(dirty);
     },
-    ...createWholeScreenGamedayBridge(state, deps.markGameDirty, showToast),
     openCustomPromptModal,
     showToast
   });

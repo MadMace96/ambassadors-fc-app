@@ -112,16 +112,31 @@ export function initGamedayBannerUi(): void {
 
 export function syncGamedayBottomSaveBar(isActiveGameday: boolean, hasUnsavedChanges: boolean): void {
   if (typeof document === 'undefined') return;
+  const saveBar = document.getElementById('gamedayBottomSaveBar');
+  const triggerBtn = document.getElementById('gamedayActionsTriggerBtn');
   const saveBtn = document.getElementById('saveGameBtn');
 
+  if (saveBar) {
+    saveBar.classList.toggle('visible', isActiveGameday);
+    saveBar.classList.toggle('is-dirty', isActiveGameday && hasUnsavedChanges);
+  }
+  if (document.body) {
+    document.body.classList.toggle('has-gd-save-bottom-bar', isActiveGameday);
+  }
   if (isActiveGameday) {
     syncGamedayBannerSummary();
   }
+  if (triggerBtn) {
+    triggerBtn.classList.toggle('is-dirty', isActiveGameday && hasUnsavedChanges);
+    triggerBtn.innerHTML =
+      isActiveGameday && hasUnsavedChanges
+        ? '<span class="gd-save-dirty-dot" aria-hidden="true"></span><span>Game Actions</span><span class="gd-save-dirty-tag">&bull; Unsaved</span><span aria-hidden="true">&#9652;</span>'
+        : '<span>Game Actions</span><span aria-hidden="true">&#9652;</span>';
+  }
   if (saveBtn) {
-    saveBtn.classList.toggle('is-dirty', isActiveGameday && hasUnsavedChanges);
     saveBtn.innerHTML =
       hasUnsavedChanges
-        ? '&#10003; Save Game <span class="gd-banner-unsaved-tag">(Unsaved)</span>'
+        ? '&#10003; Save Game <span style="opacity:0.9;font-weight:700;font-size:0.78rem;">(Unsaved Changes)</span>'
         : '&#10003; Save Game';
   }
 }

@@ -1,9 +1,7 @@
 import { escapeHtml, resolveEffectiveSessionCoachName } from '../../shared/utils/text.ts';
-import { hasSavedGameSummaryData } from '../gameday/matchSummaryModal.ts';
 
 export interface CalendarTopAgendaCardParams {
   isPlayerView: boolean;
-  canOpenMatchSummary?: boolean;
   allEvents: Array<Record<string, any>>;
   selectedDateIso: string;
   todayIso: string;
@@ -11,7 +9,6 @@ export interface CalendarTopAgendaCardParams {
   canOpenReflections?: boolean;
   onJumpToToday: () => void;
   onOpenEvent: (ev: Record<string, any>, scrollToAttendance: boolean) => void;
-  onOpenMatchSummary?: (ev: Record<string, any>) => void;
   onOpenReflections?: (ev: Record<string, any>) => void;
 }
 
@@ -61,7 +58,6 @@ function buildAgendaRowHtml(
     todayIso: string;
     activeTeamName: string;
     isPlayerView: boolean;
-    canOpenMatchSummary?: boolean;
     canOpenReflections?: boolean;
     contextMode: 'selected' | 'nextup';
   }
@@ -130,10 +126,10 @@ function buildAgendaRowHtml(
         '">' +
           escapeHtml(primaryBtnLabel) +
         '</button>' +
-        (isGame && opts.canOpenMatchSummary && hasSavedGameSummaryData(ev.record, opts.todayIso)
-          ? '<button type="button" class="btn btn-outline btn-sm cal-top-summary-btn" data-agenda-summary-btn="true" data-agenda-row-idx="' +
+        (!opts.isPlayerView && !isGame && opts.canOpenReflections && !ev.isDraft
+          ? '<button type="button" class="btn btn-outline btn-sm cal-top-refl-btn" data-agenda-refl-btn="true" data-agenda-row-idx="' +
             opts.rowIndex +
-            '">Match Summary</button>'
+            '">Reflections</button>'
           : '') +
         (!opts.isPlayerView
           ? '<button type="button" class="btn btn-outline btn-sm cal-top-att-btn" data-agenda-att-btn="true" data-agenda-row-idx="' +
@@ -151,14 +147,14 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
 
   const {
     isPlayerView,
-    canOpenMatchSummary,
     canOpenReflections,
     allEvents,
     selectedDateIso,
     todayIso,
     activeTeamName,
+    onJumpToToday,
     onOpenEvent,
-    onOpenMatchSummary
+    onOpenReflections
   } = params;
 
   const safeSelIso = selectedDateIso || todayIso;
@@ -189,7 +185,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
               todayIso,
               activeTeamName,
               isPlayerView,
-              canOpenMatchSummary,
               canOpenReflections,
               contextMode: entry.mode
             })
@@ -208,7 +203,6 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
                 todayIso,
                 activeTeamName,
                 isPlayerView,
-                canOpenMatchSummary,
                 canOpenReflections,
                 contextMode: 'nextup'
               }) +
@@ -230,7 +224,7 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
           '</h2>' +
           (isSelectedToday
             ? '<span class="cal-top-agenda-today-tag">Today</span>'
-            : '') +
+            : '<button type="button" id="calTopAgendaTodayJumpBtn" class="cal-top-agenda-jump-btn">Jump to Today</button>') +
           (countText
             ? '<span class="cal-top-agenda-count tabular-nums">' + escapeHtml(countText) + '</span>'
             : '') +
@@ -240,6 +234,9 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
         rowsHtml +
       '</div>' +
     '</section>';
+
+  const jumpBtn = document.getElementById('calTopAgendaTodayJumpBtn');
+  if (jumpBtn) jumpBtn.onclick = () => onJumpToToday();
 
   bannerEl.querySelectorAll('[data-agenda-open-btn="true"]').forEach(node => {
     const btn = node as HTMLButtonElement;
@@ -261,13 +258,13 @@ export function renderCalendarTopAgendaCardView(params: CalendarTopAgendaCardPar
     };
   });
 
-  bannerEl.querySelectorAll('[data-agenda-summary-btn="true"]').forEach(node => {
+  bannerEl.querySelectorAll('[data-agenda-refl-btn="true"]').forEach(node => {
     const btn = node as HTMLButtonElement;
     btn.onclick = e => {
       e.stopPropagation();
       const idx = Number(btn.getAttribute('data-agenda-row-idx') || -1);
       const entry = renderedEvents[idx];
-      if (entry && onOpenMatchSummary) onOpenMatchSummary(entry.ev);
+      if (entry && typeof onOpenReflections === 'function') onOpenReflections(entry.ev);
     };
   });
 

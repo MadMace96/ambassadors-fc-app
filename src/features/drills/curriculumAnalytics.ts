@@ -206,7 +206,6 @@ export function matchDrillsForPlayerRubricGaps(
 export function computeRecommendedDrillsFromSignals(params: {
   liveHalftimeTalk?: string;
   livePostGameNotes?: string;
-  liveMatchNotes?: Array<{ playerName?: string; category?: string; text?: string }>;
   liveOpponent?: string;
   currentEditingGameId?: string | null;
   savedGames: GameRecord[];
@@ -216,7 +215,6 @@ export function computeRecommendedDrillsFromSignals(params: {
   const {
     liveHalftimeTalk = '',
     livePostGameNotes = '',
-    liveMatchNotes = [],
     liveOpponent = '',
     currentEditingGameId = null,
     savedGames = [],
@@ -224,74 +222,37 @@ export function computeRecommendedDrillsFromSignals(params: {
     drillLibrary = []
   } = params;
 
-  const formatNoteList = (list: Array<{ playerName?: string; category?: string; text?: string }> | undefined) => {
-    const arr = Array.isArray(list) ? list : [];
-    const workOn = arr.filter(n => n && n.category === 'work_on' && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text);
-    const other = arr.filter(n => n && n.category !== 'work_on' && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text);
-    return {
-      workOnText: workOn.join(' • '),
-      otherText: other.join(' • '),
-      snippet: (workOn.length ? workOn : arr.filter(n => n && n.text).map(n => (n.playerName ? n.playerName + ': ' : 'Team: ') + n.text)).slice(0, 2).join(' • ')
-    };
-  };
-
-  const liveNotesFmt = formatNoteList(liveMatchNotes);
   const liveTalk = richTextToPlainText(liveHalftimeTalk || '').replace(/\s+/g, ' ').trim();
   const livePost = richTextToPlainText(livePostGameNotes || '').replace(/\s+/g, ' ').trim();
-  const liveCombined = [livePost, liveTalk, liveNotesFmt.otherText].filter(Boolean).join(' • ');
+  const liveCombined = [livePost, liveTalk].filter(Boolean).join(' • ');
 
   const sortedGames = (Array.isArray(savedGames) ? savedGames : [])
-    .filter(g => g && (richTextToPlainText(g.postGameNotes || '') || richTextToPlainText(g.halftimeTalk || '') || (Array.isArray(g.matchNotes) && g.matchNotes.length > 0)))
+    .filter(g => g && (richTextToPlainText(g.postGameNotes || '') || richTextToPlainText(g.halftimeTalk || '')))
     .slice()
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 
   const textBuckets: Array<{ text: string; weight: number }> = [];
   let sourceLabel = '';
   let noteSnippet = '';
-  let briefNotes: Array<{ who: string; text: string; half?: number; minute?: string }> = [];
-  const toBriefList = (list: Array<{ playerName?: string; text?: string; half?: number; minute?: string }> | undefined) =>
-    (Array.isArray(list) ? list : [])
-      .filter(n => n && String(n.text || '').trim())
-      .slice(0, 4)
-      .map(n => ({
-        who: String(n.playerName || '').trim() || 'Whole Team',
-        text: String(n.text || '').trim(),
-        half: n.half ? Number(n.half) : undefined,
-        minute: n.minute ? String(n.minute) : undefined
-      }));
-  if (Array.isArray(liveMatchNotes) && liveMatchNotes.length > 0) {
-    briefNotes = toBriefList(liveMatchNotes);
-  }
 
-  if (liveNotesFmt.workOnText) {
-    const oppName = String(liveOpponent || '').trim();
-    sourceLabel = oppName ? 'Live Match Notes (vs ' + oppName + ')' : 'Live Match Player Notes';
-    noteSnippet = liveNotesFmt.snippet;
-    textBuckets.push({ text: liveNotesFmt.workOnText, weight: 1.8 });
-  }
   if (liveCombined) {
     const oppName = String(liveOpponent || '').trim();
-    if (!sourceLabel) sourceLabel = oppName ? 'Live Game Day Notes (vs ' + oppName + ')' : 'Current Game Day Notes';
-    if (!noteSnippet) noteSnippet = livePost || liveTalk || liveNotesFmt.snippet;
+    sourceLabel = oppName ? 'Live Game Day Notes (vs ' + oppName + ')' : 'Current Game Day Notes';
+    noteSnippet = livePost || liveTalk;
     textBuckets.push({ text: liveCombined, weight: 1.5 });
   }
 
   sortedGames.slice(0, 3).forEach((g, gIdx) => {
     const gPostPlain = richTextToPlainText(g.postGameNotes || '').replace(/\s+/g, ' ').trim();
     const gTalkPlain = richTextToPlainText(g.halftimeTalk || '').replace(/\s+/g, ' ').trim();
-    const gNotesFmt = formatNoteList(g.matchNotes);
-    const gText = [gPostPlain, gTalkPlain, gNotesFmt.otherText].filter(Boolean).join(' • ');
-    if (!gText && !gNotesFmt.workOnText) return;
+    const gText = [gPostPlain, gTalkPlain].filter(Boolean).join(' • ');
+    if (!gText) return;
     if (!sourceLabel) {
       sourceLabel = 'Recent Game Notes' + (g.opponent ? ' (vs ' + g.opponent + (g.date ? ', ' + g.date : '') + ')' : '');
-      noteSnippet = gNotesFmt.snippet || gPostPlain || gTalkPlain;
+      noteSnippet = gPostPlain || gTalkPlain;
     }
-    if (briefNotes.length === 0 && Array.isArray(g.matchNotes) && g.matchNotes.length > 0) {
-      briefNotes = toBriefList(g.matchNotes);
-    }
-    if (currentEditingGameId && g.id === currentEditingGameId && (liveCombined || liveNotesFmt.workOnText)) return;
-    if (gNotesFmt.workOnText) textBuckets.push({ text: gNotesFmt.workOnText, weight: gIdx === 0 ? 1.5 : 0.9 });
-    if (gText) textBuckets.push({ text: gText, weight: gIdx === 0 ? 1.25 : 0.75 });
+    if (currentEditingGameId && g.id === currentEditingGameId && liveCombined) return;
+    textBuckets.push({ text: gText, weight: gIdx === 0 ? 1.25 : 0.75 });
   });
 
   const evalTrendCounts: Record<string, number> = {};
@@ -430,7 +391,6 @@ export function computeRecommendedDrillsFromSignals(params: {
     hasSignals: activeTopics.length > 0 || rawCustomTerms.size > 0,
     sourceLabel,
     noteSnippet,
-    briefNotes,
     activeTopics: activeTopics.map(t => t.rule.label),
     scoreDrill,
     topDrills

@@ -1,4 +1,5 @@
 import { FORMATIONS } from '../../shared/constants.ts';
+import { apiAuthFetch } from '../../core/apiAuthFetch.ts';
 import { getTeamDocSlug } from '../../core/snapshotMerge.ts';
 import { escapeHtml, parseIcsCalendarText, resolveEffectiveSessionCoachName } from '../../shared/utils/index.ts';
 import { createTeamTalkStandardPart } from '../session-builder/templates.ts';
@@ -207,7 +208,7 @@ export function createCalendarFeedSyncController(deps: CalendarFeedSyncDeps) {
       try {
         let payload: any = null;
         try {
-          const proxyResp = await fetch('/api/fetch-calendar?url=' + encodeURIComponent(rawUrl), { cache: 'no-store' });
+          const proxyResp = await apiAuthFetch('/api/fetch-calendar?url=' + encodeURIComponent(rawUrl), { cache: 'no-store' });
           if (proxyResp.ok) payload = await proxyResp.json();
         } catch {
           // fallback to direct fetch below

@@ -1,3 +1,4 @@
+import { apiAuthFetch } from '../../core/apiAuthFetch.ts';
 import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/index.ts';
 import { extractMonthKeyFromDate, hasVisibleDrillContent } from '../drills/curriculumAnalytics.ts';
 import { getFilmDedupeKey, loadRecentWatchedFilms } from '../videos/videoWatchTracker.ts';
@@ -45,16 +46,8 @@ export function renderAiContextSummaryHtml(params: {
   drillCount: number;
   goalsCount: number;
   filmCount: number;
-  matchNotesCount?: number;
-  hasMatchStats?: boolean;
 }): string {
   const badges: string[] = [];
-  if (params.matchNotesCount && params.matchNotesCount > 0) {
-    badges.push('<span class="badge badge-emerald">Match Notes (' + params.matchNotesCount + ')</span>');
-  }
-  if (params.hasMatchStats) {
-    badges.push('<span class="badge badge-amber">Match Stats</span>');
-  }
   if (params.goalsCount > 0) badges.push('<span class="badge badge-emerald">Goals (' + params.goalsCount + ')</span>');
   if (params.filmCount > 0) badges.push('<span class="badge badge-navy">Film (' + params.filmCount + ')</span>');
   if (params.docTitle) badges.push('<span class="badge badge-navy">DOC: ' + escapeHtml(params.docTitle) + '</span>');
@@ -84,11 +77,9 @@ export async function requestAiSessionSynthesis(params: {
   squadGaps: string[];
   playerGoals: Array<{ text: string; players: string[]; kind: string }>;
   watchedFilm: Array<{ title: string; category: string; cue: string; sourceLabel: string }>;
-  matchNotes?: Array<{ text: string; playerName?: string; half?: number; minute?: string }>;
-  matchStatsSummary?: string;
   candidateDrills: Array<Record<string, any>>;
 }): Promise<Record<string, any>> {
-  const resp = await fetch('/api/synthesize-session', {
+  const resp = await apiAuthFetch('/api/synthesize-session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -101,8 +92,6 @@ export async function requestAiSessionSynthesis(params: {
       squadGaps: params.squadGaps,
       playerGoals: params.playerGoals,
       watchedFilm: params.watchedFilm,
-      matchNotes: params.matchNotes || [],
-      matchStatsSummary: params.matchStatsSummary || '',
       drills: params.candidateDrills
     })
   });
@@ -265,46 +254,9 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
   const applyBtn = document.getElementById('applyAiSynthesizedSessionBtn');
   const resultArea = document.getElementById('aiSynthesizeResultArea');
   let latestPlan: any = null;
-  let seededMatchContext: {
-    themeHint?: string;
-    matchNotes: Array<{ text: string; playerName?: string; half?: number; minute?: string }>;
-    matchStatsSummary: string;
-  } | null = null;
 
   const closeModal = () => {
     if (modal) modal.classList.remove('open');
-  };
-
-  const readStoredRecentMatchContext = () => {
-    if (seededMatchContext) return seededMatchContext;
-    try {
-      const team = ctx.getActiveTeamName();
-      const raw = JSON.parse(localStorage.getItem('afc_team_state_' + team) || 'null');
-      const games: any[] = Array.isArray(raw?.games) ? raw.games : [];
-      const recent = games
-        .filter(g => g && ((Array.isArray(g.matchNotes) && g.matchNotes.length > 0) || (Array.isArray(g.matchStatTags) && g.matchStatTags.length > 0)))
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.updatedAt || 0) - Number(a.updatedAt || 0))[0];
-      if (!recent) return { matchNotes: [], matchStatsSummary: '' };
-      const notes = (Array.isArray(recent.matchNotes) ? recent.matchNotes : [])
-        .filter((n: any) => n && n.text)
-        .slice(0, 12)
-        .map((n: any) => ({ text: String(n.text), playerName: n.playerName || 'Whole Team', half: n.half, minute: n.minute }));
-      const tags: any[] = Array.isArray(recent.matchStatTags) ? recent.matchStatTags : [];
-      const countByCat = (label: string) => tags.filter(t => t && t.category === label).length;
-      const stats = [
-        recent.opponent ? 'vs ' + recent.opponent : '',
-        'Score ' + Number(recent.goalsFor || 0) + '-' + Number(recent.goalsAgainst || 0),
-        countByCat('Shot on Target') ? countByCat('Shot on Target') + ' SOT' : '',
-        countByCat('Foul Committed') ? countByCat('Foul Committed') + ' fouls committed' : '',
-        countByCat('Foul Won') ? countByCat('Foul Won') + ' fouls won' : '',
-        tags.filter(t => t && /^Turnover/i.test(String(t.category || ''))).length
-          ? tags.filter(t => t && /^Turnover/i.test(String(t.category || ''))).length + ' turnovers'
-          : ''
-      ].filter(Boolean).join(', ');
-      return { matchNotes: notes, matchStatsSummary: stats };
-    } catch {
-      return { matchNotes: [], matchStatsSummary: '' };
-    }
   };
 
   const gatherContext = () => {
@@ -316,66 +268,42 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       rosterPlayers: ctx.getRosterPlayers(),
       currentParts: ctx.getCurrentSessionParts()
     });
-    const matchCtx = readStoredRecentMatchContext();
-    return { docTh, sqGaps, goalsFilm, matchCtx };
+    return { docTh, sqGaps, goalsFilm };
   };
 
-  const openModalWithContext = (override?: {
-    themeHint?: string;
-    matchNotes: Array<{ text: string; playerName?: string; half?: number; minute?: string }>;
-    matchStatsSummary: string;
-  }) => {
-    if (!modal) return;
-    seededMatchContext = override || null;
-    latestPlan = null;
-    if (applyBtn) applyBtn.style.display = 'none';
-    if (resultArea) resultArea.innerHTML = '';
+  if (openBtn) {
+    openBtn.onclick = () => {
+      if (!modal) return;
+      latestPlan = null;
+      if (applyBtn) applyBtn.style.display = 'none';
+      if (resultArea) resultArea.innerHTML = '';
 
-    const presentCnt = ctx.getRosterPlayers().filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present').length;
-    const attInp = document.getElementById('aiSynthAttendanceInput') as HTMLInputElement | null;
-    if (attInp) attInp.value = String(presentCnt > 0 ? presentCnt : 14);
+      const presentCnt = ctx.getRosterPlayers().filter(p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present').length;
+      const attInp = document.getElementById('aiSynthAttendanceInput') as HTMLInputElement | null;
+      if (attInp) attInp.value = String(presentCnt > 0 ? presentCnt : 14);
 
-    const { docTh, sqGaps, goalsFilm, matchCtx } = gatherContext();
-    const themeInp = document.getElementById('aiSynthThemeInput') as HTMLInputElement | null;
-    if (themeInp) {
-      if (override?.themeHint) {
-        themeInp.value = override.themeHint;
-      } else if (!themeInp.value.trim()) {
+      const { docTh, sqGaps, goalsFilm } = gatherContext();
+      const themeInp = document.getElementById('aiSynthThemeInput') as HTMLInputElement | null;
+      if (themeInp && !themeInp.value.trim()) {
         themeInp.value =
-          (matchCtx.matchNotes[0] ? matchCtx.matchNotes[0].text.slice(0, 64) : '') ||
           (docTh && docTh.title) ||
           (sqGaps.gapLabels[0] ? sqGaps.gapLabels[0].split(' (')[0] : '') ||
           (goalsFilm.playerGoals[0] ? goalsFilm.playerGoals[0].text.slice(0, 60) : '') ||
           'Passing, First Touch & Finishing';
       }
-    }
-    const ctxBox = document.getElementById('aiSynthContextSummary');
-    if (ctxBox) {
-      ctxBox.innerHTML = renderAiContextSummaryHtml({
-        docTitle: docTh?.title,
-        gapLabels: sqGaps.gapLabels,
-        drillCount: ctx.getDrillLibrary().filter(hasVisibleDrillContent).length,
-        goalsCount: goalsFilm.playerGoals.length,
-        filmCount: goalsFilm.watchedFilm.length,
-        matchNotesCount: matchCtx.matchNotes.length,
-        hasMatchStats: Boolean(matchCtx.matchStatsSummary)
-      });
-    }
-    modal.classList.add('open');
-  };
-
-  if (openBtn) {
-    openBtn.onclick = () => openModalWithContext();
+      const ctxBox = document.getElementById('aiSynthContextSummary');
+      if (ctxBox) {
+        ctxBox.innerHTML = renderAiContextSummaryHtml({
+          docTitle: docTh?.title,
+          gapLabels: sqGaps.gapLabels,
+          drillCount: ctx.getDrillLibrary().filter(hasVisibleDrillContent).length,
+          goalsCount: goalsFilm.playerGoals.length,
+          filmCount: goalsFilm.watchedFilm.length
+        });
+      }
+      modal.classList.add('open');
+    };
   }
-  const onMatchEvent = (ev: Event) => {
-    const detail = (ev as CustomEvent).detail || {};
-    openModalWithContext({
-      themeHint: String(detail.themeHint || ''),
-      matchNotes: Array.isArray(detail.matchNotes) ? detail.matchNotes : [],
-      matchStatsSummary: String(detail.matchStatsSummary || '')
-    });
-  };
-  window.addEventListener('afc:build-ai-from-match', onMatchEvent);
 
   if (runBtn) {
     runBtn.onclick = async () => {
@@ -384,7 +312,7 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       const durVal = parseInt((document.getElementById('aiSynthDurationInput') as HTMLInputElement | null)?.value || '90', 10) || 90;
       if (!themeVal) return ctx.showToast('Enter a Tactical or Technical Theme first.');
 
-      const { docTh, sqGaps, goalsFilm, matchCtx } = gatherContext();
+      const { docTh, sqGaps, goalsFilm } = gatherContext();
       const candidateDrills = (Array.isArray(ctx.getDrillLibrary()) ? ctx.getDrillLibrary() : [])
         .filter(hasVisibleDrillContent)
         .slice(0, 75)
@@ -402,7 +330,7 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
       runBtn.textContent = 'Synthesizing Session...';
       if (applyBtn) applyBtn.style.display = 'none';
       if (resultArea) {
-        resultArea.innerHTML = '<div style="padding:18px;text-align:center;color:#1e4e8c;font-weight:700;">Consulting Match Notes, Goals, Film &amp; Ambassadors FC Drill Library...</div>';
+        resultArea.innerHTML = '<div style="padding:18px;text-align:center;color:#1e4e8c;font-weight:700;">Consulting Goals, Film &amp; Ambassadors FC Drill Library...</div>';
       }
 
       try {
@@ -415,8 +343,6 @@ export function bindAiSynthModalHandlers(ctx: AiSynthModalContext): () => void {
           squadGaps: sqGaps.gapLabels,
           playerGoals: goalsFilm.playerGoals,
           watchedFilm: goalsFilm.watchedFilm,
-          matchNotes: matchCtx.matchNotes,
-          matchStatsSummary: matchCtx.matchStatsSummary,
           candidateDrills
         });
         latestPlan = plan;

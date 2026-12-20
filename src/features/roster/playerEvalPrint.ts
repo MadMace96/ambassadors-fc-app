@@ -647,9 +647,7 @@ export function printPlayerFeedbackHandout(params: {
       '</ul>'
     : '<div style="font-size:0.78rem;color:#64748b;">No season development goals set yet.</div>';
 
-  const recentNotes = (player.feedbackLog || [])
-    .filter((fb: Record<string, any>) => fb?.visibility !== 'private')
-    .slice(0, 4);
+  const recentNotes = (player.feedbackLog || []).slice(0, 4);
   const notesHtml = recentNotes.length
     ? recentNotes
         .map(

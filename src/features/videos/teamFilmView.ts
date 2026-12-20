@@ -1,12 +1,14 @@
-import type { PlayerRecord, PublishNotificationInput, TeamFilmLinkRecord } from '../../shared/contracts.ts';
+import type { PlayerRecord, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 import { isEmbeddableVideoSource, sanitizeExternalHttpUrl } from '../../shared/utils/media.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
 import { notifyTargetedPlayer } from '../governance/notificationFilter.ts';
 import { syncFilmSubTabsView, type ClubHubSubTab } from './clubHubSubTabs.ts';
 import { renderVideoLibraryView } from './libraryView.ts';
-import { filterTeamLinksForPlayer, getPositionScopedVideosForPlayer, resolveMatchedRosterPlayerForVideos } from './positionVideoFilter.ts';
-
-const TEAM_FILM_CATEGORIES = ['Team Film', 'Match Review', 'Personal Review'];
+import { getPositionScopedVideosForPlayer, resolveMatchedRosterPlayerForVideos } from './positionVideoFilter.ts';
+import {
+  normalizeTeamFilmCategory, resolveMatchedRosterName, scopeTeamFilmLinks,
+  TEAM_FILM_CATEGORIES, type TeamFilmLibraryContext
+} from './teamFilmHelpers.ts';
 
 let editingLinkId: string | null = null;
 let searchQuery = '';
@@ -15,53 +17,7 @@ let myClipsOnly = false;
 let myClipsAutoKey = '';
 let lastRenderedTeamName = '';
 
-function normalizeTeamFilmCategory(raw?: string): string {
-  const clean = String(raw || '').trim();
-  const lower = clean.toLowerCase();
-  if (!lower || lower === 'team film' || lower === 'training clip') return 'Team Film';
-  if (lower === 'match review' || lower === 'match film') return 'Match Review';
-  if (lower === 'personal review' || lower === '1-on-1 feedback') return 'Personal Review';
-  return clean;
-}
-
-function scopeTeamFilmLinks(links: TeamFilmLinkRecord[] | null | undefined, activeTeamName: string): TeamFilmLinkRecord[] {
-  const arr = Array.isArray(links) ? links : [];
-  const teamNorm = String(activeTeamName || '').trim().toLowerCase();
-  if (!teamNorm) return arr;
-  return arr.filter(link => {
-    if (!link) return false;
-    const linkTeamNorm = String(link.teamName || '').trim().toLowerCase();
-    return !linkTeamNorm || linkTeamNorm === teamNorm;
-  });
-}
-
-export interface TeamFilmLibraryContext {
-  activeTeamName: string;
-  userTeams: string[];
-  currentUser: Record<string, any> | null;
-  currentUserRole: string;
-  rosterPlayers: PlayerRecord[];
-  teamFilmLinks: TeamFilmLinkRecord[];
-  deletedTeamFilmIds: Record<string, number>;
-  userAccessRegistry?: Record<string, any>;
-  publishActivityNotification?: (input: PublishNotificationInput) => void;
-  onSelectTeam: (teamName: string) => void;
-  onMoveLinkToTeam?: (link: TeamFilmLinkRecord, targetTeamName: string, fromTeamName: string) => Promise<void> | void;
-  onPersistTeamState: () => Promise<void> | void;
-  onRefreshFilmTab: () => void;
-  openVideoItemInModal: (item: Record<string, any>) => void;
-  openCustomConfirmModal: (opts: {
-    title?: string;
-    message?: string;
-    confirmBtnClass?: string;
-    confirmLabel?: string;
-    onConfirm?: () => void;
-  }) => void;
-  copyTextToClipboard: (text: string) => void;
-  showToast: (msg: string, opts?: { kind?: 'error' | 'warning' | 'info' }) => void;
-}
-
-export type { ClubHubSubTab };
+export type { ClubHubSubTab, TeamFilmLibraryContext };
 
 export interface FilmWorkspaceContext extends TeamFilmLibraryContext {
   activeFilmSubTab: ClubHubSubTab;
@@ -246,12 +202,9 @@ export function renderTeamFilmLibraryView(ctx: TeamFilmLibraryContext): void {
 
   const isPlayerView = ctx.currentUserRole === 'Player';
   const hasTeam = Boolean(ctx.activeTeamName);
-  const rawLinks = scopeTeamFilmLinks(ctx.teamFilmLinks, ctx.activeTeamName);
-  const matchedPlayerName = isPlayerView
-    ? resolveMatchedRosterPlayerForVideos(ctx.currentUser, ctx.rosterPlayers, ctx.userAccessRegistry).playerName
-    : '';
-  const links = isPlayerView ? filterTeamLinksForPlayer(rawLinks, matchedPlayerName) : rawLinks;
-  const autoKey = (String(ctx.currentUser?.email || '') + '|' + matchedPlayerName + '|' + ctx.activeTeamName).toLowerCase();
+  const links = scopeTeamFilmLinks(ctx.teamFilmLinks, ctx.activeTeamName);
+  const matchedPlayerName = isPlayerView ? resolveMatchedRosterName(ctx.currentUser, ctx.rosterPlayers) : '';
+  const autoKey = (String(ctx.currentUser?.email || '') + '|' + ctx.activeTeamName).toLowerCase();
   if (isPlayerView && autoKey !== myClipsAutoKey) {
     myClipsAutoKey = autoKey;
     myClipsOnly = Boolean(
@@ -497,15 +450,11 @@ export function renderFilmWorkspaceView(ctx: FilmWorkspaceContext): void {
           playerName: matchedForCount.playerName
         }).length
       : ctx.videoLibrary.length;
-  const teamCount =
-    ctx.currentUserRole === 'Player' && matchedForCount
-      ? filterTeamLinksForPlayer(scopedLinks, matchedForCount.playerName).length
-      : scopedLinks.length;
   syncFilmSubTabsView({
     activeSubTab: activeSub,
     canAccessDrills: canDrills,
     clubCount,
-    teamCount,
+    teamCount: scopedLinks.length,
     drillsCount: typeof ctx.drillsCount === 'number' ? ctx.drillsCount : ctx.drillLibrary.length,
     onSelectSubTab: tab => {
       ctx.setActiveFilmSubTab(tab);

@@ -1,5 +1,4 @@
 import { closeTransientOverlayModals } from './topBarContextUi.ts';
-import { loadLastGamedaySubpage, saveLastGamedaySubpage } from '../../core/routePersistence.ts';
 import { bindGamedaySwipeNavigation } from './gamedaySwipeNav.ts';
 
 export interface StickyBarPopoverHandlersOptions {
@@ -9,6 +8,14 @@ export interface StickyBarPopoverHandlersOptions {
 }
 
 const GAMEDAY_SUBPAGE_LABELS: Record<string, string> = {
+  lineup: 'Lineup & Pitch',
+  subs: 'Sub Rotation',
+  notes: 'Coaching Notes',
+  stats: 'Live Stats',
+  attendance: 'Attendance'
+};
+
+const GAMEDAY_DROPDOWN_LABELS: Record<string, string> = {
   lineup: 'Gameday Lineup',
   stats: 'Live Stats',
   notes: 'Coaching Notes'
@@ -25,7 +32,7 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
   }
 
   document.querySelectorAll<HTMLElement>(
-    '#stickyGamedayDesktopPages [data-gameday-page="notes"], #gdSubtabDropdownMenu [data-gameday-page="notes"]'
+    '#stickyGamedayDesktopPages [data-gameday-page="notes"], #stickyGamedayPagesMenu [data-gameday-page="notes"], #gdSubtabDropdownMenu [data-gameday-page="notes"]'
   ).forEach(el => {
     el.style.display = isTeamManager ? 'none' : '';
     el.hidden = isTeamManager;
@@ -38,10 +45,24 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
   }
 
   document.querySelectorAll<HTMLElement>(
-    '#stickyGamedayDesktopPages [data-gameday-page="stats"], #gdSubtabDropdownMenu [data-gameday-page="stats"]'
+    '#stickyGamedayDesktopPages [data-gameday-page="stats"], #stickyGamedayPagesMenu [data-gameday-page="stats"]'
   ).forEach(el => {
     el.style.order = isTeamManager ? '-1' : '';
   });
+
+  const sheetSub = document.querySelector('#stickyGamedayPagesSheet .sticky-sheet-sub');
+  if (sheetSub) {
+    sheetSub.textContent = isTeamManager
+      ? 'Switch between live stats, lineup, sub rotation, and attendance.'
+      : 'Switch between lineup, sub rotation, notes, live stats, and attendance.';
+  }
+
+  const actionsSheetSub = document.querySelector('#stickyGamedayActionsSheet .sticky-sheet-sub');
+  if (actionsSheetSub) {
+    actionsSheetSub.textContent = isTeamManager
+      ? 'Save your tracked live match stats and score.'
+      : 'Save your match details and lineups, or delete this game from the schedule.';
+  }
 
   // Keep #gameTeamSelect enabled so Team Managers assigned to multiple squads can switch teams.
   ['gameOpponentInput', 'gameDateInput', 'gameTimeInput', 'gameLocationInput'].forEach(id => {
@@ -80,11 +101,12 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
 
   const delGameBtn = document.getElementById('deleteCurrentGameBtn') as HTMLElement | null;
   if (delGameBtn) {
-    delGameBtn.style.display = isTeamManager ? 'none' : 'inline-flex';
+    delGameBtn.style.display = isTeamManager ? 'none' : 'flex';
   }
 
   const currentActive =
     document.querySelector('.gameday-subpage-panel.active')?.getAttribute('data-gameday-panel') ||
+    document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active')?.getAttribute('data-gameday-page') ||
     'lineup';
 
   if (isTeamManager && (enteringTM || currentActive === 'notes')) {
@@ -96,34 +118,39 @@ export function syncGamedaySubpageRoleAccess(isTeamManager: boolean): void {
 
 export function setActiveGamedaySubpage(rawPageKey: string): void {
   if (typeof document === 'undefined') return;
-  const normalized = rawPageKey === 'subs' || rawPageKey === 'attendance' ? 'lineup' : rawPageKey;
-  let pageKey = GAMEDAY_SUBPAGE_LABELS[normalized] ? normalized : gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup';
+  let pageKey = GAMEDAY_SUBPAGE_LABELS[rawPageKey] ? rawPageKey : gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup';
   if (gamedaySubpagesRestrictedForTM && pageKey === 'notes') {
     pageKey = 'stats';
   }
-  saveLastGamedaySubpage(pageKey);
 
   document.querySelectorAll<HTMLElement>('.gameday-subpage-panel').forEach(panel => {
     panel.classList.toggle('active', panel.getAttribute('data-gameday-panel') === pageKey);
   });
 
-  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page], #gdSubtabDropdownMenu [data-gameday-page]').forEach(btn => {
+  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu .sticky-up-menu-item').forEach(item => {
+    item.classList.toggle('active', item.getAttribute('data-gameday-page') === pageKey);
+  });
+  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page]').forEach(btn => {
     const isMatch = btn.getAttribute('data-gameday-page') === pageKey;
     btn.classList.toggle('active', isMatch);
     btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
   });
 
-  const gdDropLabel = document.getElementById('gdSubtabDropdownLabel');
-  if (gdDropLabel) {
-    gdDropLabel.textContent = GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Gameday Lineup';
+  const pagesTrigger = document.getElementById('stickyGamedayPagesBtn');
+  if (pagesTrigger) {
+    pagesTrigger.innerHTML =
+      '<span class="sticky-hide-mobile">Page: </span>' + (GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Lineup & Pitch') + ' &#9662;';
   }
-}
 
-function setGamedayDropdownOpen(open: boolean): void {
-  const trigger = document.getElementById('gdSubtabDropdownTrigger');
-  const menu = document.getElementById('gdSubtabDropdownMenu');
-  if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (menu) menu.hidden = !open;
+  document.querySelectorAll<HTMLElement>('#gdSubtabDropdownMenu [data-gameday-page]').forEach(btn => {
+    const isMatch = btn.getAttribute('data-gameday-page') === pageKey;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+  const dropdownLabel = document.getElementById('gdSubtabDropdownLabel');
+  if (dropdownLabel) {
+    dropdownLabel.textContent = GAMEDAY_DROPDOWN_LABELS[pageKey] || GAMEDAY_SUBPAGE_LABELS[pageKey] || 'Gameday Lineup';
+  }
 }
 
 export function closeAllStickyUpMenus(): void {
@@ -135,7 +162,6 @@ export function closeAllStickyUpMenus(): void {
   document.querySelectorAll('.sticky-menu-trigger[aria-expanded="true"], #stickyBuilderMoreBtn[aria-expanded="true"], #topBarAttTallyBtn[aria-expanded="true"]').forEach(btn => {
     btn.setAttribute('aria-expanded', 'false');
   });
-  setGamedayDropdownOpen(false);
 }
 
 export function isPlayerProfileViewOpen(): boolean {
@@ -188,6 +214,9 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
 
   wireSheetToggle('topBarMenuBtn', 'topBarMenuSheet');
   wireSheetToggle('stickyBuilderEditSessionBtn', 'stickyEditSessionSheet');
+  wireSheetToggle('stickyGamedayPagesBtn', 'stickyGamedayPagesSheet');
+  wireSheetToggle('gamedayActionsTriggerBtn', 'stickyGamedayActionsSheet');
+  wireSheetToggle('stickyRosterActionsBtn', 'stickyRosterActionsSheet');
   wireSheetToggle(null, 'stickyAddPlayerSheet');
 
   const controlsScroller = document.querySelector('.sticky-action-controls');
@@ -207,34 +236,42 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     });
   }
 
-  document.querySelectorAll<HTMLElement>('#stickyGamedayDesktopPages [data-gameday-page], #gdSubtabDropdownMenu [data-gameday-page]').forEach(el => {
-    el.addEventListener('click', () => {
-      const pageKey = el.getAttribute('data-gameday-page') || 'lineup';
-      setGamedayDropdownOpen(false);
-      setActiveGamedaySubpage(pageKey);
-    });
-  });
-
-  const gdDropTrigger = document.getElementById('gdSubtabDropdownTrigger');
-  const gdDropMenu = document.getElementById('gdSubtabDropdownMenu');
-  if (gdDropTrigger && gdDropMenu) {
-    gdDropTrigger.addEventListener('click', e => {
+  const gdDropdownTrigger = document.getElementById('gdSubtabDropdownTrigger');
+  const gdDropdownMenu = document.getElementById('gdSubtabDropdownMenu') as HTMLElement | null;
+  const setGdDropdownOpen = (open: boolean) => {
+    if (!gdDropdownTrigger || !gdDropdownMenu) return;
+    gdDropdownMenu.hidden = !open;
+    gdDropdownTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  if (gdDropdownTrigger && gdDropdownMenu) {
+    gdDropdownTrigger.addEventListener('click', e => {
       e.stopPropagation();
-      const willOpen = Boolean(gdDropMenu.hidden);
       closeAllStickyUpMenus();
-      setGamedayDropdownOpen(willOpen);
+      setGdDropdownOpen(Boolean(gdDropdownMenu.hidden));
     });
   }
 
-  const savedGdPage = loadLastGamedaySubpage();
-  setActiveGamedaySubpage(gamedaySubpagesRestrictedForTM && savedGdPage === 'notes' ? 'stats' : savedGdPage);
+  document.querySelectorAll<HTMLElement>('#stickyGamedayPagesMenu [data-gameday-page], #stickyGamedayDesktopPages [data-gameday-page], #gdSubtabDropdownMenu [data-gameday-page]').forEach(el => {
+    el.addEventListener('click', () => {
+      const pageKey = el.getAttribute('data-gameday-page') || 'lineup';
+      setActiveGamedaySubpage(pageKey);
+      setGdDropdownOpen(false);
+    });
+  });
 
   bindGamedaySwipeNavigation({
-    getAvailablePages: () => (gamedaySubpagesRestrictedForTM ? ['lineup', 'stats'] : ['lineup', 'stats', 'notes']),
+    getAvailablePages: () => (gamedaySubpagesRestrictedForTM ? ['stats', 'lineup'] : ['lineup', 'stats', 'notes']),
     getCurrentPage: () =>
-      document.querySelector('.gameday-subpage-panel.active')?.getAttribute('data-gameday-panel') || 'lineup',
-    setPage: pageKey => setActiveGamedaySubpage(pageKey)
+      document.querySelector('.gameday-subpage-panel.active')?.getAttribute('data-gameday-panel') ||
+      (gamedaySubpagesRestrictedForTM ? 'stats' : 'lineup'),
+    setPage: pageKey => {
+      setGdDropdownOpen(false);
+      setActiveGamedaySubpage(pageKey);
+    }
   });
+
+  const activeGdMenu = document.querySelector('#stickyGamedayPagesMenu .sticky-up-menu-item.active');
+  setActiveGamedaySubpage(activeGdMenu?.getAttribute('data-gameday-page') || 'lineup');
 
   const newBlankGameBtn = document.getElementById('newBlankGameBtn');
   if (newBlankGameBtn) {
@@ -294,9 +331,6 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     if (target && target.closest('#playerAttendanceModal .profile-subtab-btn')) {
       setTimeout(() => opts.updateStickyActionBar(), 0);
     }
-    if (gdDropMenu && !gdDropMenu.hidden && !target?.closest('#gdMobileSubtabDropdown')) {
-      setGamedayDropdownOpen(false);
-    }
     if (lineupActionsWrap && lineupActionsMenu && !lineupActionsMenu.hidden && !target?.closest('#gdLineupActionsWrap')) {
       setLineupActionsOpen(false);
     }
@@ -307,6 +341,9 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       !target?.closest('#gdAttendanceActionsWrap')
     ) {
       setAttendanceActionsOpen(false);
+    }
+    if (gdDropdownMenu && !gdDropdownMenu.hidden && !target?.closest('#gdMobileSubtabDropdown')) {
+      setGdDropdownOpen(false);
     }
   });
 
@@ -319,9 +356,9 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
         exampleModal.setAttribute('aria-hidden', 'true');
         return;
       }
-      if (gdDropMenu && !gdDropMenu.hidden) {
+      if (gdDropdownMenu && !gdDropdownMenu.hidden) {
         e.stopImmediatePropagation();
-        setGamedayDropdownOpen(false);
+        setGdDropdownOpen(false);
         return;
       }
       if (lineupActionsMenu && !lineupActionsMenu.hidden) {
@@ -426,7 +463,7 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
     if (e.target === exampleModal) setExampleModalOpen(false);
   });
 
-  const openAddPlayerSheet = (e: Event) => {
+  document.getElementById('rosterActionsAddPlayerBtn')?.addEventListener('click', e => {
     e.stopPropagation();
     closeTransientOverlayModals();
     closeAllStickyUpMenus();
@@ -436,9 +473,11 @@ export function bindStickyBarPopoverAndProxyHandlers(opts: StickyBarPopoverHandl
       sheet.setAttribute('aria-hidden', 'false');
       setAddPlayerSheetMode('single');
     }
-  };
-  document.getElementById('rosterInlineAddPlayerBtn')?.addEventListener('click', openAddPlayerSheet);
-  document.getElementById('rosterActionsAddPlayerBtn')?.addEventListener('click', openAddPlayerSheet);
+  });
+  document.getElementById('rosterActionsLoadSummaryBtn')?.addEventListener('click', () => {
+    closeAllStickyUpMenus();
+  });
+  document.getElementById('openSeasonManagerModalBtn')?.addEventListener('click', closeTransientOverlayModals);
 
   const profileModalEl = document.getElementById('playerAttendanceModal');
   if (profileModalEl && typeof MutationObserver !== 'undefined') {

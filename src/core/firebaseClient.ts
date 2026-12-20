@@ -29,21 +29,28 @@ export function initFirebaseClient(initialOffline: boolean): FirebaseClientHandl
         try {
           db.settings({
             experimentalAutoDetectLongPolling: true,
-            useFetchStreams: supportsStreams
+            useFetchStreams: supportsStreams,
+            merge: true
           });
-        } catch (settingsErr) {
+        } catch {
           try {
-            db.settings({ experimentalAutoDetectLongPolling: true });
-          } catch {}
+            db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+          } catch (fallbackErr) {
+            console.warn('[firebase] Could not apply Firestore settings:', fallbackErr);
+          }
         }
       }
       if (db && initialOffline && typeof db.disableNetwork === 'function') {
         try {
-          db.disableNetwork().catch(() => {});
-        } catch (netErr) {}
+          db.disableNetwork().catch(() => { /* network already offline */ });
+        } catch (netErr) {
+          console.warn('[firebase] Could not disable Firestore network:', netErr);
+        }
       }
     }
-  } catch (e) {}
+  } catch (err) {
+    console.warn('[firebase] Client initialization failed:', err);
+  }
 
   return { app, auth, db };
 }
@@ -146,8 +153,10 @@ export function bindCloudNetworkListeners(ctx: NetworkListenersContext): void {
     const db = ctx.getDb();
     if (db && typeof db.disableNetwork === 'function') {
       try {
-        db.disableNetwork().catch(() => {});
-      } catch (e) {}
+        db.disableNetwork().catch(() => { /* ignore offline transition rejection */ });
+      } catch (err) {
+        console.warn('[firebase] disableNetwork error:', err);
+      }
     }
     ctx.setLastCloudSyncError('Device is offline — changes saved locally');
     ctx.refreshSyncQueueCount();
@@ -158,8 +167,10 @@ export function bindCloudNetworkListeners(ctx: NetworkListenersContext): void {
     const db = ctx.getDb();
     if (db && typeof db.enableNetwork === 'function') {
       try {
-        db.enableNetwork().catch(() => {});
-      } catch (e) {}
+        db.enableNetwork().catch(() => { /* ignore online transition rejection */ });
+      } catch (err) {
+        console.warn('[firebase] enableNetwork error:', err);
+      }
     }
     ctx.setCloudSyncBadge('syncing', 'Syncing...');
     ctx.flushOfflineSyncQueue()

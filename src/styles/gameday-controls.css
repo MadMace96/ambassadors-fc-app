@@ -87,12 +87,15 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
 }
 .gd-shape-picker {
+  flex: 1 1 190px;
   width: auto;
-  flex: 0 0 auto;
+  min-width: 185px;
+  max-width: 268px;
   height: 36px;
   box-sizing: border-box;
   justify-content: space-between;
@@ -103,9 +106,9 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   flex-shrink: 0;
 }
 .gd-shape-picker select {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  width: auto;
+  width: 100%;
 }
 #toggleOpponentOverlayBtn {
   padding: 3px 8px;
@@ -114,11 +117,21 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   flex-shrink: 0;
   white-space: nowrap;
 }
+.gd-actions-pair {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
 .gd-whole-screen-btn {
   width: auto;
   flex: 0 0 auto;
   height: 36px;
-  padding: 0 14px;
+  min-height: 36px;
+  padding: 0 12px;
   box-sizing: border-box;
   justify-content: center;
   white-space: nowrap;
@@ -144,14 +157,58 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
     width: 100%;
     flex-direction: column;
     align-items: stretch;
+    justify-content: flex-start;
     gap: 8px;
   }
-  .gd-shape-picker,
+  .gd-shape-picker {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: 38px;
+    flex: none;
+  }
+  .gd-actions-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
   .gd-whole-screen-btn {
     width: 100%;
     min-width: 0;
-    height: 38px;
+    height: 44px;
+    min-height: 44px;
   }
+}
+html.mobile-preview-frame .gd-lineup-card-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+html.mobile-preview-frame .gd-shape-controls-group {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+html.mobile-preview-frame .gd-shape-picker {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: none;
+}
+html.mobile-preview-frame .gd-actions-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 8px;
+}
+html.mobile-preview-frame .gd-whole-screen-btn {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
 }
 
 /* Constrain Game Day bench bars & tactical pitch strictly within viewport width */
@@ -253,13 +310,11 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
 }
 .scrimmage-large-body.is-gameday-layout {
   grid-template-columns: minmax(0, 1fr) clamp(210px, 34vw, 340px);
-  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
   flex: 1;
   min-height: 0;
   height: 100%;
-  overflow: hidden;
 }
 .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage {
   padding: 5px;
@@ -317,16 +372,9 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  overscroll-behavior-y: contain;
-  cursor: grab;
-  padding-right: 2px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.lf-gd-sidebar-scroll > * {
-  flex-shrink: 0;
 }
 .lf-gd-roster-cards {
   display: flex;
@@ -342,7 +390,7 @@ body.large-field-fullbleed #bottomPrimaryNavBar {
   min-height: 34px;
   padding: 5px 9px;
   font-size: 0.78rem;
-  cursor: grab;
+  cursor: pointer;
 }
 .lf-gd-card-name-wrap {
   display: flex;
@@ -435,16 +483,8 @@ html[data-resolved-theme="dark"] .lf-gd-pane-hint { color: var(--dark-text-muted
     padding: 2px 7px;
     font-size: 0.68rem;
   }
-  .lf-gd-hdr-select {
-    height: 26px;
-    font-size: 0.68rem;
-    padding: 1px 5px;
-    max-width: 105px;
-  }
-  .scrimmage-large-body.is-gameday-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 300px);
-    gap: 6px;
-  }
+  .lf-gd-hdr-select { height: 26px; font-size: 0.68rem; padding: 1px 5px; max-width: 105px; }
+  .scrimmage-large-body.is-gameday-layout { grid-template-columns: minmax(0, 1fr) clamp(195px, 34vw, 300px); gap: 6px; }
   .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage { padding: 3px; }
   .scrimmage-large-modal-box.is-gameday-mode .scrimmage-large-pitch-stage .tactical-pitch .pitch-token {
     padding: 2px 6px;

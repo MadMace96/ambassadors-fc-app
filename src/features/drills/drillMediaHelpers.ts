@@ -1,3 +1,4 @@
+import { apiAuthFetch } from '../../core/apiAuthFetch.ts';
 import type { DrillRecord } from '../../shared/contracts.ts';
 import {
   deriveChannelLabelFromUrl,
@@ -132,7 +133,7 @@ export async function fetchDrillMediaMeta(rawUrl: string): Promise<Record<string
   const safe = sanitizeExternalHttpUrl(rawUrl);
   if (!safe) return null;
   try {
-    const resp = await fetch('/api/media-meta?url=' + encodeURIComponent(safe));
+    const resp = await apiAuthFetch('/api/media-meta?url=' + encodeURIComponent(safe));
     if (!resp.ok) return null;
     const data = await resp.json();
     if (!data || !data.ok) return null;

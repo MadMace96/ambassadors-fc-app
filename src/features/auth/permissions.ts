@@ -3,13 +3,7 @@ import { generateUniqueInviteToken, getBaseAppUrl, getLocalTodayIso } from '../.
 
 export const ADMIN_VIEW_MODE_STORAGE_KEY = 'afc_admin_view_mode_prefs';
 
-export const ADMIN_PREVIEW_ROLES = [
-  'Club Admin',
-  'Head Coach',
-  'Assistant Coach',
-  'Team Manager',
-  'Player'
-] as const;
+export const ADMIN_PREVIEW_ROLES = ['Club Admin', 'Head Coach', 'Assistant Coach', 'Team Manager', 'Player'] as const;
 
 export type AdminPreviewRole = (typeof ADMIN_PREVIEW_ROLES)[number];
 
@@ -42,44 +36,22 @@ export interface PermissionsRegistryContext {
 
 export function ensureInviteToken(inviteRecord: Record<string, any> | null | undefined): string {
   if (!inviteRecord || typeof inviteRecord !== 'object') return '';
-  if (!inviteRecord.inviteToken) {
-    inviteRecord.inviteToken = generateUniqueInviteToken();
-  }
+  if (!inviteRecord.inviteToken) inviteRecord.inviteToken = generateUniqueInviteToken();
   return String(inviteRecord.inviteToken);
 }
 
 export function getInviteTeamsArray(inv: Record<string, any> | null | undefined): string[] {
   if (!inv) return [];
   if (Array.isArray(inv.teams) && inv.teams.length > 0) return inv.teams;
-  if (inv.team) return [inv.team];
-  return [];
+  return inv.team ? [inv.team] : [];
 }
 
-export function buildSmartRegistrationInviteUrl(
-  inviteRecord: Record<string, any>,
-  clubTeamsRegistry: Array<Record<string, any>>,
-  configuredPublicUrl?: string
-): string {
+export function buildSmartRegistrationInviteUrl(inviteRecord: Record<string, any>, clubTeamsRegistry: Array<Record<string, any>>, configuredPublicUrl?: string): string {
   const baseUrl = getBaseAppUrl(configuredPublicUrl);
   const token = ensureInviteToken(inviteRecord);
-  const teamsList =
-    Array.isArray(inviteRecord.teams) && inviteRecord.teams.length > 0
-      ? inviteRecord.teams
-      : inviteRecord.team
-        ? [inviteRecord.team]
-        : [];
-
-  const resolvedTeamNames = teamsList.includes('ALL_TEAMS')
-    ? clubTeamsRegistry.map(t => t.name)
-    : teamsList;
-
-  const joinCodes = resolvedTeamNames
-    .map((tName: string) => {
-      const found = clubTeamsRegistry.find(ct => ct.name === tName);
-      return found ? found.code : '';
-    })
-    .filter(Boolean);
-
+  const teamsList = getInviteTeamsArray(inviteRecord);
+  const resolvedTeamNames = teamsList.includes('ALL_TEAMS') ? clubTeamsRegistry.map(t => t.name) : teamsList;
+  const joinCodes = resolvedTeamNames.map((tName: string) => clubTeamsRegistry.find(ct => ct.name === tName)?.code || '').filter(Boolean);
   const params = new URLSearchParams();
   params.set('mode', 'register');
   if (inviteRecord.email) params.set('email', inviteRecord.email);
@@ -90,19 +62,11 @@ export function buildSmartRegistrationInviteUrl(
   return baseUrl + '?' + params.toString();
 }
 
-export function isInviteTokenRevoked(
-  token: string,
-  clubSecuritySettings: Record<string, any>,
-  coachInvitesRegistry: Array<Record<string, any>>
-): boolean {
+export function isInviteTokenRevoked(token: string, clubSecuritySettings: Record<string, any>, coachInvitesRegistry: Array<Record<string, any>>): boolean {
   const clean = String(token || '').trim().toUpperCase();
   if (!clean) return false;
-  if (Array.isArray(clubSecuritySettings.revokedTokens) && clubSecuritySettings.revokedTokens.includes(clean)) {
-    return true;
-  }
-  return coachInvitesRegistry.some(
-    inv => String(inv.inviteToken || '').trim().toUpperCase() === clean && Boolean(inv.revoked)
-  );
+  if (Array.isArray(clubSecuritySettings.revokedTokens) && clubSecuritySettings.revokedTokens.includes(clean)) return true;
+  return coachInvitesRegistry.some(inv => String(inv.inviteToken || '').trim().toUpperCase() === clean && Boolean(inv.revoked));
 }
 
 export function revokeInviteToken(token: string, clubSecuritySettings: Record<string, any>): void {
@@ -290,7 +254,7 @@ export function computeUserPermissions(
   const isBaseAdmin = isPrimaryAdminEmail || rawRole === 'Club Admin';
 
   const applyAdminPreview =
-    isBaseAdmin &&
+    isPrimaryAdminEmail &&
     !options?.skipAdminPreview &&
     (!ctx.activeUserEmail || ctx.activeUserEmail.trim().toLowerCase() === cleanEmail);
 

@@ -1,8 +1,9 @@
 import type { Express } from 'express';
+import { requireFirebaseAuth } from './firebaseAuthGuard.ts';
 import { detectLoginProtectedResponse, safeFetchPublicText } from './urlSafety.ts';
 
 export function registerCalendarProxyRoutes(app: Express) {
-  app.get('/api/fetch-calendar', async (req, res) => {
+  app.get('/api/fetch-calendar', requireFirebaseAuth, async (req, res) => {
     const rawParam = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawParam) {
       res.status(400).json({ ok: false, error: 'Missing url parameter.' });

@@ -1,9 +1,10 @@
 import type { Express } from 'express';
 import { collectYoutubeLinks, decodeXmlEntities, type ImportedLinkItem } from './bulkImportYoutube.ts';
+import { requireFirebaseAuth } from './firebaseAuthGuard.ts';
 import { assertSafePublicHttpUrl, detectLoginProtectedResponse, safeFetchPublicText } from './urlSafety.ts';
 
 export function registerBulkImportRoutes(app: Express) {
-  app.get('/api/bulk-import-links', async (req, res) => {
+  app.get('/api/bulk-import-links', requireFirebaseAuth, async (req, res) => {
     const rawParam = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawParam) {
       res.status(400).json({ ok: false, error: 'Missing url parameter.' });
@@ -101,7 +102,9 @@ export function registerBulkImportRoutes(app: Express) {
             const u = new URL(href);
             const q = u.searchParams.get('q');
             if (q) href = q;
-          } catch {}
+          } catch {
+            // Keep raw href when redirect wrapper URL cannot be parsed.
+          }
         }
         addWebLink(href, am[2]);
       }

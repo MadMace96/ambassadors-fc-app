@@ -3,7 +3,6 @@ import { EVAL_WINDOW_META } from '../../shared/constants.ts';
 import {
   countEvaluationRatedFields,
   createBlankEvaluationWindow,
-  getFitnessStatusLabel,
   isTrainOnlyPlayer,
   isTrainOnlyPositionToken,
   normalizePlayerAttendanceModel,
@@ -15,7 +14,12 @@ import { canManageDepthChart, normalizePositionTagList, readDepthRankingsFromDom
 import { getPlayerAttendanceStats } from './playerAttendance.ts';
 import { mountPositionMultiSelectDropdown } from './positionMultiSelect.ts';
 import { applyProfileInitialSectionState, bindPlayerAttendanceSheetForProfile } from './playerAttendanceSheet.ts';
-import { renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
+import { printPlayerFeedbackHandout, renderPlayerEvalWorkspaceBody } from './playerEvalPrint.ts';
+import {
+  applyPlayerProfileRolePermissions,
+  refreshPlayerProfileHeaderDom,
+  updatePlayerDobHintEl
+} from './playerProfileModalChrome.ts';
 import { bindAndRenderPlayerIdpTab } from './playerProfileIdpTab.ts';
 import { bindAndRenderPlayerFeedbackAndAttendanceTabs } from './playerProfileLogsTab.ts';
 import { bindAndRenderPlayerVeoClipsTab, populatePlayerVeoSkillSuggestions } from './playerProfileVeoTab.ts';
@@ -26,7 +30,6 @@ export interface PlayerProfileModalContext {
   focusFieldId?: string;
   returnTab?: string;
   rosterPlayers: Array<Record<string, any>>;
-  savedGames?: Array<Record<string, any>>;
   drillLibrary: Array<Record<string, any>>;
   activeTeamName: string;
   currentUser: Record<string, any> | null;
@@ -108,73 +111,7 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   onStateSync(playerIdx, initialTab || (isPlayerRole ? 'idp' : 'profile'));
 
   const stats = getPlayerAttendanceStats(player);
-  const nameEl = document.getElementById('playerAttModalName');
-  const badgeEl = document.getElementById('playerAttModalTeamBadge');
-  const posEl = document.getElementById('playerAttModalPositions');
-  const fitBadgeEl = document.getElementById('playerProfileFitnessBadge');
-  const footBadgeEl = document.getElementById('playerProfileFootBadge');
-  const fbCountEl = document.getElementById('playerProfileFeedbackCount');
-  const attChipEl = document.getElementById('playerProfileAttRateChip');
-  const revCountEl = document.getElementById('playerProfileReviewsCount');
-  const veoCountEl = document.getElementById('playerProfileVeoCount');
-
-  const refreshModalHeader = () => {
-    if (badgeEl) badgeEl.textContent = activeTeamName || 'Team Roster';
-    if (nameEl) {
-      const shortLbl = formatPlayerShortName(player.name);
-      nameEl.textContent =
-        (player.jerseyNumber ? '#' + player.jerseyNumber + ' ' : '') +
-        player.name +
-        (shortLbl && shortLbl !== player.name ? ' (' + shortLbl + ')' : '');
-    }
-    if (posEl) {
-      const dobInfo = validateAndFormatDob(player.dob);
-      const dobStr = dobInfo.valid && dobInfo.formatted ? ' • DOB: ' + dobInfo.formatted : '';
-      const schoolStr = player.school ? ' • ' + String(player.school) : '';
-      const gradeStr = player.grade ? ' • Grade ' + String(player.grade) : '';
-      const trainOnlyStr = isTrainOnlyPlayer(player) ? ' • TRAIN ONLY' : '';
-      const cleanPos = Array.isArray(player.positions)
-        ? player.positions.filter((pos: string) => !isTrainOnlyPositionToken(pos))
-        : [];
-      posEl.textContent =
-        'Positions: ' +
-        (cleanPos.length ? cleanPos.join(', ') : 'Unassigned') +
-        ' • Rubric Role: ' +
-        (player.rubricRole || resolveRubricRoleFromPositions(cleanPos)) +
-        trainOnlyStr +
-        dobStr +
-        schoolStr +
-        gradeStr +
-        (player.fitnessNote ? ' • ' + player.fitnessNote : '');
-    }
-    if (fitBadgeEl) {
-      fitBadgeEl.className = 'fitness-pill fitness-' + (player.fitnessStatus || 'fit');
-      fitBadgeEl.textContent = getFitnessStatusLabel(player.fitnessStatus || 'fit');
-    }
-    if (footBadgeEl) {
-      if (player.preferredFoot) {
-        footBadgeEl.style.display = 'inline-block';
-        footBadgeEl.textContent = player.preferredFoot === 'Two-Footed' ? 'Two-Footed' : player.preferredFoot + '-Footed';
-      } else {
-        footBadgeEl.style.display = 'none';
-      }
-    }
-    if (fbCountEl) {
-      const fbAll = Array.isArray(player.feedbackLog) ? player.feedbackLog : [];
-      const fbVisible = isPlayerRole ? fbAll.filter((f: any) => f?.visibility !== 'private') : fbAll;
-      fbCountEl.textContent = String(fbVisible.length);
-    }
-    if (attChipEl) attChipEl.textContent = stats.total > 0 ? stats.rate + '%' : '—';
-    if (revCountEl) {
-      const ratedWindows = EVAL_WINDOW_META.filter(
-        w => countEvaluationRatedFields(player.evaluations && player.evaluations[w.id]) > 0
-      ).length;
-      revCountEl.textContent = ratedWindows + '/3';
-    }
-    if (veoCountEl) {
-      veoCountEl.textContent = String((player.veoClips || []).length);
-    }
-  };
+  const refreshModalHeader = () => refreshPlayerProfileHeaderDom(player, activeTeamName, stats);
   refreshModalHeader();
 
   const jerseyInp = document.getElementById('profileEditJerseyInput') as HTMLInputElement | null;
@@ -190,60 +127,23 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   const posInp = document.getElementById('profileEditPositionsInput') as HTMLInputElement | null;
   const posGrid = document.getElementById('profilePositionPickerGrid');
 
-  // Coach-only vs Player self-service profile permissions
-  const fitRow = document.getElementById('profileEditFitnessRow');
-  const fitNoteRow = document.getElementById('profileEditFitnessNoteRow');
-  const trainOnlyRow = document.getElementById('profileEditTrainOnlyRow');
-  const veoAddBox = document.getElementById('playerVeoAddClipBox');
-  const fbComposerBox = document.getElementById('playerFeedbackComposerBox');
-  const aiIdpBtn = document.getElementById('aiSynthesizePlayerIdpBtn');
-
   const saveProfileBtn = document.getElementById('savePlayerProfileDetailsBtn') as HTMLButtonElement | null;
-  const profileEditTabBtn = document.querySelector('#playerAttendanceModal .profile-subtab-btn[data-profile-tab="profile"]') as HTMLElement | null;
-
-  if (jerseyInp) {
-    jerseyInp.disabled = isPlayerRole;
-    jerseyInp.title = isPlayerRole ? 'Jersey # is assigned by your coach' : '';
-  }
-  if (nameInp) nameInp.disabled = isPlayerRole;
-  if (dobInp) dobInp.disabled = isPlayerRole;
-  if (schoolInp) schoolInp.disabled = isPlayerRole;
-  if (gradeInp) gradeInp.disabled = isPlayerRole;
-  if (footSel) footSel.disabled = isPlayerRole;
-  if (posInp) posInp.disabled = isPlayerRole;
-  if (saveProfileBtn) saveProfileBtn.style.display = isPlayerRole ? 'none' : 'inline-flex';
-  if (profileEditTabBtn) profileEditTabBtn.style.display = isPlayerRole ? 'none' : '';
-  if (fitRow) fitRow.style.display = isPlayerRole ? 'none' : 'block';
-  if (fitNoteRow) {
-    fitNoteRow.style.display =
-      isPlayerRole || (isTeamManager && !String(player.fitnessNote || '').trim()) ? 'none' : 'block';
-  }
-  if (fitNoteInp) {
-    fitNoteInp.disabled = isTeamManager;
-    fitNoteInp.readOnly = isTeamManager;
-    fitNoteInp.placeholder = isTeamManager
-      ? 'View only — coaches manage status notes'
-      : 'e.g. Ankle sprain — light non-contact, expected full go Oct 15';
-  }
-  if (trainOnlyRow) trainOnlyRow.style.display = isPlayerRole ? 'none' : 'flex';
-  if (veoAddBox) veoAddBox.style.display = isNotesReadOnly ? 'none' : 'flex';
-  if (fbComposerBox) fbComposerBox.style.display = isNotesReadOnly ? 'none' : 'flex';
-  if (aiIdpBtn) aiIdpBtn.style.display = isNotesReadOnly ? 'none' : 'inline-flex';
-
-  const updateRosterDobHint = (rawDob: string) => {
-    if (!dobHintEl) return;
-    const res = validateAndFormatDob(rawDob);
-    if (!res.valid) {
-      dobHintEl.className = 'profile-validation-hint is-error';
-      dobHintEl.textContent = res.error || 'Invalid Date of Birth';
-    } else if (res.formatted) {
-      dobHintEl.className = 'profile-validation-hint is-valid';
-      dobHintEl.textContent = res.formatted + (res.age !== null ? ' · Age ' + res.age : '');
-    } else {
-      dobHintEl.className = 'profile-validation-hint';
-      dobHintEl.textContent = '';
-    }
-  };
+  applyPlayerProfileRolePermissions({
+    player,
+    isPlayerRole,
+    isTeamManager,
+    isNotesReadOnly,
+    jerseyInp,
+    nameInp,
+    dobInp,
+    schoolInp,
+    gradeInp,
+    footSel,
+    fitNoteInp,
+    posInp,
+    saveProfileBtn
+  });
+  const updateRosterDobHint = (rawDob: string) => updatePlayerDobHintEl(dobHintEl, rawDob);
 
   if (jerseyInp) jerseyInp.value = player.jerseyNumber || '';
   if (nameInp) nameInp.value = player.name || '';
@@ -270,22 +170,11 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     id: 'profilePositionMultiSelectBtn',
     selected: initialPositions,
     disabled: isPlayerRole,
-    placeholder: 'Select primary & secondary positions...',
-    title: 'Primary & Secondary Positions',
+    placeholder: 'Select positions...',
+    title: 'Player Positions',
     onChange: nextPos => {
       if (posInp) posInp.value = nextPos.join(', ');
       renderPlayerDepthChartEditor({ player, positions: nextPos, currentUserRole });
-    },
-    onDone: finalPos => {
-      if (isPlayerRole) return;
-      const stamp = Date.now();
-      Object.assign(player, { positions: [...finalPos], positionsUpdatedAt: stamp, rubricRole: resolveRubricRoleFromPositions(finalPos), updatedAt: stamp });
-      if (posInp) posInp.value = finalPos.join(', ');
-      renderPlayerDepthChartEditor({ player, positions: finalPos, currentUserRole });
-      if (typeof syncPlayerToPermanentRegistry === 'function') syncPlayerToPermanentRegistry(player);
-      syncMasterRosterToGameDay(); persistCurrentTeamState({ immediate: true });
-      refreshModalHeader(); renderRoster(); renderGameRoster(); renderGamePitch();
-      showToast('Saved positions for ' + formatPlayerShortName(player.name) + (finalPos.length ? ': ' + finalPos.join(', ') : ' (Cleared)'));
     }
   });
   renderPlayerDepthChartEditor({ player, positions: initialPositions, currentUserRole });
@@ -349,12 +238,13 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
       const nextPos = getParsedPositions();
       player.name = nextName;
       player.dob = dobCheck.iso;
-      player.school = String(schoolInp ? schoolInp.value : '').trim();
-      player.grade = String(gradeInp ? gradeInp.value : '').trim();
+      player.school = schoolCheck.value;
+      if (schoolInp) schoolInp.value = schoolCheck.value;
+      player.grade = (gradeInp ? gradeInp.value : '').replace(/\s+/g, ' ').trim();
       player.jerseyNumber = nextJersey;
       player.positions = nextPos;
       if (posInp) posInp.value = nextPos.join(', ');
-      player.positionsUpdatedAt = player.updatedAt = Date.now();
+      player.updatedAt = Date.now();
       const resolvedRole = resolveRubricRoleFromPositions(player.positions);
       player.rubricRole = resolvedRole;
       if (player.evaluations && typeof player.evaluations === 'object') {
@@ -446,10 +336,15 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
     showToast
   });
   bindAndRenderPlayerFeedbackAndAttendanceTabs({
-    player, savedGames: ctx.savedGames, currentUser, currentUserRole, activeTeamName, userAccessRegistry, publishActivityNotification,
+    player, currentUser, activeTeamName, userAccessRegistry, publishActivityNotification,
     isReadOnlyForPlayer: isNotesReadOnly, stats, persistCurrentTeamState, renderRoster, openCustomPromptModal, showToast,
     reopenAttendanceTab: () => openPlayerProfileModalController({ ...ctx, initialTab: 'attendance', focusFieldId: undefined })
   });
+
+  const printBtn = document.getElementById('printPlayerProfileBtn');
+  if (printBtn) {
+    printBtn.onclick = () => printPlayerFeedbackHandout({ player, stats, activeEvalWindowTab, activeTeamName, clubBranding });
+  }
 
   bindPlayerAttendanceSheetForProfile({
     player,
@@ -466,10 +361,15 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
   document.querySelectorAll('.workspace-section').forEach(sec => sec.classList.remove('active'));
   modal.classList.add('active', 'open');
 
+  const closeBtn = document.getElementById('closePlayerAttModalBtn');
   const doneBtn = document.getElementById('donePlayerAttModalBtn');
-  if (doneBtn) {
-    doneBtn.innerHTML =
+  if (closeBtn) {
+    closeBtn.innerHTML =
       returnTab === 'profile' ? '&larr; Back to Profile' : returnTab === 'calendar' ? '&larr; Back to Calendar' : '&larr; Back to Roster';
+  }
+  if (doneBtn) {
+    doneBtn.textContent =
+      returnTab === 'profile' ? 'Done / Back to Profile' : returnTab === 'calendar' ? 'Done / Back to Calendar' : 'Done / Back to Roster';
   }
 
   const resetTopScroll = () => {

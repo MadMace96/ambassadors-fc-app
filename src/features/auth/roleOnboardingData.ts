@@ -450,7 +450,7 @@ export const ROLE_ONBOARDING_GUIDES: Record<RoleOnboardingKey, RoleOnboardingGui
         id: 'hc-dr-grid',
         tabLabel: 'Club Hub',
         stepLabel: 'Drill Cards',
-        pageName: 'Club Hub · Drill Cues & Sheet Sync',
+        pageName: 'Club Hub · Drill Cues & Library',
         previewTab: 'drills',
         targetSelectors: ['#drillLibraryGrid', '#drillLibraryContentCard'],
         headline: 'Coaching Points, Progressions & One-Click Add',

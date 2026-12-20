@@ -20,6 +20,7 @@
 @import "./v33-views.css";
 @import "./settings-revamp.css";
 @import "./settings-permissions.css";
+@import "./settings-onboarding-approvals.css";
 @import "./settings-team-dropdowns.css";
 @import "./settings-permissions-mobile.css";
 @import "./inbox.css";
@@ -47,3 +48,5 @@
 @import "./v49-subpages.css";
 @import "./roster-subtabs.css";
 @import "./gameday-sideline-touch.css";
+@import "./voice-popout.css";
+@import "./roster-stats.css";

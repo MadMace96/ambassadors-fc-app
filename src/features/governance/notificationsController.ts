@@ -111,7 +111,6 @@ export function getNotificationKindLabel(kind: ClubNotificationKind): { badgeCla
   if (kind === 'drill_posted') return { badgeClass: 'badge-emerald', label: 'New Drill' };
   if (kind === 'player_review_added') return { badgeClass: 'badge-emerald', label: 'Profile Review' };
   if (kind === 'player_film_posted') return { badgeClass: 'badge-navy', label: 'New Player Film' };
-  if (kind === 'video_watched') return { badgeClass: 'badge-emerald', label: 'Video Watched' };
   return { badgeClass: 'badge-navy', label: 'New Training' };
 }
 
@@ -246,8 +245,7 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
       target.entityType === 'player' ||
       target.kind === 'player_goals_updated' ||
       target.kind === 'player_review_added' ||
-      target.kind === 'player_film_posted' ||
-      target.kind === 'video_watched'
+      target.kind === 'player_film_posted'
     ) {
       const players = typeof ctx.getRosterPlayers === 'function' ? ctx.getRosterPlayers() : [];
       const eId = String(target.targetPlayerId || target.entityId || '').trim().toLowerCase();
@@ -259,13 +257,12 @@ export function initNotificationsModalController(ctx: NotificationsModalContext)
             (p.name && (String(p.name).trim().toLowerCase() === eId || (pName && String(p.name).trim().toLowerCase() === pName))))
       );
       const profileTab =
-        target.kind === 'player_film_posted' || target.kind === 'video_watched'
+        target.kind === 'player_film_posted'
           ? 'veo'
           : target.kind === 'player_review_added'
             ? (target.entityId === 'feedback' ? 'feedback' : 'reviews')
             : 'idp';
       if (idx >= 0 && typeof ctx.openPlayerProfileByIdx === 'function') ctx.openPlayerProfileByIdx(idx, profileTab);
-      else if (target.kind === 'video_watched' && typeof ctx.openFilmSubTab === 'function') ctx.openFilmSubTab('team');
       else ctx.switchTab(getRole() === 'Team Manager' || getRole() === 'Player' ? 'calendar' : 'roster');
       return;
     }

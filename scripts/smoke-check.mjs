@@ -26,13 +26,15 @@ for (const route of [
   'registerBulkImportRoutes',
   'registerPushRoutes',
   'registerCalendarProxyRoutes',
-  'registerDriveMediaRoutes'
+  'registerDriveMediaRoutes',
+  'registerSheetProxyRoutes'
 ]) {
   assert(serverRaw.includes(route), `server.ts is missing ${route}`);
 }
 
 // 3. Key feature markers present
-assert(constantsRaw.includes('Foul Committed') && constantsRaw.includes('Foul Won'), 'Stat categories missing fouls');
+const matchSummaryRaw = read('src/features/gameday/matchSummaryModal.ts');
+assert(matchSummaryRaw.includes('Foul Committed') && matchSummaryRaw.includes('Foul Won'), 'Stat categories missing fouls');
 assert(fs.existsSync(path.join(root, 'src/features/gameday/playerNameMatcher.ts')), 'Missing playerNameMatcher.ts');
 assert(fs.existsSync(path.join(root, 'src/features/gameday/offlineAudioCapture.ts')), 'Missing offlineAudioCapture.ts');
 

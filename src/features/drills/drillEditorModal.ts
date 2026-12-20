@@ -50,7 +50,7 @@ export function loadRecentDrillTagsMemory(): string[] {
   try {
     const storedRecentTags = JSON.parse(localStorage.getItem('afc_recent_drill_tags') || '[]');
     if (Array.isArray(storedRecentTags)) return storedRecentTags;
-  } catch {}
+  } catch { /* fall back to empty recent tag memory */ }
   return [];
 }
 
@@ -67,7 +67,7 @@ export function appendRecentDrillTagsMemory(current: string[], tagsList: string[
   const next = merged.slice(0, 10);
   try {
     localStorage.setItem('afc_recent_drill_tags', JSON.stringify(next));
-  } catch {}
+  } catch { /* ignore storage quota errors */ }
   return next;
 }
 

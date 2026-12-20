@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { requireFirebaseAuth, requireNonAnonymousAuth } from './firebaseAuthGuard.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -237,7 +238,7 @@ export function listLocalDrillMediaFiles(): LocalDrillMediaFile[] {
 export function registerDrillMediaUploadRoutes(app: Express): void {
   ensurePublicDrillsDir();
 
-  app.get('/api/local-drill-files', (_req, res) => {
+  app.get('/api/local-drill-files', requireFirebaseAuth, (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     try {
       const files = listLocalDrillMediaFiles();
@@ -247,7 +248,7 @@ export function registerDrillMediaUploadRoutes(app: Express): void {
     }
   });
 
-  app.post('/api/upload-drill-media', express.json({ limit: '85mb' }), (req, res) => {
+  app.post('/api/upload-drill-media', requireNonAnonymousAuth, express.json({ limit: '85mb' }), (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
       const rawFiles = Array.isArray(req.body?.files) ? req.body.files : [];

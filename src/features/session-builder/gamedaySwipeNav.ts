@@ -7,7 +7,7 @@ export interface GamedaySwipeNavOptions {
 }
 
 const GAMEDAY_IGNORE_SELECTOR =
-  '#gamePitch, #largeFieldPitchSurface, #statPitchInteractiveSurface, .pitch-token, .bench-chip, .pitch-wrapper, .gd-squad-row';
+  '#gamePitch, #largeFieldPitchSurface, #statPitchInteractiveSurface, .pitch-token, .bench-chip, .pitch-wrapper, .gd-squad-row, .gd-lineup-actions-menu, .gd-attendance-actions-menu, .film-subtab-dropdown-menu, #gameVoiceSheet, #gameVoicePeekHandle';
 
 export function bindGamedaySwipeNavigation(opts: GamedaySwipeNavOptions): void {
   if (typeof document === 'undefined') return;

@@ -103,8 +103,8 @@ export function readCurrentGameRecordFromDom(
     halfDurationsSeconds: JSON.parse(JSON.stringify(ctx.gameHalfDurations || (prevGame && prevGame.halfDurationsSeconds) || {})),
     completedHalves: Array.isArray(ctx.gameCompletedHalves)
       ? ctx.gameCompletedHalves.slice()
-      : Array.isArray(prevGame?.completedHalves)
-        ? prevGame.completedHalves.slice()
+      : Array.isArray(prevGame && prevGame.completedHalves)
+        ? prevGame!.completedHalves.slice()
         : [],
     includeTrainOnlyOverride: includeTrainOnly,
     halftimeTalk: val('halftimeTalkInput', (prevGame && prevGame.halftimeTalk) || ''),
@@ -130,18 +130,15 @@ export function syncLiveGameStatsToSavedGamesTask(
   const gaVal = typeof document !== 'undefined'
     ? (parseInt((document.getElementById('gameGoalsAgainstInput') as HTMLInputElement | null)?.value || '0', 10) || 0)
     : 0;
-  const hasSavedHalfData =
-    Object.values(ctx.gameHalfDurations || {}).some(v => Number(v) > 0) ||
-    (Array.isArray(ctx.gameCompletedHalves) && ctx.gameCompletedHalves.length > 0);
   const hasAnyLiveStats =
+    Boolean(opts?.forceSave) ||
     (Array.isArray(ctx.gameMatchStatTags) && ctx.gameMatchStatTags.length > 0) ||
     (Array.isArray(ctx.gameMatchNotes) && ctx.gameMatchNotes.length > 0) ||
     gfVal > 0 ||
     gaVal > 0 ||
-    (Array.isArray(ctx.gameSubLogs) && ctx.gameSubLogs.length > 0) ||
-    hasSavedHalfData;
+    (Array.isArray(ctx.gameSubLogs) && ctx.gameSubLogs.length > 0);
 
-  if (existingIdx < 0 && !opts?.forceSave && (!opts?.createIfMissing || !hasAnyLiveStats)) {
+  if (existingIdx < 0 && (!opts?.createIfMissing || !hasAnyLiveStats)) {
     return { saved: false, gameRecord: null };
   }
 

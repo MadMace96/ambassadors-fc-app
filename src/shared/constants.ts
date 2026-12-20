@@ -3,7 +3,7 @@ import { getRoleRubricCriteriaMap, POSITIONAL_RUBRIC_SECTIONS, type RubricSectio
 import { DRILL_QUICK_TAG_GROUPS_LIST } from './technicalTaxonomy.ts';
 
 export const CLUB_ADMIN_EMAIL = 'mmaddox@ambassadorsfootball.org';
-export const APP_VERSION = '4.9.1';
+export const APP_VERSION = '4.9.8';
 export const GOOGLE_SHEET_ID = '1gdpFb4qxZpsMU9gX80SfMsXdhd_doKlUPOTRy2NHe8w';
 export const DRILLS_GOOGLE_SHEET_ID = '1MKB8hdLU_Vi_DBW4frUbDRec084x519yXw4IruDQhH4';
 export const DRILLS_DEFAULT_GIDS = ['1745720320', '0'];
@@ -243,7 +243,5 @@ export const MATCH_STAT_TAG_CATEGORIES: Array<{
   { key: 'turnover_att', label: 'Turnover — Attacking Third', highLeverage: false },
   { key: 'shot_on_target', label: 'Shot on Target', highLeverage: true },
   { key: 'goal_kick', label: 'Goal Kick', highLeverage: false },
-  { key: 'corner_kick', label: 'Corner Kick', highLeverage: false },
-  { key: 'foul_committed', label: 'Foul Committed', highLeverage: false },
-  { key: 'foul_won', label: 'Foul Won', highLeverage: false }
+  { key: 'corner_kick', label: 'Corner Kick', highLeverage: false }
 ];

@@ -5,9 +5,10 @@ import {
   parseSmartBootParams
 } from './core/appLifecycle.ts';
 import { initMobileBackNavigation } from './core/navigationHistory.ts';
+import { registerApiAuthProvider } from './core/apiAuthFetch.ts';
 import { onDomReady } from './core/perf.ts';
-import { saveLastFilmSubTab } from './core/routePersistence.ts';
 import { createAppRuntime } from './core/runtimeFacade.ts';
+import { initModalAccessibility } from './core/modalA11y.ts';
 import { initThemeController } from './core/themeController.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, pruneExpiredToasts, showToast } from './core/uiFeedback.ts';
 import { initAuthDomHandlers, initInviteDomHandlers } from './features/auth/index.ts';
@@ -22,14 +23,16 @@ import {
   initSeasonAndCallUpModals,
   resolveCurrentUserPlayerNames
 } from './features/governance/index.ts';
-import { initRosterDomHandlers } from './features/roster/index.ts';
+import { initRosterDomHandlers, initRosterSubTabs, setRosterSubTabCallbacks } from './features/roster/index.ts';
 import { initBuilderDomHandlers } from './features/session-builder/index.ts';
 
 onDomReady(() => {
   try {
     const rt = createAppRuntime();
     const { state } = rt;
+    registerApiAuthProvider(() => state.auth);
     initThemeController(showToast);
+    initModalAccessibility();
     const bootParams = parseSmartBootParams();
     state.activeUrlInviteToken = bootParams.paramToken;
 
@@ -310,8 +313,6 @@ onDomReady(() => {
     renderRoster: rt.renderRoster,
     updateMatchClockDisplay: rt.updateMatchClockDisplay,
     stopMatchClock: rt.stopMatchClock,
-    onEndActiveHalf: rt.endActiveHalf,
-    getGameCompletedHalves: () => state.gameCompletedHalves,
     resetGamePlannerToBlank: rt.resetGamePlannerToBlank,
     openDeleteCalendarEventModal: rt.openDeleteCalendarEventModal,
     recordEventAttendanceSnapshot: rt.recordEventAttendanceSnapshot,
@@ -419,7 +420,7 @@ onDomReady(() => {
     showToast
   });
 
-  const { closeLoadModal } = initWorkloadSummaryModal({
+  const { closeLoadModal, renderLoadSummaryReport } = initWorkloadSummaryModal({
     getActiveTeamName: () => state.activeTeamName,
     getCurrentUser: () => state.currentUser,
     getCurrentUserRole: () => state.currentUserRole,
@@ -433,9 +434,13 @@ onDomReady(() => {
     persistCurrentTeamState: rt.persistCurrentTeamState,
     switchTab: rt.switchTab,
     updateStickyActionBar: rt.updateStickyActionBar,
-    onOpenPlayerProfile: idx => rt.openPlayerAttendanceModal(idx, 'attendance', undefined, 'roster'),
     showToast
   });
+  setRosterSubTabCallbacks({
+    onEnterReportPane: () => renderLoadSummaryReport(),
+    onRefreshReport: () => renderLoadSummaryReport()
+  });
+  initRosterSubTabs();
 
   initNotificationsModalController({
     getCurrentUser: () => state.currentUser,
@@ -461,19 +466,12 @@ onDomReady(() => {
       rt.switchTab('drills');
       rt.renderDrillLibrary();
     },
-    openFilmSubTab: sub => { state.activeFilmSubTab = sub; saveLastFilmSubTab(sub); rt.switchTab('videos'); },
+    openFilmSubTab: sub => { state.activeFilmSubTab = sub; rt.switchTab('videos'); },
     switchTab: rt.switchTab,
     renderCalendar: rt.renderCalendar,
     showToast
   });
   bindPhonePushUiAndClickListeners({ getSyncContext: rt.getPhonePushSyncContext, showToast });
-  (window as any).__afcOpenPlayerProfileByName = (playerName: string) => {
-    const key = String(playerName || '').trim().toLowerCase();
-    const idx = state.rosterPlayers.findIndex(p => String(p?.name || '').trim().toLowerCase() === key);
-    if (idx < 0) return showToast('Profile not found for ' + playerName + ' (call-up/guest player).');
-    document.getElementById('closeLargeFieldModalBtn')?.click();
-    rt.openPlayerAttendanceModal(idx, 'profile', undefined, 'gameday');
-  };
   const bootNotif = consumeBootNotificationDeepLink();
   if (bootNotif && state.currentUser) window.dispatchEvent(new CustomEvent('afc:open-notification', { detail: bootNotif }));
 

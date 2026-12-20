@@ -9,6 +9,8 @@ import { PUBLIC_DRILLS_DIR, registerDrillMediaUploadRoutes } from './server/dril
 import { registerDriveMediaRoutes } from './server/driveMediaRoute.ts';
 import { registerMediaMetaRoutes } from './server/mediaMetaRoute.ts';
 import { registerPushRoutes } from './server/pushRoutes.ts';
+import { applySecurityHeaders, createRateLimiter } from './server/securityMiddleware.ts';
+import { registerSheetProxyRoutes } from './server/sheetProxyRoute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,7 +26,7 @@ function readAppVersion(): string {
   } catch {
     // ignore fallback
   }
-  return '4.9.1';
+  return '4.9.8';
 }
 
 function readProductionBuildId(distDir: string): string {
@@ -47,8 +49,18 @@ const APP_VERSION = readAppVersion();
 
 async function startServer() {
   const app = express();
+  applySecurityHeaders(app);
   const distDir = path.resolve(__dirname, 'dist');
   const buildId = isProduction ? readProductionBuildId(distDir) : `dev-${APP_VERSION}`;
+
+  app.use('/api/synthesize-session', createRateLimiter({ windowMs: 60_000, max: 15, keyPrefix: 'ai' }));
+  app.use('/api/upload-drill-media', createRateLimiter({ windowMs: 60_000, max: 10, keyPrefix: 'upload' }));
+  app.use('/api/push/', createRateLimiter({ windowMs: 60_000, max: 25, keyPrefix: 'push' }));
+  app.use('/api/sheet-proxy', createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: 'sheet' }));
+  app.use('/api/fetch-calendar', createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'cal' }));
+  app.use('/api/bulk-import-links', createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: 'bulk' }));
+  app.use('/api/drive-folder-files', createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'drive-list' }));
+  app.use('/api/drive-media-proxy', createRateLimiter({ windowMs: 60_000, max: 180, keyPrefix: 'drive-media' }));
 
   registerDrillMediaUploadRoutes(app);
 
@@ -67,6 +79,7 @@ async function startServer() {
   registerMediaMetaRoutes(app);
   registerBulkImportRoutes(app);
   registerPushRoutes(app);
+  registerSheetProxyRoutes(app);
 
   app.get('/firebase-applet-config.json', (req, res, next) => {
     if (!isProduction && ('import' in req.query || 'raw' in req.query || 'url' in req.query)) {

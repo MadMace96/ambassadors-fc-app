@@ -1,18 +1,9 @@
-import {
-  DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_ID,
-  DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_URL
-} from '../shared/constants.ts';
+import { DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_ID, DEFAULT_DRILL_MEDIA_DRIVE_FOLDER_URL } from '../shared/constants.ts';
+import { apiAuthFetch, getApiBearerToken } from './apiAuthFetch.ts';
 import { clearDriveAccessToken, getDriveAccessToken } from './driveOAuthClient.ts';
 import {
-  buildDriveInlineImageCandidates,
-  extractGoogleDriveFileId,
-  extractGoogleDriveFolderId,
-  normalizeDriveFolderUrl,
-  normalizeMediaFilenameKey,
-  normalizeMediaStemKey,
-  registerDriveMediaLookupResolver,
-  registerLocalMediaLookupResolver,
-  tokenizeMediaKey
+  buildDriveInlineImageCandidates, extractGoogleDriveFileId, extractGoogleDriveFolderId, normalizeDriveFolderUrl,
+  normalizeMediaFilenameKey, normalizeMediaStemKey, registerDriveMediaLookupResolver, registerLocalMediaLookupResolver, tokenizeMediaKey
 } from '../shared/utils/media.ts';
 import { idbGet, idbPutBatch } from './idb.ts';
 
@@ -481,7 +472,8 @@ export function setDrillMediaDriveIndexSnapshot(nextIndex: DrillMediaDriveIndex,
 
 export async function fetchAndCacheLocalDrillFiles(): Promise<LocalDrillMediaEntry[]> {
   try {
-    const resp = await fetch('/api/local-drill-files', { cache: 'no-store' });
+    if (!(await getApiBearerToken())) return getLocalDrillMediaFiles();
+    const resp = await apiAuthFetch('/api/local-drill-files', { cache: 'no-store' });
     if (!resp.ok) return getLocalDrillMediaFiles();
     const ct = String(resp.headers.get('content-type') || '').toLowerCase();
     if (!ct.includes('application/json')) return getLocalDrillMediaFiles();
@@ -537,7 +529,7 @@ export async function uploadDrillMediaFilesToServer(fileList: File[] | FileList)
         base64: await readFileAsBase64(f)
       }))
     );
-    const resp = await fetch('/api/upload-drill-media', {
+    const resp = await apiAuthFetch('/api/upload-drill-media', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ files: encoded })
@@ -599,7 +591,9 @@ export async function fetchAndCacheDriveFolderIndex(
       '&folderUrl=' +
       encodeURIComponent(activeCfg.folderUrl);
     const token = options?.accessToken || getDriveAccessToken();
-    const headers: Record<string, string> = {};
+    const firebaseToken = await getApiBearerToken();
+    if (!firebaseToken) return getDrillMediaDriveIndex();
+    const headers: Record<string, string> = { 'X-Firebase-Id-Token': firebaseToken };
     if (token) {
       headers.Authorization = 'Bearer ' + token;
     }

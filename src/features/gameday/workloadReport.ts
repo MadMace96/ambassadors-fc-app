@@ -1,15 +1,8 @@
 import { computeTeamEngagementStats, type ClubEngagementStore } from '../../core/engagementTracking.ts';
 import type { GameRecord, PlayerRecord, SessionRecord } from '../../shared/contracts.ts';
 import { escapeHtml, getLocalTodayIso } from '../../shared/utils/text.ts';
-import { computeLiveMatchPlayerMinutes } from './playerMinutes.ts';
-import {
-  computeTeamSeasonPositionSplits,
-  formatPositionSplitsCompact,
-  type SeasonPositionSplit
-} from './seasonPlayingTimeTracker.ts';
 
 export interface PlayerWorkloadRow {
-  playerIdx: number;
   name: string;
   jerseyNumber: string;
   positions: string[];
@@ -22,16 +15,98 @@ export interface PlayerWorkloadRow {
   totalLoadMins: number;
   sessionsReviewed: number;
   videosWatchedFully: number;
-  positionSplits?: SeasonPositionSplit[];
+}
+
+export interface TeamMatchRecordStats {
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDiff: number;
+  cleanSheets: number;
+  points: number;
+  winPct: number;
 }
 
 export interface TeamWorkloadSummary {
   sessionCount: number;
   gameCount: number;
+  scoredGameCount: number;
+  leagueGameCount: number;
+  overallRecord: TeamMatchRecordStats;
+  leagueRecord: TeamMatchRecordStats;
   avgAttendanceRate: number;
   totalSessionReviews: number;
   totalFullVideoWatches: number;
   players: PlayerWorkloadRow[];
+}
+
+function emptyMatchRecord(): TeamMatchRecordStats {
+  return {
+    played: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    goalsFor: 0,
+    goalsAgainst: 0,
+    goalDiff: 0,
+    cleanSheets: 0,
+    points: 0,
+    winPct: 0
+  };
+}
+
+function isLeagueGame(g: Record<string, any>): boolean {
+  const rawType = String(g.matchType || '').trim().toLowerCase();
+  if (rawType === 'league') return true;
+  if (rawType && rawType !== 'other') return false;
+  const meta = [g.competition, g.title, g.opponent, g.location]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+  if (!meta) return false;
+  if (/\b(friendly|scrimmage|cup|tournament|exhibition)\b/i.test(meta)) return false;
+  return /\b(league|n1l|national\s*1|division|conference|regular\s*season)\b/i.test(meta);
+}
+
+function isScoredMatch(g: Record<string, any>): boolean {
+  const gf = Number(g.goalsFor || 0);
+  const ga = Number(g.goalsAgainst || 0);
+  if (gf > 0 || ga > 0) return true;
+  if (Array.isArray(g.completedHalves) && g.completedHalves.length > 0) return true;
+  if (Array.isArray(g.matchStatTags) && g.matchStatTags.length > 0) return true;
+  if (Array.isArray(g.subLogs) && g.subLogs.length > 0) return true;
+  return false;
+}
+
+function accumulateMatchRecord(acc: TeamMatchRecordStats, g: Record<string, any>): void {
+  const gf = Math.max(0, Number(g.goalsFor || 0));
+  const ga = Math.max(0, Number(g.goalsAgainst || 0));
+  acc.played++;
+  acc.goalsFor += gf;
+  acc.goalsAgainst += ga;
+  if (ga === 0) acc.cleanSheets++;
+  if (gf > ga) {
+    acc.wins++;
+    acc.points += 3;
+  } else if (gf === ga) {
+    acc.draws++;
+    acc.points += 1;
+  } else {
+    acc.losses++;
+  }
+}
+
+function finalizeMatchRecord(acc: TeamMatchRecordStats): TeamMatchRecordStats {
+  acc.goalDiff = acc.goalsFor - acc.goalsAgainst;
+  acc.winPct = acc.played > 0 ? Math.round((acc.wins / acc.played) * 100) : 0;
+  return acc;
+}
+
+function formatGd(gd: number): string {
+  return gd > 0 ? '+' + gd : String(gd);
 }
 
 export function computeTeamWorkloadSummary(params: {
@@ -56,10 +131,24 @@ export function computeTeamWorkloadSummary(params: {
   const rangeSessions = (Array.isArray(savedSessions) ? savedSessions : []).filter(s => s && inRange(s.date));
   const rangeGames = (Array.isArray(savedGames) ? savedGames : []).filter(g => g && inRange(g.date));
 
+  const overallRecord = emptyMatchRecord();
+  const leagueRecord = emptyMatchRecord();
+  let leagueGameCount = 0;
+
+  rangeGames.forEach(g => {
+    const raw = g as Record<string, any>;
+    const league = isLeagueGame(raw);
+    if (league) leagueGameCount++;
+    if (!isScoredMatch(raw)) return;
+    accumulateMatchRecord(overallRecord, raw);
+    if (league) accumulateMatchRecord(leagueRecord, raw);
+  });
+  finalizeMatchRecord(overallRecord);
+  finalizeMatchRecord(leagueRecord);
+
   const playerStats = new Map<
     string,
     {
-      playerIdx: number;
       name: string;
       jerseyNumber: string;
       positions: string[];
@@ -71,12 +160,11 @@ export function computeTeamWorkloadSummary(params: {
     }
   >();
 
-  const ensureStat = (name: string, meta?: PlayerRecord, playerIdx = -1) => {
+  const ensureStat = (name: string, meta?: PlayerRecord) => {
     const key = String(name || '').trim().toLowerCase();
     if (!key) return null;
     if (!playerStats.has(key)) {
       playerStats.set(key, {
-        playerIdx,
         name: String(name).trim(),
         jerseyNumber: (meta && meta.jerseyNumber) || '',
         positions: meta && Array.isArray(meta.positions) ? [...meta.positions] : [],
@@ -90,8 +178,8 @@ export function computeTeamWorkloadSummary(params: {
     return playerStats.get(key) || null;
   };
 
-  rosterPlayers.forEach((p, idx) => {
-    if (p && p.name) ensureStat(p.name, p, idx);
+  rosterPlayers.forEach(p => {
+    if (p && p.name) ensureStat(p.name, p);
   });
 
   rangeSessions.forEach(sess => {
@@ -101,8 +189,7 @@ export function computeTeamWorkloadSummary(params: {
     const attList = Array.isArray(sess.attendanceSnapshot) ? sess.attendanceSnapshot : [];
     if (attList.length > 0) {
       attList.forEach(a => {
-        const key = String((a && a.name) || '').trim().toLowerCase();
-        const st = key ? playerStats.get(key) : null;
+        const st = ensureStat(a.name);
         if (!st) return;
         st.sessionsScheduled++;
         if (a.status === 'present') {
@@ -115,28 +202,33 @@ export function computeTeamWorkloadSummary(params: {
 
   rangeGames.forEach(g => {
     const halfMins = Number(g.halfDurationMins || 25);
-    const savedH2Secs = Number(g.halfDurationsSeconds?.[2] || 0);
-    const live = computeLiveMatchPlayerMinutes({
-      gameLineups: g.lineups || {},
-      subLogs: Array.isArray(g.subLogs) ? g.subLogs : [],
-      activeHalf: 2,
-      matchClockSeconds: savedH2Secs > 0 ? savedH2Secs : halfMins * 60,
-      matchClockInitialSeconds: halfMins * 60,
-      halfDurationsSeconds: g.halfDurationsSeconds
+    const gameMinsByName = new Map<string, number>();
+    [1, 2].forEach(h => {
+      const slots = g.lineups && Array.isArray(g.lineups[h]) ? g.lineups[h] : [];
+      const subs = (Array.isArray(g.subLogs) ? g.subLogs : []).filter(sb => sb.half == null || Number(sb.half) === h);
+      const hMap = new Map<string, number>();
+      slots.forEach(sl => {
+        if (sl && sl.playerName) hMap.set(sl.playerName.trim(), halfMins);
+      });
+      subs.forEach(sb => {
+        const minVal = Math.max(1, Math.min(halfMins, parseInt(String(sb.minute || '15').replace(/\D+/g, ''), 10) || 15));
+        if (sb.off) hMap.set(sb.off.trim(), Math.min(hMap.get(sb.off.trim()) || halfMins, minVal));
+        if (sb.on) hMap.set(sb.on.trim(), (hMap.get(sb.on.trim()) || 0) + Math.max(1, halfMins - minVal));
+      });
+      hMap.forEach((mins, pName) => {
+        gameMinsByName.set(pName, (gameMinsByName.get(pName) || 0) + mins);
+      });
     });
-    live.rows.forEach(row => {
-      if (row.seconds <= 0) return;
-      const key = String(row.name || '').trim().toLowerCase();
-      const st = key ? playerStats.get(key) : null;
+    gameMinsByName.forEach((mins, pName) => {
+      const st = ensureStat(pName);
       if (st) {
-        st.matchMins += Math.max(1, Math.round(row.seconds / 60));
+        st.matchMins += mins;
         st.gamesPlayed++;
       }
     });
   });
 
   const engStats = computeTeamEngagementStats(clubEngagement, teamName, rangeSessions, rosterPlayers);
-  const posSplitsByKey = computeTeamSeasonPositionSplits(rangeGames);
 
   const players: PlayerWorkloadRow[] = Array.from(playerStats.values())
     .map(st => {
@@ -147,8 +239,7 @@ export function computeTeamWorkloadSummary(params: {
         attendancePct: st.sessionsScheduled > 0 ? Math.round((st.sessionsAttended / st.sessionsScheduled) * 100) : 0,
         totalLoadMins: st.trainingMins + st.matchMins,
         sessionsReviewed: eng.sessionsReviewed,
-        videosWatchedFully: eng.videosWatchedFully,
-        positionSplits: posSplitsByKey.get(pKey) || []
+        videosWatchedFully: eng.videosWatchedFully
       };
     })
     .sort((a, b) => b.totalLoadMins - a.totalLoadMins || b.sessionsAttended - a.sessionsAttended);
@@ -158,6 +249,10 @@ export function computeTeamWorkloadSummary(params: {
   return {
     sessionCount: rangeSessions.length,
     gameCount: rangeGames.length,
+    scoredGameCount: overallRecord.played,
+    leagueGameCount,
+    overallRecord,
+    leagueRecord,
     avgAttendanceRate: attParticipants > 0 ? Math.round(totalAttRateSum / attParticipants) : 0,
     totalSessionReviews: engStats.totalSessionReviews,
     totalFullVideoWatches: engStats.totalFullVideoWatches,
@@ -165,41 +260,79 @@ export function computeTeamWorkloadSummary(params: {
   };
 }
 
-export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary, opts?: { showCoachPositionSplits?: boolean }): void {
-  const showCoachPositions = Boolean(opts?.showCoachPositionSplits);
+function renderRecordBlockHtml(title: string, badge: string, rec: TeamMatchRecordStats, emptyHint: string): string {
+  const gdClass = rec.goalDiff > 0 ? 'is-pos' : rec.goalDiff < 0 ? 'is-neg' : '';
+  return (
+    '<div class="roster-record-card">' +
+      '<div class="roster-record-card-head">' +
+        '<span class="roster-record-card-title">' + escapeHtml(title) + '</span>' +
+        '<span class="roster-record-badge">' + escapeHtml(badge) + '</span>' +
+      '</div>' +
+      '<div class="roster-record-metrics">' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">Record (W–D–L)</span><span class="roster-record-val">' + rec.wins + '–' + rec.draws + '–' + rec.losses + '</span></div>' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">GF</span><span class="roster-record-val is-pos">' + rec.goalsFor + '</span></div>' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">GA</span><span class="roster-record-val">' + rec.goalsAgainst + '</span></div>' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">GD</span><span class="roster-record-val ' + gdClass + '">' + formatGd(rec.goalDiff) + '</span></div>' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">Points</span><span class="roster-record-val">' + rec.points + '</span></div>' +
+        '<div class="roster-record-stat"><span class="roster-record-lbl">Clean Sheets</span><span class="roster-record-val">' + rec.cleanSheets + '</span></div>' +
+      '</div>' +
+      (rec.played === 0 ? '<div class="roster-record-empty">' + escapeHtml(emptyHint) + '</div>' : '') +
+    '</div>'
+  );
+}
+
+export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void {
+  const recordStrip = document.getElementById('loadSummaryRecordStrip');
   const loadKpiStrip = document.getElementById('loadSummaryKpiStrip');
   const loadTableBox = document.getElementById('loadSummaryTableContainer');
   const avgTotalMins = report.players.length
     ? Math.round(report.players.reduce((s, p) => s + p.totalLoadMins, 0) / report.players.length)
     : 0;
 
+  if (recordStrip) {
+    const lr = report.leagueRecord;
+    const or = report.overallRecord;
+    recordStrip.innerHTML =
+      renderRecordBlockHtml(
+        'League Record',
+        lr.played + (lr.played === 1 ? ' Game' : ' Games'),
+        lr,
+        report.leagueGameCount > 0
+          ? 'League fixtures found — save match scores to populate W–D–L, GF, and GA.'
+          : 'No league games tagged in this window yet.'
+      ) +
+      renderRecordBlockHtml(
+        'All Matches Record',
+        or.played + (or.played === 1 ? ' Game' : ' Games'),
+        or,
+        report.gameCount > 0
+          ? 'Save scores or end halves in Game Day to track W–D–L, GF, and GA.'
+          : 'No completed matches logged in this date range.'
+      );
+  }
+
   if (loadKpiStrip) {
     loadKpiStrip.innerHTML =
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Sessions Logged</div><div style="font-size:1.15rem;font-weight:900;color:#0A2647;">' + report.sessionCount + '</div></div>' +
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Matches Logged</div><div style="font-size:1.15rem;font-weight:900;color:#0A2647;">' + report.gameCount + '</div></div>' +
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Avg Attendance</div><div style="font-size:1.15rem;font-weight:900;color:#059669;">' + report.avgAttendanceRate + '%</div></div>' +
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Avg Player Mins</div><div style="font-size:1.15rem;font-weight:900;color:#1e4e8c;">' + avgTotalMins + ' min</div></div>' +
-      '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;"><div style="font-size:0.65rem;font-weight:800;color:#64748b;text-transform:uppercase;">Plan Reviews &amp; Film</div><div style="font-size:1.05rem;font-weight:900;color:#0A2647;">' + report.totalSessionReviews + ' rev • ' + report.totalFullVideoWatches + ' vid</div></div>';
+      '<div class="roster-kpi-card"><div class="roster-kpi-lbl">Sessions Logged</div><div class="roster-kpi-val">' + report.sessionCount + '</div></div>' +
+      '<div class="roster-kpi-card"><div class="roster-kpi-lbl">Matches Logged</div><div class="roster-kpi-val">' + report.gameCount + '</div></div>' +
+      '<div class="roster-kpi-card"><div class="roster-kpi-lbl">Avg Attendance</div><div class="roster-kpi-val is-emerald">' + report.avgAttendanceRate + '%</div></div>' +
+      '<div class="roster-kpi-card"><div class="roster-kpi-lbl">Avg Player Mins</div><div class="roster-kpi-val is-blue">' + avgTotalMins + ' min</div></div>' +
+      '<div class="roster-kpi-card"><div class="roster-kpi-lbl">Plan Reviews &amp; Film</div><div class="roster-kpi-val is-sm">' + report.totalSessionReviews + ' rev • ' + report.totalFullVideoWatches + ' vid</div></div>';
   }
 
   if (loadTableBox) {
     loadTableBox.innerHTML =
       report.players.length === 0
-        ? '<div style="padding:18px;text-align:center;font-size:0.78rem;color:#64748b;">No saved sessions or games with attendance/lineups in this window yet.</div>'
-        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th>' + (showCoachPositions ? '<th>Position Splits</th>' : '') + '<th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
+        ? '<div class="roster-record-empty" style="padding:18px;text-align:center;">No saved sessions or games with attendance/lineups in this window yet.</div>'
+        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th><th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
           report.players
             .map(
               p =>
-                '<tr' +
-                  (p.playerIdx >= 0
-                    ? ' class="roster-att-row-clickable" data-player-idx="' + p.playerIdx + '" role="button" tabindex="0" aria-label="Open ' + escapeHtml(p.name) + ' profile"'
-                    : '') +
-                '>' +
+                '<tr>' +
                   '<td><strong>' + (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(p.name) + '</strong>' + (p.positions.length ? ' <span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') + '</td>' +
                   '<td>' + p.sessionsAttended + '/' + p.sessionsScheduled + ' (' + p.attendancePct + '%)</td>' +
                   '<td>' + p.trainingMins + ' min</td>' +
                   '<td>' + p.matchMins + ' min (' + p.gamesPlayed + 'G)</td>' +
-                  (showCoachPositions ? '<td style="font-size:0.72rem;white-space:nowrap;">' + escapeHtml(formatPositionSplitsCompact(p.positionSplits || [])) + '</td>' : '') +
                   '<td><strong>' + p.totalLoadMins + ' min</strong></td>' +
                   '<td style="font-size:0.74rem;">' + p.sessionsReviewed + ' rev • ' + p.videosWatchedFully + ' vid</td>' +
                 '</tr>'
@@ -209,10 +342,15 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary, opts?
   }
 }
 
-export function buildWorkloadReportCsv(report: TeamWorkloadSummary, opts?: { includeCoachPositions?: boolean }): string {
-  const includePos = Boolean(opts?.includeCoachPositions);
+export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
+  const lr = report.leagueRecord;
+  const or = report.overallRecord;
   const rows: Array<Array<string | number>> = [
-    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', ...(includePos ? ['Position Splits'] : []), 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
+    ['Summary Metric', 'Played', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'Points', 'Clean Sheets'],
+    ['League Record', lr.played, lr.wins, lr.draws, lr.losses, lr.goalsFor, lr.goalsAgainst, lr.goalDiff, lr.points, lr.cleanSheets],
+    ['All Matches Record', or.played, or.wins, or.draws, or.losses, or.goalsFor, or.goalsAgainst, or.goalDiff, or.points, or.cleanSheets],
+    [],
+    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
   ];
   report.players.forEach(p => {
     rows.push([
@@ -224,7 +362,6 @@ export function buildWorkloadReportCsv(report: TeamWorkloadSummary, opts?: { inc
       p.attendancePct,
       p.trainingMins,
       p.matchMins,
-      ...(includePos ? ['"' + formatPositionSplitsCompact(p.positionSplits || [], 6).replace(/"/g, '""') + '"'] : []),
       p.totalLoadMins,
       p.sessionsReviewed,
       p.videosWatchedFully

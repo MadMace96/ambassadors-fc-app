@@ -17,10 +17,10 @@ export function updateTopBarAttendanceTally(params: {
 }): void {
   const tallyBtn = document.getElementById('topBarAttTallyBtn');
   if (tallyBtn) {
-    tallyBtn.innerHTML = '<strong>' + params.stats.present + '/' + params.stats.total + '</strong>';
-    const label = 'Attendance: ' + params.stats.present + ' of ' + params.stats.total + (params.stats.total > 0 ? ' (' + params.stats.rate + '%)' : '');
-    tallyBtn.setAttribute('title', label);
-    tallyBtn.setAttribute('aria-label', label);
+    tallyBtn.innerHTML =
+      'Att: <strong>' + params.stats.present + '/' + params.stats.total + '</strong>' +
+      (params.stats.total > 0 ? ' (' + params.stats.rate + '%)' : '') +
+      ' &#9662;';
   }
   renderPlayerAttendanceCalendarSheet(params);
 }

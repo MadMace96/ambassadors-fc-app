@@ -1,51 +1,20 @@
-import {
-  closeRoleOnboardingModal,
-  ensureInviteToken,
-  getInviteTeamsArray,
-  maybePromptRoleOnboardingOnEnter,
-  openRoleOnboardingModal,
-  type RoleOnboardingModalContext
-} from '../../features/auth/index.ts';
+import { closeRoleOnboardingModal, ensureInviteToken, getInviteTeamsArray, maybePromptRoleOnboardingOnEnter, openRoleOnboardingModal, type RoleOnboardingModalContext } from '../../features/auth/index.ts';
 import { hasVisibleDrillContent, openEnlargedDiagramModalView } from '../../features/drills/index.ts';
 import {
-  applyClubBrandingThemeView,
-  buildClubNotificationRecord,
-  buildFullClubBackupPayload as buildFullClubBackupPayloadBase,
-  computeDefaultSeasonCode,
-  dispatchPushToServer,
-  ensurePlayerIdentityId,
-  markNotificationReadForUser,
-  renderDocGovernanceSettingsView,
-  renderSettingsPanelView,
-  resolveCurrentUserPlayerNames,
-  restoreFullClubBackupPayload as restoreFullClubBackupPayloadBase,
-  saveClubNotificationsLocal,
-  saveGovernanceLocalStoresTask,
-  syncPhonePushSubscriptionIfGranted,
-  syncPlayerToPermanentRegistryTask,
+  applyClubBrandingThemeView, buildClubNotificationRecord, buildFullClubBackupPayload as buildFullClubBackupPayloadBase,
+  computeDefaultSeasonCode, dispatchPushToServer, ensurePlayerIdentityId, markNotificationReadForUser,
+  renderDocGovernanceSettingsView, renderSettingsPanelView, resolveCurrentUserPlayerNames,
+  restoreFullClubBackupPayload as restoreFullClubBackupPayloadBase, saveClubNotificationsLocal,
+  saveGovernanceLocalStoresTask, syncPhonePushSubscriptionIfGranted, syncPlayerToPermanentRegistryTask,
   updateNotificationsBadgeView
 } from '../../features/governance/index.ts';
 import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { normalizeHexColor, saveCalendarHiddenTeams } from '../../features/calendar/index.ts';
-import { findPreviewedPlayerInRoster, getPreviewedPlayer } from '../playerPreview.ts';
-import { createPlayerPreviewController } from '../../features/roster/playerPreviewController.ts';
-import {
-  openPlayerProfileModalController,
-  recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase,
-  renderRosterView
-} from '../../features/roster/index.ts';
+import { createPlayerPreviewController, openPlayerProfileModalController, recordEventAttendanceSnapshot as recordEventAttendanceSnapshotBase, refreshRosterReportIfActive, renderRosterView } from '../../features/roster/index.ts';
 import type { PlayerLearningSuiteContext } from '../../features/roster/playerLearningSuite.ts';
 import { getLocalTodayIso, normalizeSchoolName, validateAndFormatDob } from '../../shared/utils/text.ts';
-import {
-  createBlankEvaluationWindow,
-  resolveRubricRoleFromPositions
-} from '../../shared/utils/evaluation.ts';
-import {
-  appendPlayerReflectionEntry,
-  getSessionReviewSummary,
-  hasUserReviewedSession,
-  toggleSessionReviewedForUser
-} from '../engagementTracking.ts';
+import { createBlankEvaluationWindow, resolveRubricRoleFromPositions } from '../../shared/utils/evaluation.ts';
+import { appendPlayerReflectionEntry, getSessionReviewSummary, hasUserReviewedSession, toggleSessionReviewedForUser } from '../engagementTracking.ts';
 import { getTeamDocSlug } from '../snapshotMerge.ts';
 import type { AppState } from '../appState.ts';
 import { copyTextToClipboard, openCustomConfirmModal, openCustomPromptModal, showToast } from '../uiFeedback.ts';
@@ -162,7 +131,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     const notif = buildClubNotificationRecord(input, state.currentUser);
     state.clubNotifications = [notif, ...existing].slice(0, 60);
     saveClubNotificationsLocal(state.clubNotifications);
-    if (notif.actorEmail && !(input.kind === 'video_watched' && getPreviewedPlayer())) markNotificationReadForUser(notif.actorEmail, notif.id);
+    if (notif.actorEmail) markNotificationReadForUser(notif.actorEmail, notif.id);
     refreshNotificationsBadge();
     void dispatchPushToServer(notif, state.auth, () => deps.ensureFirebaseAuthReady());
     void deps.persistCurrentTeamState();
@@ -178,6 +147,18 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     if (veo) veo.open = state.activePlayerProfileTabKey === 'veo';
   }
 
+  const playerPreview = createPlayerPreviewController({
+    getCurrentUser: () => state.currentUser, getActiveTeamName: () => state.activeTeamName,
+    getRosterPlayers: () => state.rosterPlayers, getPlayerProfileReturnTab: () => state.playerProfileReturnTab,
+    getAdminViewModePrefs: () => state.adminViewModePrefs,
+    computeUserPermissions: (e, o) => deps.computeUserPermissions(e, o),
+    saveAdminViewModePrefs: () => deps.saveAdminViewModePrefs(), applyAccessControlUI: () => deps.applyAccessControlUI(),
+    renderCalendar: () => deps.renderCalendar(), renderDrillLibrary: () => deps.renderDrillLibrary(),
+    renderVideoLibrary: () => deps.renderVideoLibrary(), renderRoster,
+    renderGameRoster: () => deps.renderGameRoster(), renderGamePitch: () => deps.renderGamePitch(),
+    renderSettingsPanel, refreshNotificationsBadge, switchTab: tab => deps.switchTab?.(tab), showToast
+  });
+
   function openPlayerAttendanceModal(playerIdx: number, initialTab = 'profile', focusFieldId?: string, returnTab?: string) {
     const resolvedReturnTab = returnTab || (state.currentUserRole === 'Player' ? 'calendar' : 'roster');
     state.playerProfileReturnTab = resolvedReturnTab;
@@ -187,7 +168,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       focusFieldId,
       returnTab: resolvedReturnTab,
       rosterPlayers: state.rosterPlayers,
-      savedGames: state.savedGames,
       drillLibrary: state.drillLibrary,
       activeTeamName: state.activeTeamName,
       currentUser: state.currentUser,
@@ -243,17 +223,27 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       renderRoster,
       renderSessionParts: () => deps.renderSessionParts(),
       renderGameRoster: () => deps.renderGameRoster(),
-      renderGamePitch: () => deps.renderGamePitch(), renderSubLogList: () => deps.renderSubLogList(), openCustomPromptModal, showToast,
-      onStateSync: (idx, tabKey) => { state.activeAttendanceProfilePlayerIdx = idx; state.activePlayerProfileTabKey = tabKey || 'profile'; },
+      renderGamePitch: () => deps.renderGamePitch(),
+      renderSubLogList: () => deps.renderSubLogList(),
+      openCustomPromptModal,
+      showToast,
+      onStateSync: (idx, tabKey) => {
+        state.activeAttendanceProfilePlayerIdx = idx;
+        state.activePlayerProfileTabKey = tabKey || 'profile';
+      },
       onTabChange: switchPlayerProfileTab,
       onCloseProfile: () => {
-        document.getElementById('playerAttendanceModal')?.classList.remove('open', 'active');
-        if (typeof deps.switchTab === 'function') deps.switchTab(state.playerProfileReturnTab || 'roster');
+        const playerAttModal = document.getElementById('playerAttendanceModal');
+        if (playerAttModal) {
+          playerAttModal.classList.remove('open', 'active');
+        }
+        const targetTab = state.playerProfileReturnTab || 'roster';
+        if (typeof deps.switchTab === 'function') deps.switchTab(targetTab);
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       }
-    }); playerPreviewCtrl.bindPreviewButton(playerIdx);
+    });
+    playerPreview.bindPreviewButton(playerIdx);
   }
-  const playerPreviewCtrl = createPlayerPreviewController({ getCurrentUser: () => state.currentUser, getActiveTeamName: () => state.activeTeamName, getRosterPlayers: () => state.rosterPlayers, getPlayerProfileReturnTab: () => state.playerProfileReturnTab, getAdminViewModePrefs: () => state.adminViewModePrefs, computeUserPermissions: (em, opts) => deps.computeUserPermissions(em, opts), saveAdminViewModePrefs: () => deps.saveAdminViewModePrefs(), applyAccessControlUI: () => deps.applyAccessControlUI(), renderCalendar: () => deps.renderCalendar(), renderDrillLibrary: () => deps.renderDrillLibrary(), renderVideoLibrary: () => deps.renderVideoLibrary(), renderRoster, renderGameRoster: () => deps.renderGameRoster(), renderGamePitch: () => deps.renderGamePitch(), renderSettingsPanel, refreshNotificationsBadge, switchTab: deps.switchTab, showToast });
 
   function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null, returnTab = 'calendar') {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
@@ -440,7 +430,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
   }
 
   function findMatchingRosterPlayer(candidateNames?: string[]): { player: Record<string, any> | null; index: number } {
-    if (state.currentUserRole === 'Player' && getPreviewedPlayer()) return findPreviewedPlayerInRoster(state.rosterPlayers);
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
     const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
     const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
@@ -920,7 +909,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     school?: string;
     grade?: string;
     avatarUrl?: string;
-    bio?: string;
   }) {
     const cleanEmail = String(patch.email || '').trim().toLowerCase();
     const displayName = String(patch.displayName || '').replace(/\s+/g, ' ').trim();
@@ -956,7 +944,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       if (typeof patch.school === 'string') matched.school = patch.school;
       if (typeof patch.grade === 'string') matched.grade = patch.grade.trim();
       if (typeof patch.avatarUrl === 'string') matched.avatarUrl = patch.avatarUrl;
-      if (typeof patch.bio === 'string') matched.bio = patch.bio;
       matched.updatedAt = Date.now();
     }
 
@@ -976,7 +963,6 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     reconcileUserAccessProfilesToActiveRoster();
     renderRosterView({
       rosterPlayers: state.rosterPlayers,
-      getRosterPlayers: () => state.rosterPlayers,
       activeTeamName: state.activeTeamName,
       masterRosterStatusFilter: state.masterRosterStatusFilter,
       masterRosterPosFilter: state.masterRosterPosFilter,
@@ -1006,6 +992,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       openPlayerAttendanceModal,
       showToast
     });
+    refreshRosterReportIfActive();
   }
 
   function getTeamWorkspaceSummary(teamName: string): { sessions: number; games: number; roster: number } {

@@ -151,7 +151,9 @@ export function initInviteDomHandlers(ctx: InviteDomContext): void {
           createdAt: fbGlobal?.firestore?.FieldValue?.serverTimestamp?.() || Date.now()
         });
         queuedInCloudMail = true;
-      } catch (e) {}
+      } catch (err) {
+        console.warn('[invite] Failed to queue email in Firestore mail collection:', err);
+      }
     }
 
     const shareBanner = document.getElementById('latestInviteShareBanner');
@@ -168,7 +170,7 @@ export function initInviteDomHandlers(ctx: InviteDomContext): void {
     }
 
     if (!queuedInCloudMail && !isHostedPreviewEnvironment()) {
-      try { window.location.href = mailtoHref; } catch (mailErr) {}
+      try { window.location.href = mailtoHref; } catch { /* ignore blocked mailto handler */ }
     }
 
     sendCoachInviteBtn.disabled = false;

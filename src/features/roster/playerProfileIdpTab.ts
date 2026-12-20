@@ -1,3 +1,4 @@
+import { apiAuthFetch } from '../../core/apiAuthFetch.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import {
   mountRichTextTextarea,
@@ -242,7 +243,7 @@ export function bindAndRenderPlayerIdpTab(deps: PlayerIdpTabDeps): void {
             tags: d.tags || [],
             coachingPoints: richTextToPlainText(d.coachingPoints || '').slice(0, 220)
           }));
-        const resp = await fetch('/api/synthesize-session', {
+        const resp = await apiAuthFetch('/api/synthesize-session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

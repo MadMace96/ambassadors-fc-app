@@ -10,11 +10,8 @@ import {
 } from '../../shared/utils/evaluation.ts';
 import { getPositionFullLabel } from '../../shared/utils/pitchTacticalZones.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
-import { isGameDayReadOnly } from './gamedayBannerUi.ts';
+import { isGameDayReadOnly, isGamedayBenchCollapsed, setGamedayBenchCollapsed } from './gamedayBannerUi.ts';
 import { bindGamePitchInteractions, getSelectedGameSwapIdx } from './pitchInteractions.ts';
-import { formatPlayingTime, renderLivePlayerMinutesView, type LivePlayerMinutesSummary, type LiveSubEventInput } from './playerMinutes.ts';
-import { renderUnifiedSquadPanel } from './unifiedSquadPanel.ts';
-import { bindMatchNoteTriggers, renderPlayerNoteBadgeHtml } from './matchNotes.ts';
 
 export interface GameDayRendererContext {
   activeHalf: number;
@@ -27,11 +24,6 @@ export interface GameDayRendererContext {
   includeTrainOnlyInGame?: boolean;
   onUpdateGameSetPieces?: (next: Record<string, any>) => void;
   onUpdateOpponentFormation?: (formation: string) => void;
-  onLiveSubEvent?: (ev: LiveSubEventInput) => boolean;
-  getLiveMinutesSummary?: () => LivePlayerMinutesSummary;
-  gameMatchNotes?: any[];
-  onOpenMatchNote?: (playerName: string, pos?: string) => void;
-  onOpenPlayerProfile?: (playerName: string) => void;
   markGameDirty: (dirty: boolean) => void;
   persistCurrentTeamState: (opts?: Record<string, any>) => unknown;
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
@@ -261,14 +253,6 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
   ctx.gameRosterPlayers.forEach(p => {
     if (p && p.name) playerMetaByName.set(String(p.name).trim().toLowerCase(), p);
   });
-  const liveMins = typeof ctx.getLiveMinutesSummary === 'function' ? ctx.getLiveMinutesSummary() : null;
-  const renderMinsBadge = (rawName: string) => {
-    const key = String(rawName || '').trim().toLowerCase();
-    if (!key) return '';
-    const secs = liveMins?.secondsByKey.get(key) || 0;
-    const visStyle = liveMins?.hasClockOrSubs ? '' : ' style="display:none;"';
-    return '<span class="player-mins-badge" data-player-mins-badge="' + escapeHtml(key) + '"' + visStyle + '>' + formatPlayingTime(secs) + '</span>';
-  };
 
   const oppTokensHtml = ctx.showOpponentOverlay
     ? (FORMATIONS[oppFormation] || FORMATIONS['4-3-3'])
@@ -336,7 +320,7 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
               escapeHtml(tok.pos) +
               '</span>' +
               (hasPlayer
-                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName)) + renderMinsBadge(tok.playerName) + renderPlayerNoteBadgeHtml(tok.playerName, ctx.gameMatchNotes, tok.pos)
+                ? (jNum ? '#' + escapeHtml(jNum) + ' ' : '') + escapeHtml(formatPlayerShortName(tok.playerName))
                 : '<span style="font-style:italic;opacity:0.75;">' + (isReadOnly ? 'Open' : 'Drop Player') + '</span>') +
               (isCallUpTok ? ' <span class="callup-badge" style="margin-left:3px;">CALL-UP</span>' : '') +
               (isLimitedTok ? ' <span class="badge badge-amber" style="font-size:0.52rem;padding:0 4px;margin-left:3px;">LIM</span>' : '') +
@@ -348,25 +332,57 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     '</div>';
 
   const pitch = document.getElementById('activeGamePitch');
-  bindMatchNoteTriggers(pitch, (pName, pos) => ctx.onOpenMatchNote?.(pName, pos));
   const eligibleGameRoster = getEligibleGameDayPlayers(ctx.gameRosterPlayers, Boolean(ctx.includeTrainOnlyInGame));
   const onPitchNames = new Set(tokens.map(t => t.playerName).filter(Boolean));
   const benchPlayers = eligibleGameRoster.filter(
     p => (p.attendanceStatus || (p.present ? 'present' : 'unexcused')) === 'present' && !onPitchNames.has(p.name)
   );
 
-  renderUnifiedSquadPanel({
-    benchEl,
-    gameRosterPlayers: ctx.gameRosterPlayers,
-    gameLineups: ctx.gameLineups,
-    activeHalf: ctx.activeHalf,
-    includeTrainOnlyInGame: Boolean(ctx.includeTrainOnlyInGame),
-    liveMins,
-    markGameDirty: ctx.markGameDirty,
-    persistCurrentTeamState: ctx.persistCurrentTeamState,
-    onRefresh: () => renderGamePitchView(ctx),
-    showToast: ctx.showToast
-  });
+  if (benchEl) {
+    const isBenchCollapsed = isGamedayBenchCollapsed();
+    const benchToggleLabel = isBenchCollapsed ? 'Show bench players' : 'Hide bench players';
+    benchEl.innerHTML =
+      '<div class="bench-dock' + (isBenchCollapsed ? ' is-collapsed' : '') + '">' +
+        '<div id="gdBenchHeader" class="bench-dock-header">' +
+          '<div class="bench-label">Bench / Available (' + benchPlayers.length + ')<br><span class="bench-subhint" style="font-weight:600;text-transform:none;color:#64748b;font-size:0.69rem;">' + (isReadOnly ? 'View only — coaches manage lineups' : 'Drag or tap to assign to pitch') + '</span></div>' +
+          '<button type="button" id="gdBenchToggleBtn" class="bench-toggle-btn" aria-expanded="' + (isBenchCollapsed ? 'false' : 'true') + '" aria-controls="gdBenchListWrap" aria-label="' + benchToggleLabel + '" title="' + benchToggleLabel + '">' +
+            '<svg class="bench-chevron" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.5 5.5 8 11l4.5-5.5H3.5z" /></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div id="gdBenchListWrap" class="bench-list-wrap">' +
+          (benchPlayers.length
+            ? benchPlayers
+                .map(p => {
+                  const fitBadge =
+                    p.fitnessStatus && p.fitnessStatus !== 'fit'
+                      ? '<span class="fitness-pill fitness-' + escapeHtml(p.fitnessStatus) + '" style="font-size:0.56rem;padding:1px 5px;">' +
+                        (p.fitnessStatus === 'limited' ? 'LIMITED' : p.fitnessStatus === 'injured' ? 'INJURED' : 'OUT') +
+                        '</span>'
+                      : '';
+                  const callUpTag = p.isCallUp
+                    ? '<span class="callup-badge" title="' + escapeHtml(p.homeTeam || 'Club Call-Up') + '">CALL-UP</span>'
+                    : '';
+                  return (
+                    '<span class="bench-chip" draggable="' + (isReadOnly ? 'false' : 'true') + '" data-player-name="' + escapeHtml(p.name) + '" title="' + escapeHtml(p.name) + '">' +
+                      '<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                        (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
+                        escapeHtml(formatPlayerShortName(p.name)) +
+                      '</span>' +
+                      callUpTag +
+                      fitBadge +
+                      (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
+                    '</span>'
+                  );
+                })
+                .join('')
+            : '<span style="font-size:0.75rem;color:#64748b;padding:8px 2px;">All available players assigned (or mark players Available below)</span>') +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('gdBenchHeader')?.addEventListener('click', () => {
+      setGamedayBenchCollapsed(!isGamedayBenchCollapsed(), true);
+    });
+  }
 
   bindGamePitchInteractions({
     pitchEl: pitch,
@@ -380,17 +396,9 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
     render: () => renderGamePitchView(ctx),
     openCustomPromptModal: ctx.openCustomPromptModal,
     openLargeGamePitchModal: ctx.openLargeGamePitchModal,
-    onLiveSubEvent: ctx.onLiveSubEvent,
     readOnly: isReadOnly,
-    gameMatchNotes: ctx.gameMatchNotes,
-    onOpenMatchNote: ctx.onOpenMatchNote,
-    onOpenPlayerProfile: (pName: string) =>
-      ctx.onOpenPlayerProfile
-        ? ctx.onOpenPlayerProfile(pName)
-        : (window as any).__afcOpenPlayerProfileByName?.(pName),
     showToast: ctx.showToast
   });
-  if (liveMins) renderLivePlayerMinutesView(liveMins);
 
   if (subOffSel) {
     const assignedTokens = tokens.filter(t => t.playerName);
@@ -423,5 +431,157 @@ export function renderGamePitchView(ctx: GameDayRendererContext): void {
 }
 
 export function renderGameRosterView(ctx: GameDayRendererContext): void {
-  renderGamePitchView(ctx);
+  ctx.gameRosterPlayers.forEach(normalizePlayerAttendanceModel);
+  const isReadOnly = isGameDayReadOnly();
+  const grid = document.getElementById('gameRosterGrid');
+  const summaryEl = document.getElementById('gameRosterSummaryText');
+  const includeChk = document.getElementById('includeTrainOnlyGameCheckbox') as HTMLInputElement | null;
+  if (includeChk) includeChk.checked = Boolean(ctx.includeTrainOnlyInGame);
+  if (!grid) return;
+
+  const visibleEntries = ctx.gameRosterPlayers
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => Boolean(p) && (Boolean(ctx.includeTrainOnlyInGame) || !isTrainOnlyPlayer(p)));
+  const hiddenTrainOnlyCount = ctx.gameRosterPlayers.filter(p => isTrainOnlyPlayer(p)).length;
+  const availCount = visibleEntries.filter(({ p }) => (p.attendanceStatus || 'present') === 'present').length;
+  const unavailCount = visibleEntries.filter(({ p }) => (p.attendanceStatus || 'present') !== 'present').length;
+  if (summaryEl) {
+    summaryEl.textContent =
+      availCount +
+      ' Available • ' +
+      unavailCount +
+      ' Not Available' +
+      (!ctx.includeTrainOnlyInGame && hiddenTrainOnlyCount > 0
+        ? ' • ' + hiddenTrainOnlyCount + ' Train-Only excluded'
+        : '') +
+      ' (Missed games & reasons sync to Roster Attendance Profiles)';
+  }
+
+  grid.innerHTML = visibleEntries
+    .map(({ p, idx }) => {
+      const isPresent = (p.attendanceStatus || 'present') === 'present';
+      const bg = isPresent ? '#f0fdf4' : '#fef2f2';
+      const border = isPresent ? '#86efac' : '#fca5a5';
+      const trainOnlyTag = p.trainOnly
+        ? '<span class="badge badge-amber" style="font-size:0.56rem;padding:1px 5px;" title="Train-Only Override active for this game">TRAIN ONLY</span>'
+        : '';
+      const fitTag =
+        p.fitnessStatus && p.fitnessStatus !== 'fit'
+          ? '<span class="fitness-pill fitness-' + escapeHtml(p.fitnessStatus) + '" style="font-size:0.58rem;padding:1px 6px;">' +
+            escapeHtml(getFitnessStatusLabel(p.fitnessStatus)) +
+            '</span>'
+          : '';
+      const callUpTag = p.isCallUp
+        ? '<span class="callup-badge">CALL-UP' + (p.homeTeam ? ' • ' + escapeHtml(p.homeTeam) : '') + '</span>'
+        : '';
+      const removeCallUpBtn =
+        p.gameOnly && p.isCallUp
+          ? '<button type="button" class="btn btn-outline btn-sm remove-game-callup-btn" data-idx="' +
+            idx +
+            '" style="padding:2px 6px;font-size:0.65rem;color:#dc2626;border-color:#fecaca;" title="Remove temporary call-up">&times;</button>'
+          : '';
+      return (
+        '<div style="background:' + bg + ';border:1px solid ' + border + ';border-radius:11px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              '<span style="font-weight:800;font-size:0.84rem;color:#0A2647;" title="' + escapeHtml(p.name) + '">' +
+                (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') +
+                escapeHtml(formatPlayerShortName(p.name)) +
+              '</span>' +
+              trainOnlyTag +
+              callUpTag +
+              fitTag +
+              (p.positions && p.positions.length ? '<span class="pos-pill">' + escapeHtml(p.positions.join('/')) + '</span>' : '') +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;">' +
+              removeCallUpBtn +
+              '<button type="button" class="att-toggle-btn game-att-present-btn' + (isPresent ? ' present-active' : '') + '" data-idx="' + idx + '" title="Available"' + (isReadOnly ? ' disabled' : '') + '>&#10003;</button>' +
+              '<button type="button" class="att-toggle-btn game-att-absent-btn' + (!isPresent ? ' absent-active' : '') + '" data-idx="' + idx + '" title="Not Available"' + (isReadOnly ? ' disabled' : '') + '>&#10005;</button>' +
+            '</div>' +
+          '</div>' +
+          (!isPresent
+            ? '<input type="text" class="input game-absence-reason-input" data-idx="' +
+              idx +
+              '" value="' +
+              escapeHtml(p.absenceReason || '') +
+              '" placeholder="Absence reason (e.g. Injured, Sick, Family Trip)..."' +
+              (isReadOnly ? ' readonly disabled' : '') +
+              ' style="padding:5px 8px;font-size:0.75rem;background:#ffffff;" />'
+            : '') +
+        '</div>'
+      );
+    })
+    .join('');
+
+  if (isReadOnly) return;
+
+  grid.querySelectorAll('.remove-game-callup-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const i = parseInt(btn.dataset.idx || '0', 10);
+      const removed = ctx.gameRosterPlayers.splice(i, 1)[0];
+      if (removed && removed.name) {
+        [1, 2].forEach(h => {
+          (ctx.gameLineups[h] || []).forEach(slot => {
+            if (slot.playerName === removed.name) slot.playerName = '';
+          });
+        });
+      }
+      ctx.markGameDirty(true);
+      ctx.persistCurrentTeamState();
+      renderGameRosterView(ctx);
+      renderGamePitchView(ctx);
+      if (removed) ctx.showToast('Removed call-up ' + formatPlayerShortName(removed.name) + ' from matchday sheet.');
+    };
+  });
+
+  grid.querySelectorAll('.game-att-present-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const i = parseInt(btn.dataset.idx || '0', 10);
+      const p = ctx.gameRosterPlayers[i];
+      if (!p) return;
+      p.attendanceStatus = 'present';
+      p.present = true;
+      p.absenceReason = '';
+      ctx.markGameDirty(true);
+      ctx.persistCurrentTeamState();
+      renderGameRosterView(ctx);
+      renderGamePitchView(ctx);
+    };
+  });
+
+  grid.querySelectorAll('.game-att-absent-btn').forEach(node => {
+    const btn = node as HTMLButtonElement;
+    btn.onclick = () => {
+      const i = parseInt(btn.dataset.idx || '0', 10);
+      const p = ctx.gameRosterPlayers[i];
+      if (!p) return;
+      p.attendanceStatus = 'unexcused';
+      p.present = false;
+      [1, 2].forEach(h => {
+        (ctx.gameLineups[h] || []).forEach(slot => {
+          if (slot.playerName === p.name) slot.playerName = '';
+        });
+      });
+      ctx.markGameDirty(true);
+      ctx.persistCurrentTeamState();
+      renderGameRosterView(ctx);
+      renderGamePitchView(ctx);
+      const reasonInput = document.querySelector('.game-absence-reason-input[data-idx="' + i + '"]') as HTMLInputElement | null;
+      if (reasonInput) reasonInput.focus();
+    };
+  });
+
+  grid.querySelectorAll('.game-absence-reason-input').forEach(node => {
+    const inp = node as HTMLInputElement;
+    inp.onchange = () => {
+      const i = parseInt(inp.dataset.idx || '0', 10);
+      if (ctx.gameRosterPlayers[i]) {
+        ctx.gameRosterPlayers[i].absenceReason = inp.value.trim();
+        ctx.markGameDirty(true);
+        ctx.persistCurrentTeamState();
+      }
+    };
+  });
 }

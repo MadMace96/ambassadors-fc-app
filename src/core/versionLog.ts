@@ -85,9 +85,9 @@ export const APP_FEATURE_ROADMAP_CATEGORIES: AppFeatureCategory[] = [
 
 const DEFAULT_VERSION_HISTORY: VersionHistoryEntry[] = [
   {
-    version: '4.9.1',
-    date: '2026-12-18',
-    note: 'v4.9.1 Release — Synced latest GitHub main: Added tactical stat pitch plotter, Game Day banner & pitch interactions, position multi-select and position video filters, Send Video modal, scrimmage swap helpers, invite expiry, pending approvals panel, and expanded settings/permissions controls.'
+    version: '4.9.8',
+    date: '2026-12-19',
+    note: 'v4.9.8 Release — Global Top-Bar Team Switcher, Roster Stats & Summary & Siri-Style Voice Popout: Moved the team selector dropdown into the top bar above the contextual action bar; renamed Roster Summary to Stats & Summary with Overall & League Game Records (W-D-L, Points, GF, GA, GD, Clean Sheets); wired the 3-pane Roster/Stats & Summary/Attendance view with synced date ranges; and embedded the Hold Voice recorder inside Live Player & Team Notes with a swipe-up bottom popout tray on Lineup, Stats, and full-screen Game Day.'
   },
   {
     version: '4.8.8',
@@ -258,9 +258,9 @@ const UPGRADE_CHANGELOG_ENTRIES: VersionHistoryEntry[] = [
     note: 'v4.8.8 Release — Synced from GitHub main: Added web push notification alerts and service worker support, cloud session sync merge/conflict safeguards, live session presence & recovery modals, coach assignments per session block, Team Manager session/profile access updates, calendar top agenda card, Club Hub film sub-tabs, live match stats persistence, and mobile/scrimmage full-screen layout polish.'
   },
   {
-    version: '4.9.1',
-    date: '2026-12-18',
-    note: 'v4.9.1 Release — Synced latest GitHub main: Added tactical stat pitch plotter, Game Day banner & pitch interactions, position multi-select and position video filters, Send Video modal, scrimmage swap helpers, invite expiry, pending approvals panel, and expanded settings/permissions controls.'
+    version: '4.9.8',
+    date: '2026-12-19',
+    note: 'v4.9.8 Release — Global Top-Bar Team Switcher, Roster Stats & Summary & Siri-Style Voice Popout: Moved the team selector dropdown into the top bar above the contextual action bar; renamed Roster Summary to Stats & Summary with Overall & League Game Records (W-D-L, Points, GF, GA, GD, Clean Sheets); wired the 3-pane Roster/Stats & Summary/Attendance view with synced date ranges; and embedded the Hold Voice recorder inside Live Player & Team Notes with a swipe-up bottom popout tray on Lineup, Stats, and full-screen Game Day.'
   }
 ];
 
@@ -269,13 +269,13 @@ export function loadAndUpgradeVersionHistoryLog(): VersionHistoryEntry[] {
   try {
     const storedLog = JSON.parse(localStorage.getItem('afc_admin_version_log') || '[]');
     versionHistoryLog = Array.isArray(storedLog) ? storedLog : [];
-  } catch (e) {}
+  } catch { /* fall back to default version history */ }
 
   if (!Array.isArray(versionHistoryLog) || versionHistoryLog.length === 0) {
     versionHistoryLog = DEFAULT_VERSION_HISTORY.map(entry => ({ ...entry }));
     try {
       localStorage.setItem('afc_admin_version_log', JSON.stringify(versionHistoryLog));
-    } catch (e) {}
+    } catch { /* ignore storage quota errors */ }
     return versionHistoryLog;
   }
 
@@ -290,7 +290,7 @@ export function loadAndUpgradeVersionHistoryLog(): VersionHistoryEntry[] {
   if (updatedLog) {
     try {
       localStorage.setItem('afc_admin_version_log', JSON.stringify(versionHistoryLog));
-    } catch (e) {}
+    } catch { /* ignore storage quota errors */ }
   }
   return versionHistoryLog;
 }

@@ -1,7 +1,6 @@
 import type { PlayerRecord, TeamFilmLinkRecord } from '../../shared/contracts.ts';
 import { isTrainOnlyPositionToken } from '../../shared/utils/evaluation.ts';
 import { extractYouTubeMeta, isEmbeddableVideoSource, sanitizeExternalHttpUrl } from '../../shared/utils/media.ts';
-import { findPreviewedPlayerInRoster } from '../../core/playerPreview.ts';
 
 export type PositionVideoCategory =
   | 'Culture'
@@ -43,22 +42,13 @@ const POSITION_CATEGORY_BY_TOKEN: Record<string, PositionVideoCategory> = {
   CF: 'Strikers'
 };
 
-const EXPLICIT_POSITION_CATEGORIES: Array<{ category: PositionVideoCategory; re: RegExp }> = [
-  { category: 'Goalkeeping', re: /\b(goalkeep\w*|keeper|gk)\b/i },
-  { category: 'Center Backs', re: /\b(center[\s-]*back\w*|centre[\s-]*back\w*|cb)\b/i },
-  { category: 'Full Backs', re: /\b(full[\s-]*back\w*|wing[\s-]*back\w*|fb|wb|lb|rb)\b/i },
-  { category: 'Center Mids', re: /\b(center[\s-]*mid\w*|centre[\s-]*mid\w*|holding[\s-]*mid\w*|cdm|cm)\b/i },
-  { category: 'Attacking Mids', re: /\b(attacking[\s-]*mid\w*|cam|winger\w*|am)\b/i },
-  { category: 'Strikers', re: /\b(striker\w*|forward\w*|center[\s-]*forward|st|cf)\b/i }
-];
-
 const CATEGORY_KEYWORD_PATTERNS: Array<{ category: PositionVideoCategory; re: RegExp }> = [
   { category: 'Goalkeeping', re: /\b(gk|goalkeep\w*|keeper|shot[\s-]*stopp\w*|set\s*position)\b/i },
   { category: 'Center Backs', re: /\b(cb|lcb|rcb|center[\s-]*back\w*|centre[\s-]*back\w*|back\s*line)\b/i },
   { category: 'Full Backs', re: /\b(lb|rb|lwb|rwb|fb|wb|full[\s-]*back\w*|wing[\s-]*back\w*|overlap\w*)\b/i },
-  { category: 'Center Mids', re: /\b(cm|lcm|rcm|cdm|center[\s-]*mid\w*|centre[\s-]*mid\w*|holding\s*mid\w*|pivot|(?:number\s*|no\.?\s*|#)(?:6|8))\b/i },
-  { category: 'Attacking Mids', re: /\b(cam|am|lam|ram|lw|lm|rw|rm|attacking[\s-]*mid\w*|winger\w*|half[\s-]*space|playmak\w*|(?:number\s*|no\.?\s*|#)10)\b/i },
-  { category: 'Strikers', re: /\b(st|ls|rs|cf|striker\w*|forward\w*|center\s*forward|finish\w*|(?:number\s*|no\.?\s*|#)9)\b/i }
+  { category: 'Center Mids', re: /\b(cm|lcm|rcm|cdm|center[\s-]*mid\w*|centre[\s-]*mid\w*|holding\s*mid\w*|pivot|6\b|8\b)\b/i },
+  { category: 'Attacking Mids', re: /\b(cam|am|lam|ram|lw|lm|rw|rm|attacking[\s-]*mid\w*|winger\w*|half[\s-]*space|10\b|playmak\w*)\b/i },
+  { category: 'Strikers', re: /\b(st|ls|rs|cf|striker\w*|forward\w*|center\s*forward|9\b|finish\w*)\b/i }
 ];
 
 export function resolveVideoCanonicalUrl(item: Record<string, any> | null | undefined): string {
@@ -89,9 +79,8 @@ export function resolveMatchedRosterPlayerForVideos(
     ? String(userAccessRegistry[email].name || '').trim().toLowerCase()
     : '';
 
-  const previewMatch = findPreviewedPlayerInRoster(list);
-  let matched: (PlayerRecord & Record<string, any>) | null = previewMatch.player;
-  if (!matched && email) {
+  let matched: (PlayerRecord & Record<string, any>) | null = null;
+  if (email) {
     matched = (list.find(p => p && String(p.email || '').trim().toLowerCase() === email) as any) || null;
   }
   const candidates = Array.from(new Set([regName, displayName].filter(Boolean)));
@@ -130,7 +119,7 @@ export function resolveMatchedRosterPlayerForVideos(
 }
 
 export function getEligibleVideoCategoriesForPositions(positions: string[]): Set<string> {
-  const cats = new Set<string>();
+  const cats = new Set<string>(['Culture']);
   (Array.isArray(positions) ? positions : []).forEach(raw => {
     const token = String(raw || '').trim().toUpperCase();
     if (!token || isTrainOnlyPositionToken(token)) return;
@@ -142,27 +131,16 @@ export function getEligibleVideoCategoriesForPositions(positions: string[]): Set
 
 export function doesPlayerMatchVideoCategory(positions: string[], videoCategory: string): boolean {
   const cat = String(videoCategory || '').trim().toLowerCase();
-  if (!cat || cat === 'culture') return false;
+  if (!cat) return false;
+  if (cat === 'culture') return true;
   const eligible = getEligibleVideoCategoriesForPositions(positions);
   const normalizedCat = /wing[\s-]*back/i.test(cat) ? 'full backs' : cat;
   for (const c of eligible) {
+    if (c === 'Culture') continue;
     const lower = c.toLowerCase();
     if (normalizedCat === lower || normalizedCat.includes(lower) || lower.includes(normalizedCat)) return true;
   }
   return false;
-}
-
-export function filterTeamLinksForPlayer(
-  links: TeamFilmLinkRecord[] | null | undefined,
-  playerName: string
-): TeamFilmLinkRecord[] {
-  const target = String(playerName || '').trim().toLowerCase();
-  return (Array.isArray(links) ? links : []).filter(link => {
-    if (!link) return false;
-    const assigned = String(link.playerName || '').trim().toLowerCase();
-    if (!assigned) return true;
-    return Boolean(target && assigned === target);
-  });
 }
 
 export interface CoachSentVideoMeta {
@@ -211,15 +189,10 @@ export function buildCoachSentVideosForPlayer(
 }
 
 function doesVideoMatchEligibleCategories(item: Record<string, any>, eligible: Set<string>): boolean {
-  if (eligible.size === 0) return false;
   const cat = String(item.category || '').trim().toLowerCase();
-  if (cat === 'culture') return false;
-  const normalizedCat = /wing[\s-]*back/i.test(cat) ? 'full backs' : cat;
-  const explicitMatch = EXPLICIT_POSITION_CATEGORIES.find(
-    entry => normalizedCat === entry.category.toLowerCase() || entry.re.test(normalizedCat)
-  );
-  if (explicitMatch) {
-    return eligible.has(explicitMatch.category);
+  for (const allowed of eligible) {
+    const low = allowed.toLowerCase();
+    if (cat === low || (low !== 'culture' && cat.includes(low))) return true;
   }
   const blob = [item.category, item.subCategory, item.title, ...(Array.isArray(item.tags) ? item.tags : [])]
     .join(' ')

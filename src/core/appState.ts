@@ -14,7 +14,6 @@ import { createDirtyTabTracker } from './perf.ts';
 import { initFirebaseClient } from './firebaseClient.ts';
 import { loadAndUpgradeVersionHistoryLog, VersionHistoryEntry } from './versionLog.ts';
 import { loadClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
-import { resolveInitialBootRoute } from './routePersistence.ts';
 import type { ClubActivityNotification, MatchCoachingNote, MatchStatTag, TeamFilmLinkRecord } from '../shared/contracts.ts';
 
 export interface AppState {
@@ -116,6 +115,8 @@ export interface AppState {
   gameSubLogs: any[];
   gameMatchStatTags: MatchStatTag[];
   gameMatchNotes: MatchCoachingNote[];
+  gameHalfDurations: Record<number, number>;
+  gameCompletedHalves: number[];
   includeTrainOnlyInGame: boolean;
   currentEditingSessionId: string | null;
   currentSessionParts: any[];
@@ -132,8 +133,6 @@ export interface AppState {
   matchClockSeconds: number;
   matchClockInitialSeconds: number;
   matchClockInterval: any;
-  gameHalfDurations: Record<number, number>;
-  gameCompletedHalves: number[];
   calendarCursorDate: Date;
   calendarViewMode: string;
   pendingDeleteCalEvent: any;
@@ -179,13 +178,15 @@ function ensureDefaultDrillsPresent(drillLibrary: any[]): void {
 export function createInitialAppState(): AppState {
   const initialOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const { app, auth, db } = initFirebaseClient(initialOffline);
-  const initialRoute = resolveInitialBootRoute();
-  const initialFilmSubTab: 'club' | 'team' | 'drills' = initialRoute.filmSubTab;
-  const initialBootTab = initialRoute.tab;
+  const allowedBootTabs = new Set(['home', 'calendar', 'gameday', 'drills', 'videos', 'roster', 'profile', 'settings']);
+  const rawTabParam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('tab') || '').trim().toLowerCase() : '';
+  const initialFilmSubTab: 'club' | 'team' | 'drills' = rawTabParam === 'drills' ? 'drills' : 'club';
+  const resolvedTabParam = rawTabParam === 'home' ? 'calendar' : rawTabParam === 'drills' ? 'videos' : rawTabParam;
+  const initialBootTab = allowedBootTabs.has(resolvedTabParam) ? resolvedTabParam : 'calendar';
 
   try {
     localStorage.setItem('afc_drills_google_sheet_id', DRILLS_GOOGLE_SHEET_ID);
-  } catch (e) {}
+  } catch { /* ignore storage quota or private-mode restrictions */ }
 
   const storedTeams = readLocalJson<any[] | null>('afc_club_teams', null);
   const clubTeamsRegistry =
@@ -380,6 +381,8 @@ export function createInitialAppState(): AppState {
     gameSubLogs: [],
     gameMatchStatTags: [],
     gameMatchNotes: [],
+    gameHalfDurations: {},
+    gameCompletedHalves: [],
     includeTrainOnlyInGame: false,
     currentEditingSessionId: null,
     currentSessionParts: [],
@@ -396,8 +399,6 @@ export function createInitialAppState(): AppState {
     matchClockSeconds: 0,
     matchClockInitialSeconds: 40 * 60,
     matchClockInterval: null,
-    gameHalfDurations: {},
-    gameCompletedHalves: [],
     calendarCursorDate: new Date(),
     calendarViewMode: 'month',
     pendingDeleteCalEvent: null,

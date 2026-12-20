@@ -1,4 +1,5 @@
 import type { MatchCoachingNote } from '../../shared/contracts.ts';
+import { escapeHtml } from '../../shared/utils/text.ts';
 import { formatClockSeconds } from './clock.ts';
 import { isGameDayReadOnly } from './gamedayBannerUi.ts';
 import { startOfflineAudioClipRecorder, type AudioClipRecorderHandle, type CapturedAudioClip } from './offlineAudioCapture.ts';
@@ -111,11 +112,12 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   };
 
   const renderLabel = (label: string) => {
-    btn.innerHTML = MIC_ICON_SVG + '<span class="gd-voice-fab-label">' + label + '</span>';
+    btn.innerHTML = MIC_ICON_SVG + '<span class="gd-voice-fab-label">' + escapeHtml(label) + '</span>';
   };
 
   const setIdleUi = () => {
     btn.classList.remove('is-recording', 'is-dragging');
+    btn.dataset.voiceRecording = '0';
     btn.setAttribute('aria-pressed', 'false');
     renderLabel('Hold Voice');
   };
@@ -123,6 +125,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   const setRecordingUi = (preview = '') => {
     btn.classList.add('is-recording');
     btn.classList.remove('is-dragging');
+    btn.dataset.voiceRecording = '1';
     btn.setAttribute('aria-pressed', 'true');
     const clean = preview.trim();
     renderLabel(clean ? 'Listening' : 'Release');
@@ -301,8 +304,10 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     }
   };
 
+  const isFreeFloating = () => btn.dataset.voiceDocked !== '1' && btn.dataset.voiceSheet !== '1';
+
   const onPointerMove = (e: PointerEvent) => {
-    if (!pointerActive) return;
+    if (!pointerActive || !isFreeFloating()) return;
     if (activePointerId !== null && e.pointerId !== activePointerId) return;
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
@@ -343,7 +348,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
     dragging = false;
     recording = false;
 
-    if (wasDragging) {
+    if (wasDragging && isFreeFloating()) {
       const rect = btn.getBoundingClientRect();
       applyFabCoords(btn, rect.left, rect.top, true);
       setIdleUi();
@@ -402,7 +407,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
   };
 
   const onResize = () => {
-    if (btn.style.left && btn.style.top) {
+    if (isFreeFloating() && btn.style.left && btn.style.top) {
       applyFabCoords(btn, parseFloat(btn.style.left) || 0, parseFloat(btn.style.top) || 0, false);
     }
   };
@@ -412,7 +417,7 @@ export function bindVoiceNoteHoldButton(ctx: VoiceHoldRecorderContext): () => vo
 
   syncReadOnlyState();
   setIdleUi();
-  restoreFabCoords(btn);
+  if (isFreeFloating()) restoreFabCoords(btn);
   btn.addEventListener('pointerdown', onPointerDown);
   btn.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('resize', onResize);

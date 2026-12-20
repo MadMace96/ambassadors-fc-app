@@ -7,6 +7,7 @@ import { openEndHalfConfirmWorkflow, syncEndHalfButtonsView } from './endHalfWor
 import { openMatchNoteModal, renderMatchNotesFeedView } from './matchNotes.ts';
 import { openMatchSummaryModal } from './matchSummaryModal.ts';
 import { bindVoiceNoteHoldButton } from './voiceHoldRecorder.ts';
+import { initVoicePopoutDock } from './voicePopoutDock.ts';
 import { getNoteAssociatedPlayers } from './playerNameMatcher.ts';
 import {
   applyMatchApprovalChoices,
@@ -296,6 +297,7 @@ export function createMatchNotesActions(state: GamedayRuntimeStateSlice, cb: Gam
         onFallbackOpenModal: () => openNoteModal(''),
         showToast
       });
+      initVoicePopoutDock();
     }
   }
   return { openNoteModal, renderMatchNotesFeed, deleteNote };

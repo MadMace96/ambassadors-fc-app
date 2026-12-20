@@ -256,7 +256,10 @@ export async function collectYoutubeLinks(targetUrl: URL) {
         if (rssResp.ok) {
           parseYoutubeRssFeed(rssResp.text, resolvedChannelName, resolvedChannelUrl).forEach(pushUnique);
         }
-      } catch {}
+      } catch (err) {
+        // Optional RSS fallback failed; continue with HTML scrape below.
+        void err;
+      }
     }
 
     try {
@@ -270,7 +273,10 @@ export async function collectYoutubeLinks(targetUrl: URL) {
         if (extracted.channelUrl) resolvedChannelUrl = extracted.channelUrl;
         extracted.items.forEach(pushUnique);
       }
-    } catch {}
+    } catch (err) {
+      // Optional page scrape failed; continue with channel RSS if resolved.
+      void err;
+    }
 
     if (resolvedChannelId) {
       try {
@@ -293,7 +299,10 @@ export async function collectYoutubeLinks(targetUrl: URL) {
           });
           rssItems.forEach(pushUnique);
         }
-      } catch {}
+      } catch (err) {
+        // Optional channel RSS enrichment failed; return items gathered so far.
+        void err;
+      }
     }
   }
 

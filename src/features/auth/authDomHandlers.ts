@@ -625,7 +625,7 @@ export function initAuthDomHandlers(
                 document.title,
                 window.location.pathname + (window.location.hash || '')
               );
-            } catch (histErr) {}
+            } catch { /* ignore restricted history API in sandboxed frames */ }
           }
 
           ctx.enterWorkspaceAsCoach({ email: finalEmail, displayName: (u && u.displayName) || nameVal || finalEmail.split('@')[0] }, false);
@@ -698,7 +698,7 @@ export function initAuthDomHandlers(
       ctx.showToast('Switched active team to ' + newTeam);
     }
   };
-  ['sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect'].forEach(selId => {
+  ['globalTopTeamSelect', 'desktopTopBarTeamSelect', 'sessionTeamSelect', 'gameTeamSelect'].forEach(selId => {
     const sel = document.getElementById(selId) as HTMLSelectElement | null;
     if (sel) sel.onchange = function() { handleTeamChange((this as HTMLSelectElement).value); };
   });

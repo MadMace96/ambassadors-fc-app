@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "4.9.8",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -11,7 +11,10 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "check:arch": "node scripts/check-architecture.mjs",
-    "verify": "npm run lint && npm run check:arch && npm run build"
+    "smoke": "node scripts/smoke-check.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "node scripts/e2e-smoke.mjs",
+    "verify": "npm run lint && npm run check:arch && npm run smoke && npm run test && npm run build"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -22,12 +25,9 @@
     "adm-zip": "^0.6.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
-    "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
-    "vite-plugin-pwa": "^2.0.0",
     "web-push": "^4.0.0"
   },
   "devDependencies": {

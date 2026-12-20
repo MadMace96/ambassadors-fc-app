@@ -1,4 +1,5 @@
 import { GOOGLE_SHEET_ID } from '../../shared/constants.ts';
+import { fetchGoogleSheetViaProxy } from '../../core/sheetProxyClient.ts';
 import type { PublishNotificationInput } from '../../shared/contracts.ts';
 import { getLocalTodayIso } from '../../shared/utils/text.ts';
 import { parseCsvMatrixRows } from '../drills/sheetSync.ts';
@@ -70,11 +71,7 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
       'Goalkeeping'
     ];
 
-    const discoveryUrls = [
-      'https://docs.google.com/spreadsheets/d/' + GOOGLE_SHEET_ID + '/pubhtml',
-      'https://docs.google.com/spreadsheets/d/' + GOOGLE_SHEET_ID + '/htmlview',
-      'https://docs.google.com/spreadsheets/d/' + GOOGLE_SHEET_ID + '/edit'
-    ];
+    const discoveryModes: Array<'pubhtml' | 'htmlview' | 'edit'> = ['pubhtml', 'htmlview', 'edit'];
 
     const tabNameByGid: Record<string, string> = {};
 
@@ -188,11 +185,15 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
       }
     };
 
-    for (const dUrl of discoveryUrls) {
+    for (const dMode of discoveryModes) {
       try {
-        const resp = await fetch(dUrl, { cache: 'no-store' });
-        if (!resp.ok) continue;
-        const html = await resp.text();
+        const res = await fetchGoogleSheetViaProxy({ sheetId: GOOGLE_SHEET_ID, mode: dMode, force: ctx.force });
+        if (res.reason === 'signed_out' || res.reason === 'auth_required') {
+          lastVideosSheetSyncAt = Date.now();
+          return;
+        }
+        if (!res.ok) continue;
+        const html = res.content;
 
         let parsedDoc: Document | null = null;
         if (typeof DOMParser !== 'undefined') {
@@ -246,7 +247,7 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
           }
         }
 
-        if ((dUrl.endsWith('/pubhtml') || dUrl.endsWith('/htmlview')) && parsedDoc) {
+        if ((dMode === 'pubhtml' || dMode === 'htmlview') && parsedDoc) {
           parsedDoc.querySelectorAll('table.waffle').forEach((tbl, tIdx) => {
             const parentDiv = tbl.closest('div[id]');
             const divGid = parentDiv ? (parentDiv.id || '').replace(/\D/g, '') : '';
@@ -268,16 +269,9 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
       let loadedThisTab = false;
 
       try {
-        const csvUrl =
-          'https://docs.google.com/spreadsheets/d/' +
-          GOOGLE_SHEET_ID +
-          '/gviz/tq?tqx=out:csv&sheet=' +
-          encodeURIComponent(tabName) +
-          '&cb=' +
-          Date.now();
-        const csvResp = await fetch(csvUrl, { cache: 'no-store' });
-        if (csvResp.ok) {
-          const csvText = await csvResp.text();
+        const csvRes = await fetchGoogleSheetViaProxy({ sheetId: GOOGLE_SHEET_ID, mode: 'gviz_csv', sheet: tabName });
+        if (csvRes.ok) {
+          const csvText = csvRes.content;
           if (csvText && !csvText.trim().startsWith('<!DOCTYPE') && /https?:\/\//i.test(csvText)) {
             const matrix = parseCsvMatrixRows(csvText);
             const beforeCount = freshSheetVideos.length;
@@ -294,16 +288,9 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
 
       if (!loadedThisTab && seenNames.size === 0) {
         try {
-          const gvizUrl =
-            'https://docs.google.com/spreadsheets/d/' +
-            GOOGLE_SHEET_ID +
-            '/gviz/tq?tqx=out:json&sheet=' +
-            encodeURIComponent(tabName) +
-            '&cb=' +
-            Date.now();
-          const resp = await fetch(gvizUrl, { cache: 'no-store' });
-          if (resp.ok) {
-            const text = await resp.text();
+          const gvizRes = await fetchGoogleSheetViaProxy({ sheetId: GOOGLE_SHEET_ID, mode: 'gviz_json', sheet: tabName });
+          if (gvizRes.ok) {
+            const text = gvizRes.content;
             const jsonStr = text.replace(/^[^{]+/, '').replace(/[^}]+$/, '');
             const data = JSON.parse(jsonStr);
             if (data.status !== 'error' && data.table && Array.isArray(data.table.rows)) {
@@ -358,15 +345,13 @@ export async function syncVideosFromGoogleSheetTask(ctx: {
           const resolvedTabName = (target.tabName || tabNameByGid[target.value] || '').trim();
           const cleanTabName = mapToExactTabCategory(resolvedTabName);
           try {
-            const singleSheetUrl =
-              'https://docs.google.com/spreadsheets/d/' +
-              GOOGLE_SHEET_ID +
-              '/pubhtml/sheet?headers=false&gid=' +
-              encodeURIComponent(target.value);
-            const sResp = await fetch(singleSheetUrl, { cache: 'no-store' });
-            if (sResp.ok) {
-              const sHtml = await sResp.text();
-              const sDoc = new DOMParser().parseFromString(sHtml, 'text/html');
+            const sRes = await fetchGoogleSheetViaProxy({
+              sheetId: GOOGLE_SHEET_ID,
+              mode: 'pubhtml_sheet',
+              gid: target.value
+            });
+            if (sRes.ok) {
+              const sDoc = new DOMParser().parseFromString(sRes.content, 'text/html');
               const tbl = sDoc.querySelector('table.waffle') || sDoc.querySelector('table');
               if (tbl) parseHtmlTableIntoVideos(tbl, cleanTabName, target.value);
             }

@@ -5,7 +5,7 @@ export type RosterSwipePane = 'roster' | 'summary' | 'attendance';
 const ROSTER_PANE_ORDER: RosterSwipePane[] = ['roster', 'summary', 'attendance'];
 const ROSTER_PANE_LABELS: Record<RosterSwipePane, string> = {
   roster: 'Roster',
-  summary: 'Summary',
+  summary: 'Stats & Summary',
   attendance: 'Attendance'
 };
 

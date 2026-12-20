@@ -1,17 +1,11 @@
-import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts'; import { clearPreviewedPlayer, getPreviewedPlayer } from '../../core/playerPreview.ts';
-import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts'; import { clearSavedRouteState, resolvePreferredTeam, saveLastActiveTab } from '../../core/routePersistence.ts';
+import { disconnectGoogleDriveAccount } from '../../core/driveOAuthClient.ts';
+import { notifyNavigationTabChanged } from '../../core/navigationHistory.ts';
 import { CLUB_ADMIN_EMAIL } from '../../shared/constants.ts';
 import { escapeHtml, getLocalTodayIso, isPlaceholderCoachName, resolveLoggedInCoachName } from '../../shared/utils/text.ts';
 import {
-  ADMIN_PREVIEW_ROLES,
-  computeUserPermissions,
-  getEffectiveAdminPreviewRole,
-  isInviteTokenRevoked,
-  markCoachInviteAccepted,
-  parseAndRedeemJoinCodes,
-  saveUserAccessProfile,
-  type AdminPreviewRole,
-  type PermissionsRegistryContext
+  ADMIN_PREVIEW_ROLES, computeUserPermissions, getEffectiveAdminPreviewRole,
+  isInviteTokenRevoked, markCoachInviteAccepted, parseAndRedeemJoinCodes,
+  saveUserAccessProfile, type AdminPreviewRole, type PermissionsRegistryContext
 } from './permissions.ts';
 import { closeSessionBuilderModalView, isSessionBuilderModalOpen, openSessionBuilderModalView } from '../session-builder/sessionStatusUi.ts';
 import { enhanceBuilderPhaseTabsForMobile } from '../session-builder/mobilePhaseNav.ts';
@@ -21,10 +15,7 @@ import { syncMobileNavDrawerState } from './mobileNavDrawer.ts';
 
 export interface SessionAccessContext extends PermissionsRegistryContext {
   auth: any;
-  dirtyTabTracker: {
-    setActiveTab: (tab: string) => void;
-    consumeDirty: (tab: string) => void;
-  };
+  dirtyTabTracker: { setActiveTab: (tab: string) => void; consumeDirty: (tab: string) => void };
   getCurrentUser: () => Record<string, any> | null;
   setCurrentUser: (user: Record<string, any> | null) => void;
   setIsDemoUser: (demo: boolean) => void;
@@ -87,7 +78,7 @@ export function populateTeamDropdownsView(
   const visibleTeams = userTeams.filter(t => !hiddenSet.has(t) || t === activeTeamName);
   const dropdownTeams = visibleTeams.length > 0 ? visibleTeams : userTeams;
   const targetSelectedTeam = dropdownTeams.includes(activeTeamName) ? activeTeamName : dropdownTeams[0] || '';
-  const selects = ['sessionTeamSelect', 'gameTeamSelect', 'rosterTeamSelect', 'teamFilmTeamSelect'];
+  const selects = ['globalTopTeamSelect', 'desktopTopBarTeamSelect', 'sessionTeamSelect', 'gameTeamSelect', 'teamFilmTeamSelect'];
   selects.forEach(id => {
     const sel = document.getElementById(id) as HTMLSelectElement | null;
     if (!sel) return;
@@ -110,6 +101,14 @@ export function populateTeamDropdownsView(
       sel.value = targetSelectedTeam;
     }
   });
+
+  const switcherBar = document.getElementById('topBarTeamSwitcherBar');
+  const desktopTopSelect = document.getElementById('desktopTopBarTeamSelect');
+  const subEl = document.getElementById('topBarActiveTeamSub');
+  const showSwitcher = dropdownTeams.length > 0;
+  if (switcherBar) switcherBar.style.display = showSwitcher ? 'block' : 'none';
+  if (desktopTopSelect) desktopTopSelect.style.display = showSwitcher ? 'inline-block' : 'none';
+  if (subEl && showSwitcher) subEl.style.display = 'none';
 
   const inviteBoxWrap = document.getElementById('inviteTeamsCheckboxesContainer');
   if (inviteBoxWrap) {
@@ -188,16 +187,19 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
     document.body.classList.toggle('team-manager-gameday-readonly', isTeamManager);
   }
 
-  const previewedPlayer = isPlayerView ? getPreviewedPlayer() : null;
   const badgeText = document.getElementById('navUserBadgeText');
-  if (badgeText) badgeText.textContent = previewedPlayer ? previewedPlayer.name + ' (Player View)' : (currentUser.displayName || 'Staff') + (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
+  if (badgeText) {
+    badgeText.textContent =
+      (currentUser.displayName || 'Staff') +
+      (isPendingApproval ? ' (Pending Approval)' : isClubAdmin ? ' (Club Admin)' : ' (' + currentUserRole + ')');
+  }
   const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
   const loggedInCoachName = resolveLoggedInCoachName(currentUser);
   if (coachInputEl && loggedInCoachName && isPlaceholderCoachName(coachInputEl.value)) {
     coachInputEl.value = loggedInCoachName;
   }
 
-  const cleanEmailKey = String(previewedPlayer ? previewedPlayer.email || '' : currentUser.email || '').trim().toLowerCase();
+  const cleanEmailKey = String(currentUser.email || '').trim().toLowerCase();
   const userProf = cleanEmailKey ? ctx.userAccessRegistry[cleanEmailKey] : null;
   const userAvatarImg = document.getElementById('navUserAvatarImg') as HTMLImageElement | null;
   const userStatusDot = document.getElementById('navSignedInDot') as HTMLElement | null;
@@ -220,7 +222,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
   const myProfileBtn = document.getElementById('openMyPlayerProfileBtn');
   if (myProfileBtn) myProfileBtn.style.display = 'none';
 
-  const showMobilePreviewBtn = Boolean((isClubAdmin || isBaseAdmin) && !isPendingApproval && !isDeniedApproval);
+  const showMobilePreviewBtn = Boolean(isClubAdmin && !isPendingApproval && !isDeniedApproval);
   const topBarMobileBtn = document.getElementById('topBarMobilePreviewBtn');
   if (topBarMobileBtn) topBarMobileBtn.style.display = showMobilePreviewBtn ? 'inline-flex' : 'none';
   const settingsMobileBtn = document.getElementById('openMobilePreviewFromSettingsBtn');
@@ -247,7 +249,7 @@ export function applyAccessControlUIView(ctx: SessionAccessContext): void {
           canShowPlusMenu: false,
           hideArrows: true,
           onSelectPhase: nextRoleRaw => {
-            const nextRole = (nextRoleRaw || 'Club Admin') as AdminPreviewRole; clearPreviewedPlayer();
+            const nextRole = (nextRoleRaw || 'Club Admin') as AdminPreviewRole;
             ctx.adminViewModePrefs.previewRole = nextRole;
             ctx.adminViewModePrefs.adminModeEnabled = nextRole === 'Club Admin';
             if (ctx.saveAdminViewModePrefs) ctx.saveAdminViewModePrefs();
@@ -486,7 +488,8 @@ export function switchTabView(rawTabKey: string, ctx: SessionAccessContext): voi
   ) {
     tabKey = 'calendar';
   }
-  ctx.setActiveTabKey(tabKey); saveLastActiveTab(tabKey); notifyNavigationTabChanged(tabKey);
+  ctx.setActiveTabKey(tabKey);
+  notifyNavigationTabChanged(tabKey);
   ctx.dirtyTabTracker.setActiveTab(tabKey);
   ctx.dirtyTabTracker.consumeDirty(tabKey);
   document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey));
@@ -683,8 +686,9 @@ export function enterWorkspaceAsCoachTask(
   ctx.attachFirestoreClubSync();
   const userTeams = ctx.getUserTeams();
   const activeAfterAccess = ctx.getActiveTeamName();
+  const paramTeam = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search || '').get('team') || '').trim() : '';
   if (userTeams.length > 0 && (!activeAfterAccess || !userTeams.includes(activeAfterAccess))) {
-    ctx.loadTeamStateFromStorage(resolvePreferredTeam(userTeams));
+    ctx.loadTeamStateFromStorage(paramTeam && userTeams.includes(paramTeam) ? paramTeam : userTeams[0]);
   }
   ctx.renderDrillLibrary();
   ctx.renderVideoLibrary();
@@ -702,7 +706,6 @@ export function signOutCoachTask(ctx: SessionAccessContext): void {
   ctx.setUserTeams([]);
   ctx.setActiveTeamName('');
   ctx.setUserLibraryAccess({ drills: false, videos: false });
-  ctx.setActiveTabKey('calendar'); clearSavedRouteState();
   try { localStorage.removeItem('afc_last_signed_in_coach'); } catch { /* ignore */ }
   const coachInputEl = document.getElementById('sessionCoachInput') as HTMLInputElement | null;
   if (coachInputEl) coachInputEl.value = '';

@@ -1,7 +1,5 @@
 import { sortCalendarEventsChronologically } from '../../shared/utils/calendarParsers.ts';
 import { escapeHtml, getLocalTodayIso, resolveEffectiveSessionCoachName, toIsoDate } from '../../shared/utils/text.ts';
-import { openSavedGameMatchSummary } from '../gameday/matchSummaryModal.ts';
-import { isCoachOnlyRole } from '../gameday/seasonPlayingTimeTracker.ts';
 import { renderCalendarTopAgendaCardView } from './calendarTopAgendaCard.ts';
 import { openExpandedCalendarDayModalView, type ExpandedDayEventItem } from './expandedDayModal.ts';
 import type { CalendarTeamAccent } from './teamVisibility.ts';
@@ -431,20 +429,9 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     }
   };
 
-  const canOpenMatchSummary = isCoachOnlyRole(ctx.currentUserRole);
-  const openCalendarMatchSummary = (ev: Record<string, any>) => {
-    const rec = ev && ev.record;
-    if (!rec) {
-      ctx.showToast?.('Match summary data is not available for this event yet.');
-      return;
-    }
-    openSavedGameMatchSummary(rec, String(ev.sourceTeam || ev.team || ctx.activeTeamName || ''), msg => ctx.showToast?.(msg));
-  };
-
   const renderTopAgenda = () => {
     renderCalendarTopAgendaCardView({
       isPlayerView,
-      canOpenMatchSummary,
       canOpenReflections,
       allEvents: sortedEvents,
       selectedDateIso: selectedMobileCalendarDateIso || todayIso,
@@ -463,7 +450,6 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
           ev.evKey,
           scrollToAttendance
         ),
-      onOpenMatchSummary: openCalendarMatchSummary,
       onOpenReflections: ev =>
         openCalendarEventReflections(
           ev.id != null ? String(ev.id) : '',
@@ -478,12 +464,10 @@ export function renderCalendarView(ctx: CalendarRenderContext): void {
     const dayEvents = sortedEvents.filter(ev => ev.date === isoDate) as ExpandedDayEventItem[];
     openExpandedCalendarDayModalView(isoDate, dayEvents, {
       isPlayerView,
-      canOpenMatchSummary,
       canOpenReflections,
       activeTeamName: ctx.activeTeamName,
       getCalendarTeamAccent: ctx.getCalendarTeamAccent,
       onOpenEvent: (kind, id, teamName, evKey) => openCalendarEventRecord(kind, id, teamName, evKey),
-      onOpenMatchSummary: openCalendarMatchSummary,
       onOpenReflections: (_kind, id, teamName, evKey) => openCalendarEventReflections(id, teamName, evKey),
       onOpenAddEvent: (iso, kind) => ctx.openCalendarAddEventModal(iso, kind)
     });

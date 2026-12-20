@@ -1,138 +1,25 @@
-import crypto from 'crypto';
 import type { Express, Request, Response } from 'express';
 import * as webPush from 'web-push';
+import { requireNonAnonymousAuth, type VerifiedFirebaseUser } from './firebaseAuthGuard.ts';
+import { createPushSubscriptionStore, type PushSubscriptionPayload, type StoredPushSubscriber } from './pushSubscriptionStore.ts';
 import { assertSafePublicHttpUrl } from './urlSafety.ts';
-
-const FIREBASE_PROJECT_ID = 'ambassadors-fc';
-const SECURE_TOKEN_CERTS_URL =
-  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
-const MAX_SUBSCRIPTIONS = 2500;
-
-interface PushSubscriptionPayload {
-  endpoint: string;
-  expirationTime?: number | null;
-  keys: {
-    p256dh: string;
-    auth: string;
-  };
-}
-
-interface StoredPushSubscriber {
-  endpoint: string;
-  ownerUid: string;
-  email: string;
-  role: string;
-  isClubAdmin: boolean;
-  teams: string[];
-  libraryAccess: { drills: boolean; videos: boolean };
-  playerNames: string[];
-  subscription: PushSubscriptionPayload;
-  updatedAt: number;
-}
-
-interface VerifiedFirebaseUser {
-  uid: string;
-  email: string;
-  isAnonymous: boolean;
-}
-
-let cachedCerts: Record<string, string> = {};
-let cachedCertsExpiresAt = 0;
 
 function resolveVapidConfig(): { publicKey: string; privateKey: string; subject: string } {
   const envPub = String(process.env.VAPID_PUBLIC_KEY || '').trim();
   const envPriv = String(process.env.VAPID_PRIVATE_KEY || '').trim();
   const envSubject = String(process.env.VAPID_SUBJECT || 'mailto:notifications@ambassadors-fc.local').trim();
-  if (envPub && envPriv) {
-    return { publicKey: envPub, privateKey: envPriv, subject: envSubject };
+  if (envPub && envPriv) return { publicKey: envPub, privateKey: envPriv, subject: envSubject };
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[push] VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY not set; using ephemeral keys for this process.');
   }
   const generated = webPush.generateVAPIDKeys();
-  return {
-    publicKey: generated.publicKey,
-    privateKey: generated.privateKey,
-    subject: envSubject
-  };
+  return { publicKey: generated.publicKey, privateKey: generated.privateKey, subject: envSubject };
 }
 
 const vapidConfig = resolveVapidConfig();
 webPush.setVapidDetails(vapidConfig.subject, vapidConfig.publicKey, vapidConfig.privateKey);
 
-const subscribersByEndpoint = new Map<string, StoredPushSubscriber>();
-
-function base64UrlToBuffer(input: string): Buffer {
-  const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = normalized.length % 4;
-  return Buffer.from(pad ? normalized + '='.repeat(4 - pad) : normalized, 'base64');
-}
-
-async function getFirebasePublicCerts(): Promise<Record<string, string>> {
-  const now = Date.now();
-  if (cachedCertsExpiresAt > now && Object.keys(cachedCerts).length > 0) {
-    return cachedCerts;
-  }
-  const resp = await fetch(SECURE_TOKEN_CERTS_URL, {
-    method: 'GET',
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!resp.ok) {
-    throw new Error('Unable to fetch token verification certificates.');
-  }
-  const json = (await resp.json()) as Record<string, string>;
-  const cc = resp.headers.get('cache-control') || '';
-  const maxAgeMatch = cc.match(/max-age=(\d+)/i);
-  const ttlSec = maxAgeMatch ? Math.max(60, parseInt(maxAgeMatch[1], 10)) : 3600;
-  cachedCerts = json;
-  cachedCertsExpiresAt = now + ttlSec * 1000;
-  return cachedCerts;
-}
-
-async function verifyFirebaseBearerToken(req: Request): Promise<VerifiedFirebaseUser> {
-  const authHeader = String(req.headers.authorization || '');
-  const match = authHeader.match(/^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
-  if (!match) {
-    throw new Error('Missing or malformed Authorization bearer token.');
-  }
-  const token = match[1];
-  const [headerB64, payloadB64, sigB64] = token.split('.');
-  const header = JSON.parse(base64UrlToBuffer(headerB64).toString('utf8')) as { alg?: string; kid?: string };
-  const payload = JSON.parse(base64UrlToBuffer(payloadB64).toString('utf8')) as Record<string, any>;
-
-  if (header.alg !== 'RS256' || !header.kid) {
-    throw new Error('Unsupported token algorithm.');
-  }
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (Number(payload.exp || 0) <= nowSec) {
-    throw new Error('Authentication token expired.');
-  }
-  if (Number(payload.iat || 0) > nowSec + 300) {
-    throw new Error('Invalid token issue time.');
-  }
-  if (payload.aud !== FIREBASE_PROJECT_ID || payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) {
-    throw new Error('Token project mismatch.');
-  }
-  const uid = String(payload.sub || '').trim();
-  if (!uid || uid.length > 128) {
-    throw new Error('Missing token subject.');
-  }
-
-  const certs = await getFirebasePublicCerts();
-  const certPem = certs[header.kid];
-  if (!certPem) {
-    throw new Error('Unknown signing key identifier.');
-  }
-
-  const verifier = crypto.createVerify('RSA-SHA256');
-  verifier.update(`${headerB64}.${payloadB64}`);
-  verifier.end();
-  if (!verifier.verify(certPem, base64UrlToBuffer(sigB64))) {
-    throw new Error('Invalid token signature.');
-  }
-
-  const signInProvider = String(payload.firebase?.sign_in_provider || '');
-  const isAnonymous = signInProvider === 'anonymous' || !payload.email;
-  const email = String(payload.email || '').trim().toLowerCase();
-  return { uid, email, isAnonymous };
-}
+const subscribersByEndpoint = createPushSubscriptionStore();
 
 function normalizeStringArray(raw: unknown, maxLen = 60): string[] {
   if (!Array.isArray(raw)) return [];
@@ -225,15 +112,8 @@ export function registerPushRoutes(app: Express): void {
     res.json({ ok: true, publicKey: vapidConfig.publicKey });
   });
 
-  app.post('/api/push/subscribe', async (req: Request, res: Response) => {
-    let authUser: VerifiedFirebaseUser;
-    try {
-      authUser = await verifyFirebaseBearerToken(req);
-    } catch (err: any) {
-      res.status(401).json({ ok: false, error: (err && err.message) || 'Unauthorized' });
-      return;
-    }
-
+  app.post('/api/push/subscribe', requireNonAnonymousAuth, async (req: Request, res: Response) => {
+    const authUser = (req as Request & { firebaseUser: VerifiedFirebaseUser }).firebaseUser;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
     const sub = body.subscription as PushSubscriptionPayload | undefined;
     const rawEndpoint = String(sub?.endpoint || '').trim();
@@ -256,16 +136,10 @@ export function registerPushRoutes(app: Express): void {
       return;
     }
 
-    const claimedEmail = sanitizeEmail(body.email);
-    const resolvedEmail = !authUser.isAnonymous && authUser.email ? authUser.email : claimedEmail;
+    const resolvedEmail = sanitizeEmail(authUser.email);
     if (!resolvedEmail) {
       res.status(400).json({ ok: false, error: 'Valid account email is required for push alerts.' });
       return;
-    }
-
-    if (subscribersByEndpoint.size >= MAX_SUBSCRIPTIONS && !subscribersByEndpoint.has(rawEndpoint)) {
-      const oldestKey = subscribersByEndpoint.keys().next().value;
-      if (oldestKey) subscribersByEndpoint.delete(oldestKey);
     }
 
     subscribersByEndpoint.set(rawEndpoint, {
@@ -275,10 +149,7 @@ export function registerPushRoutes(app: Express): void {
       role: String(body.role || '').trim().slice(0, 64),
       isClubAdmin: Boolean(body.isClubAdmin),
       teams: normalizeStringArray(body.teams, 30),
-      libraryAccess: {
-        drills: Boolean(body.libraryAccess?.drills),
-        videos: Boolean(body.libraryAccess?.videos)
-      },
+      libraryAccess: { drills: Boolean(body.libraryAccess?.drills), videos: Boolean(body.libraryAccess?.videos) },
       playerNames: normalizeStringArray(body.playerNames, 10),
       subscription: {
         endpoint: rawEndpoint,
@@ -291,15 +162,8 @@ export function registerPushRoutes(app: Express): void {
     res.json({ ok: true });
   });
 
-  app.post('/api/push/unsubscribe', async (req: Request, res: Response) => {
-    let authUser: VerifiedFirebaseUser;
-    try {
-      authUser = await verifyFirebaseBearerToken(req);
-    } catch (err: any) {
-      res.status(401).json({ ok: false, error: (err && err.message) || 'Unauthorized' });
-      return;
-    }
-
+  app.post('/api/push/unsubscribe', requireNonAnonymousAuth, async (req: Request, res: Response) => {
+    const authUser = (req as Request & { firebaseUser: VerifiedFirebaseUser }).firebaseUser;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
     const endpoint = String(body.endpoint || '').trim();
     if (!endpoint) {
@@ -308,11 +172,7 @@ export function registerPushRoutes(app: Express): void {
     }
     const existing = subscribersByEndpoint.get(endpoint);
     if (existing) {
-      const emailCheck = sanitizeEmail(body.email);
-      const sameOwner =
-        existing.ownerUid === authUser.uid ||
-        (!authUser.isAnonymous && authUser.email && existing.email === authUser.email) ||
-        (authUser.isAnonymous && emailCheck && existing.email === emailCheck);
+      const sameOwner = existing.ownerUid === authUser.uid || (authUser.email && existing.email === authUser.email);
       if (!sameOwner) {
         res.status(403).json({ ok: false, error: 'Forbidden subscription modification.' });
         return;
@@ -322,15 +182,8 @@ export function registerPushRoutes(app: Express): void {
     res.json({ ok: true });
   });
 
-  app.post('/api/push/dispatch', async (req: Request, res: Response) => {
-    let authUser: VerifiedFirebaseUser;
-    try {
-      authUser = await verifyFirebaseBearerToken(req);
-    } catch (err: any) {
-      res.status(401).json({ ok: false, error: (err && err.message) || 'Unauthorized' });
-      return;
-    }
-
+  app.post('/api/push/dispatch', requireNonAnonymousAuth, async (req: Request, res: Response) => {
+    const authUser = (req as Request & { firebaseUser: VerifiedFirebaseUser }).firebaseUser;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
     const notif = body.notification;
     if (!notif || typeof notif !== 'object' || !notif.id || !notif.kind || !notif.title) {
@@ -338,7 +191,7 @@ export function registerPushRoutes(app: Express): void {
       return;
     }
 
-    const sanitizedActorEmail = !authUser.isAnonymous && authUser.email ? authUser.email : sanitizeEmail(notif.actorEmail);
+    const sanitizedActorEmail = sanitizeEmail(authUser.email);
     const normalizedNotif = {
       id: String(notif.id).slice(0, 120),
       kind: String(notif.kind).slice(0, 64),
@@ -372,7 +225,7 @@ export function registerPushRoutes(app: Express): void {
       }
     });
 
-    const targets = Array.from(subscribersByEndpoint.values()).filter(
+    const targets = subscribersByEndpoint.values().filter(
       sub => sub.ownerUid !== authUser.uid && doesSubscriberMatchNotification(sub, normalizedNotif)
     );
 

@@ -191,7 +191,7 @@ export function initPwaInstallControls(
               if (worker.state === 'installed' && navigator.serviceWorker.controller) {
                 try {
                   worker.postMessage({ type: 'SKIP_WAITING' });
-                } catch {}
+                } catch { /* ignore detached installing worker */ }
               }
             });
           });
@@ -239,7 +239,7 @@ export function initPwaInstallControls(
             if (choice && choice.outcome === 'accepted') {
               showToast('Installing Ambassadors FC desktop window...');
             }
-          } catch {}
+          } catch { /* ignore dismissed install prompt errors */ }
           deferredPwaPrompt = null;
           renderPwaInstallUI();
         };
@@ -266,8 +266,26 @@ export function initPwaInstallControls(
         };
       }
     } else {
-      pwaInstallWrap.style.display = 'none';
-      pwaInstallWrap.innerHTML = '';
+      pwaInstallWrap.style.display = 'inline-flex';
+      pwaInstallWrap.innerHTML = '<button type="button" class="btn btn-outline btn-sm" id="desktopPwaHelpBtn">&#128187; Open App Window</button>';
+      const deskBtn = document.getElementById('desktopPwaHelpBtn');
+      if (deskBtn) {
+        deskBtn.onclick = () => {
+          openCustomConfirmModal({
+            title: 'Open as Dedicated Desktop App Window',
+            message: 'Launch Ambassadors FC in its own window with your custom club icon and live server sync:',
+            detailsHtml:
+              '<div style="line-height:1.55;">' +
+                '<strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install app</strong> icon in the address bar, or open menu (&vellip;) &rarr; <strong>Cast, save, and share</strong> &rarr; <strong>Install Ambassadors FC Training App</strong>.<br>' +
+                '<strong>macOS Safari:</strong> File &rarr; <strong>Add to Dock</strong>.<br>' +
+                '<div style="margin-top:6px;font-size:0.74rem;opacity:0.85;">Once installed, launching from your Desktop, Dock, or Start Menu opens directly into this server workspace with automatic updates.</div>' +
+              '</div>',
+            confirmLabel: 'Got It',
+            confirmBtnClass: 'btn btn-primary btn-sm',
+            onConfirm: () => {}
+          });
+        };
+      }
     }
   };
 
@@ -354,7 +372,7 @@ export function bootstrapInitialWorkspaceState(
         if (cachedCoach && cachedCoach.email) {
           ctx.enterWorkspaceAsCoach(cachedCoach, false);
         }
-      } catch (e) {}
+      } catch { /* ignore unreadable cached coach record */ }
     }
   }
 

@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
+import { requireFirebaseAuth } from './firebaseAuthGuard.ts';
 
 interface DrillCatalogPromptItem {
   id: string;
@@ -12,7 +13,7 @@ interface DrillCatalogPromptItem {
 }
 
 export function registerAiSynthesisRoutes(app: Express) {
-  app.post('/api/synthesize-session', async (req, res) => {
+  app.post('/api/synthesize-session', requireFirebaseAuth, async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
     const mode = body.mode === 'idp' ? 'idp' : 'session';
     const rawCatalog = Array.isArray(body.drillCatalog)
@@ -67,7 +68,7 @@ export function registerAiSynthesisRoutes(app: Express) {
       systemInstruction: string;
       responseSchema: Record<string, unknown>;
     }) => {
-      const modelsToTry = ['gemini-4-hydrogen', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+      const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
         const model = modelsToTry[attempt];
@@ -167,20 +168,6 @@ export function registerAiSynthesisRoutes(app: Express) {
         .slice(0, 6)
         .map((f: any) => (f?.title ? `${String(f.title).slice(0, 100)}${f?.cue ? ` — ${String(f.cue).slice(0, 120)}` : ''}` : ''))
         .filter(Boolean);
-      const matchNotesRaw = Array.isArray(body.matchNotes) ? body.matchNotes : [];
-      const matchNotes = matchNotesRaw
-        .slice(0, 14)
-        .map((n: any) => {
-          const text = String(n?.text || '').trim().slice(0, 180);
-          if (!text) return '';
-          const who = String(n?.playerName || 'Whole Team').trim().slice(0, 50);
-          const halfTag = n?.half ? `H${Number(n.half) === 2 ? 2 : 1}` : '';
-          const minTag = n?.minute ? String(n.minute).slice(0, 10) : '';
-          const prefix = [halfTag, minTag, who].filter(Boolean).join(' ');
-          return `[${prefix}] ${text}`;
-        })
-        .filter(Boolean);
-      const matchStatsSummary = String(body.matchStatsSummary || '').trim().slice(0, 320);
 
       const promptText = [
         `Team: ${teamName}`,
@@ -189,8 +176,6 @@ export function registerAiSynthesisRoutes(app: Express) {
         `Expected Attendance: ${expectedAttendance} players`,
         `Target Session Duration: ${totalDurationMins} minutes`,
         `Squad Rubric Gaps: ${rubricGaps.length ? rubricGaps.join('; ') : 'General ball mastery & decision speed'}`,
-        ...(matchStatsSummary ? [`Recent Match Result & Stats (incl. Fouls/Turnovers/Shots): ${matchStatsSummary}`] : []),
-        ...(matchNotes.length ? [`Recent Match Coaching Notes (primary priority for next session): ${matchNotes.join(' | ')}`] : []),
         ...(playerGoals.length ? [`Active Player & Team Goals: ${playerGoals.join('; ')}`] : []),
         ...(watchedFilm.length ? [`Recent Watched & Attached Film: ${watchedFilm.join('; ')}`] : []),
         `Available Master Drill Library (${drillCatalog.length} drills):`,
@@ -200,7 +185,7 @@ export function registerAiSynthesisRoutes(app: Express) {
       const response = await generateWithRetry({
         contents: promptText,
         systemInstruction:
-          'You are an expert Ambassadors FC coaching director creating the next training session directly informed by recent match performance. Select drills from Available Master Drill Library using their exact drillId for warmup, technical, tactical, or fitness blocks (empty drillId only for teamtalk, scrimmage, or devotional). Prioritize Recent Match Coaching Notes and Recent Match Result & Stats (such as fouls committed, turnovers by third, or finishing), then align teamTalkFocus and coachingCues with Active Player & Team Goals, Recent Watched & Attached Film, and Squad Rubric Gaps, sizing blocks to fit expectedAttendance and totalDurationMins.',
+          'You are an expert Ambassadors FC coaching director creating a structured training session. Select drills from Available Master Drill Library using their exact drillId for warmup, technical, tactical, or fitness blocks (empty drillId only for teamtalk, scrimmage, or devotional). Align teamTalkFocus and coachingCues with the team\'s Active Player & Team Goals, Recent Watched & Attached Film, and Squad Rubric Gaps, and size blocks to fit expectedAttendance and totalDurationMins.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -238,7 +223,9 @@ export function registerAiSynthesisRoutes(app: Express) {
       try {
         const inner = JSON.parse(message);
         if (inner?.error?.message) message = inner.error.message;
-      } catch {}
+      } catch {
+        // Keep original plain-text upstream error message.
+      }
       res.status(502).json({ ok: false, error: message });
     }
   });

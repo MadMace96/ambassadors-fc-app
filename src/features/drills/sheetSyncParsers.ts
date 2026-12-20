@@ -142,15 +142,15 @@ export function ingestDrillMatrix(
       return;
     }
 
-    let titleVal = (headerMap && headerMap.titleIdx >= 0 ? vals[headerMap.titleIdx] : vals[0] || '').trim();
-    const rawCat = (headerMap && headerMap.catIdx >= 0 ? vals[headerMap.catIdx] : '').trim();
-    const explicitSubCat = (headerMap && headerMap.subCatIdx >= 0 ? vals[headerMap.subCatIdx] : '').trim();
-    const rawDur = (headerMap && headerMap.durIdx >= 0 ? vals[headerMap.durIdx] : '15').trim();
-    let rawMedia = (headerMap && headerMap.gifIdx >= 0 ? vals[headerMap.gifIdx] : vals[1] || '').trim();
-    let rawVid = (headerMap && headerMap.vidIdx >= 0 ? vals[headerMap.vidIdx] : '').trim();
-    const rawTags = (headerMap && headerMap.tagsIdx >= 0 ? vals[headerMap.tagsIdx] : '').trim();
-    const rawCp = (headerMap && headerMap.cpIdx >= 0 ? vals[headerMap.cpIdx] : '').trim();
-    const rawNotes = (headerMap && headerMap.notesIdx >= 0 ? vals[headerMap.notesIdx] : '').trim();
+    let titleVal = String(headerMap && headerMap.titleIdx >= 0 ? vals[headerMap.titleIdx] || '' : vals[0] || '').trim();
+    const rawCat = String(headerMap && headerMap.catIdx >= 0 ? vals[headerMap.catIdx] || '' : '').trim();
+    const explicitSubCat = String(headerMap && headerMap.subCatIdx >= 0 ? vals[headerMap.subCatIdx] || '' : '').trim();
+    const rawDur = String(headerMap && headerMap.durIdx >= 0 ? vals[headerMap.durIdx] || '' : '15').trim();
+    let rawMedia = String(headerMap && headerMap.gifIdx >= 0 ? vals[headerMap.gifIdx] || '' : vals[1] || '').trim();
+    let rawVid = String(headerMap && headerMap.vidIdx >= 0 ? vals[headerMap.vidIdx] || '' : '').trim();
+    const rawTags = String(headerMap && headerMap.tagsIdx >= 0 ? vals[headerMap.tagsIdx] || '' : '').trim();
+    const rawCp = String(headerMap && headerMap.cpIdx >= 0 ? vals[headerMap.cpIdx] || '' : '').trim();
+    const rawNotes = String(headerMap && headerMap.notesIdx >= 0 ? vals[headerMap.notesIdx] || '' : '').trim();
 
     if (!isMediaReferenceValue(rawMedia)) {
       const mediaCell = vals.find(c => isMediaReferenceValue(String(c || '').trim()));

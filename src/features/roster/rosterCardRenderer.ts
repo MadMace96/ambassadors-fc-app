@@ -6,7 +6,6 @@ import {
   isTrainOnlyPositionToken
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
-import { getPlayerAttendanceStats } from './playerAttendance.ts';
 
 export type RosterSortKey = 'name' | 'jersey' | 'position' | 'school' | 'dob' | 'grade';
 
@@ -61,14 +60,8 @@ export function renderMasterRosterTableHtml(params: {
             const rawPositions = Array.isArray(player.positions) ? player.positions : [];
             const isTrainOnly = isTrainOnlyPlayer(player);
             const cleanPositions = rawPositions.filter(p => !isTrainOnlyPositionToken(p));
-            const primaryPos = cleanPositions[0] || '';
-            const secondaryPos = cleanPositions.slice(1);
-            const posLabel = primaryPos || (isTrainOnly ? 'Train Only' : 'Unassigned');
-            const posTooltip = primaryPos
-              ? 'Primary: ' + primaryPos + (secondaryPos.length ? ' • Secondary: ' + secondaryPos.join(', ') : '') + ' — Secondary positions in profile'
-              : 'Select primary position (secondary positions in profile)';
+            const posLabel = cleanPositions.length ? cleanPositions.join('/') : (isTrainOnly ? 'Train Only' : 'Unassigned');
             const shortName = formatPlayerShortName(player.name);
-            const attStats = getPlayerAttendanceStats(player);
 
             return (
               '<div class="roster-bar-row" data-player-idx="' + idx + '" role="button" tabindex="0">' +
@@ -87,23 +80,20 @@ export function renderMasterRosterTableHtml(params: {
                     (fitStatus !== 'fit'
                       ? '<span class="fitness-pill fitness-' + fitStatus + '" title="' + escapeHtml(player.fitnessNote || getFitnessStatusLabel(fitStatus)) + '">' + escapeHtml(getFitnessStatusLabel(fitStatus)) + '</span>'
                       : '') +
-                    (attStats.currentStreak >= 2
-                      ? '<span class="attendance-streak-pill" title="' + attStats.currentStreak + ' consecutive trainings/matches attended (' + attStats.rate + '% overall)">' + attStats.currentStreak + ' streak</span>'
-                      : '') +
                   '</div>' +
                 '</div>' +
                 '<div class="roster-bar-cell roster-bar-cell-pos">' +
                   '<div class="roster-pos-inline">' +
                     (!isPlayerRole
                       ? '<button type="button" class="pos-dd-inline-btn edit-roster-pos-btn' +
-                          (!primaryPos ? ' is-empty' : '') +
-                          '" data-idx="' + idx + '" aria-haspopup="dialog" aria-expanded="false" title="' + escapeHtml(posTooltip) + '">' +
+                          (cleanPositions.length === 0 ? ' is-empty' : '') +
+                          '" data-idx="' + idx + '" aria-haspopup="dialog" aria-expanded="false" title="Edit player positions">' +
                           '<span class="pos-dd-inline-label">' + escapeHtml(posLabel) + '</span>' +
                           '<svg class="pos-dd-chevron" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">' +
                             '<path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
                           '</svg>' +
                         '</button>'
-                      : '<span class="pos-pill" title="' + escapeHtml(posTooltip) + '">' + escapeHtml(posLabel) + '</span>') +
+                      : '<span class="pos-pill">' + escapeHtml(posLabel) + '</span>') +
                     (isTrainOnly
                       ? '<span class="badge badge-amber roster-train-only-pill">TRAIN ONLY</span>'
                       : '') +

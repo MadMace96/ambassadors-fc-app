@@ -86,16 +86,7 @@ export interface SettingsViewContext {
   deleteTeamFromClub?: (teamName: string) => { ok: boolean; error?: string };
   openCustomConfirmModal?: (opts: any) => void;
   openRoleOnboardingGuide?: (initialRole?: string) => void;
-  getMatchedSignedInPlayerProfile?: () => {
-    dob?: string;
-    school?: string;
-    grade?: string;
-    name?: string;
-    email?: string;
-    avatarUrl?: string;
-    bio?: string;
-    positions?: string[];
-  } | null;
+  getMatchedSignedInPlayerProfile?: () => { dob?: string; school?: string; grade?: string; name?: string } | null;
   onSyncPersonalProfileToRoster?: (profilePatch: {
     email: string;
     displayName: string;
@@ -103,7 +94,6 @@ export interface SettingsViewContext {
     school?: string;
     grade?: string;
     avatarUrl?: string;
-    bio?: string;
   }) => void;
   copyTextToClipboard: (text: string) => void;
   showToast: (msg: string) => void;

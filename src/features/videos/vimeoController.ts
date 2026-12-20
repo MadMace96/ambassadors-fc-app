@@ -7,44 +7,25 @@ import {
   isDirectVideoFile,
   isEmbeddableVideoSource,
   isVimeoSourceUrl,
-  normalizeVideoEmbedUrl
+  normalizeVideoEmbedUrl,
+  sanitizeExternalHttpUrl
 } from '../../shared/utils/media.ts';
 import { escapeHtml } from '../../shared/utils/text.ts';
 import { renderDrillCreatorTagHtml } from '../drills/curriculumAnalytics.ts';
 import {
-  clampForwardSeek, consumeForwardScrubWarning,
-  getMaxReachedPlaybackSecond, getTrackedYoutubeMetrics, getTrackedYoutubePlaybackState,
-  hasEarnedAutoCompletion, isForwardScrubLocked, markScrubOrJumpBreak,
-  recordNaturalPlaybackProgress, resetWatchedPlaybackBuckets, setFirstWatchScrubLock,
-  setTrackedVideoContext, setTrackedYoutubePlaybackInfo
+  evaluateManualWatchEligibility,
+  getTrackedYoutubeMetrics,
+  getTrackedYoutubePlaybackState,
+  hasEarnedAutoCompletion,
+  markScrubOrJumpBreak,
+  recordNaturalPlaybackProgress,
+  resetWatchedPlaybackBuckets,
+  setTrackedVideoContext,
+  setTrackedYoutubePlaybackInfo
 } from './videoWatchTracker.ts';
-import {
-  exitLandscapeFullscreen,
-  getFullscreenElement,
-  isFrameInFullscreen,
-  syncRotatedFullscreenOnResize,
-  toggleLandscapeFullscreen,
-  unlockScreenOrientation
-} from './fullscreenHelper.ts';
 
-export const SVG_ICON_PLAY =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
-export const SVG_ICON_PAUSE =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>';
-export const SVG_ICON_CENTER_PLAY =
-  '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l10.86-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14Z"/></svg>';
-export const SVG_ICON_REWIND_10 =
-  '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.2" text-anchor="middle" fill="currentColor" stroke="none" font-size="7.4" font-weight="800" font-family="system-ui,sans-serif">10</text></svg>';
-export const SVG_ICON_VOL_HIGH =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>';
-export const SVG_ICON_VOL_LOW =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
-export const SVG_ICON_VOL_MUTE =
-  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
-export const SVG_ICON_FULLSCREEN_ENTER =
-  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
-export const SVG_ICON_FULLSCREEN_EXIT =
-  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+import { SVG_ICON_CENTER_PLAY, SVG_ICON_FULLSCREEN_ENTER, SVG_ICON_FULLSCREEN_EXIT, SVG_ICON_PAUSE, SVG_ICON_PLAY, SVG_ICON_REWIND_10, SVG_ICON_VOL_HIGH, SVG_ICON_VOL_LOW, SVG_ICON_VOL_MUTE } from './videoIcons.ts';
+export { SVG_ICON_CENTER_PLAY, SVG_ICON_FULLSCREEN_ENTER, SVG_ICON_FULLSCREEN_EXIT, SVG_ICON_PAUSE, SVG_ICON_PLAY, SVG_ICON_REWIND_10, SVG_ICON_VOL_HIGH, SVG_ICON_VOL_LOW, SVG_ICON_VOL_MUTE };
 
 export interface VimeoPlayerState {
   active: boolean;
@@ -79,8 +60,20 @@ let activeVideoWatchStatusGetter:
   | ((item: Record<string, any>) => { watched: boolean; watchCount: number; totalClubWatches: number })
   | null = null;
 
+function getTrackedPlaybackMetrics(): { dur: number; cur: number } {
+  const directVid = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
+  if (directVid) {
+    return { dur: Number(directVid.duration) || 0, cur: Number(directVid.currentTime) || 0 };
+  }
+  if (activeVimeoPlayerState.active) {
+    return { dur: Number(activeVimeoPlayerState.duration) || 0, cur: Number(activeVimeoPlayerState.currentTime) || 0 };
+  }
+  return getTrackedYoutubeMetrics();
+}
+
 export function updateEmbeddedVideoWatchStatusUi(): void {
   const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
+  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
   if (!activeVideoItemForTracking) return;
   const st = activeVideoWatchStatusGetter
     ? activeVideoWatchStatusGetter(activeVideoItemForTracking)
@@ -97,6 +90,15 @@ export function updateEmbeddedVideoWatchStatusUi(): void {
       statusBadge.style.display = 'none';
     }
   }
+  if (markBtn) {
+    if (activeVideoCompletedInOpen) {
+      markBtn.textContent = '✓ Watch Counted';
+      markBtn.className = 'btn btn-outline btn-sm';
+    } else {
+      markBtn.textContent = '✓ Mark Watched Fully';
+      markBtn.className = 'btn btn-emerald btn-sm';
+    }
+  }
 }
 
 export function triggerActiveVideoCompleted(method: 'auto' | 'manual'): void {
@@ -106,10 +108,10 @@ export function triggerActiveVideoCompleted(method: 'auto' | 'manual'): void {
     return;
   }
   activeVideoCompletedInOpen = true;
-  setFirstWatchScrubLock(false);
-  if (typeof activeVideoCompletionHandler === 'function') { activeVideoCompletionHandler(activeVideoItemForTracking, method); }
+  if (typeof activeVideoCompletionHandler === 'function') {
+    activeVideoCompletionHandler(activeVideoItemForTracking, method);
+  }
   updateEmbeddedVideoWatchStatusUi();
-  if (activeVimeoPlayerState.active) syncVimeoControlsUi();
 }
 
 export function postVimeoPlayerCommand(method: string, value?: unknown): void {
@@ -168,19 +170,27 @@ export function syncVimeoControlsUi(): void {
   const fsBtn = document.getElementById('vimeoCtrlFullscreenBtn');
 
   const isPaused = Boolean(activeVimeoPlayerState.paused);
-  const fwdLocked = isForwardScrubLocked();
-  if (playerFrame) { playerFrame.classList.toggle('is-paused', isPaused); playerFrame.classList.toggle('is-scrubbing', Boolean(activeVimeoPlayerState.isScrubbing)); playerFrame.classList.toggle('is-forward-locked', fwdLocked); }
-  if (playBtn) { playBtn.innerHTML = isPaused ? SVG_ICON_PLAY : SVG_ICON_PAUSE; playBtn.setAttribute('aria-label', isPaused ? 'Play' : 'Pause'); playBtn.setAttribute('title', isPaused ? 'Play' : 'Pause'); }
+  if (playerFrame) {
+    playerFrame.classList.toggle('is-paused', isPaused);
+    playerFrame.classList.toggle('is-scrubbing', Boolean(activeVimeoPlayerState.isScrubbing));
+  }
+  if (playBtn) {
+    playBtn.innerHTML = isPaused ? SVG_ICON_PLAY : SVG_ICON_PAUSE;
+    playBtn.setAttribute('aria-label', isPaused ? 'Play' : 'Pause');
+    playBtn.setAttribute('title', isPaused ? 'Play' : 'Pause');
+  }
+
   const dur = Math.max(0, Number(activeVimeoPlayerState.duration) || 0);
   const cur = Math.min(dur || 999999, Math.max(0, Number(activeVimeoPlayerState.currentTime) || 0));
   const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
-  if (scrubEl && !activeVimeoPlayerState.isScrubbing) { scrubEl.max = dur > 0 ? String(Math.floor(dur * 10) / 10) : '100'; scrubEl.value = dur > 0 ? String(cur) : '0'; scrubEl.disabled = dur <= 0; scrubEl.title = fwdLocked ? 'Watch through once before skipping ahead' : 'Seek video timeline'; }
-  const scrubReached = document.getElementById('vimeoScrubReached');
-  if (scrubReached) scrubReached.style.width = (fwdLocked && dur > 0 ? Math.min(100, Math.max(0, (getMaxReachedPlaybackSecond() / dur) * 100)) : 100) + '%';
+
+  if (scrubEl && !activeVimeoPlayerState.isScrubbing) {
+    scrubEl.max = dur > 0 ? String(Math.floor(dur * 10) / 10) : '100';
+    scrubEl.value = dur > 0 ? String(cur) : '0';
+    scrubEl.disabled = dur <= 0;
+  }
   if (scrubFill) scrubFill.style.width = pct + '%';
   if (scrubThumb) scrubThumb.style.left = pct + '%';
-  const miniFill = document.getElementById('vimeoMiniProgressFill');
-  if (miniFill) miniFill.style.width = pct + '%';
   if (timeEl) {
     timeEl.textContent = formatPlaybackTime(cur) + ' / ' + (dur > 0 ? formatPlaybackTime(dur) : '--:--');
   }
@@ -197,7 +207,7 @@ export function syncVimeoControlsUi(): void {
   if (volPctEl) volPctEl.textContent = Math.round(effectiveVol * 100) + '%';
   if (volEl) volEl.value = String(Math.round(effectiveVol * 100));
   if (fsBtn) {
-    const isFs = isFrameInFullscreen(document.getElementById('embeddedVideoPlayerFrame'));
+    const isFs = Boolean(document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame');
     fsBtn.innerHTML = isFs ? SVG_ICON_FULLSCREEN_EXIT : SVG_ICON_FULLSCREEN_ENTER;
   }
 }
@@ -223,7 +233,9 @@ export function teardownActiveVimeoPlayer(): void {
   const statusBadge = document.getElementById('embeddedVideoWatchedStatusBadge');
   if (statusBadge) statusBadge.style.display = 'none';
   const playerFrame = document.getElementById('embeddedVideoPlayerFrame');
-  if (playerFrame) { playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing', 'is-forward-locked'); }
+  if (playerFrame) {
+    playerFrame.classList.remove('controls-visible', 'is-paused', 'vol-open', 'is-scrubbing');
+  }
   const controlsBar = document.getElementById('embeddedVideoControlsBar');
   if (controlsBar) {
     controlsBar.style.display = 'none';
@@ -234,7 +246,13 @@ export function teardownActiveVimeoPlayer(): void {
     variationsBar.style.display = 'none';
     variationsBar.innerHTML = '';
   }
-  void exitLandscapeFullscreen(document.getElementById('embeddedVideoPlayerFrame'));
+  if (document.fullscreenElement && document.fullscreenElement.id === 'embeddedVideoPlayerFrame') {
+    try {
+      void document.exitFullscreen();
+    } catch {
+      // ignore fullscreen exit error
+    }
+  }
 }
 
 export function initVimeoGlobalListeners(): void {
@@ -250,32 +268,10 @@ export function initVimeoGlobalListeners(): void {
         setVimeoVolumePopoverOpen(false);
       }
     });
-    const handleFsChange = () => {
-      if (!getFullscreenElement()) {
-        unlockScreenOrientation();
-      }
+    document.addEventListener('fullscreenchange', () => {
       if (activeVimeoPlayerState.active) {
         syncVimeoControlsUi();
         revealVimeoControls(2400);
-      }
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    document.addEventListener('webkitfullscreenchange', handleFsChange);
-    const handleResizeOrRotate = () => {
-      const frame = document.getElementById('embeddedVideoPlayerFrame');
-      syncRotatedFullscreenOnResize(frame, () => {
-        if (activeVimeoPlayerState.active) syncVimeoControlsUi();
-      });
-    };
-    window.addEventListener('resize', handleResizeOrRotate);
-    window.addEventListener('orientationchange', handleResizeOrRotate);
-    document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      const frame = document.getElementById('embeddedVideoPlayerFrame');
-      if (frame && frame.classList.contains('is-rotated-fullscreen')) {
-        void exitLandscapeFullscreen(frame, () => {
-          if (activeVimeoPlayerState.active) syncVimeoControlsUi();
-        });
       }
     });
   }
@@ -307,26 +303,15 @@ export function initVimeoGlobalListeners(): void {
           }
         } else if (ytData.event === 'infoDelivery' && ytData.info && typeof ytData.info === 'object') {
           const stateNum = typeof ytData.info.playerState === 'number' ? ytData.info.playerState : null;
-          const prevMetrics = getTrackedYoutubeMetrics();
-          const rawDur = Number(ytData.info.duration || 0);
-          const effectiveDur = rawDur > 0 ? rawDur : prevMetrics.dur;
-          const hasCur = typeof ytData.info.currentTime === 'number' && Number.isFinite(ytData.info.currentTime);
-          const cur = hasCur ? Number(ytData.info.currentTime) : prevMetrics.cur;
-          if (hasCur && isForwardScrubLocked() && stateNum !== -1) {
-            const { clamped, blocked } = clampForwardSeek(cur, 2.5);
-            if (blocked) {
-              const ytEl = document.getElementById('afcYoutubeEmbedIframe') as HTMLIFrameElement | null;
-              ytEl?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [clamped, true] }), '*');
-              markScrubOrJumpBreak();
-              const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning');
-              return;
-            }
+          const dur = Number(ytData.info.duration || 0);
+          const cur = Number(ytData.info.currentTime || 0);
+          setTrackedYoutubePlaybackInfo(stateNum, dur, cur);
+          const isPlaying = getTrackedYoutubePlaybackState() === 1;
+          recordNaturalPlaybackProgress(cur, dur, false, !isPlaying);
+          const isEnded = ytData.info.playerState === 0;
+          if (hasEarnedAutoCompletion(cur, dur, isEnded)) {
+            triggerActiveVideoCompleted('auto');
           }
-          setTrackedYoutubePlaybackInfo(stateNum, effectiveDur, hasCur ? cur : undefined);
-          if (hasCur || stateNum !== null) {
-            recordNaturalPlaybackProgress(cur, effectiveDur, false, getTrackedYoutubePlaybackState() !== 1);
-          }
-          if (hasEarnedAutoCompletion(cur, effectiveDur, stateNum === 0)) triggerActiveVideoCompleted('auto');
         }
         return;
       }
@@ -419,7 +404,6 @@ export function openVideoModalViewer(
   item: Record<string, any> | null | undefined,
   options?: {
     previewOnly?: boolean;
-    enforceFirstWatchNoScrub?: boolean;
     variationIndex?: number;
     onRecordHistory?: (item: Record<string, any>) => void;
     onVideoCompleted?: (item: Record<string, any>, method: 'auto' | 'manual') => void;
@@ -466,8 +450,18 @@ export function openVideoModalViewer(
   activeVideoCompletedInOpen = false;
   activeVideoCompletionHandler = options && typeof options.onVideoCompleted === 'function' ? options.onVideoCompleted : null;
   activeVideoWatchStatusGetter = options && typeof options.getVideoWatchStatus === 'function' ? options.getVideoWatchStatus : null;
-  const alreadyWatched = Boolean(activeVideoWatchStatusGetter && activeVideoWatchStatusGetter(trackedItem)?.watched);
-  setFirstWatchScrubLock(Boolean(options?.enforceFirstWatchNoScrub) && !options?.previewOnly && !alreadyWatched);
+  const markBtn = document.getElementById('markVideoWatchedFullyBtn') as HTMLButtonElement | null;
+  if (markBtn) {
+    markBtn.style.display = options && options.previewOnly ? 'none' : 'inline-flex';
+    markBtn.onclick = () => {
+      const check = evaluateManualWatchEligibility(activeVideoCompletedInOpen, getTrackedPlaybackMetrics());
+      if (!check.allowed) {
+        showToast(check.message || 'Watch through the clip without skipping ahead first.', 'warning');
+        return;
+      }
+      triggerActiveVideoCompleted('manual');
+    };
+  }
   updateEmbeddedVideoWatchStatusUi();
 
   if (titleEl) titleEl.textContent = item.title || 'Training Video';
@@ -520,19 +514,27 @@ export function openVideoModalViewer(
   if (isDirectVideoFile(rawUrl)) {
     stage.innerHTML =
       '<video id="afcDirectVideoPlayer" src="' +
-      escapeHtml(rawUrl) +
+      escapeHtml(sanitizeExternalHttpUrl(rawUrl) || '') +
       '" controls controlsList="nodownload" oncontextmenu="return false;" autoplay playsinline' +
       (startMuted ? ' muted' : '') +
       ' style="width:100%;height:100%;background:#000;"></video>';
     const directVidEl = document.getElementById('afcDirectVideoPlayer') as HTMLVideoElement | null;
     if (directVidEl) {
       directVidEl.muted = startMuted;
-      const clampDirectSeek = () => { const { clamped, blocked } = clampForwardSeek(directVidEl.currentTime, 1.25); if (blocked) { directVidEl.currentTime = clamped; const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning'); } return blocked; };
-      directVidEl.addEventListener('seeking', () => { markScrubOrJumpBreak(); clampDirectSeek(); });
+      directVidEl.addEventListener('seeking', markScrubOrJumpBreak);
       directVidEl.addEventListener('seeked', markScrubOrJumpBreak);
       directVidEl.addEventListener('pause', markScrubOrJumpBreak);
-      directVidEl.addEventListener('ended', () => { if (!clampDirectSeek() && hasEarnedAutoCompletion(directVidEl.duration || directVidEl.currentTime, directVidEl.duration, true)) triggerActiveVideoCompleted('auto'); });
-      directVidEl.addEventListener('timeupdate', () => { if (clampDirectSeek()) return; recordNaturalPlaybackProgress(directVidEl.currentTime, directVidEl.duration, directVidEl.seeking, directVidEl.paused); if (hasEarnedAutoCompletion(directVidEl.currentTime, directVidEl.duration, false)) triggerActiveVideoCompleted('auto'); });
+      directVidEl.addEventListener('ended', () => {
+        if (hasEarnedAutoCompletion(directVidEl.duration || directVidEl.currentTime, directVidEl.duration, true)) {
+          triggerActiveVideoCompleted('auto');
+        }
+      });
+      directVidEl.addEventListener('timeupdate', () => {
+        recordNaturalPlaybackProgress(directVidEl.currentTime, directVidEl.duration, directVidEl.seeking, directVidEl.paused);
+        if (hasEarnedAutoCompletion(directVidEl.currentTime, directVidEl.duration, false)) {
+          triggerActiveVideoCompleted('auto');
+        }
+      });
     }
   } else if (isVimeoSourceUrl(rawUrl)) {
     const vimeoMeta = extractVimeoMeta(rawUrl);
@@ -557,8 +559,7 @@ export function openVideoModalViewer(
         '<iframe id="afcVimeoEmbedIframe" src="' + escapeHtml(lockedEmbedSrc) + '" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;display:block;pointer-events:none;"></iframe>' +
         '<div id="vimeoInteractionShield" class="vimeo-shield-overlay" oncontextmenu="return false;">' +
           '<div id="vimeoCenterPlayBadge" class="vimeo-center-play-badge">' + SVG_ICON_CENTER_PLAY + '</div>' +
-        '</div>' +
-        '<div class="vimeo-mini-progress" aria-hidden="true"><div id="vimeoMiniProgressFill" class="vimeo-mini-progress-fill"></div></div>';
+        '</div>';
 
       if (controlsBar) {
         controlsBar.style.display = 'flex';
@@ -567,7 +568,6 @@ export function openVideoModalViewer(
           '<div id="vimeoScrubOuter" class="vimeo-scrub-outer">' +
             '<div id="vimeoScrubHoverTip" class="vimeo-scrub-hover-tip">0:00</div>' +
             '<div class="vimeo-scrub-track">' +
-              '<div id="vimeoScrubReached" class="vimeo-scrub-reached"></div>' +
               '<div id="vimeoScrubFill" class="vimeo-scrub-fill"></div>' +
               '<div id="vimeoScrubThumb" class="vimeo-scrub-thumb"></div>' +
             '</div>' +
@@ -662,33 +662,30 @@ export function openVideoModalViewer(
         }
 
         if (scrubEl) {
-          const resolveScrubVal = () => {
-            const { clamped, blocked } = clampForwardSeek(Number(scrubEl.value) || 0, 0.5);
-            if (blocked) { scrubEl.value = String(clamped); const msg = consumeForwardScrubWarning(); if (msg) showToast(msg, 'warning'); }
-            return clamped;
-          };
           scrubEl.addEventListener('input', () => {
-            activeVimeoPlayerState.isScrubbing = true; markScrubOrJumpBreak();
-            const val = resolveScrubVal();
-            activeVimeoPlayerState.currentTime = val; syncVimeoControlsUi();
+            activeVimeoPlayerState.isScrubbing = true;
+            markScrubOrJumpBreak();
+            const val = Number(scrubEl.value) || 0;
+            activeVimeoPlayerState.currentTime = val;
+            syncVimeoControlsUi();
             if (scrubHoverTip && activeVimeoPlayerState.duration > 0) {
-              scrubHoverTip.textContent = formatPlaybackTime(val); scrubHoverTip.style.left = Math.min(100, Math.max(0, (val / activeVimeoPlayerState.duration) * 100)) + '%'; scrubHoverTip.classList.add('show');
+              const pct = Math.min(100, Math.max(0, (val / activeVimeoPlayerState.duration) * 100));
+              scrubHoverTip.textContent = formatPlaybackTime(val);
+              scrubHoverTip.style.left = pct + '%';
+              scrubHoverTip.classList.add('show');
             }
             revealVimeoControls(3000);
           });
-          const finishScrub = () => {
-            if (!activeVimeoPlayerState.isScrubbing) return;
+          scrubEl.addEventListener('change', () => {
             markScrubOrJumpBreak();
-            const val = resolveScrubVal();
-            activeVimeoPlayerState.currentTime = val; activeVimeoPlayerState.isScrubbing = false;
+            const val = Number(scrubEl.value) || 0;
+            activeVimeoPlayerState.currentTime = val;
+            activeVimeoPlayerState.isScrubbing = false;
             if (scrubHoverTip) scrubHoverTip.classList.remove('show');
-            postVimeoPlayerCommand('setCurrentTime', val); syncVimeoControlsUi(); revealVimeoControls(2400);
-          };
-          scrubEl.addEventListener('change', finishScrub);
-          scrubEl.addEventListener('pointerup', finishScrub);
-          scrubEl.addEventListener('pointercancel', finishScrub);
-          scrubEl.addEventListener('touchend', finishScrub);
-          scrubEl.addEventListener('blur', finishScrub);
+            postVimeoPlayerCommand('setCurrentTime', val);
+            syncVimeoControlsUi();
+            revealVimeoControls(2400);
+          });
         }
 
         if (volBtn) {
@@ -723,12 +720,20 @@ export function openVideoModalViewer(
           });
         }
         if (fsBtn && playerFrame) {
-          fsBtn.onclick = e => {
-            e.stopPropagation();
-            void toggleLandscapeFullscreen(playerFrame, () => {
-              syncVimeoControlsUi();
-              revealVimeoControls(2400);
-            });
+          fsBtn.onclick = () => {
+            if (document.fullscreenElement) {
+              try {
+                void document.exitFullscreen();
+              } catch {
+                // ignore
+              }
+            } else if (playerFrame.requestFullscreen) {
+              try {
+                void playerFrame.requestFullscreen();
+              } catch {
+                // ignore
+              }
+            }
           };
         }
 
@@ -770,7 +775,7 @@ export function openVideoModalViewer(
         platformName +
         ' post preview (tap below if this creator restricts external embeds)</span>' +
         '<a href="' +
-        escapeHtml(vMeta.url || rawUrl) +
+        escapeHtml(sanitizeExternalHttpUrl(vMeta.url || rawUrl) || '#') +
         '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm" style="white-space:nowrap;text-decoration:none;">Open on ' +
         platformName +
         ' &rarr;</a>';
@@ -802,7 +807,7 @@ export function openVideoModalViewer(
     stage.innerHTML =
       '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#ffffff;padding:24px;text-align:center;">' +
         '<div style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">External Video Link</div>' +
-        '<a href="' + escapeHtml(rawUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Open Video in New Tab &rarr;</a>' +
+        '<a href="' + escapeHtml(sanitizeExternalHttpUrl(rawUrl) || '#') + '" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Open Video in New Tab &rarr;</a>' +
       '</div>';
   }
   modal.classList.add('open');

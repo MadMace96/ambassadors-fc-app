@@ -1,18 +1,6 @@
-import {
-  fireBrowserNotificationPopup,
-  getRelevantClubNotifications,
-  isNotificationUnread,
-  mergeClubNotificationsLists,
-  saveClubNotificationsLocal,
-  updateNotificationsBadgeView
-} from '../features/governance/notificationsController.ts';
+import { fireBrowserNotificationPopup, getRelevantClubNotifications, isNotificationUnread, mergeClubNotificationsLists, saveClubNotificationsLocal, updateNotificationsBadgeView } from '../features/governance/notificationsController.ts';
 import { resolveCurrentUserPlayerNames } from '../features/governance/notificationFilter.ts';
-import {
-  mergeDrillCommentArrays,
-  mergeEngagementStores,
-  saveClubEngagementLocal,
-  type ClubEngagementStore
-} from './engagementTracking.ts';
+import { mergeDrillCommentArrays, mergeEngagementStores, saveClubEngagementLocal, type ClubEngagementStore } from './engagementTracking.ts';
 import { DEFAULT_CLUB_BRANDING } from '../shared/constants.ts';
 import type { ClubActivityNotification } from '../shared/contracts.ts';
 import { sortDrillsByOrder } from '../features/drills/drillOrdering.ts';
@@ -28,10 +16,7 @@ export interface CloudClubSyncContext {
   activeTabKey: string;
   currentUser: Record<string, any> | null;
   userTeams: string[];
-  dirtyTabTracker: {
-    markAllDirty: (tabs: string[]) => void;
-    consumeDirty: (tab: string) => void;
-  };
+  dirtyTabTracker: { markAllDirty: (tabs: string[]) => void; consumeDirty: (tab: string) => void; };
   getLastAppliedClubCloudSig: () => string;
   setLastAppliedClubCloudSig: (sig: string) => void;
   getUnsubscribeSharedLibsListener: () => (() => void) | null;

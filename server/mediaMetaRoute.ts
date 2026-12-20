@@ -1,4 +1,5 @@
 import type { Express } from 'express';
+import { requireFirebaseAuth } from './firebaseAuthGuard.ts';
 import { decodeXmlEntities } from './bulkImportYoutube.ts';
 import { assertSafePublicHttpUrl, safeFetchPublicText } from './urlSafety.ts';
 
@@ -298,7 +299,7 @@ async function resolveMediaMetaPayload(rawUrl: string) {
 }
 
 export function registerMediaMetaRoutes(app: Express) {
-  app.get('/api/youtube-meta', async (req, res) => {
+  app.get('/api/youtube-meta', requireFirebaseAuth, async (req, res) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawUrl) {
       res.status(400).json({ ok: false, error: 'Missing YouTube URL.' });
@@ -317,7 +318,7 @@ export function registerMediaMetaRoutes(app: Express) {
     }
   });
 
-  app.get('/api/media-meta', async (req, res) => {
+  app.get('/api/media-meta', requireFirebaseAuth, async (req, res) => {
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawUrl) {
       res.status(400).json({ ok: false, error: 'Missing media URL.' });

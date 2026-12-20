@@ -42,6 +42,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
   closePlayerAttProfile: () => void;
 } {
   const playerAttModal = document.getElementById('playerAttendanceModal');
+  const closePlayerAttBtn = document.getElementById('closePlayerAttModalBtn');
   const donePlayerAttBtn = document.getElementById('donePlayerAttModalBtn');
   const closePlayerAttProfile = () => {
     closePositionMultiSelectMenu(false);
@@ -52,6 +53,7 @@ export function initRosterDomHandlers(ctx: RosterDomContext): {
     ctx.switchTab(targetTab);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
+  if (closePlayerAttBtn) closePlayerAttBtn.onclick = closePlayerAttProfile;
   if (donePlayerAttBtn) donePlayerAttBtn.onclick = closePlayerAttProfile;
 
   const masterRosterSearch = document.getElementById('masterRosterSearchInput');

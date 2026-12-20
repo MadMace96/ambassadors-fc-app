@@ -167,7 +167,7 @@ export function initGovernanceDomHandlers(ctx: GovernanceDomContext): void {
       if (!note) return;
       const log = ctx.getVersionHistoryLog();
       log.unshift({ version: APP_VERSION, date: getLocalTodayIso(), note });
-      try { localStorage.setItem('afc_admin_version_log', JSON.stringify(log)); } catch (e) {}
+      try { localStorage.setItem('afc_admin_version_log', JSON.stringify(log)); } catch { /* ignore storage quota errors */ }
       verNoteInput.value = '';
       ctx.renderSettingsPanel();
       ctx.showToast('Version checkpoint logged!');

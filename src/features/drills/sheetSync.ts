@@ -1,4 +1,5 @@
 import { DRILLS_DEFAULT_GIDS } from '../../shared/constants.ts';
+import { fetchGoogleSheetViaProxy } from '../../core/sheetProxyClient.ts';
 import { linkDrillsAgainstDriveIndex } from './driveFolderSync.ts';
 import { syncDrillsFromGitHubRepoTask } from './githubRepoSync.ts';
 import {
@@ -67,14 +68,20 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
       targets.push({ sheetName: cleanName, gid: cleanGid });
     };
 
-    for (const pubEndpoint of ['pubhtml', 'htmlview', 'edit']) {
+    for (const pubEndpoint of ['pubhtml', 'htmlview', 'edit'] as const) {
       try {
-        const pubResp = await fetch(
-          'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(ctx.drillsGoogleSheetId) + '/' + pubEndpoint + '?cb=' + Date.now(),
-          { cache: 'no-store' }
-        );
-        if (pubResp.ok) {
-          const html = await pubResp.text();
+        const pubRes = await fetchGoogleSheetViaProxy({
+          sheetId: ctx.drillsGoogleSheetId,
+          mode: pubEndpoint,
+          force: ctx.force
+        });
+        if (pubRes.reason === 'signed_out' || pubRes.reason === 'auth_required') {
+          lastDrillsSheetSyncAt = Date.now();
+          lastDrillsSheetSyncId = ctx.drillsGoogleSheetId;
+          return false;
+        }
+        if (pubRes.ok) {
+          const html = pubRes.content;
 
           if (typeof DOMParser !== 'undefined') {
             try {
@@ -159,21 +166,16 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
     const fetchSingleTarget = async (target: { sheetName: string; gid: string }) => {
       let loadedTarget = false;
       const tabLabel = target.sheetName || gidToNameMap[target.gid] || '';
-      const queryParam = target.gid ? 'gid=' + encodeURIComponent(target.gid) : 'sheet=' + encodeURIComponent(target.sheetName);
 
       if (target.gid && typeof DOMParser !== 'undefined') {
         try {
-          const singleSheetUrl =
-            'https://docs.google.com/spreadsheets/d/' +
-            encodeURIComponent(ctx.drillsGoogleSheetId) +
-            '/pubhtml/sheet?headers=false&gid=' +
-            encodeURIComponent(target.gid) +
-            '&cb=' +
-            Date.now();
-          const sResp = await fetch(singleSheetUrl, { cache: 'no-store' });
-          if (sResp.ok) {
-            const sHtml = await sResp.text();
-            const sDoc = new DOMParser().parseFromString(sHtml, 'text/html');
+          const sRes = await fetchGoogleSheetViaProxy({
+            sheetId: ctx.drillsGoogleSheetId,
+            mode: 'pubhtml_sheet',
+            gid: target.gid
+          });
+          if (sRes.ok) {
+            const sDoc = new DOMParser().parseFromString(sRes.content, 'text/html');
             const tbl = sDoc.querySelector('table.waffle') || sDoc.querySelector('table');
             if (tbl) {
               const before = sheetDrills.length;
@@ -188,16 +190,14 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
 
       if (!loadedTarget) {
         try {
-          const csvUrl =
-            'https://docs.google.com/spreadsheets/d/' +
-            encodeURIComponent(ctx.drillsGoogleSheetId) +
-            '/gviz/tq?tqx=out:csv&' +
-            queryParam +
-            '&cb=' +
-            Date.now();
-          const resp = await fetch(csvUrl, { cache: 'no-store' });
-          if (resp.ok) {
-            const text = await resp.text();
+          const csvRes = await fetchGoogleSheetViaProxy({
+            sheetId: ctx.drillsGoogleSheetId,
+            mode: 'gviz_csv',
+            gid: target.gid || undefined,
+            sheet: target.gid ? undefined : target.sheetName
+          });
+          if (csvRes.ok) {
+            const text = csvRes.content;
             if (text && !text.trim().startsWith('<!DOCTYPE')) {
               const matrix = parseCsvMatrixRows(text);
               if (matrix.length > 0) {
@@ -214,16 +214,14 @@ export async function syncDrillsFromGoogleSheetTask(ctx: {
 
       if (!loadedTarget && targets.length <= 4) {
         try {
-          const gvizUrl =
-            'https://docs.google.com/spreadsheets/d/' +
-            encodeURIComponent(ctx.drillsGoogleSheetId) +
-            '/gviz/tq?tqx=out:json&' +
-            queryParam +
-            '&cb=' +
-            Date.now();
-          const resp = await fetch(gvizUrl, { cache: 'no-store' });
-          if (resp.ok) {
-            const text = await resp.text();
+          const gvizRes = await fetchGoogleSheetViaProxy({
+            sheetId: ctx.drillsGoogleSheetId,
+            mode: 'gviz_json',
+            gid: target.gid || undefined,
+            sheet: target.gid ? undefined : target.sheetName
+          });
+          if (gvizRes.ok) {
+            const text = gvizRes.content;
             const jsonStr = text.replace(/^[^{]+/, '').replace(/[^}]+$/, '');
             const data = JSON.parse(jsonStr);
             if (data.status !== 'error' && data.table && Array.isArray(data.table.rows)) {

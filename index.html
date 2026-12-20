@@ -17,15 +17,6 @@
   <meta property="og:title" content="Ambassadors FC Training App" />
   <meta property="og:description" content="Operational and tactical coaching workspace for Ambassadors FC session planning, drill and video libraries, sideline attendance, and matchday lineups." />
   <meta property="og:type" content="website" />
-  <script>
-    (function () {
-      const origWarn = console.warn;
-      const origErr = console.error;
-      const isCoopNoise = (args) => args.some(a => typeof a === 'string' && a.includes('Cross-Origin-Opener-Policy'));
-      console.warn = function (...args) { if (!isCoopNoise(args)) origWarn.apply(console, args); };
-      console.error = function (...args) { if (!isCoopNoise(args)) origErr.apply(console, args); };
-    })();
-  </script>
 
   <link rel="modulepreload" href="/src/main.ts" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -246,6 +237,7 @@
 
       <div class="top-bar-utils">
         <div id="adminRolePreviewBanner" class="admin-role-preview-banner" style="display:none;"></div>
+        <select id="desktopTopBarTeamSelect" class="desktop-topbar-team-select" aria-label="Select Active Team" style="display:none;"></select>
         <button type="button" id="topBarMobilePreviewBtn" class="nav-tab top-bar-mobile-btn" style="display:none;" title="Preview how this app formats on a mobile screen">
           &#128241; Mobile View
         </button>
@@ -256,6 +248,14 @@
             <line x1="4" y1="18" x2="20" y2="18" />
           </svg>
         </button>
+      </div>
+    </div>
+
+    <!-- Full-Width Active Team Selector Bar (Between Top Banner & Sub-Tab Dropdown) -->
+    <div id="topBarTeamSwitcherBar" class="top-team-switcher-bar" style="display:none;">
+      <div class="top-team-switcher-bar-inner">
+        <label class="top-team-switcher-label" for="globalTopTeamSelect">Team</label>
+        <select id="globalTopTeamSelect" class="top-team-select-full" aria-label="Select Active Team"></select>
       </div>
     </div>
 
@@ -311,7 +311,7 @@
           <!-- Roster Tab Controls -->
           <div class="sticky-ctx-group roster-top-tabs-bar" data-sticky-ctx="roster" role="tablist" aria-label="Roster Views">
             <button type="button" class="btn btn-sm sticky-bar-ghost-btn roster-top-tab-btn active" id="rosterTopTabRosterBtn" data-roster-tab="roster" role="tab" aria-selected="true">Roster</button>
-            <button type="button" class="btn btn-sm sticky-bar-ghost-btn roster-top-tab-btn" id="rosterTopTabAttSummaryBtn" data-roster-tab="summary" role="tab" aria-selected="false">Attendance and Summary</button>
+            <button type="button" class="btn btn-sm sticky-bar-ghost-btn roster-top-tab-btn" id="rosterTopTabAttSummaryBtn" data-roster-tab="summary" role="tab" aria-selected="false">Stats &amp; Attendance</button>
             <div class="film-subtab-dropdown" id="rosterMobileSubtabDropdown">
               <button type="button" id="rosterSubtabDropdownTrigger" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="rosterSubtabDropdownMenu">
                 <span class="film-subtab-dropdown-active">
@@ -321,7 +321,7 @@
               </button>
               <div id="rosterSubtabDropdownMenu" class="film-subtab-dropdown-menu" role="listbox" aria-label="Roster Views" hidden>
                 <button type="button" class="film-subtab-dropdown-item active" data-roster-dropdown-opt="roster" role="option" aria-selected="true">Roster</button>
-                <button type="button" class="film-subtab-dropdown-item" data-roster-dropdown-opt="summary" role="option" aria-selected="false">Summary</button>
+                <button type="button" class="film-subtab-dropdown-item" data-roster-dropdown-opt="summary" role="option" aria-selected="false">Stats &amp; Summary</button>
                 <button type="button" class="film-subtab-dropdown-item" data-roster-dropdown-opt="attendance" role="option" aria-selected="false">Attendance</button>
               </div>
             </div>
@@ -615,6 +615,13 @@
             </div>
           </div>
           <div class="card-body">
+            <div id="gameVoiceHomeDock" class="gd-voice-home-dock">
+              <div class="gd-voice-home-copy">
+                <div class="gd-voice-home-title">Voice Note</div>
+                <div class="gd-voice-home-sub">Hold to record straight into notes. Swipe up from the bottom on Lineup or Stats to pop out.</div>
+              </div>
+              <div id="gameVoiceHomeSlot" class="gd-voice-home-slot"></div>
+            </div>
             <div id="matchNotesFeedBox"></div>
           </div>
         </div>
@@ -809,7 +816,6 @@
             <div class="roster-header-main">
               <div class="roster-header-title-row">
                 <h2 id="masterRosterTitle" class="roster-header-heading">Roster</h2>
-                <select id="rosterTeamSelect" class="select roster-team-select" aria-label="Select Team for Roster"></select>
               </div>
               <div class="roster-header-meta-row">
                 <span id="masterRosterSummaryText" class="roster-header-count">0 Players</span>
@@ -850,17 +856,17 @@
         </div>
       </div>
 
-      <!-- Pane 2: Summary -->
+      <!-- Pane 2: Stats & Summary -->
       <div id="rosterPaneSummary" class="roster-swipe-pane" data-roster-pane="summary" hidden>
         <div class="card" style="margin-bottom:18px;">
           <div class="card-header roster-report-header">
-            <h2 class="roster-report-title" id="loadSummaryModalTitle">Team Summary</h2>
+            <h2 class="roster-report-title" id="loadSummaryModalTitle">Stats &amp; Summary</h2>
             <div class="roster-report-controls">
-              <div class="roster-subpane-switch" role="tablist" aria-label="Attendance and Summary Views">
-                <button type="button" class="roster-subpane-switch-btn active" data-roster-pane-target="summary" role="tab" aria-selected="true">Summary</button>
+              <div class="roster-subpane-switch" role="tablist" aria-label="Stats, Summary and Attendance Views">
+                <button type="button" class="roster-subpane-switch-btn active" data-roster-pane-target="summary" role="tab" aria-selected="true">Stats &amp; Summary</button>
                 <button type="button" class="roster-subpane-switch-btn" data-roster-pane-target="attendance" role="tab" aria-selected="false">Attendance</button>
               </div>
-              <select id="loadSummaryRangeSelect" class="select roster-report-range-select" aria-label="Attendance Date Range">
+              <select id="loadSummaryRangeSelect" class="select roster-report-range-select" aria-label="Stats Date Range">
                 <option value="14">Last 14 Days</option>
                 <option value="30" selected>Last 30 Days</option>
                 <option value="90">Last 90 Days</option>
@@ -869,6 +875,7 @@
             </div>
           </div>
           <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+            <div id="loadSummaryRecordStrip" class="roster-stats-record-wrap"></div>
             <div id="loadSummaryKpiStrip" class="roster-kpi-grid"></div>
             <div class="attendance-carryover-box">
               <label class="label" for="loadSummaryCarryoverNotesInput">Summary &amp; Next-Week Focus</label>
@@ -889,8 +896,8 @@
           <div class="card-header roster-report-header">
             <h2 class="roster-report-title" id="rosterAttendanceTitle">Attendance Breakdown</h2>
             <div class="roster-report-controls">
-              <div class="roster-subpane-switch" role="tablist" aria-label="Attendance and Summary Views">
-                <button type="button" class="roster-subpane-switch-btn" data-roster-pane-target="summary" role="tab" aria-selected="false">Summary</button>
+              <div class="roster-subpane-switch" role="tablist" aria-label="Stats, Summary and Attendance Views">
+                <button type="button" class="roster-subpane-switch-btn" data-roster-pane-target="summary" role="tab" aria-selected="false">Stats &amp; Summary</button>
                 <button type="button" class="roster-subpane-switch-btn active" data-roster-pane-target="attendance" role="tab" aria-selected="true">Attendance</button>
               </div>
               <select id="rosterAttendanceRangeSelect" class="select roster-report-range-select" aria-label="Attendance Date Range">
@@ -1068,7 +1075,7 @@
               <summary class="profile-accordion-summary">
                 <span>Reviews &amp; Rubrics</span>
                 <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileReviewsCount">0/3</span>
+                  <span class="badge badge-navy" id="playerProfileReviewsCountBadge">0/3</span>
                   <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
                 </span>
               </summary>
@@ -1093,7 +1100,7 @@
               <summary class="profile-accordion-summary">
                 <span>Coaching Feedback</span>
                 <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileFeedbackCount">0</span>
+                  <span class="badge badge-navy" id="playerProfileFeedbackCountBadge">0</span>
                   <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
                 </span>
               </summary>
@@ -1124,7 +1131,7 @@
               <summary class="profile-accordion-summary">
                 <span>Film</span>
                 <span class="profile-accordion-summary-right">
-                  <span class="badge badge-navy" id="playerProfileVeoCount">0</span>
+                  <span class="badge badge-navy" id="playerProfileVeoCountBadge">0</span>
                   <span class="roster-mgmt-chevron" aria-hidden="true">&#9662;</span>
                 </span>
               </summary>
@@ -1226,7 +1233,7 @@
           </div>
 
           <div id="playerProfileTab-attendance" style="display:none;">
-            <span id="playerProfileAttRateChip"></span>
+            <span id="playerProfileAttRateChipBadge"></span>
             <span id="playerAttStatRate"></span><span id="playerAttStatPresent"></span><span id="playerAttStatExcused"></span><span id="playerAttStatUnexcused"></span>
             <div id="playerAttHistoryList"></div>
           </div>
@@ -1291,7 +1298,7 @@
             <h2 style="margin:0;font-size:1.1rem;font-weight:900;color:#0A2647;">Profile</h2>
             <p style="margin:2px 0 0;font-size:0.78rem;color:#64748b;">Your personal account identity, photo, and bio.</p>
           </div>
-          <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.72rem;padding:3px 8px;">v4.9.1</span>
+          <span id="appVersionBadge" class="badge badge-navy" style="font-family:monospace;font-size:0.72rem;padding:3px 8px;">v4.9.8</span>
         </div>
 
         <div class="card-body settings-revamp-body">
@@ -1709,7 +1716,7 @@
                   <span class="version-accordion-subtitle">Release history &amp; checkpoints</span>
                 </div>
                 <div class="version-accordion-meta">
-                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.9.1</span>
+                  <span id="adminVersionCurrentText" class="badge badge-navy" style="font-family:monospace;">v4.9.8</span>
                   <span id="adminFeatureCountBadge" class="badge badge-emerald">7 Categories</span>
                   <span class="version-accordion-chevron" aria-hidden="true">&#9662;</span>
                 </div>
@@ -3025,6 +3032,24 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
 
   <!-- Main JavaScript App Entry Point -->
   <script type="module" src="/src/main.ts"></script>
-  <button type="button" class="gd-voice-fab" id="gameVoiceHoldBtn" aria-pressed="false" aria-label="Hold to record a voice note, or drag to move" title="Hold to record a voice note • Drag to move"></button>
+  <button type="button" id="gameVoicePeekHandle" class="gd-voice-peek-handle" aria-expanded="false" aria-controls="gameVoiceSheet" aria-label="Swipe up or tap for Voice Note">
+    <span class="gd-voice-peek-pill" aria-hidden="true"></span>
+    <span class="gd-voice-peek-row">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+      <span>Voice Note</span>
+    </span>
+  </button>
+  <div id="gameVoiceSheetBackdrop" class="gd-voice-sheet-backdrop" aria-hidden="true"></div>
+  <div id="gameVoiceSheet" class="gd-voice-sheet" role="dialog" aria-label="Voice Note Recorder" aria-hidden="true">
+    <span class="gd-voice-sheet-grab" aria-hidden="true"></span>
+    <div class="gd-voice-sheet-header">
+      <span class="gd-voice-sheet-title">Quick Voice Note</span>
+      <button type="button" id="gameVoiceSheetCloseBtn" class="gd-voice-sheet-close" aria-label="Hide voice note">&times;</button>
+    </div>
+    <div id="gameVoiceSheetSlot" class="gd-voice-sheet-slot">
+      <button type="button" class="gd-voice-fab" id="gameVoiceHoldBtn" data-voice-sheet="1" aria-pressed="false" aria-label="Hold to record a voice note" title="Hold to record a voice note"></button>
+    </div>
+    <div class="gd-voice-sheet-hint">Hold to record &middot; Swipe down to tuck away</div>
+  </div>
 </body>
 </html>

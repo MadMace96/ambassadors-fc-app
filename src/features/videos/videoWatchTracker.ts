@@ -9,9 +9,6 @@ let ytKnownDuration = 0;
 let ytKnownCurrentTime = 0;
 let activeVideoKind: TrackedVideoKind = 'unknown';
 let activeVideoOpenedAt = 0;
-let firstWatchScrubLock = false;
-let maxReachedPlaybackSecond = 0;
-let lastScrubWarnAt = 0;
 
 export function resetWatchedPlaybackBuckets(): void {
   watchedSecondBuckets.clear();
@@ -19,53 +16,6 @@ export function resetWatchedPlaybackBuckets(): void {
   ytLastPlaybackState = null;
   ytKnownDuration = 0;
   ytKnownCurrentTime = 0;
-  firstWatchScrubLock = false;
-  maxReachedPlaybackSecond = 0;
-  lastScrubWarnAt = 0;
-}
-
-export function setFirstWatchScrubLock(locked: boolean, initialSec = 0): void {
-  firstWatchScrubLock = Boolean(locked);
-  maxReachedPlaybackSecond = Math.max(0, Number(initialSec) || 0);
-  lastScrubWarnAt = 0;
-}
-
-export function isForwardScrubLocked(): boolean {
-  return firstWatchScrubLock;
-}
-
-export function getMaxReachedPlaybackSecond(): number {
-  return maxReachedPlaybackSecond;
-}
-
-export function updateMaxReachedPlaybackSecond(
-  currentSec: number,
-  durationSec: number,
-  isScrubbing: boolean,
-  isPaused: boolean
-): void {
-  if (isScrubbing || isPaused || !Number.isFinite(currentSec) || currentSec < 0) return;
-  const capped = Number.isFinite(durationSec) && durationSec > 0 ? Math.min(durationSec, currentSec) : currentSec;
-  if (capped <= maxReachedPlaybackSecond) return;
-  if (capped - maxReachedPlaybackSecond <= 3.5) {
-    maxReachedPlaybackSecond = capped;
-  }
-}
-
-export function clampForwardSeek(targetSec: number, toleranceSec = 0.5): { clamped: number; blocked: boolean } {
-  const safeTarget = Math.max(0, Number(targetSec) || 0);
-  if (!firstWatchScrubLock) return { clamped: safeTarget, blocked: false };
-  if (safeTarget > maxReachedPlaybackSecond + toleranceSec) {
-    return { clamped: maxReachedPlaybackSecond, blocked: true };
-  }
-  return { clamped: safeTarget, blocked: false };
-}
-
-export function consumeForwardScrubWarning(): string | null {
-  const now = Date.now();
-  if (now - lastScrubWarnAt < 2500) return null;
-  lastScrubWarnAt = now;
-  return 'Watch through once before skipping ahead.';
 }
 
 export function setTrackedVideoContext(kind: TrackedVideoKind): void {
@@ -103,7 +53,6 @@ export function recordNaturalPlaybackProgress(
     lastTrackedPlaybackSecond = null;
     return;
   }
-  updateMaxReachedPlaybackSecond(currentSec, durationSec, isScrubbing, isPaused);
   const secIdx = Math.floor(Math.max(0, Math.min(durationSec, currentSec)));
   const prev = lastTrackedPlaybackSecond;
   if (prev !== null && secIdx >= prev && secIdx - prev <= 3) {

@@ -18,9 +18,9 @@ const POSITION_FULL_LABELS: Record<string, string> = {
   CB: 'Center-Back',
   RCB: 'Right Center-Back',
   RB: 'Right Back',
-  WB: 'Fullback',
-  LWB: 'Left Fullback',
-  RWB: 'Right Fullback',
+  WB: 'Wing-Back',
+  LWB: 'Left Wing-Back',
+  RWB: 'Right Wing-Back',
   CDM: 'Defensive Midfielder',
   LCM: 'Left Center Mid',
   CM: 'Center Mid',
@@ -56,8 +56,8 @@ export function inferPositionFromPitchCoords(x: number, y: number): PitchZoneInf
     return { pos: 'CB', label: 'Center-Back' };
   }
   if (clampedY >= 57) {
-    if (clampedX < 22) return { pos: 'LWB', label: 'Left Fullback' };
-    if (clampedX > 78) return { pos: 'RWB', label: 'Right Fullback' };
+    if (clampedX < 22) return { pos: 'LWB', label: 'Left Wing-Back' };
+    if (clampedX > 78) return { pos: 'RWB', label: 'Right Wing-Back' };
     return { pos: 'CDM', label: 'Defensive Midfielder' };
   }
   if (clampedY >= 42) {

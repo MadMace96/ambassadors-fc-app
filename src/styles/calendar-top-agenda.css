@@ -219,24 +219,8 @@
     width: 100%;
   }
   .cal-top-agenda-row-actions .btn {
-    min-height: 38px;
-    flex: 1 1 auto;
-    justify-content: center;
+    min-height: 36px;
   }
-}
-html.mobile-preview-frame .cal-top-agenda-header {
-  padding: 11px 12px;
-}
-html.mobile-preview-frame .cal-top-agenda-row {
-  padding: 12px;
-}
-html.mobile-preview-frame .cal-top-agenda-row-actions {
-  width: 100%;
-}
-html.mobile-preview-frame .cal-top-agenda-row-actions .btn {
-  min-height: 38px;
-  flex: 1 1 auto;
-  justify-content: center;
 }
 
 /* Dark Mode Parity */

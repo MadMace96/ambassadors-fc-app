@@ -133,8 +133,8 @@ export function renderVideoLibraryView(ctx: {
   if (subHeadingEl) {
     subHeadingEl.textContent = isPlayerView
       ? matchedPlayer.positions.length > 0
-        ? 'Videos matched to your positions (' + matchedPlayer.positions.join(', ') + ') and videos sent by your coach.'
-        : 'Only videos sent specifically by your coach are shown until your position(s) are assigned.'
+        ? 'Videos matched to your positions (' + matchedPlayer.positions.join(', ') + '), Club Culture, and videos sent by your coach.'
+        : 'Club Culture clips and any videos sent specifically by your coach. Ask your coach to assign your position(s) to unlock role film.'
       : 'Club-wide film synced across Google Sheet tabs. Watch, edit categories/#tags, or send clips directly to players.';
   }
 
@@ -236,16 +236,14 @@ export function renderVideoLibraryView(ctx: {
   const unassignedNoticeHtml =
     isPlayerView && matchedPlayer.positions.length === 0
       ? '<div class="player-film-scope-notice">' +
-          'No position is assigned on your roster profile yet. Only videos sent directly by your coach are shown — ask your coach to set your position(s) to unlock position film.' +
+          'No position is assigned on your roster profile yet. Showing Club Culture clips and any videos sent directly by your coach — ask your coach to set your position(s) to unlock role-specific film.' +
         '</div>'
       : '';
 
   grid.innerHTML =
     unassignedNoticeHtml +
     (filtered.length === 0
-      ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">' +
-          (isPlayerView ? 'No videos match your position or coach-sent film yet.' : 'No club film clips match your filter.') +
-        '</div>'
+      ? '<div style="grid-column:1/-1;text-align:center;padding:28px;color:#64748b;font-size:0.86rem;">No club film clips match your filter.</div>'
       : displayedVideos
           .map((vid, idx) => {
             const tagsHtml = (Array.isArray(vid.tags) ? vid.tags : []).map((t: string) => '<span class="tag-chip">#' + escapeHtml(t) + '</span>').join('');

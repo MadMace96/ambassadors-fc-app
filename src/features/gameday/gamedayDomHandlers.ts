@@ -13,9 +13,7 @@ import { bindMatchClockControls } from './clock.ts';
 import { getEligibleGameDayPlayers } from './pitchRenderer.ts';
 import { rememberActiveGameIdForTeam } from './liveStatsPersistence.ts';
 import { initGamedayBannerUi, isGameDayReadOnly } from './gamedayBannerUi.ts';
-import { applyPreservedHalfMeta, bindHalfSelectorAndEndBtn } from './gameStateRuntimeBridge.ts';
 import { mountRichTextTextarea } from '../session-builder/bulletEditor.ts';
-import { openCustomConfirmModal } from '../../core/uiFeedback.ts';
 
 export interface GameDayDomContext {
   getActiveTeamName: () => string;
@@ -55,8 +53,6 @@ export interface GameDayDomContext {
   renderRoster: () => void;
   updateMatchClockDisplay: () => void;
   stopMatchClock: (reason?: 'paused' | 'completed' | 'reset') => void;
-  onEndActiveHalf?: () => void;
-  getGameCompletedHalves?: () => number[];
   resetGamePlannerToBlank: () => void;
   openDeleteCalendarEventModal: (kind: 'session' | 'game', id: string) => void;
   recordEventAttendanceSnapshot: (meta: any) => void;
@@ -151,7 +147,6 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
         updatedAt: Date.now(),
         attendanceSnapshot
       };
-      applyPreservedHalfMeta(gameRecord, prevGame);
       if (existingIdx >= 0) savedGames[existingIdx] = gameRecord;
       else savedGames.push(gameRecord);
       ctx.setCurrentEditingGameId(gameRecord.id);
@@ -202,16 +197,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       if (isGameDayReadOnly()) return;
       const id = ctx.getCurrentEditingGameId();
       if (!id) return ctx.showToast('No saved calendar game selected.');
-      openCustomConfirmModal({
-        title: 'Delete Game',
-        message: 'Are you sure you want to delete this game?',
-        confirmLabel: 'Delete Game',
-        cancelLabel: 'Cancel',
-        confirmBtnClass: 'btn btn-danger btn-sm',
-        onConfirm: () => {
-          ctx.openDeleteCalendarEventModal('game', id);
-        }
-      });
+      ctx.openDeleteCalendarEventModal('game', id);
     };
   }
 
@@ -259,7 +245,23 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   }
 
   bindMatchClockControls(ctx);
-  bindHalfSelectorAndEndBtn(ctx);
+
+  const h1Btn = document.getElementById('selectHalf1Btn');
+  const h2Btn = document.getElementById('selectHalf2Btn');
+  if (h1Btn && h2Btn) {
+    h1Btn.onclick = () => {
+      ctx.setActiveHalf(1);
+      h1Btn.className = 'btn btn-primary btn-sm';
+      h2Btn.className = 'btn btn-outline btn-sm';
+      ctx.renderGamePitch();
+    };
+    h2Btn.onclick = () => {
+      ctx.setActiveHalf(2);
+      h2Btn.className = 'btn btn-primary btn-sm';
+      h1Btn.className = 'btn btn-outline btn-sm';
+      ctx.renderGamePitch();
+    };
+  }
 
   const formSel = document.getElementById('gameFormationSelect') as HTMLSelectElement | null;
   if (formSel) {
@@ -322,7 +324,7 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
       curLineups[2] = JSON.parse(JSON.stringify(curLineups[1]));
       ctx.setActiveHalf(2);
       ctx.markGameDirty(true);
-      document.getElementById('selectHalf2Btn')?.click();
+      if (h2Btn) h2Btn.click();
       ctx.showToast('Copied 1st Half lineup to 2nd Half!');
     };
   }
@@ -350,30 +352,15 @@ export function initGameDayDomHandlers(ctx: GameDayDomContext): void {
   if (logSubBtn) {
     logSubBtn.onclick = () => {
       if (isGameDayReadOnly()) return;
-      const rawMin = ((document.getElementById('subMinuteInput') as HTMLInputElement | null)?.value || '').trim();
-      const liveSecs = Math.max(0, Math.floor(ctx.getMatchClockSeconds() || 0));
-      const isClockActive = Boolean(ctx.getMatchClockInterval()) || liveSecs > 0;
-      const parsedMmSs = rawMin.match(/(\d+)\s*:\s*(\d{1,2})/);
-      const parsedMins = rawMin.match(/(\d+)/);
-      const tsSecs = parsedMmSs
-        ? parseInt(parsedMmSs[1], 10) * 60 + parseInt(parsedMmSs[2], 10)
-        : isClockActive && !rawMin
-          ? liveSecs
-          : parsedMins
-            ? parseInt(parsedMins[1], 10) * 60
-            : isClockActive
-              ? liveSecs
-              : 15 * 60;
-      const min = rawMin || (isClockActive ? Math.floor(liveSecs / 60) + ':' + String(liveSecs % 60).padStart(2, '0') : "15'");
+      const min = ((document.getElementById('subMinuteInput') as HTMLInputElement | null)?.value || '').trim() || "15'";
       const offName = (document.getElementById('subOffSelect') as HTMLSelectElement | null)?.value || '';
       const onName = (document.getElementById('subOnSelect') as HTMLSelectElement | null)?.value || '';
       if (!offName || !onName) return ctx.showToast('Select both Player OFF and Player ON.');
       const curHalf = ctx.getActiveHalf();
       const tokens = ctx.getGameLineups()[curHalf] || [];
       const targetSlot = tokens.find(t => t.playerName === offName);
-      const slotPos = targetSlot?.pos ? String(targetSlot.pos).toUpperCase() : undefined;
       if (targetSlot) targetSlot.playerName = onName;
-      ctx.getGameSubLogs().unshift({ kind: 'sub', minute: min, timestampSeconds: tsSecs, off: offName, on: onName, offPos: slotPos, onPos: slotPos, half: curHalf });
+      ctx.getGameSubLogs().unshift({ minute: min, off: offName, on: onName, half: curHalf });
       ctx.markGameDirty(true);
       ctx.renderSubLogList();
       ctx.renderGamePitch();

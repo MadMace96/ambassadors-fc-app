@@ -7,7 +7,6 @@ import {
 } from '../../shared/utils/evaluation.ts';
 import { escapeHtml, formatPlayerShortName } from '../../shared/utils/text.ts';
 import { renderLargeFieldGamedayView } from './largeFieldGamedayView.ts';
-import type { LivePlayerMinutesSummary, LiveSubEventInput } from '../gameday/playerMinutes.ts';
 import {
   clearLargeFieldPortraitUi,
   ensureLargeFieldPortraitTabsBar,
@@ -64,15 +63,6 @@ export interface LargeFieldModalContext {
   getShowOpponentOverlay: () => boolean;
   setShowOpponentOverlay: (show: boolean) => void;
   markGameDirty: (dirty: boolean) => void;
-  getMatchClockState?: () => { seconds: number; initialSeconds: number; isRunning: boolean };
-  onToggleMatchClock?: () => void;
-  onResetMatchClock?: () => void;
-  onEndActiveHalf?: () => void;
-  getGameMatchNotes?: () => any[];
-  onOpenMatchNote?: (playerName: string, pos?: string) => void;
-  onOpenPlayerProfile?: (playerName: string) => void;
-  getLiveMinutesSummary?: () => LivePlayerMinutesSummary;
-  onLiveSubEvent?: (ev: LiveSubEventInput) => boolean;
   openCustomPromptModal: (title: string, msg: string, defVal: string, onConfirm: (val: string) => void) => void;
   showToast: (msg: string) => void;
 }

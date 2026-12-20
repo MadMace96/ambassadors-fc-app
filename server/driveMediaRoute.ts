@@ -1,10 +1,6 @@
 import type { Express } from 'express';
-import {
-  extractArchiveBufferToPublicDrills,
-  listLocalDrillMediaFiles,
-  saveUploadedBufferToPublicDrills,
-  type LocalDrillMediaFile
-} from './drillMediaUploadRoute.ts';
+import { requireFirebaseHeaderToken } from './firebaseAuthGuard.ts';
+import { extractArchiveBufferToPublicDrills, listLocalDrillMediaFiles, saveUploadedBufferToPublicDrills, type LocalDrillMediaFile } from './drillMediaUploadRoute.ts';
 
 export interface DriveFolderMediaFile {
   id: string;
@@ -482,7 +478,7 @@ async function cacheDriveMediaToLocalDrills(
 }
 
 export function registerDriveMediaRoutes(app: Express): void {
-  app.get('/api/drive-folder-files', async (req, res) => {
+  app.get('/api/drive-folder-files', requireFirebaseHeaderToken, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     const rawFolderUrl = typeof req.query.folderUrl === 'string' ? req.query.folderUrl.trim() : '';
     const rawFolderId = typeof req.query.folderId === 'string' ? req.query.folderId.trim() : '';
@@ -614,8 +610,9 @@ function isLikelyHtmlPayload(buf: Buffer): boolean {
         if (authRes.ok) {
           const ct = String(authRes.headers.get('content-type') || '').toLowerCase();
           if (ct.startsWith('image/') || ct === 'application/octet-stream' || !ct) {
-            const buf = Buffer.from(await authRes.arrayBuffer());
-            if (buf && buf.length >= 32 && !isLikelyHtmlPayload(buf)) {
+            const contentLength = Number(authRes.headers.get('content-length') || 0);
+            const buf = contentLength <= 12 * 1024 * 1024 ? Buffer.from(await authRes.arrayBuffer()) : null;
+            if (buf && buf.length >= 32 && buf.length <= 12 * 1024 * 1024 && !isLikelyHtmlPayload(buf)) {
               const sniffed = detectImageMimeFromMagicBytes(buf);
               const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
               if (resolvedCt) {
@@ -655,7 +652,7 @@ function isLikelyHtmlPayload(buf: Buffer): boolean {
         const ct = String(upstream.headers.get('content-type') || '').toLowerCase();
         if (!(ct.startsWith('image/') || ct === 'application/octet-stream' || !ct)) continue;
         const buf = Buffer.from(await upstream.arrayBuffer());
-        if (!buf || buf.length < 32 || isLikelyHtmlPayload(buf)) continue;
+        if (!buf || buf.length < 32 || buf.length > 12 * 1024 * 1024 || isLikelyHtmlPayload(buf)) continue;
         const sniffed = detectImageMimeFromMagicBytes(buf);
         const resolvedCt = ct.startsWith('image/') ? ct : sniffed;
         if (!resolvedCt) continue;

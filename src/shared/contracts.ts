@@ -239,24 +239,23 @@ export interface MatchStatTag {
   createdAt: number;
 }
 
-export type MatchNoteCategory = 'strength' | 'work_on' | 'sub_reason' | 'rotation' | 'team';
+export type MatchNoteCategory = 'team' | 'work_on' | 'positive' | 'tactical' | 'wellness' | string;
 
 export interface MatchCoachingNote {
   id: string;
+  createdAt: number;
+  half: number;
+  minute: string;
   playerName: string;
   playerNames?: string[];
+  position?: string;
   category: MatchNoteCategory;
   text: string;
-  minute: string;
-  half?: number;
-  position?: string;
-  tags?: string[];
   authorName?: string;
   audioDataUrl?: string;
   audioMimeType?: string;
   audioDurationMs?: number;
   needsTranscript?: boolean;
-  createdAt: number;
 }
 
 export interface GameRecord {
@@ -265,6 +264,8 @@ export interface GameRecord {
   date: string;
   time?: string;
   location?: string;
+  competition?: string;
+  matchType?: 'league' | 'cup' | 'friendly' | 'tournament' | 'scrimmage' | string;
   goalsFor?: number;
   goalsAgainst?: number;
   halfDurationMins?: number;
@@ -277,9 +278,10 @@ export interface GameRecord {
   halftimeTalk?: string;
   postGameNotes?: string;
   lineups?: Record<number, FormationSlot[]>;
-  subLogs?: Array<{ minute: string; off: string; on: string; half?: number; timestampSeconds?: number; onTimestampSeconds?: number; kind?: 'sub' | 'pos'; offPos?: string; onPos?: string }>;
+  subLogs?: Array<{ minute: string; off: string; on: string; half?: number }>;
   matchStatTags?: MatchStatTag[];
   matchNotes?: MatchCoachingNote[];
+  deletedSyncEntryIds?: string[];
   includeTrainOnlyOverride?: boolean;
   updatedAt?: number;
 }
@@ -405,10 +407,10 @@ export type ClubNotificationKind =
   | 'drill_comment_added'
   | 'player_goals_updated'
   | 'video_posted'
+  | 'video_watched'
   | 'drill_posted'
   | 'player_review_added'
-  | 'player_film_posted'
-  | 'video_watched';
+  | 'player_film_posted';
 
 export type ClubNotificationEntityType = 'session' | 'game' | 'drill' | 'player' | 'video' | 'player_film';
 

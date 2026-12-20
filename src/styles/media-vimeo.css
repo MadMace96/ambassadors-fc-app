@@ -10,46 +10,16 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.vimeo-locked-frame:fullscreen,
-.vimeo-locked-frame:-webkit-full-screen {
+.vimeo-locked-frame:fullscreen {
   border-radius: 0;
   border: none;
   width: 100vw;
   height: 100vh;
-  height: 100dvh;
 }
-.vimeo-locked-frame:fullscreen #embeddedVideoStage,
-.vimeo-locked-frame:-webkit-full-screen #embeddedVideoStage {
+.vimeo-locked-frame:fullscreen #embeddedVideoStage {
   flex: 1;
   aspect-ratio: auto !important;
   height: 100%;
-}
-body.vimeo-rotated-fs-open {
-  overflow: hidden;
-}
-.vimeo-locked-frame.is-rotated-fullscreen {
-  position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 100vh !important;
-  height: 100vw !important;
-  width: 100dvh !important;
-  height: 100dvw !important;
-  max-width: none !important;
-  max-height: none !important;
-  margin: 0 !important;
-  border: none !important;
-  border-radius: 0 !important;
-  transform: translate(-50%, -50%) rotate(90deg) !important;
-  transform-origin: center center !important;
-  z-index: 99999 !important;
-  background: #000000 !important;
-}
-.vimeo-locked-frame.is-rotated-fullscreen #embeddedVideoStage {
-  flex: 1;
-  width: 100% !important;
-  height: 100% !important;
-  aspect-ratio: auto !important;
 }
 .vimeo-shield-overlay {
   position: absolute;
@@ -128,24 +98,6 @@ body.vimeo-rotated-fs-open {
 .vimeo-locked-frame.is-scrubbing .vimeo-scrub-track {
   height: 6px;
 }
-.vimeo-scrub-reached {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0%;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.34);
-  pointer-events: none;
-  display: none;
-  z-index: 0;
-}
-.vimeo-locked-frame.is-forward-locked .vimeo-scrub-reached {
-  display: block;
-}
-.vimeo-locked-frame.is-forward-locked .vimeo-scrub-track {
-  background: rgba(255, 255, 255, 0.14);
-}
 .vimeo-scrub-fill {
   position: absolute;
   left: 0;
@@ -155,7 +107,6 @@ body.vimeo-rotated-fs-open {
   border-radius: 999px;
   background: #10b981;
   pointer-events: none;
-  z-index: 1;
 }
 .vimeo-scrub-thumb {
   position: absolute;
@@ -169,35 +120,10 @@ body.vimeo-rotated-fs-open {
   transform: translate(-50%, -50%) scale(0);
   transition: transform 0.14s ease;
   pointer-events: none;
-  z-index: 2;
 }
 .vimeo-scrub-outer:hover .vimeo-scrub-thumb,
-.vimeo-locked-frame.is-scrubbing .vimeo-scrub-thumb,
-.vimeo-locked-frame.controls-visible .vimeo-scrub-thumb {
+.vimeo-locked-frame.is-scrubbing .vimeo-scrub-thumb {
   transform: translate(-50%, -50%) scale(1);
-}
-.vimeo-mini-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.18);
-  z-index: 10;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.2s ease;
-}
-.vimeo-mini-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: #10b981;
-  transition: width 0.2s linear;
-}
-.vimeo-locked-frame.controls-visible .vimeo-mini-progress,
-.vimeo-locked-frame.is-paused .vimeo-mini-progress,
-.vimeo-locked-frame.is-scrubbing .vimeo-mini-progress {
-  opacity: 0;
 }
 .vimeo-scrub-hover-tip {
   position: absolute;

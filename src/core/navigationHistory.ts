@@ -1,5 +1,4 @@
 import type { EscapeCloseCallbacks } from './appLifecycle.ts';
-import { saveLastActiveTab } from './routePersistence.ts';
 
 export interface NavCreatorFilter {
   name?: string;
@@ -147,10 +146,7 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
   };
 
   const navStack: NavHistoryState[] = [rootState];
-  const existingHash = typeof window !== 'undefined' ? window.location.hash || '' : '';
-  if (!existingHash || (existingHash.includes('~') && !initialTopModal)) {
-    safeHistoryReplace(rootState);
-  }
+  safeHistoryReplace(rootState);
 
   const cancelPendingModalCleanup = () => {
     if (pendingModalCleanupTimer !== null) {
@@ -340,7 +336,6 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
       modalId: null
     };
     navStack.push(nextState);
-    saveLastActiveTab(tab);
     safeHistoryPush(nextState);
   };
 
@@ -471,7 +466,6 @@ export function initMobileBackNavigation(cbs: MobileBackNavCallbacks): MobileBac
           if (typeof cbs.setDrillVisibleLimit === 'function') {
             cbs.setDrillVisibleLimit(24);
           }
-          saveLastActiveTab(targetState.tab);
           cbs.switchTab(targetState.tab);
         }
       } finally {

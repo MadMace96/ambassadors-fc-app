@@ -5,7 +5,6 @@ import { isSessionBuilderModalOpen } from '../../features/session-builder/sessio
 import { migrateTechnicalVideosToDrillsTask } from '../../features/videos/index.ts';
 import { getLocalTodayIso, resolveLoggedInCoachName } from '../../shared/utils/index.ts';
 import type { AppState } from '../appState.ts';
-import { saveLastActiveTeam } from '../routePersistence.ts';
 import {
   applyCloudClubDataTask,
   attachFirestoreClubSyncTask,
@@ -326,7 +325,6 @@ export function createSyncRuntime(state: AppState, deps: SyncRuntimeDeps) {
       ...getCloudTeamSyncContext(),
       setActiveTeamName: name => {
         state.activeTeamName = name;
-        saveLastActiveTeam(name);
       },
       buildPreviewDemoRosterAndSessions: tName =>
         buildPreviewDemoRosterAndSessions(tName, getLocalTodayIso(), state.currentSessionParts, resolveLoggedInCoachName(state.currentUser))
