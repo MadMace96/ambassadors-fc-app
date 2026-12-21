@@ -141,12 +141,14 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
   .gd-lineup-card-header {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
+    padding: 10px 12px;
   }
   .gd-half-switcher-row {
     width: 100%;
     flex-direction: column;
     align-items: stretch;
+    gap: 6px;
   }
   .gd-half-btn-group { width: 100%; }
   .gd-half-btn-group .btn {
@@ -159,7 +161,7 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 6px;
   }
   .gd-shape-picker {
     width: 100%;
@@ -172,7 +174,7 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
     display: flex;
     width: 100%;
     flex: none;
-    gap: 8px;
+    gap: 6px;
   }
   .gd-whole-screen-btn {
     width: 100%;
@@ -184,14 +186,27 @@ html[data-resolved-theme="dark"] .gd-lineup-label {
 html.mobile-preview-frame .gd-lineup-card-header {
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
+  padding: 10px 12px;
+}
+html.mobile-preview-frame .gd-half-switcher-row {
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+html.mobile-preview-frame .gd-half-btn-group { width: 100%; }
+html.mobile-preview-frame .gd-half-btn-group .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
 }
 html.mobile-preview-frame .gd-shape-controls-group {
   width: 100%;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 html.mobile-preview-frame .gd-shape-picker {
   width: 100%;
@@ -203,7 +218,7 @@ html.mobile-preview-frame .gd-actions-pair {
   display: flex;
   width: 100%;
   flex: none;
-  gap: 8px;
+  gap: 6px;
 }
 html.mobile-preview-frame .gd-whole-screen-btn {
   width: 100%;

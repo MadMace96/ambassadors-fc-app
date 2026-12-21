@@ -101,6 +101,52 @@ html[data-resolved-theme="dark"] .profile-scheduled-att-btn {
   border-color: rgba(52, 211, 153, 0.42) !important;
 }
 
+@media (min-width: 781px) {
+  html:not(.mobile-preview-frame) .profile-fullpage-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "badges actions"
+      "name att"
+      "pos att";
+    column-gap: 16px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  html:not(.mobile-preview-frame) .profile-header-top-row {
+    display: contents;
+  }
+  html:not(.mobile-preview-frame) .profile-header-badges-left {
+    grid-area: badges;
+    align-self: center;
+  }
+  html:not(.mobile-preview-frame) .profile-header-top-right {
+    grid-area: actions;
+    justify-self: end;
+    align-self: center;
+  }
+  html:not(.mobile-preview-frame) .profile-header-name-row {
+    grid-area: name;
+    margin-top: 4px;
+  }
+  html:not(.mobile-preview-frame) #playerAttModalPositions {
+    grid-area: pos;
+  }
+  html:not(.mobile-preview-frame) .profile-scheduled-att-btn {
+    grid-area: att;
+    justify-self: end;
+    align-self: start;
+    width: auto;
+    display: inline-flex;
+    justify-content: flex-end;
+    min-height: 32px;
+    margin-top: 6px;
+    padding: 5px 12px;
+    gap: 10px;
+    font-size: 0.78rem;
+  }
+}
+
 /* Player Profile header badges row + inline Preview as button + name row with far-right toggle */
 .profile-header-badges-row {
   display: flex;

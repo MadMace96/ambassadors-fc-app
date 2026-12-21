@@ -15,6 +15,11 @@ export interface PlayerWorkloadRow {
   totalLoadMins: number;
   sessionsReviewed: number;
   videosWatchedFully: number;
+  goals: number;
+  assists: number;
+  saves: number;
+  shots: number;
+  corners: number;
 }
 
 export interface TeamMatchRecordStats {
@@ -157,6 +162,11 @@ export function computeTeamWorkloadSummary(params: {
       trainingMins: number;
       matchMins: number;
       gamesPlayed: number;
+      goals: number;
+      assists: number;
+      saves: number;
+      shots: number;
+      corners: number;
     }
   >();
 
@@ -172,7 +182,12 @@ export function computeTeamWorkloadSummary(params: {
         sessionsScheduled: 0,
         trainingMins: 0,
         matchMins: 0,
-        gamesPlayed: 0
+        gamesPlayed: 0,
+        goals: 0,
+        assists: 0,
+        saves: 0,
+        shots: 0,
+        corners: 0
       });
     }
     return playerStats.get(key) || null;
@@ -226,6 +241,25 @@ export function computeTeamWorkloadSummary(params: {
         st.gamesPlayed++;
       }
     });
+    if (Array.isArray(g.matchStatTags)) {
+      g.matchStatTags.forEach((t: any) => {
+        if (!t || !t.category) return;
+        const pStat = t.playerName ? ensureStat(t.playerName) : null;
+        if (t.category === 'Goal For') {
+          if (pStat) pStat.goals++;
+          if (t.assistPlayerName) {
+            const aStat = ensureStat(t.assistPlayerName);
+            if (aStat) aStat.assists++;
+          }
+        } else if (t.category === 'GK Save' && pStat) {
+          pStat.saves++;
+        } else if (t.category === 'Shot on Target' && pStat) {
+          pStat.shots++;
+        } else if (t.category === 'Corner Kick' && pStat) {
+          pStat.corners++;
+        }
+      });
+    }
   });
 
   const engStats = computeTeamEngagementStats(clubEngagement, teamName, rangeSessions, rosterPlayers);
@@ -324,17 +358,39 @@ export function renderWorkloadSummaryModalDom(report: TeamWorkloadSummary): void
     loadTableBox.innerHTML =
       report.players.length === 0
         ? '<div class="roster-record-empty" style="padding:18px;text-align:center;">No saved sessions or games with attendance/lineups in this window yet.</div>'
-        : '<table class="eval-compare-table" style="margin:0;"><thead><tr><th>Player</th><th>Attended</th><th>Train Mins</th><th>Match Mins</th><th>Total Mins</th><th>Plan / Film</th></tr></thead><tbody>' +
+        : '<table class="eval-compare-table workload-summary-table" style="margin:0;"><thead><tr>' +
+            '<th>Player</th>' +
+            '<th class="ws-num-col"><span class="ws-desk-lbl">Attended</span><span class="ws-mob-lbl">Att.</span></th>' +
+            '<th class="ws-num-col"><span class="ws-desk-lbl">Train Mins</span><span class="ws-mob-lbl">Train</span></th>' +
+            '<th class="ws-num-col"><span class="ws-desk-lbl">Match Mins</span><span class="ws-mob-lbl">Match</span></th>' +
+            '<th class="ws-num-col"><span class="ws-desk-lbl">Total Mins</span><span class="ws-mob-lbl">Total</span></th>' +
+            '<th class="ws-plan-col">Plan / Film</th>' +
+          '</tr></thead><tbody>' +
           report.players
             .map(
               p =>
                 '<tr>' +
-                  '<td><strong>' + (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(p.name) + '</strong>' + (p.positions.length ? ' <span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') + '</td>' +
-                  '<td>' + p.sessionsAttended + '/' + p.sessionsScheduled + ' (' + p.attendancePct + '%)</td>' +
-                  '<td>' + p.trainingMins + ' min</td>' +
-                  '<td>' + p.matchMins + ' min (' + p.gamesPlayed + 'G)</td>' +
-                  '<td><strong>' + p.totalLoadMins + ' min</strong></td>' +
-                  '<td style="font-size:0.74rem;">' + p.sessionsReviewed + ' rev • ' + p.videosWatchedFully + ' vid</td>' +
+                  '<td class="ws-player-cell">' +
+                    '<div class="ws-player-top"><strong>' + (p.jerseyNumber ? '#' + escapeHtml(p.jerseyNumber) + ' ' : '') + escapeHtml(p.name) + '</strong>' + (p.positions.length ? ' <span class="pos-pill">' + escapeHtml(p.positions[0]) + '</span>' : '') + '</div>' +
+                    '<div class="ws-mob-plan-meta">' + p.sessionsReviewed + ' rev &bull; ' + p.videosWatchedFully + ' vid</div>' +
+                  '</td>' +
+                  '<td class="ws-num-col">' +
+                    '<span class="ws-desk-lbl">' + p.sessionsAttended + '/' + p.sessionsScheduled + ' (' + p.attendancePct + '%)</span>' +
+                    '<span class="ws-mob-val"><span class="ws-val-main">' + p.sessionsAttended + '/' + p.sessionsScheduled + '</span><span class="ws-val-sub">' + p.attendancePct + '%</span></span>' +
+                  '</td>' +
+                  '<td class="ws-num-col">' +
+                    '<span class="ws-desk-lbl">' + p.trainingMins + ' min</span>' +
+                    '<span class="ws-mob-val"><span class="ws-val-main">' + p.trainingMins + 'm</span></span>' +
+                  '</td>' +
+                  '<td class="ws-num-col">' +
+                    '<span class="ws-desk-lbl">' + p.matchMins + ' min (' + p.gamesPlayed + 'G)</span>' +
+                    '<span class="ws-mob-val"><span class="ws-val-main">' + p.matchMins + 'm</span><span class="ws-val-sub">' + p.gamesPlayed + 'G</span></span>' +
+                  '</td>' +
+                  '<td class="ws-num-col">' +
+                    '<strong class="ws-desk-lbl">' + p.totalLoadMins + ' min</strong>' +
+                    '<span class="ws-mob-val"><strong class="ws-val-main">' + p.totalLoadMins + 'm</strong></span>' +
+                  '</td>' +
+                  '<td class="ws-plan-col" style="font-size:0.74rem;">' + p.sessionsReviewed + ' rev &bull; ' + p.videosWatchedFully + ' vid</td>' +
                 '</tr>'
             )
             .join('') +
@@ -350,7 +406,7 @@ export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
     ['League Record', lr.played, lr.wins, lr.draws, lr.losses, lr.goalsFor, lr.goalsAgainst, lr.goalDiff, lr.points, lr.cleanSheets],
     ['All Matches Record', or.played, or.wins, or.draws, or.losses, or.goalsFor, or.goalsAgainst, or.goalDiff, or.points, or.cleanSheets],
     [],
-    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Mins', 'Sessions Reviewed', 'Full Video Watches']
+    ['Player', 'Jersey', 'Positions', 'Sessions Attended', 'Sessions Scheduled', 'Attendance %', 'Training Mins', 'Match Mins', 'Total Mins', 'Goals', 'Assists', 'GK Saves', 'Shots', 'Corners', 'Sessions Reviewed', 'Full Video Watches']
   ];
   report.players.forEach(p => {
     rows.push([
@@ -363,6 +419,11 @@ export function buildWorkloadReportCsv(report: TeamWorkloadSummary): string {
       p.trainingMins,
       p.matchMins,
       p.totalLoadMins,
+      p.goals,
+      p.assists,
+      p.saves,
+      p.shots,
+      p.corners,
       p.sessionsReviewed,
       p.videosWatchedFully
     ]);

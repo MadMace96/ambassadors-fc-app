@@ -7,6 +7,7 @@ import { mountTextareaVoiceDictation } from '../../shared/utils/voiceDictation.t
 import { syncProfileDropdownLabels } from './profilePagesController.ts';
 import { feedbackItemDomId } from './profileProgressDropdowns.ts';
 import { openFeedbackDetailModal } from './feedbackDetailModal.ts';
+import { renderPlayerSeasonStatsCardIntoDom } from './playerMatchStats.ts';
 import {
   mountRichTextTextarea,
   renderRichTextDisplayHtml,
@@ -219,6 +220,7 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
     });
   };
 
+  renderPlayerSeasonStatsCardIntoDom(player, savedGames);
   renderFeedbackLog();
   renderMatchNotesHistory();
 

@@ -16,6 +16,18 @@ import {
   syncStatPitchPopupModal,
   type StatPitchModalState
 } from './statPitchPlotter.ts';
+import {
+  CORNER_CAT,
+  GK_SAVE_CAT,
+  GOAL_AGAINST_CAT,
+  GOAL_FOR_CAT,
+  SHOT_CAT
+} from '../roster/playerMatchStats.ts';
+import {
+  isPlayerLoggedEvent,
+  renderPlayerEventComposerHtml,
+  renderPlayerLoggedEventsListHtml
+} from './playerStatLogActions.ts';
 
 export interface MatchStatTaggerContext {
   activeTeamName: string;
@@ -37,9 +49,6 @@ export interface MatchStatTaggerContext {
   renderRoster: () => void;
   showToast: (msg: string) => void;
 }
-
-const GOAL_FOR_CAT = 'Goal For';
-const GOAL_AGAINST_CAT = 'Goal Against';
 
 let draftScorer = '';
 let draftAssist = '';
@@ -168,76 +177,40 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
 
   const plottedCount = tags.filter(t => isPlottableCategory(t.category) && hasPitchCoordinates(t)).length;
 
-  const goalLogs = tags
-    .filter(t => t.category === GOAL_FOR_CAT || t.category === GOAL_AGAINST_CAT)
+  const playerEvents = tags
+    .filter(isPlayerLoggedEvent)
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const goalsForCount = goalLogs.filter(g => g.category === GOAL_FOR_CAT).length;
-  const goalsAgainstCount = goalLogs.filter(g => g.category === GOAL_AGAINST_CAT).length;
+  const goalsForCount = tags.filter(g => g.category === GOAL_FOR_CAT).length;
+  const goalsAgainstCount = tags.filter(g => g.category === GOAL_AGAINST_CAT).length;
+  const savesCount = tags.filter(g => g.category === GK_SAVE_CAT).length;
 
-  const scorerHtml = buildPlayerSelectOptions(eligible, onPitchOrder, benchOptions, draftScorer, 'Select Goal Scorer...');
+  const scorerHtml = buildPlayerSelectOptions(eligible, onPitchOrder, benchOptions, draftScorer, 'Select Player...');
   const assistHtml = buildPlayerSelectOptions(eligible, onPitchOrder, benchOptions, draftAssist, 'No Assist (Unassisted)');
   const mobileTurnoverTriggerHtml = renderMobileTurnoverTriggerHtml(turnoverLogs);
 
+  const headerActionsHtml =
+    '<button type="button" id="statTaggerHalf1Btn" class="btn ' + (ctx.activeHalf === 1 ? 'btn-primary' : 'btn-outline') + ' btn-sm gd-stats-hdr-btn">1st Half</button>' +
+    '<button type="button" id="statTaggerHalf2Btn" class="btn ' + (ctx.activeHalf === 2 ? 'btn-primary' : 'btn-outline') + ' btn-sm gd-stats-hdr-btn">2nd Half</button>' +
+    '<button type="button" id="statTaggerViewMapBtn" class="btn btn-primary btn-sm gd-stats-hdr-btn">View Map' + (plottedCount > 0 ? ' (' + plottedCount + ')' : '') + '</button>';
+
+  const headerSlot = document.getElementById('gdStatsHeaderQuickActions');
+  if (headerSlot) headerSlot.innerHTML = headerActionsHtml;
+
   container.innerHTML =
     '<div class="card-body" style="display:flex;flex-direction:column;gap:12px;">' +
-      '<div class="stat-tagger-clock-bar" style="flex-wrap:nowrap;gap:6px;">' +
-        '<div style="display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;">' +
-          '<span style="font-size:0.68rem;font-weight:800;color:#475569;text-transform:uppercase;flex-shrink:0;">Half:</span>' +
-          '<button type="button" id="statTaggerHalf1Btn" class="btn ' + (ctx.activeHalf === 1 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap;">1st Half</button>' +
-          '<button type="button" id="statTaggerHalf2Btn" class="btn ' + (ctx.activeHalf === 2 ? 'btn-primary' : 'btn-outline') + ' btn-sm" style="padding:4px 9px;font-size:0.72rem;white-space:nowrap;">2nd Half</button>' +
-        '</div>' +
-        '<button type="button" id="statTaggerViewMapBtn" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:0.72rem;white-space:nowrap;flex-shrink:0;">View Map' + (plottedCount > 0 ? ' (' + plottedCount + ')' : '') + '</button>' +
-      '</div>' +
+      (!headerSlot
+        ? '<div class="stat-tagger-clock-bar" style="flex-wrap:nowrap;gap:6px;">' + headerActionsHtml + '</div>'
+        : '') +
 
       '<div class="stat-tagger-metrics-grid">' +
         statCountersHtml +
       '</div>' +
       mobileTurnoverTriggerHtml +
 
-      '<div class="stat-tagger-composer">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:9px;">' +
-          '<div class="stat-tagger-metric-val" style="margin-top:0;font-size:0.86rem;">Log Goals &amp; Assists</div>' +
-          '<div class="stat-tagger-metric-label" style="font-size:0.74rem;text-transform:none;">Logged: AFC ' + goalsForCount + ' - ' + goalsAgainstCount + ' OPP</div>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;align-items:end;">' +
-          '<div>' +
-            '<label class="label" for="statTaggerGoalScorerSelect">Goal Scorer (AFC)</label>' +
-            '<select id="statTaggerGoalScorerSelect" class="select">' + scorerHtml + '</select>' +
-          '</div>' +
-          '<div>' +
-            '<label class="label" for="statTaggerGoalAssistSelect">Assist (Optional)</label>' +
-            '<select id="statTaggerGoalAssistSelect" class="select">' + assistHtml + '</select>' +
-          '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-            '<button type="button" id="statLogGoalForBtn" class="btn btn-emerald btn-sm" style="flex:1;justify-content:center;"' + (eligible.length === 0 ? ' disabled' : '') + '>+ Goal For AFC</button>' +
-            '<button type="button" id="statLogGoalAgainstBtn" class="btn btn-outline btn-sm" style="flex:1;justify-content:center;border-color:#ef4444;color:#dc2626;">+ Goal Against OPP</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
+      renderPlayerEventComposerHtml(eligible.length, scorerHtml, assistHtml, goalsForCount, goalsAgainstCount, savesCount) +
 
       '<div id="statTaggerLoggedList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;">' +
-        (goalLogs.length === 0
-          ? '<div style="font-size:0.78rem;color:#64748b;padding:10px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;">No goals logged yet. Select a scorer and optional assist above to log a goal for AFC, or tap + Goal Against OPP.</div>'
-          : goalLogs
-              .map(g => {
-                const isFor = g.category === GOAL_FOR_CAT;
-                return (
-                  '<div class="stat-tagger-log-row">' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;flex:1;">' +
-                      '<span class="badge ' + (isFor ? 'badge-emerald' : 'badge-amber') + '">' + (isFor ? 'Goal For (AFC)' : 'Goal Against (OPP)') + '</span>' +
-                      (isFor
-                        ? '<strong style="font-size:0.82rem;">' + escapeHtml(formatPlayerShortName(g.playerName || 'AFC')) + '</strong>' +
-                          (g.assistPlayerName
-                            ? '<span style="font-size:0.76rem;opacity:0.82;font-weight:700;">&bull; Assist: ' + escapeHtml(formatPlayerShortName(g.assistPlayerName)) + '</span>'
-                            : '')
-                        : '<span style="font-size:0.78rem;opacity:0.82;font-weight:700;">Opponent Goal</span>') +
-                      (g.half ? '<span style="font-size:0.68rem;color:#64748b;">(' + (g.half === 2 ? '2H' : '1H') + ')</span>' : '') +
-                    '</div>' +
-                    '<button type="button" class="stat-tag-remove-btn" data-tag-id="' + escapeHtml(g.id) + '" title="Remove goal" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:1rem;cursor:pointer;padding:0 4px;">&times;</button>' +
-                  '</div>'
-                );
-              })
-              .join('')) +
+        renderPlayerLoggedEventsListHtml(playerEvents) +
       '</div>' +
     '</div>';
 
@@ -429,6 +402,41 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
     );
   });
 
+  const logAttributedPlayerStat = (category: string, label: string, promptMap: boolean) => {
+    const player = (scorerSel ? scorerSel.value : draftScorer).trim();
+    if (!player) {
+      ctx.showToast('Select a player first to log a ' + label + '.');
+      return;
+    }
+    const liveClockSecs = typeof ctx.getMatchClockSeconds === 'function' ? ctx.getMatchClockSeconds() : ctx.matchClockSeconds;
+    const nextTag: MatchStatTag = {
+      id: 'mtag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      playerName: player,
+      category,
+      quality: 'positive',
+      minute: captureLiveMatchTimestamp(liveClockSecs, ctx.matchClockInitialSeconds),
+      half: ctx.activeHalf,
+      createdAt: Date.now()
+    };
+    if (promptMap && isPlottableCategory(category)) {
+      pitchModalState.isOpen = true;
+      pitchModalState.pendingTagId = nextTag.id;
+      pitchModalState.selectedTagId = null;
+    }
+    commitStatTagsUpdate([...tags, nextTag]);
+    ctx.showToast('Logged ' + label + ' for ' + formatPlayerShortName(player));
+  };
+
+  document.getElementById('statLogGkSaveBtn')?.addEventListener('click', () => {
+    logAttributedPlayerStat(GK_SAVE_CAT, 'GK Save', false);
+  });
+  document.getElementById('statLogShotBtn')?.addEventListener('click', () => {
+    logAttributedPlayerStat(SHOT_CAT, 'Shot', true);
+  });
+  document.getElementById('statLogCornerBtn')?.addEventListener('click', () => {
+    logAttributedPlayerStat(CORNER_CAT, 'Corner', true);
+  });
+
   document.getElementById('statLogGoalAgainstBtn')?.addEventListener('click', () => {
     const nextGoal: MatchStatTag = {
       id: 'mtag_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -447,7 +455,7 @@ export function renderMatchStatTaggerView(ctx: MatchStatTaggerContext): void {
   container.querySelectorAll<HTMLButtonElement>('.stat-tag-remove-btn').forEach(btn => {
     btn.onclick = () => {
       const id = btn.getAttribute('data-tag-id') || '';
-      if (id) removeTagById(id, 'Removed goal log.');
+      if (id) removeTagById(id, 'Removed event log.');
     };
   });
 }

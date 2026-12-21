@@ -230,20 +230,23 @@ html[data-resolved-theme="dark"] .mpn-add-drawer-item:hover { background: #1e3a5
 
 .gd-stats-top-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 .gd-stats-title-group {
   flex: 0 1 auto;
-  min-width: 210px;
+  min-width: 0;
 }
 .gd-stats-title {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 800;
   color: #0A2647;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gd-stats-subtitle {
   margin: 2px 0 0;
@@ -265,6 +268,13 @@ html[data-resolved-theme="dark"] .gd-stats-subtitle {
   flex: 1 1 540px;
   gap: 10px;
 }
+.gd-stats-controls {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: auto;
+  margin-left: auto;
+}
 .gd-match-clock-box {
   display: flex;
   align-items: center;
@@ -283,15 +293,15 @@ html[data-resolved-theme="dark"] .gd-stats-subtitle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex: 1 1 225px;
-  gap: 10px;
+  flex: 0 0 auto;
+  gap: 8px;
   background: #0f172a;
   color: #ffffff;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 10px;
   border: 1px solid #334155;
-  min-width: 225px;
-  min-height: 46px;
+  min-width: 0;
+  min-height: 40px;
   box-sizing: border-box;
 }
 html[data-resolved-theme="dark"] .gd-match-clock-box,
@@ -311,11 +321,11 @@ html[data-resolved-theme="dark"] .gd-score-box {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex: 1 1 auto;
-  gap: 8px;
+  flex: 0 0 auto;
+  gap: 6px;
 }
 .gd-score-team {
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 900;
   color: #f8fafc;
   white-space: nowrap;
@@ -325,25 +335,25 @@ html[data-resolved-theme="dark"] .gd-score-box {
   color: #6ee7b7;
 }
 .gd-score-input {
-  width: 60px;
-  flex: 1 1 52px;
-  max-width: 80px;
-  height: 34px;
+  width: 48px;
+  flex: 0 0 48px;
+  max-width: 56px;
+  height: 30px;
   font-family: monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 900;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 7px;
-  padding: 2px 6px;
+  padding: 2px 5px;
   text-align: center;
   outline: none;
   box-sizing: border-box;
 }
 .gd-score-dash {
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 900;
   color: #cbd5e1;
   flex-shrink: 0;
@@ -405,7 +415,7 @@ html[data-resolved-theme="dark"] .gd-score-box {
   white-space: nowrap;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 780px) {
   .builder-phase-tabs-bar[data-mobile-phase-style="dropdown"] {
     overflow: visible;
     padding: 6px 8px;
@@ -416,41 +426,5 @@ html[data-resolved-theme="dark"] .gd-score-box {
   }
   .builder-phase-tabs-bar[data-mobile-phase-style="dropdown"] .mpn-stepper-bar {
     display: flex;
-  }
-  .gd-banner-controls {
-    width: 100%;
-    flex: 1 1 100%;
-  }
-  .gd-match-clock-box,
-  .gd-score-box {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    padding: 6px 10px;
-    gap: 5px;
-  }
-  .gd-score-input {
-    max-width: none;
-    font-size: 1.08rem;
-    height: 32px;
-  }
-  .gd-match-clock-display {
-    font-size: 0.96rem;
-  }
-  #matchClockTargetInput {
-    width: 60px;
-    font-size: 0.94rem;
-    padding: 4px 4px;
-  }
-  .gd-match-clock-start-btn {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 6px 10px;
-  }
-  .gd-match-clock-reset-btn {
-    flex-shrink: 0;
-    padding: 6px 9px;
   }
 }

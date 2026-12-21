@@ -292,27 +292,25 @@ html[data-resolved-theme="dark"] .stat-pitch-pending-banner {
 }
 .stat-pitch-marker.is-turnover,
 .stat-pitch-pin-badge.is-turnover,
+.stat-pitch-dot.is-turnover,
 .stat-pitch-dot.is-zone-def,
 .stat-pitch-dot.is-zone-mid,
 .stat-pitch-dot.is-zone-att {
   border-radius: 7px;
+  background: #dc2626;
   color: #ffffff;
   border: 2px solid #ffffff;
 }
 .stat-pitch-marker.is-zone-def,
 .stat-pitch-dot.is-zone-def,
-.stat-pitch-pin-badge.is-zone-def {
-  background: #dc2626;
-}
+.stat-pitch-pin-badge.is-zone-def,
 .stat-pitch-marker.is-zone-mid,
 .stat-pitch-dot.is-zone-mid,
-.stat-pitch-pin-badge.is-zone-mid {
-  background: #2563eb;
-}
+.stat-pitch-pin-badge.is-zone-mid,
 .stat-pitch-marker.is-zone-att,
 .stat-pitch-dot.is-zone-att,
 .stat-pitch-pin-badge.is-zone-att {
-  background: #10b981;
+  background: #dc2626;
 }
 
 .stat-pitch-dot,

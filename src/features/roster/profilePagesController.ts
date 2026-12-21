@@ -46,6 +46,12 @@ function readPageCountText(pageKey: ProfilePageKey): string {
   return (document.getElementById(badgeId)?.textContent || '').trim();
 }
 
+const PROFILE_TAB_COUNT_IDS: Partial<Record<ProfilePageKey, string>> = {
+  reviews: 'playerProfileReviewsTabCount',
+  feedback: 'playerProfileFeedbackTabCount',
+  veo: 'playerProfileVeoTabCount'
+};
+
 export function syncProfileDropdownLabels(): void {
   if (typeof document === 'undefined') return;
   const labelEl = document.getElementById('profileSubtabDropdownLabel');
@@ -63,6 +69,23 @@ export function syncProfileDropdownLabels(): void {
     const isMatch = key === activeProfilePage;
     btn.classList.toggle('active', isMatch);
     btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+
+  document.querySelectorAll<HTMLElement>('#profileDesktopPagesTabs [data-profile-tab-opt]').forEach(btn => {
+    const key = normalizeProfilePageKey(btn.getAttribute('data-profile-tab-opt') || 'profile');
+    const isMatch = key === activeProfilePage;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+
+  (Object.keys(PROFILE_TAB_COUNT_IDS) as ProfilePageKey[]).forEach(key => {
+    const targetId = PROFILE_TAB_COUNT_IDS[key];
+    if (!targetId) return;
+    const targetEl = document.getElementById(targetId);
+    if (!targetEl) return;
+    const text = readPageCountText(key);
+    targetEl.textContent = text;
+    targetEl.hidden = !text;
   });
 }
 
@@ -129,6 +152,17 @@ export function bindProfilePagesDropdownAndSwipe(onChange?: (page: ProfilePageKe
     btn.addEventListener('click', e => {
       e.stopPropagation();
       const key = normalizeProfilePageKey(btn.getAttribute('data-profile-dropdown-opt') || 'profile');
+      const prevIdx = PROFILE_PAGE_ORDER.indexOf(activeProfilePage);
+      const nextIdx = PROFILE_PAGE_ORDER.indexOf(key);
+      const direction = nextIdx === prevIdx ? undefined : nextIdx > prevIdx ? 'next' : 'prev';
+      setActiveProfilePage(key, { direction, scrollTop: true, onChange: profilePageChangeHandler });
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('#profileDesktopPagesTabs [data-profile-tab-opt]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const key = normalizeProfilePageKey(btn.getAttribute('data-profile-tab-opt') || 'profile');
       const prevIdx = PROFILE_PAGE_ORDER.indexOf(activeProfilePage);
       const nextIdx = PROFILE_PAGE_ORDER.indexOf(key);
       const direction = nextIdx === prevIdx ? undefined : nextIdx > prevIdx ? 'next' : 'prev';

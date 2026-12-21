@@ -1,0 +1,337 @@
+/* Horizontal pitch layout & landscape fullscreen ergonomics for Live Match View Map */
+
+.stat-pitch-modal.is-fullscreen .stat-pitch-modal-header {
+  flex-shrink: 0;
+}
+
+.stat-pitch-modal.is-fullscreen .stat-pitch-topbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stat-pitch-modal-header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stat-pitch-modal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stat-pitch-empty-hint {
+  width: max-content;
+  max-width: min(88%, 340px);
+  padding: 7px 14px;
+  line-height: 1.3;
+  z-index: 12;
+  white-space: normal;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+}
+
+/* Horizontal pitch surface (Defending Left -> Attacking Right) */
+.stat-pitch-surface.is-horizontal {
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 105 / 68;
+  background: repeating-linear-gradient(90deg, #2e7d32 0%, #2e7d32 10%, #286e2b 10%, #286e2b 20%);
+}
+
+.stat-pitch-modal.is-fullscreen .stat-pitch-stage-wrap {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.stat-pitch-modal.is-fullscreen .stat-pitch-surface.is-horizontal {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-top-width: 2px;
+}
+
+.stat-pitch-surface.is-horizontal .pitch-border {
+  inset: 6px 9px;
+}
+
+.stat-pitch-surface.is-horizontal .pitch-halfway {
+  top: 6px;
+  bottom: 6px;
+  left: 50%;
+  right: auto;
+  width: 2px;
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-center-circle {
+  width: auto;
+  height: 28%;
+  aspect-ratio: 1 / 1;
+}
+
+.stat-pitch-surface.is-horizontal .pitch-box-top {
+  /* Repurposed as Right (Attacking) Penalty Box */
+  top: 50%;
+  right: 9px;
+  left: auto;
+  bottom: auto;
+  width: 16%;
+  height: 54%;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  border-right: none;
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-six-top {
+  top: 50%;
+  right: 9px;
+  left: auto;
+  bottom: auto;
+  width: 5.8%;
+  height: 26%;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  border-right: none;
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-goal-top {
+  top: 50%;
+  right: 1px;
+  left: auto;
+  bottom: auto;
+  width: 8px;
+  height: 14%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-box-bottom {
+  /* Repurposed as Left (Defensive) Penalty Box */
+  top: 50%;
+  left: 9px;
+  right: auto;
+  bottom: auto;
+  width: 16%;
+  height: 54%;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  border-left: none;
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-six-bottom {
+  top: 50%;
+  left: 9px;
+  right: auto;
+  bottom: auto;
+  width: 5.8%;
+  height: 26%;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  border-left: none;
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .pitch-goal-bottom {
+  top: 50%;
+  left: 1px;
+  right: auto;
+  bottom: auto;
+  width: 8px;
+  height: 14%;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  transform: translateY(-50%);
+}
+
+.stat-pitch-surface.is-horizontal .stat-pitch-third-line {
+  top: 6px;
+  bottom: 6px;
+  left: auto;
+  right: auto;
+  border-top: none;
+  border-left: 1.5px dashed rgba(255, 255, 255, 0.44);
+}
+
+.stat-pitch-surface.is-horizontal .stat-pitch-locked-zone,
+.stat-pitch-surface.is-horizontal .stat-pitch-active-zone {
+  top: 0;
+  bottom: 0;
+  left: auto;
+  right: auto;
+}
+
+.stat-pitch-surface.is-horizontal .stat-pitch-zone-watermark {
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+}
+
+.stat-pitch-surface.is-horizontal .stat-pitch-empty-hint {
+  top: 50%;
+}
+
+/* Keep Fullscreen Map header clear of the Game Day floating clock pill */
+body.gd-fullscreen-mode .stat-pitch-modal.is-fullscreen .stat-pitch-modal-header {
+  padding-left: calc(108px + env(safe-area-inset-left, 0px));
+  padding-right: calc(8px + env(safe-area-inset-right, 0px));
+  min-height: 34px;
+}
+
+body.gd-fullscreen-mode .stat-pitch-modal.is-fullscreen {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+body.gd-voice-bottom-dock .stat-pitch-modal.is-fullscreen {
+  padding-bottom: 0;
+}
+
+.stat-pitch-modal.is-fullscreen .stat-pitch-legend {
+  justify-content: space-evenly;
+  flex-shrink: 1;
+  min-width: 0;
+  width: 100%;
+  gap: 4px 10px;
+  padding: 0;
+}
+
+/* Landscape & desktop horizontal toolbar so pitch claims almost the entire screen */
+@media (orientation: landscape), (min-width: 700px) {
+  .stat-pitch-modal.is-horizontal-layout {
+    width: min(98vw, 1080px);
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .stat-pitch-modal.is-fullscreen.is-horizontal-layout {
+    width: 100%;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 0 0 0;
+    gap: 5px;
+  }
+
+  body.gd-voice-bottom-dock .stat-pitch-modal.is-fullscreen.is-horizontal-layout {
+    padding-bottom: 0;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-header-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: nowrap;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0 6px;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-header-left-stack {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-modal-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-select-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-select-label {
+    white-space: nowrap;
+    font-size: 0.6rem;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-select {
+    width: auto;
+    min-width: 108px;
+    max-width: 148px;
+    min-height: 30px;
+    height: 30px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-modal-title {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: space-evenly;
+    width: 100%;
+    gap: 4px 10px;
+    font-size: 0.66rem;
+    padding: 0 4px;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-legend-item {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-dot {
+    width: 18px;
+    height: 18px;
+    font-size: 0.56rem;
+  }
+
+  .stat-pitch-modal.is-horizontal-layout .stat-pitch-unpinned-btn {
+    padding: 3px 9px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .stat-pitch-modal.is-fullscreen.is-horizontal-layout .stat-pitch-select-label {
+    display: none;
+  }
+  .stat-pitch-modal.is-fullscreen.is-horizontal-layout .stat-pitch-select {
+    min-width: 110px;
+    max-width: 150px;
+    min-height: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+  .stat-pitch-modal.is-fullscreen.is-horizontal-layout .stat-pitch-zone-watermark {
+    font-size: 0.58rem;
+  }
+}

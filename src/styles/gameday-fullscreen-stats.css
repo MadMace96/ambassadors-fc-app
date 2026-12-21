@@ -334,6 +334,24 @@ body.gd-fullscreen-mode #gdLineupCard > .card-body {
 
 /* Compact Live Stats fit for narrow portrait phones */
 @media (max-width: 599px) and (orientation: portrait) {
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-top-header {
+    padding: 5px 8px 5px 92px;
+    gap: 6px;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-title {
+    font-size: 0.8rem;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-controls .gd-score-box {
+    min-height: 28px;
+    padding: 2px 7px;
+    gap: 4px;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-controls .gd-score-input {
+    width: 30px;
+    flex: 0 0 30px;
+    height: 24px;
+    font-size: 0.84rem;
+  }
   body.gd-fullscreen-mode #liveMatchStatTaggerPanel .stat-tagger-metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;

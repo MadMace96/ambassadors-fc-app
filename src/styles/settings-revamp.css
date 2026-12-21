@@ -326,12 +326,16 @@ html[data-resolved-theme="dark"] .settings-subsection-divider {
 .topbar-role-hidden {
   display: none !important;
 }
-@media (max-width: 768px) {
+@media (max-width: 780px) {
   .settings-two-col-grid,
   .profile-two-col-grid { grid-template-columns: 1fr; }
   .settings-card { padding: 12px; }
   .settings-accordion-summary { padding: 11px 12px; }
 }
+html.mobile-preview-frame .settings-two-col-grid,
+html.mobile-preview-frame .profile-two-col-grid { grid-template-columns: 1fr; }
+html.mobile-preview-frame .settings-card { padding: 12px; }
+html.mobile-preview-frame .settings-accordion-summary { padding: 11px 12px; }
 
 /* Bottom Nav Labels, Lock State & Desktop/Mobile Nav Inbox Badge */
 .bottom-nav-btn > span:not(.bottom-nav-icon-wrap) {

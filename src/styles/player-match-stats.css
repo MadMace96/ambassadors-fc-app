@@ -1,0 +1,271 @@
+/* Season Match Stats card on Player Profile */
+.player-season-stats-card {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pss-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pss-title {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #0A2647;
+}
+
+.pss-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.pss-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pss-tile {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  min-width: 0;
+}
+
+.pss-val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pss-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.pss-tile.is-accent-emerald .pss-val { color: #059669; }
+.pss-tile.is-accent-blue .pss-val { color: #2563eb; }
+.pss-tile.is-accent-navy .pss-val { color: #0A2647; }
+
+.pss-empty {
+  font-size: 0.74rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.pss-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+}
+
+.pss-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.pss-match-opp {
+  font-weight: 700;
+  color: #0f172a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pss-match-date {
+  font-weight: 500;
+  color: #64748b;
+  font-size: 0.7rem;
+}
+
+.pss-match-line {
+  font-weight: 800;
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Dark theme */
+html[data-resolved-theme="dark"] .player-season-stats-card {
+  background: var(--dark-bg-surface, #1e293b);
+  border-color: var(--dark-border, #334155);
+}
+html[data-resolved-theme="dark"] .pss-title,
+html[data-resolved-theme="dark"] .pss-val,
+html[data-resolved-theme="dark"] .pss-match-opp {
+  color: var(--dark-text-primary, #f1f5f9);
+}
+html[data-resolved-theme="dark"] .pss-tile {
+  background: var(--dark-bg-elevated, #273244);
+  border-color: var(--dark-border, #334155);
+}
+html[data-resolved-theme="dark"] .pss-sub,
+html[data-resolved-theme="dark"] .pss-lbl,
+html[data-resolved-theme="dark"] .pss-empty,
+html[data-resolved-theme="dark"] .pss-match-date {
+  color: var(--dark-text-muted, #94a3b8);
+}
+html[data-resolved-theme="dark"] .pss-recent-list {
+  border-top-color: var(--dark-border, #334155);
+}
+html[data-resolved-theme="dark"] .pss-tile.is-accent-emerald .pss-val { color: #34d399; }
+html[data-resolved-theme="dark"] .pss-tile.is-accent-blue .pss-val { color: #60a5fa; }
+html[data-resolved-theme="dark"] .pss-tile.is-accent-navy .pss-val { color: #93c5fd; }
+html[data-resolved-theme="dark"] .pss-match-line { color: #60a5fa; }
+
+/* Mobile compact layout */
+@media (max-width: 560px) {
+  .player-season-stats-card {
+    padding: 10px;
+    gap: 8px;
+  }
+  .pss-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .pss-tile {
+    padding: 7px 3px;
+  }
+  .pss-val {
+    font-size: 1rem;
+  }
+  .pss-lbl {
+    font-size: 0.6rem;
+  }
+}
+
+html.mobile-preview-frame .player-season-stats-card {
+  padding: 10px;
+  gap: 8px;
+}
+html.mobile-preview-frame .pss-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+html.mobile-preview-frame .pss-tile {
+  padding: 7px 3px;
+}
+html.mobile-preview-frame .pss-val {
+  font-size: 1rem;
+}
+html.mobile-preview-frame .pss-lbl {
+  font-size: 0.6rem;
+}
+
+/* Match Stat Tagger player quick-log buttons row */
+.stat-tagger-player-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stat-tagger-player-btn-row .btn {
+  flex: 1 1 auto;
+  min-width: 82px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.stat-tagger-gk-btn {
+  background: #0A2647;
+  color: #ffffff;
+  border: 1px solid #0A2647;
+}
+.stat-tagger-gk-btn:hover {
+  filter: brightness(1.12);
+}
+html[data-resolved-theme="dark"] .stat-tagger-gk-btn {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+}
+
+/* Inline Half switcher & View Map inside Live Match Stats header */
+.gd-stats-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.gd-stats-header-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gd-stats-hdr-btn {
+  min-height: 28px !important;
+  height: 28px;
+  padding: 2px 9px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#statTaggerViewMapBtn.gd-stats-hdr-btn {
+  margin-left: 3px;
+}
+
+body.gd-fullscreen-mode #tab-gameday .gd-stats-top-header {
+  padding-left: calc(108px + env(safe-area-inset-left, 0px)) !important;
+  min-height: 42px;
+}
+
+@media (max-width: 599px) and (orientation: portrait) {
+  #tab-gameday .gd-stats-top-header {
+    flex-wrap: wrap !important;
+  }
+  .gd-stats-title-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  body.gd-fullscreen-mode #tab-gameday .gd-stats-title-group {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .gd-stats-header-quick-actions {
+    width: 100%;
+  }
+  #statTaggerViewMapBtn.gd-stats-hdr-btn {
+    margin-left: auto;
+  }
+}
+
+html.mobile-preview-frame #tab-gameday .gd-stats-top-header {
+  flex-wrap: wrap !important;
+}
+html.mobile-preview-frame .gd-stats-header-quick-actions {
+  width: 100%;
+}
+html.mobile-preview-frame #statTaggerViewMapBtn.gd-stats-hdr-btn {
+  margin-left: auto;
+}

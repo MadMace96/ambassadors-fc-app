@@ -217,7 +217,7 @@ export function initWorkloadSummaryModal(ctx: WorkloadModalContext): {
         updated++;
       });
       ctx.persistCurrentTeamState();
-      ctx.showToast('Logged stats & summary note onto ' + updated + ' player IDPs!');
+      ctx.showToast('Posted note to ' + updated + ' players\u2019 Coaching Feedback.');
     };
   }
 

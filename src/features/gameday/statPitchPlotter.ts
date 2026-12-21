@@ -84,7 +84,19 @@ function getRequiredTurnoverThird(category: string | null | undefined): PitchThi
   return null;
 }
 
-function renderThirdRestrictionOverlaysHtml(required: PitchThirdBounds | null): string {
+function shouldUseHorizontalPitch(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(orientation: landscape), (min-width: 700px)').matches;
+  }
+  return window.innerWidth > window.innerHeight || window.innerWidth >= 700;
+}
+
+function toPitchCssPos(x: number, y: number, isHorizontal: boolean): { left: number; top: number } {
+  return isHorizontal ? { left: 100 - y, top: x } : { left: x, top: y };
+}
+
+function renderThirdRestrictionOverlaysHtml(required: PitchThirdBounds | null, isHorizontal: boolean): string {
   if (!required) return '';
   const allThirds: PitchThirdBounds[] = [
     { key: 'att', label: 'Attacking Third', top: 0, height: 33.33, minY: 2, maxY: 33.3 },
@@ -93,7 +105,9 @@ function renderThirdRestrictionOverlaysHtml(required: PitchThirdBounds | null): 
   ];
   return allThirds
     .map(t => {
-      const style = 'top:' + t.top + '%;height:' + t.height + '%;';
+      const style = isHorizontal
+        ? 'left:' + (100 - t.top - t.height).toFixed(2) + '%;width:' + t.height.toFixed(2) + '%;'
+        : 'top:' + t.top + '%;height:' + t.height + '%;';
       if (t.key === required.key) {
         return '<div class="stat-pitch-active-zone" data-zone="' + t.key + '" style="' + style + '"></div>';
       }
@@ -144,7 +158,7 @@ function renderSelectedInspectorHtml(selectedTag: MatchStatTag | null, isMoving:
       '<div class="stat-pitch-inspector-info">' +
         '<span class="stat-pitch-pin-badge ' + meta.cls + '">' + escapeHtml(meta.glyph) + '</span>' +
         '<div class="stat-pitch-inspector-text">' +
-          '<strong>' + escapeHtml(selectedTag.category) + '</strong>' +
+          '<strong>' + escapeHtml(selectedTag.category) + (selectedTag.playerName ? ' &bull; ' + escapeHtml(selectedTag.playerName) : '') + '</strong>' +
           '<span class="stat-pitch-inspector-meta">' +
             (halfLabel ? escapeHtml(halfLabel) + ' • ' : '') +
             escapeHtml(timeLabel) +
@@ -164,12 +178,16 @@ function renderSelectedInspectorHtml(selectedTag: MatchStatTag | null, isMoving:
 }
 
 let activeModalEscHandler: ((e: KeyboardEvent) => void) | null = null;
+let activeModalResizeHandler: (() => void) | null = null;
+let lastRenderedHorizontal = false;
 
 function detachModalEscHandler(): void {
-  if (activeModalEscHandler && typeof window !== 'undefined') {
-    window.removeEventListener('keydown', activeModalEscHandler);
+  if (typeof window !== 'undefined') {
+    if (activeModalEscHandler) window.removeEventListener('keydown', activeModalEscHandler);
+    if (activeModalResizeHandler) window.removeEventListener('resize', activeModalResizeHandler);
   }
   activeModalEscHandler = null;
+  activeModalResizeHandler = null;
 }
 
 export function syncStatPitchPopupModal(
@@ -207,15 +225,19 @@ export function syncStatPitchPopupModal(
     : periodTags.filter(t => matchesPitchFilter(t.category, state.filterMode));
   const selectedTag = state.selectedTagId ? visiblePins.find(t => t.id === state.selectedTagId) || null : null;
 
+  const isHorizontal = shouldUseHorizontalPitch();
+  lastRenderedHorizontal = isHorizontal;
+
   const pinsHtml = visiblePins
     .map((t, idx) => {
       const meta = getMarkerClass(t.category);
       const isSelected = state.selectedTagId === t.id;
+      const pos = toPitchCssPos(Number(t.x), Number(t.y), isHorizontal);
       const tip = `${t.category}${t.minute ? ' • ' + t.minute : ''}${t.pitchZone ? ' • ' + t.pitchZone : ''}`;
       return (
         '<button type="button" class="stat-pitch-marker ' + meta.cls + (isSelected ? ' is-selected' : '') + '"' +
         ' data-pin-id="' + escapeHtml(t.id) + '"' +
-        ' style="left:' + Number(t.x).toFixed(1) + '%;top:' + Number(t.y).toFixed(1) + '%;z-index:' + (isSelected ? 25 : 10 + (idx % 10)) + ';"' +
+        ' style="left:' + pos.left.toFixed(1) + '%;top:' + pos.top.toFixed(1) + '%;z-index:' + (isSelected ? 25 : 10 + (idx % 10)) + ';"' +
         ' title="' + escapeHtml(tip) + '" aria-label="' + escapeHtml(tip) + '">' +
           escapeHtml(meta.glyph) +
         '</button>'
@@ -246,45 +268,56 @@ export function syncStatPitchPopupModal(
     { value: '2', label: '2nd Half (' + periodCount('2') + ')' }
   ];
 
-  const headerTitle = pendingTag ? 'Click Where Event Happened' : 'Match Field Map (' + visiblePins.length + ')';
+  const headerTitle = pendingTag
+    ? (isHorizontal ? 'Tap Event Location' : 'Click Where Event Happened')
+    : (isHorizontal ? 'Map (' + visiblePins.length + ')' : 'Match Field Map (' + visiblePins.length + ')');
 
-  const topControlsHtml = pendingTag
-    ? '<div class="stat-pitch-pending-banner">' +
-        '<span>Logged <strong>' + escapeHtml(pendingTag.category) + '</strong>' +
-          (pendingTag.minute ? ' (' + escapeHtml(pendingTag.minute) + ')' : '') +
-          (requiredThird
-            ? ' &mdash; click inside the highlighted <strong>' + escapeHtml(requiredThird.label) + '</strong>'
-            : ' &mdash; tap roughly where it happened on the field') +
-        '</span>' +
-      '</div>'
-    : '<div class="stat-pitch-controls-bar">' +
-        '<div class="stat-pitch-select-field">' +
-          '<label class="stat-pitch-select-label" for="statPitchStatFilterSelect">Stats</label>' +
-          '<select id="statPitchStatFilterSelect" class="select stat-pitch-select">' +
-            statOptions
-              .map(o => '<option value="' + o.value + '"' + (state.filterMode === o.value ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>')
-              .join('') +
-          '</select>' +
-        '</div>' +
-        '<div class="stat-pitch-select-field">' +
-          '<label class="stat-pitch-select-label" for="statPitchPeriodFilterSelect">Time Period</label>' +
-          '<select id="statPitchPeriodFilterSelect" class="select stat-pitch-select">' +
-            periodOptions
-              .map(o => '<option value="' + o.value + '"' + (state.periodFilter === o.value ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>')
-              .join('') +
-          '</select>' +
-        '</div>' +
+  const filterSelectsHtml =
+    '<div class="stat-pitch-controls-bar">' +
+      '<div class="stat-pitch-select-field">' +
+        '<label class="stat-pitch-select-label" for="statPitchStatFilterSelect">Stats</label>' +
+        '<select id="statPitchStatFilterSelect" class="select stat-pitch-select">' +
+          statOptions
+            .map(o => '<option value="' + o.value + '"' + (state.filterMode === o.value ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>')
+            .join('') +
+        '</select>' +
       '</div>' +
-      (unpinnedForScope.length > 0
-        ? '<button type="button" id="statPitchPinNextUnlocatedBtn" class="stat-pitch-unpinned-btn">' +
-            '+ Pin Unlocated Event (' + unpinnedForScope.length + ')' +
-          '</button>'
-        : '');
+      '<div class="stat-pitch-select-field">' +
+        '<label class="stat-pitch-select-label" for="statPitchPeriodFilterSelect">Time Period</label>' +
+        '<select id="statPitchPeriodFilterSelect" class="select stat-pitch-select">' +
+          periodOptions
+            .map(o => '<option value="' + o.value + '"' + (state.periodFilter === o.value ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>')
+            .join('') +
+        '</select>' +
+      '</div>' +
+    '</div>';
 
-  backdrop.classList.toggle('is-fullscreen', isFullscreenMap);
-  backdrop.innerHTML =
-    '<div class="stat-pitch-modal' + (isFullscreenMap ? ' is-fullscreen' : '') + '" role="dialog" aria-modal="true" aria-label="Field Location Map">' +
-      '<div class="stat-pitch-modal-header">' +
+  const unpinnedBtnHtml = unpinnedForScope.length > 0
+    ? '<button type="button" id="statPitchPinNextUnlocatedBtn" class="stat-pitch-unpinned-btn">' +
+        '+ Pin (' + unpinnedForScope.length + ')' +
+      '</button>'
+    : '';
+
+  const legendHtml =
+    '<div class="stat-pitch-legend">' +
+      '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-shot">S</span> Shot</span>' +
+      '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-turnover">T</span> Turnover</span>' +
+      '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-goal-kick">GK</span> Goal Kick</span>' +
+      '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-corner-kick">CK</span> Corner</span>' +
+    '</div>';
+
+  const headerHtml = isHorizontal && !pendingTag
+    ? '<div class="stat-pitch-modal-header stat-pitch-header-inline">' +
+        '<div class="stat-pitch-header-left-stack">' +
+          legendHtml +
+        '</div>' +
+        '<div class="stat-pitch-modal-header-actions">' +
+          filterSelectsHtml +
+          unpinnedBtnHtml +
+          '<button type="button" id="statPitchModalCloseBtn" class="btn btn-outline btn-sm">Close</button>' +
+        '</div>' +
+      '</div>'
+    : '<div class="stat-pitch-modal-header">' +
         '<div class="stat-pitch-modal-title-wrap">' +
           '<h3 class="stat-pitch-modal-title">' + escapeHtml(headerTitle) + '</h3>' +
         '</div>' +
@@ -292,9 +325,40 @@ export function syncStatPitchPopupModal(
           (pendingTag ? 'Skip' : 'Close') +
         '</button>' +
       '</div>' +
-      topControlsHtml +
+      (pendingTag
+        ? '<div class="stat-pitch-pending-banner">' +
+            '<span>Logged <strong>' + escapeHtml(pendingTag.category) + '</strong>' +
+              (pendingTag.minute ? ' (' + escapeHtml(pendingTag.minute) + ')' : '') +
+              (requiredThird
+                ? ' &mdash; click inside the highlighted <strong>' + escapeHtml(requiredThird.label) + '</strong>'
+                : ' &mdash; tap roughly where it happened on the field') +
+            '</span>' +
+          '</div>'
+        : filterSelectsHtml +
+          (unpinnedForScope.length > 0
+            ? '<button type="button" id="statPitchPinNextUnlocatedBtn" class="stat-pitch-unpinned-btn">' +
+                '+ Pin Unlocated Event (' + unpinnedForScope.length + ')' +
+              '</button>'
+            : ''));
+
+  const zoneLinesHtml = isHorizontal
+    ? '<div class="stat-pitch-third-line" style="left:33.33%;"></div>' +
+      '<div class="stat-pitch-third-line" style="left:66.67%;"></div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'def' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="left:16.67%;top:13%;">&larr; DEFENSIVE 3RD</div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'mid' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="left:50%;top:13%;">MIDDLE 3RD</div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'att' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="left:83.33%;top:13%;">ATTACKING 3RD &rarr;</div>'
+    : '<div class="stat-pitch-third-line" style="top:33.33%;"></div>' +
+      '<div class="stat-pitch-third-line" style="top:66.67%;"></div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'att' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:21%;">ATTACKING THIRD &uarr;</div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'mid' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:46%;">MIDDLE THIRD</div>' +
+      '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'def' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:77%;">DEFENSIVE THIRD &darr;</div>';
+
+  backdrop.classList.toggle('is-fullscreen', isFullscreenMap);
+  backdrop.innerHTML =
+    '<div class="stat-pitch-modal' + (isFullscreenMap ? ' is-fullscreen' : '') + (isHorizontal ? ' is-horizontal-layout' : '') + '" role="dialog" aria-modal="true" aria-label="Field Location Map">' +
+      headerHtml +
       '<div class="stat-pitch-stage-wrap">' +
-        '<div class="stat-pitch-surface' + (pendingTag ? ' is-awaiting-pin' : '') + (requiredThird ? ' has-zone-lock' : '') + '" id="statPitchInteractiveSurface" role="application" aria-label="Interactive soccer pitch">' +
+        '<div class="stat-pitch-surface' + (isHorizontal ? ' is-horizontal' : '') + (pendingTag ? ' is-awaiting-pin' : '') + (requiredThird ? ' has-zone-lock' : '') + '" id="statPitchInteractiveSurface" role="application" aria-label="Interactive soccer pitch">' +
           '<div class="pitch-border"></div>' +
           '<div class="pitch-halfway"></div>' +
           '<div class="pitch-center-circle"></div>' +
@@ -305,12 +369,8 @@ export function syncStatPitchPopupModal(
           '<div class="pitch-box-bottom"></div>' +
           '<div class="pitch-six-bottom"></div>' +
           '<div class="pitch-goal-bottom"></div>' +
-          renderThirdRestrictionOverlaysHtml(requiredThird) +
-          '<div class="stat-pitch-third-line" style="top:33.33%;"></div>' +
-          '<div class="stat-pitch-third-line" style="top:66.67%;"></div>' +
-          '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'att' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:21%;">ATTACKING THIRD &uarr;</div>' +
-          '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'mid' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:46%;">MIDDLE THIRD</div>' +
-          '<div class="stat-pitch-zone-watermark' + (requiredThird ? (requiredThird.key === 'def' ? ' is-active-zone' : ' is-locked-zone') : '') + '" style="top:77%;">DEFENSIVE THIRD &darr;</div>' +
+          renderThirdRestrictionOverlaysHtml(requiredThird, isHorizontal) +
+          zoneLinesHtml +
           pinsHtml +
           (!pendingTag && visiblePins.length === 0
             ? '<div class="stat-pitch-empty-hint">No field locations match the selected stat and time period.</div>'
@@ -318,14 +378,7 @@ export function syncStatPitchPopupModal(
         '</div>' +
       '</div>' +
       renderSelectedInspectorHtml(selectedTag, Boolean(pendingTag && selectedTag && pendingTag.id === selectedTag.id)) +
-      '<div class="stat-pitch-legend">' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-shot">S</span> Shot</span>' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-zone-att">T</span> Att 3rd</span>' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-zone-mid">T</span> Mid 3rd</span>' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-zone-def">T</span> Def 3rd</span>' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-goal-kick">GK</span> Goal Kick</span>' +
-        '<span class="stat-pitch-legend-item"><span class="stat-pitch-dot is-corner-kick">CK</span> Corner</span>' +
-      '</div>' +
+      (isHorizontal && !pendingTag ? '' : legendHtml) +
     '</div>';
 
   backdrop.classList.add('open');
@@ -386,8 +439,10 @@ export function syncStatPitchPopupModal(
       if (target && target.closest('.stat-pitch-marker')) return;
       const rect = surface.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
-      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+      const pctX = ((e.clientX - rect.left) / rect.width) * 100;
+      const pctY = ((e.clientY - rect.top) / rect.height) * 100;
+      const rawX = isHorizontal ? pctY : pctX;
+      const rawY = isHorizontal ? 100 - pctX : pctY;
       if (requiredThird && (rawY < requiredThird.top || rawY > requiredThird.top + requiredThird.height)) {
         const activeZoneEl = surface.querySelector('.stat-pitch-active-zone');
         if (activeZoneEl) {
@@ -413,7 +468,13 @@ export function syncStatPitchPopupModal(
   activeModalEscHandler = (e: KeyboardEvent) => {
     if (e.key === 'Escape') callbacks.onClose();
   };
+  activeModalResizeHandler = () => {
+    if (shouldUseHorizontalPitch() !== lastRenderedHorizontal) {
+      syncStatPitchPopupModal(tags, state, callbacks);
+    }
+  };
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', activeModalEscHandler);
+    window.addEventListener('resize', activeModalResizeHandler);
   }
 }

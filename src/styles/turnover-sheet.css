@@ -303,3 +303,33 @@ html[data-resolved-theme="dark"] .turnover-sheet-footer {
     font-weight: 800;
   }
 }
+@media (max-width: 600px) {
+  #liveMatchStatTaggerPanel > .card-body {
+    padding: 10px;
+    gap: 8px !important;
+  }
+  .stat-tagger-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .stat-tagger-metric-box {
+    padding: 7px 8px;
+  }
+  .stat-tagger-composer {
+    padding: 9px 10px;
+  }
+}
+html.mobile-preview-frame #liveMatchStatTaggerPanel > .card-body {
+  padding: 10px;
+  gap: 8px !important;
+}
+html.mobile-preview-frame .stat-tagger-metrics-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+html.mobile-preview-frame .stat-tagger-metric-box {
+  padding: 7px 8px;
+}
+html.mobile-preview-frame .stat-tagger-composer {
+  padding: 9px 10px;
+}

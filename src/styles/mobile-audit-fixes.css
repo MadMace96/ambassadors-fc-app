@@ -1,0 +1,230 @@
+/* Mobile-only audit fixes: prevent horizontal overflow, cutoff tables, and cramped grids (desktop untouched) */
+
+@media (max-width: 780px) {
+  /* Game Day Match Banner vertical economy */
+  #gdMatchInfoBanner.gd-match-banner {
+    padding: 12px !important;
+  }
+  #gdMatchInfoBanner .gd-banner-single-row {
+    gap: 8px;
+  }
+  #gdMatchInfoBanner .gd-banner-header-row {
+    gap: 6px;
+  }
+
+  /* Match Summary table: fit Player | Time | % | Positions on portrait without cutting off */
+  .gd-summary-backdrop {
+    padding: 8px;
+  }
+  .gd-summary-head {
+    padding: 10px 12px;
+  }
+  .gd-summary-body {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .gd-summary-table th,
+  .gd-summary-table td {
+    padding: 6px 6px;
+    font-size: 0.72rem;
+  }
+  .gd-summary-td-name {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .gd-summary-pos-chip {
+    padding: 2px 5px;
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Calendar month grid: prevent 2-digit dates + '+' button colliding on 360px phones */
+  .cal-card-body {
+    padding: 10px 6px !important;
+  }
+  .calendar-grid.month-view {
+    gap: 3px;
+  }
+  .calendar-grid.month-view .calendar-day {
+    min-height: 52px;
+    padding: 4px 2px 5px;
+    gap: 3px;
+    border-radius: 7px;
+  }
+  .calendar-grid.month-view .calendar-day-top {
+    gap: 2px;
+  }
+  .calendar-grid.month-view .calendar-day-num {
+    font-size: 0.72rem;
+  }
+  .calendar-grid.month-view .cal-day-add-btn {
+    width: 14px;
+    height: 14px;
+    font-size: 0.68rem;
+  }
+
+  /* Eliminate horizontal overflow from wide minmax() grids on compact phones */
+  .library-grid,
+  .team-film-grid,
+  .role-intro-features-grid,
+  .role-intro-example-meta,
+  .role-intro-pool-grid,
+  .role-intro-timeline-grid,
+  .feature-category-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px;
+  }
+  .lib-card-body {
+    padding: 12px;
+  }
+  .team-film-card {
+    padding: 13px;
+    gap: 10px;
+  }
+
+  /* Session Builder part headers never push remove button off-screen */
+  .part-header-left {
+    min-width: 0;
+  }
+
+  /* Live Match Stats goal buttons stay crisp side-by-side */
+  #statLogGoalForBtn,
+  #statLogGoalAgainstBtn {
+    white-space: nowrap;
+    font-size: 0.76rem;
+    padding: 6px 8px;
+  }
+
+  /* Session ref box grids inside Session Builder / modals */
+  .session-ref-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+/* Mobile Preview iframe parity */
+html.mobile-preview-frame #gdMatchInfoBanner.gd-match-banner {
+  padding: 12px !important;
+}
+html.mobile-preview-frame #gdMatchInfoBanner .gd-banner-single-row {
+  gap: 8px;
+}
+html.mobile-preview-frame #gdMatchInfoBanner .gd-banner-header-row {
+  gap: 6px;
+}
+html.mobile-preview-frame .gd-summary-backdrop {
+  padding: 8px;
+}
+html.mobile-preview-frame .gd-summary-head {
+  padding: 10px 12px;
+}
+html.mobile-preview-frame .gd-summary-body {
+  padding: 10px 12px;
+  gap: 10px;
+}
+html.mobile-preview-frame .gd-summary-table th,
+html.mobile-preview-frame .gd-summary-table td {
+  padding: 6px 6px;
+  font-size: 0.72rem;
+}
+html.mobile-preview-frame .gd-summary-td-name {
+  white-space: normal;
+  word-break: break-word;
+}
+html.mobile-preview-frame .gd-summary-pos-chip {
+  padding: 2px 5px;
+  font-size: 0.64rem;
+}
+html.mobile-preview-frame .cal-card-body {
+  padding: 10px 6px !important;
+}
+html.mobile-preview-frame .calendar-grid.month-view {
+  gap: 3px;
+}
+html.mobile-preview-frame .calendar-grid.month-view .calendar-day {
+  min-height: 52px;
+  padding: 4px 2px 5px;
+  gap: 3px;
+  border-radius: 7px;
+}
+html.mobile-preview-frame .calendar-grid.month-view .calendar-day-top {
+  gap: 2px;
+}
+html.mobile-preview-frame .calendar-grid.month-view .calendar-day-num {
+  font-size: 0.72rem;
+}
+html.mobile-preview-frame .calendar-grid.month-view .cal-day-add-btn {
+  width: 14px;
+  height: 14px;
+  font-size: 0.68rem;
+}
+html.mobile-preview-frame .library-grid,
+html.mobile-preview-frame .team-film-grid,
+html.mobile-preview-frame .role-intro-features-grid,
+html.mobile-preview-frame .role-intro-example-meta,
+html.mobile-preview-frame .role-intro-pool-grid,
+html.mobile-preview-frame .role-intro-timeline-grid,
+html.mobile-preview-frame .feature-category-grid,
+html.mobile-preview-frame .session-ref-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+html.mobile-preview-frame .lib-card-body {
+  padding: 12px;
+}
+html.mobile-preview-frame .team-film-card {
+  padding: 13px;
+  gap: 10px;
+}
+html.mobile-preview-frame .part-header-left {
+  min-width: 0;
+}
+html.mobile-preview-frame #statLogGoalForBtn,
+html.mobile-preview-frame #statLogGoalAgainstBtn {
+  white-space: nowrap;
+  font-size: 0.76rem;
+  padding: 6px 8px;
+}
+html.mobile-preview-frame .roster-card-header {
+  padding: 12px 14px;
+}
+html.mobile-preview-frame .roster-header-main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+html.mobile-preview-frame .roster-header-title-row {
+  justify-content: space-between;
+}
+html.mobile-preview-frame .roster-team-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.mobile-preview-frame .roster-header-meta-row {
+  margin-left: 0;
+  justify-content: space-between;
+  width: 100%;
+}
+html.mobile-preview-frame #tab-roster > .card > .card-body {
+  padding: 10px 12px;
+}
+html.mobile-preview-frame .gd-approval-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+html.mobile-preview-frame .gd-approval-row-actions {
+  align-self: flex-start;
+}
+html.mobile-preview-frame .cal-top-agenda-header {
+  padding: 11px 12px;
+}
+html.mobile-preview-frame .cal-top-agenda-row {
+  padding: 12px;
+}
+html.mobile-preview-frame .cal-top-agenda-row-actions {
+  width: 100%;
+}
+html.mobile-preview-frame .inbox-page-card {
+  padding: 14px;
+}

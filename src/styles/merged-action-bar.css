@@ -181,13 +181,17 @@ html.mobile-preview-frame .sticky-merged-action-bar.active > #stickyBuilderPrint
   bottom: var(--bottom-nav-height, 0px);
   z-index: 229;
   width: 100%;
-  background: #f59e0b;
-  border-top: 1px solid #fcd34d;
-  box-shadow: 0 -4px 16px rgba(2, 6, 23, 0.28);
+  padding: 6px 10px;
+  background: rgba(10, 38, 71, 0.96);
+  border-top: 1px solid rgba(148, 163, 184, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 -4px 18px rgba(2, 6, 23, 0.28);
 }
 html[data-resolved-theme="dark"] .builder-dev-preview-bar {
-  background: #f59e0b;
-  border-top-color: #fcd34d;
+  background: rgba(30, 31, 34, 0.97);
+  border-top-color: var(--dark-border, #3f4147);
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.45);
 }
 .builder-dev-preview-bar.visible {
   display: flex;
@@ -200,7 +204,7 @@ body.sb-modal-open:not(.clean-preview-mode) #sessionBuilderModal {
   padding-bottom: var(--bottom-nav-height, 0px);
 }
 body.sb-modal-open.sb-has-preview-bar:not(.clean-preview-mode) #sessionBuilderModal {
-  padding-bottom: calc(var(--bottom-nav-height, 0px) + var(--builder-bar-height, 36px));
+  padding-bottom: calc(var(--bottom-nav-height, 0px) + var(--builder-bar-height, 52px));
 }
 body.sb-modal-open.clean-preview-mode #sessionBuilderModal {
   top: 0;
@@ -214,36 +218,147 @@ body.sb-modal-open #sessionBuilderModal:has(.mpn-dropdown-menu.mpn-fullscreen.op
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
 }
 .builder-preview-bar-left {
-  width: 100%;
+  width: auto;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .builder-preview-bar-right {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.builder-preview-bar-right .sticky-ctx-group.active {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 .builder-dev-preview-btn {
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 0;
-  background: #f59e0b;
-  color: #0A2647;
+  width: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
   font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 900;
-  letter-spacing: 0.02em;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 .builder-dev-preview-btn:hover {
-  background: #fbbf24;
-  color: #0A2647;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active {
+  display: inline-flex;
+  width: auto;
+  margin-left: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > .btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  flex: 0 1 auto;
+  white-space: nowrap;
+}
+body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > #stickyBuilderPrintBtn {
+  flex: 0 0 36px;
+  padding: 0;
+}
+body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-save-primary-lg {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+body.sb-desktop-bottom-bar .builder-preview-bar-right #editSavedSessionBtn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 780px) {
+  body.sb-desktop-bottom-bar #builderPreviewBarRow.visible {
+    padding: 6px 8px;
+  }
+  body.sb-desktop-bottom-bar .builder-preview-bar-left .unsaved-status-pill {
+    display: none !important;
+  }
+  body.sb-desktop-bottom-bar .builder-dev-preview-btn {
+    padding: 6px 9px;
+    font-size: 0.73rem;
+  }
+  body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-ctx-group.active {
+    flex: 1 1 auto;
+  }
+  body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+  body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > .btn {
+    flex: 1 1 auto;
+    padding: 6px 7px;
+    font-size: 0.72rem;
+  }
+  body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > #stickyBuilderPrintBtn {
+    flex: 0 0 34px;
+  }
+  body.sb-desktop-bottom-bar #stickyEditSessionSheet {
+    align-items: flex-end;
+    padding: 12px 10px calc(var(--bottom-nav-height, 0px) + var(--builder-bar-height, 50px) + 8px);
+  }
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar #builderPreviewBarRow.visible {
+  padding: 6px 8px;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-preview-bar-left .unsaved-status-pill {
+  display: none !important;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-dev-preview-btn {
+  padding: 6px 9px;
+  font-size: 0.73rem;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-ctx-group.active {
+  flex: 1 1 auto;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > .btn {
+  flex: 1 1 auto;
+  padding: 6px 7px;
+  font-size: 0.72rem;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar .builder-preview-bar-right .sticky-merged-action-bar.active > #stickyBuilderPrintBtn {
+  flex: 0 0 34px;
+}
+html.mobile-preview-frame body.sb-desktop-bottom-bar #stickyEditSessionSheet {
+  align-items: flex-end;
+  padding: 12px 10px calc(var(--bottom-nav-height, 0px) + var(--builder-bar-height, 50px) + 8px);
 }

@@ -36,17 +36,18 @@
   html:not(.mobile-preview-frame) body.sb-desktop-bottom-bar .builder-dev-preview-btn {
     width: auto;
     min-height: 36px;
-    padding: 6px 16px;
-    border-radius: 10px;
-    border: 1px solid #fcd34d;
-    background: #f59e0b;
-    color: #0A2647;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+    font-weight: 700;
     flex-shrink: 0;
   }
   html:not(.mobile-preview-frame) body.sb-desktop-bottom-bar .builder-dev-preview-btn:hover {
-    background: #fbbf24;
-    border-color: #fde68a;
-    color: #0A2647;
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.36);
+    color: #ffffff;
   }
   html:not(.mobile-preview-frame) body.sb-desktop-bottom-bar #stickyEditSessionSheet {
     top: 0;

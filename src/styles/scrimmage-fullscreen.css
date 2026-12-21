@@ -1,14 +1,45 @@
 /* Full-Screen Scrimmage Fixes: Sidebar No-Overlap, Inline Clear Button, & Portrait Tabs */
 
 /* 1. Fix Bench / Roster center sidebar overlap when list exceeds container height */
-.scrimmage-large-sidebar > * {
+.scrimmage-large-sidebar > :not(.lf-gd-sidebar-scroll):not(.lf-sidebar-scroll-area) {
   flex-shrink: 0;
+}
+.lf-sidebar-scroll-area {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.lf-sidebar-scroll-area > * {
+  flex-shrink: 0;
+}
+.lf-sidebar-scroll-area.gd-drag-scroll-active {
+  cursor: grabbing;
+  user-select: none;
+}
+.lf-sidebar-scroll-area.gd-drag-scroll-active .lf-bench-chip {
+  pointer-events: none;
 }
 .lf-bench-chips-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
   flex: 0 0 auto;
+}
+.lf-bench-chip {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
 }
 .lf-assigned-sections {
   border-top: 1px solid #e2e8f0;
@@ -245,7 +276,7 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 8px;
   gap: 6px;
 }
@@ -291,6 +322,12 @@ html.mobile-preview-frame #scrimmageLargeFieldModal .scrimmage-large-modal-box.i
     grid-row: 2;
     height: auto;
     overflow-y: visible;
+  }
+  .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .lf-sidebar-scroll-area {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow-y: visible;
+    padding-right: 0;
   }
   .scrimmage-large-modal-box.is-portrait-mode[data-lf-portrait-tab="fields"][data-lf-side-mode="both"] .lf-side-stage-header {
     padding: 3px 4px;

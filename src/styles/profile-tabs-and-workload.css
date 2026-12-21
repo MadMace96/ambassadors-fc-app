@@ -1,0 +1,261 @@
+/* Desktop Player Profile segmented tabs (matching Roster/Game Day) & single-page Attendance/Load table */
+
+.profile-desktop-pages-tabs {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--afc-radius-surface, 10px);
+  border: 1px solid var(--afc-border);
+  background: var(--afc-surface);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.profile-desktop-tab-btn {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--afc-radius-control, 8px);
+  background: transparent;
+  color: var(--afc-text-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--afc-ease), color var(--afc-ease), border-color var(--afc-ease);
+}
+
+.profile-desktop-tab-btn:hover {
+  background: var(--afc-surface-muted);
+  color: var(--afc-primary);
+}
+
+.profile-desktop-tab-btn.active {
+  background: var(--afc-primary);
+  color: #ffffff;
+}
+
+.profile-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--afc-text-secondary);
+}
+
+.profile-desktop-tab-btn.active .profile-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.profile-tab-count[hidden] {
+  display: none;
+}
+
+html[data-resolved-theme="dark"] .profile-desktop-pages-tabs {
+  background: var(--dark-bg-surface);
+  border-color: var(--dark-border);
+}
+
+html[data-resolved-theme="dark"] .profile-desktop-tab-btn {
+  color: var(--dark-text-muted);
+}
+
+html[data-resolved-theme="dark"] .profile-desktop-tab-btn:hover {
+  background: var(--dark-bg-elevated);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .profile-desktop-tab-btn.active {
+  background: var(--dark-accent-blue);
+  color: #ffffff;
+}
+
+html[data-resolved-theme="dark"] .profile-tab-count {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--dark-text-primary);
+}
+
+html[data-resolved-theme="dark"] .profile-desktop-tab-btn.active .profile-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+@media (min-width: 781px) {
+  html:not(.mobile-preview-frame) .sticky-ctx-group[data-sticky-ctx="profile"].profile-sticky-bar-group.active {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  html:not(.mobile-preview-frame) #profileSubtabDropdown {
+    display: none !important;
+  }
+  html:not(.mobile-preview-frame) #profileDesktopPagesTabs {
+    display: inline-flex;
+    order: 1;
+  }
+  html:not(.mobile-preview-frame) .profile-sticky-actions-row {
+    width: auto;
+    order: 2;
+    margin-left: auto;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+/* Single-page responsive Attendance & Workload Summary table */
+.workload-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.workload-summary-table .ws-num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.workload-summary-table .ws-mob-lbl,
+.workload-summary-table .ws-mob-val,
+.workload-summary-table .ws-mob-plan-meta {
+  display: none;
+}
+.workload-summary-table .ws-val-main {
+  display: block;
+  line-height: 1.2;
+}
+.workload-summary-table .ws-val-sub {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.2;
+}
+html[data-resolved-theme="dark"] .workload-summary-table .ws-val-sub {
+  color: var(--dark-text-muted, #949ba4);
+}
+.workload-summary-table .ws-mob-plan-meta {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 2px;
+}
+html[data-resolved-theme="dark"] .workload-summary-table .ws-mob-plan-meta {
+  color: var(--dark-text-muted, #949ba4);
+}
+
+@media (max-width: 780px) {
+  .workload-summary-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .workload-summary-table th,
+  .workload-summary-table td {
+    padding: 7px 5px !important;
+    font-size: 0.76rem !important;
+    vertical-align: middle;
+  }
+  .workload-summary-table th {
+    font-size: 0.62rem !important;
+    letter-spacing: 0.02em;
+  }
+  .workload-summary-table th:first-child,
+  .workload-summary-table td:first-child {
+    width: 34%;
+    padding-left: 8px !important;
+  }
+  .workload-summary-table .ws-num-col {
+    width: 16.5%;
+    padding-right: 6px !important;
+  }
+  .workload-summary-table .ws-desk-lbl,
+  .workload-summary-table .ws-plan-col {
+    display: none;
+  }
+  .workload-summary-table .ws-mob-lbl {
+    display: inline;
+  }
+  .workload-summary-table .ws-mob-val,
+  .workload-summary-table .ws-mob-plan-meta {
+    display: block;
+  }
+  .workload-summary-table .ws-player-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.25;
+  }
+  .workload-summary-table .pos-pill {
+    font-size: 0.6rem;
+    padding: 1px 5px;
+  }
+}
+
+html.mobile-preview-frame .workload-summary-table {
+  table-layout: fixed;
+  width: 100%;
+}
+html.mobile-preview-frame .workload-summary-table th,
+html.mobile-preview-frame .workload-summary-table td {
+  padding: 7px 5px !important;
+  font-size: 0.76rem !important;
+  vertical-align: middle;
+}
+html.mobile-preview-frame .workload-summary-table th {
+  font-size: 0.62rem !important;
+  letter-spacing: 0.02em;
+}
+html.mobile-preview-frame .workload-summary-table th:first-child,
+html.mobile-preview-frame .workload-summary-table td:first-child {
+  width: 34%;
+  padding-left: 8px !important;
+}
+html.mobile-preview-frame .workload-summary-table .ws-num-col {
+  width: 16.5%;
+  padding-right: 6px !important;
+}
+html.mobile-preview-frame .workload-summary-table .ws-desk-lbl,
+html.mobile-preview-frame .workload-summary-table .ws-plan-col {
+  display: none;
+}
+html.mobile-preview-frame .workload-summary-table .ws-mob-lbl {
+  display: inline;
+}
+html.mobile-preview-frame .workload-summary-table .ws-mob-val,
+html.mobile-preview-frame .workload-summary-table .ws-mob-plan-meta {
+  display: block;
+}
+html.mobile-preview-frame .workload-summary-table .ws-player-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.25;
+}
+html.mobile-preview-frame .workload-summary-table .pos-pill {
+  font-size: 0.6rem;
+  padding: 1px 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-desktop-tab-btn {
+    transition: none;
+  }
+}

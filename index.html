@@ -273,11 +273,11 @@
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-menu-trigger" id="stickyBuilderEditSessionBtn" aria-expanded="false" aria-haspopup="dialog">Edit<span class="sticky-hide-mobile"> Session</span> &#9662;</button>
               <button type="button" class="btn btn-sm sticky-bar-ghost-btn sticky-icon-download-btn" id="stickyBuilderPrintBtn" title="Download PDF" aria-label="Download PDF"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8"/><path d="M4.5 7.5 8 11l3.5-3.5"/><path d="M3 13.5h10"/></svg></button>
               <button type="button" class="btn btn-sm sticky-bar-ai-btn" id="openAiSynthesizeModalBtn" title="Generate a tailored session plan from your Drill Library, goals &amp; watched film">&#10024; <span class="sticky-hide-mobile">Create session with </span>AI<span class="sticky-mobile-only-inline"> Plan</span></button>
-              <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save Session</button>
+              <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn sticky-save-primary-lg" id="saveSessionBtn">Save<span class="sticky-hide-mobile"> Session</span></button>
             </span>
             <span id="builderSavedStatusBadge" class="badge badge-emerald sb-saved-inline-badge" style="display:none;">&#10003; Saved</span>
             <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="editSavedSessionBtn" style="display:none;">&#9998; Edit<span class="sticky-hide-mobile"> Session</span></button>
-            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save Scrimmage Lineup</button>
+            <button type="button" class="btn btn-emerald btn-sm sticky-bar-primary-btn" id="stickySaveScrimmageOnlyBtn" style="display:none;">&#10003; Save<span class="sticky-hide-mobile"> Scrimmage</span> Lineup</button>
           </div>
 
           <!-- Home / Calendar Tab Controls -->
@@ -333,6 +333,23 @@
 
           <!-- 360° Player Profile Controls -->
           <div class="sticky-ctx-group profile-sticky-bar-group" data-sticky-ctx="profile">
+            <div class="profile-desktop-pages-tabs" id="profileDesktopPagesTabs" role="tablist" aria-label="Player Profile Pages">
+              <button type="button" class="profile-desktop-tab-btn active" data-profile-tab-opt="profile" role="tab" aria-selected="true">
+                <span>Player Profile</span>
+              </button>
+              <button type="button" class="profile-desktop-tab-btn" data-profile-tab-opt="reviews" role="tab" aria-selected="false">
+                <span>Reviews &amp; Rubrics</span>
+                <span class="profile-tab-count" id="playerProfileReviewsTabCount">0/3</span>
+              </button>
+              <button type="button" class="profile-desktop-tab-btn" data-profile-tab-opt="feedback" role="tab" aria-selected="false">
+                <span>Coaching Feedback</span>
+                <span class="profile-tab-count" id="playerProfileFeedbackTabCount">0</span>
+              </button>
+              <button type="button" class="profile-desktop-tab-btn" data-profile-tab-opt="veo" role="tab" aria-selected="false">
+                <span>Film</span>
+                <span class="profile-tab-count" id="playerProfileVeoTabCount">0</span>
+              </button>
+            </div>
             <div class="film-subtab-dropdown profile-page-dropdown" id="profileSubtabDropdown">
               <button type="button" id="profileSubtabDropdownBtn" class="film-subtab-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="profileSubtabDropdownMenu">
                 <span class="film-subtab-dropdown-active">
@@ -705,6 +722,7 @@
           <div class="card-header gd-stats-top-header">
             <div class="gd-stats-title-group">
               <h3 class="gd-stats-title">Live Match Stats</h3>
+              <div id="gdStatsHeaderQuickActions" class="gd-stats-header-quick-actions"></div>
             </div>
             <div class="gd-banner-controls gd-stats-controls">
               <div class="gd-score-box">
@@ -937,7 +955,7 @@
               <div class="roster-summary-actions-row">
                 <button type="button" class="btn btn-outline btn-sm" id="exportLoadSummaryCsvBtn">Export CSV</button>
                 <button type="button" class="btn btn-outline btn-sm" id="pushLoadToSessionFocusBtn">Send to Builder</button>
-                <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn">Log to IDPs</button>
+                <button type="button" class="btn btn-emerald btn-sm" id="pushLoadToPlayerIdpsBtn" title="Add this note to every player's Coaching Feedback log">Post to All Players</button>
               </div>
             </div>
           </div>
@@ -1082,6 +1100,9 @@
             </div>
               </div>
             </div>
+
+            <!-- Season Match Stats (auto-populated from Game Day logs) -->
+            <div id="playerSeasonStatsCard" class="player-season-stats-card"></div>
 
             <!-- Staff-Only Positional Depth Chart Rankings (Strict Role Guardrail) -->
             <div id="playerDepthChartCard" class="depth-chart-card" style="display:none;"></div>

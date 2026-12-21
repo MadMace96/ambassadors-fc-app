@@ -68,12 +68,7 @@ export function openSessionBuilderModalView(opts?: { returnTab?: string; scrollT
   }
 }
 
-function isDesktopBuilderViewport(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  return window.innerWidth > 780 && !document.documentElement.classList.contains('mobile-preview-frame');
-}
-
-function syncBuilderActionBarPlacement(useDesktopBottomBar: boolean): void {
+function syncBuilderActionBarPlacement(useBottomBar: boolean): void {
   if (typeof document === 'undefined') return;
   const pill = document.getElementById('unsavedStatusPill');
   const builderGroup = document.querySelector<HTMLElement>('.sticky-ctx-group[data-sticky-ctx="builder"]');
@@ -81,7 +76,7 @@ function syncBuilderActionBarPlacement(useDesktopBottomBar: boolean): void {
   const stickyControls = document.querySelector<HTMLElement>('#stickyBottomActionBar .sticky-action-controls');
   const previewLeft = document.getElementById('builderPreviewBarLeft');
   const previewRight = document.getElementById('builderPreviewBarRight');
-  if (useDesktopBottomBar && previewLeft && previewRight) {
+  if (useBottomBar && previewLeft && previewRight) {
     if (pill && pill.parentElement !== previewLeft) previewLeft.appendChild(pill);
     if (builderGroup && builderGroup.parentElement !== previewRight) previewRight.appendChild(builderGroup);
     document.body?.classList.add('sb-desktop-bottom-bar');
@@ -251,9 +246,9 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
 
   const previewBarRow = document.getElementById('builderPreviewBarRow');
   const togglePreviewBtn = document.getElementById('toggleCleanPreviewBtn');
-  const useDesktopBottomBar = activeCtx === 'builder' && isDesktopBuilderViewport();
-  syncBuilderActionBarPlacement(useDesktopBottomBar);
-  bar.classList.toggle('visible', Boolean(activeCtx) && !useDesktopBottomBar);
+  const useBottomBar = activeCtx === 'builder';
+  syncBuilderActionBarPlacement(useBottomBar);
+  bar.classList.toggle('visible', Boolean(activeCtx) && !useBottomBar);
   document.querySelectorAll<HTMLElement>('.sticky-ctx-group').forEach(group => {
     const isMatch = group.getAttribute('data-sticky-ctx') === activeCtx;
     group.classList.toggle('active', isMatch);
@@ -310,7 +305,7 @@ export function updateStickyActionBarView(ctx: SessionStatusUiContext): void {
       isReadOnly && !isPlayerView && (ctx.scrimmageEditUnlocked || ctx.hasUnsavedSessionChanges)
     );
     const showPreviewBtn = true;
-    const showPreviewBar = useDesktopBottomBar || showPreviewBtn;
+    const showPreviewBar = useBottomBar || showPreviewBtn;
     const editActions = document.getElementById('builderEditToolbarActions');
     const editSavedBtn = document.getElementById('editSavedSessionBtn');
     const scrimmageSaveBtn = document.getElementById('stickySaveScrimmageOnlyBtn') as HTMLButtonElement | null;

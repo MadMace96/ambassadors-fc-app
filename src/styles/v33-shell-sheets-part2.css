@@ -168,7 +168,32 @@ html[data-resolved-theme="dark"] .home-dest-meta {
   white-space: nowrap;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 780px) {
+  .home-hero-card {
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .home-hero-title {
+    font-size: 1.18rem;
+  }
+  .home-next-up-card {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .home-dest-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .home-dest-card {
+    padding: 12px 13px;
+    min-height: 82px;
+    gap: 6px;
+  }
+  .home-dest-title {
+    font-size: 0.94rem;
+  }
   .cal-card-header { gap: 10px; }
   .cal-header-actions {
     width: 100%;
@@ -179,6 +204,41 @@ html[data-resolved-theme="dark"] .home-dest-meta {
   .cal-header-tool-btn { padding: 5px 10px; font-size: 0.78rem; flex-shrink: 0; }
   .cal-view-switcher { flex-shrink: 0; }
 }
+
+html.mobile-preview-frame .home-hero-card {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+html.mobile-preview-frame .home-hero-title {
+  font-size: 1.18rem;
+}
+html.mobile-preview-frame .home-next-up-card {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+html.mobile-preview-frame .home-dest-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+html.mobile-preview-frame .home-dest-card {
+  padding: 12px 13px;
+  min-height: 82px;
+  gap: 6px;
+}
+html.mobile-preview-frame .home-dest-title {
+  font-size: 0.94rem;
+}
+html.mobile-preview-frame .cal-card-header { gap: 10px; }
+html.mobile-preview-frame .cal-header-actions {
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+html.mobile-preview-frame .cal-header-tool-btn { padding: 5px 10px; font-size: 0.78rem; flex-shrink: 0; }
+html.mobile-preview-frame .cal-view-switcher { flex-shrink: 0; }
 
 /* Compact Club Admin Role Preview Dropdown (Inline next to Mobile View) */
 .admin-role-preview-banner {

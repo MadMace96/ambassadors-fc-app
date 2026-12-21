@@ -1,0 +1,157 @@
+/* Live Match Stats compact scoreboard & mobile-preview Game Day header controls */
+
+@media (max-width: 780px) {
+  .gd-stats-top-header {
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .gd-stats-title {
+    font-size: 0.88rem;
+  }
+  .gd-banner-controls:not(.gd-stats-controls) {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .gd-stats-controls {
+    width: auto;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin-left: auto;
+  }
+  .gd-match-clock-box {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .gd-stats-controls .gd-score-box {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 3px 8px;
+    gap: 5px;
+    border-radius: 999px;
+  }
+  .gd-stats-controls .gd-score-label {
+    display: none;
+  }
+  .gd-stats-controls .gd-score-values {
+    gap: 4px;
+  }
+  .gd-stats-controls .gd-score-team {
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+  .gd-stats-controls .gd-score-dash {
+    font-size: 0.82rem;
+  }
+  .gd-stats-controls .gd-score-input {
+    width: 34px;
+    flex: 0 0 34px;
+    max-width: 38px;
+    height: 26px;
+    font-size: 0.9rem;
+    padding: 1px 3px;
+    border-radius: 6px;
+  }
+  .gd-match-clock-display {
+    font-size: 0.96rem;
+  }
+  #matchClockTargetInput {
+    width: 60px;
+    font-size: 0.94rem;
+    padding: 4px 4px;
+  }
+  .gd-match-clock-start-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 10px;
+  }
+  .gd-match-clock-reset-btn {
+    flex-shrink: 0;
+    padding: 6px 9px;
+  }
+}
+
+html.mobile-preview-frame .gd-stats-top-header {
+  padding: 8px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+html.mobile-preview-frame .gd-stats-title {
+  font-size: 0.88rem;
+}
+html.mobile-preview-frame .gd-banner-controls:not(.gd-stats-controls) {
+  width: 100%;
+  flex: 1 1 100%;
+}
+html.mobile-preview-frame .gd-stats-controls {
+  width: auto;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+html.mobile-preview-frame .gd-match-clock-box {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  padding: 6px 10px;
+  gap: 5px;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-box {
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 3px 8px;
+  gap: 5px;
+  border-radius: 999px;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-label {
+  display: none;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-values {
+  gap: 4px;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-team {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-dash {
+  font-size: 0.82rem;
+}
+html.mobile-preview-frame .gd-stats-controls .gd-score-input {
+  width: 34px;
+  flex: 0 0 34px;
+  max-width: 38px;
+  height: 26px;
+  font-size: 0.9rem;
+  padding: 1px 3px;
+  border-radius: 6px;
+}
+html.mobile-preview-frame .gd-match-clock-display {
+  font-size: 0.96rem;
+}
+html.mobile-preview-frame #matchClockTargetInput {
+  width: 60px;
+  font-size: 0.94rem;
+  padding: 4px 4px;
+}
+html.mobile-preview-frame .gd-match-clock-start-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+}
+html.mobile-preview-frame .gd-match-clock-reset-btn {
+  flex-shrink: 0;
+  padding: 6px 9px;
+}
