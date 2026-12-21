@@ -4,6 +4,7 @@ export interface HorizontalSwipeNavOptions<T extends string> {
   getCurrent: () => T;
   onStep: (nextTab: T, direction: 'next' | 'prev') => void;
   extraIgnoreSelector?: string;
+  allowButtonSwipe?: boolean;
   isEnabled?: () => boolean;
 }
 
@@ -17,7 +18,8 @@ const WHEEL_COOLDOWN_MS = 480;
 function isTargetIgnored(
   target: EventTarget | null,
   rootEl: HTMLElement,
-  extraIgnoreSelector?: string
+  extraIgnoreSelector?: string,
+  allowButtonSwipe = false
 ): boolean {
   let el = target instanceof HTMLElement ? target : null;
   while (el && el !== rootEl) {
@@ -26,7 +28,7 @@ function isTargetIgnored(
       tag === 'input' ||
       tag === 'textarea' ||
       tag === 'select' ||
-      tag === 'button' ||
+      (!allowButtonSwipe && tag === 'button') ||
       tag === 'a' ||
       tag === 'iframe' ||
       el.isContentEditable ||
@@ -76,8 +78,22 @@ export function bindHorizontalSwipeNav<T extends string>(
   let wheelAccumX = 0;
   let lastWheelEventAt = 0;
   let lastWheelNavAt = 0;
+  let lastSwipeNavAt = 0;
 
   const isActive = () => (typeof opts.isEnabled === 'function' ? opts.isEnabled() : true);
+
+  if (opts.allowButtonSwipe) {
+    rootEl.addEventListener(
+      'click',
+      (e: MouseEvent) => {
+        if (lastSwipeNavAt && Date.now() - lastSwipeNavAt < 280) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+  }
 
   const step = (direction: 'next' | 'prev') => {
     if (!isActive()) return;
@@ -89,13 +105,14 @@ export function bindHorizontalSwipeNav<T extends string>(
       direction === 'next'
         ? (idx + 1) % list.length
         : (idx - 1 + list.length) % list.length;
+    lastSwipeNavAt = Date.now();
     opts.onStep(list[nextIdx], direction);
   };
 
   rootEl.addEventListener(
     'touchstart',
     (e: TouchEvent) => {
-      if (!isActive() || e.touches.length !== 1 || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector)) {
+      if (!isActive() || e.touches.length !== 1 || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector, opts.allowButtonSwipe)) {
         touchTracking = false;
         return;
       }
@@ -129,7 +146,7 @@ export function bindHorizontalSwipeNav<T extends string>(
   );
 
   rootEl.addEventListener('mousedown', (e: MouseEvent) => {
-    if (!isActive() || e.button !== 0 || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector)) {
+    if (!isActive() || e.button !== 0 || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector, opts.allowButtonSwipe)) {
       dragTracking = false;
       return;
     }
@@ -153,7 +170,7 @@ export function bindHorizontalSwipeNav<T extends string>(
   rootEl.addEventListener(
     'wheel',
     (e: WheelEvent) => {
-      if (!isActive() || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector)) return;
+      if (!isActive() || isTargetIgnored(e.target, rootEl, opts.extraIgnoreSelector, false)) return;
       const absX = Math.abs(e.deltaX);
       const absY = Math.abs(e.deltaY);
       if (absX < 2 || absX < absY * 1.45) {

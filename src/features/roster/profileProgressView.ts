@@ -78,7 +78,7 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
 
   const role = String(ctx.currentUserRole || '');
   const isPlayer = role === 'Player';
-  const allowedRole = isPlayer || role === 'Club Admin' || role === 'Head Coach' || role === 'Assistant Coach';
+  const allowedRole = isPlayer || role === 'Head Coach' || role === 'Assistant Coach';
   const assignedTeams = Array.from(new Set((Array.isArray(ctx.userTeams) ? ctx.userTeams : []).filter(Boolean)));
   const teams = assignedTeams.length > 0 ? assignedTeams : !isPlayer && ctx.activeTeamName ? [ctx.activeTeamName] : [];
   if (!ctx.currentUser || !allowedRole || teams.length === 0) {
@@ -144,6 +144,19 @@ export function renderProfileProgressAndGoalsSection(ctx: PlayerLearningSuiteCon
       renderProfileProgressAndGoalsSection(ctx);
     };
   }
+  const bindFeedbackItemClicks = (container: HTMLElement | null) => {
+    if (!container || !matchedPlayer || typeof ctx.onEditOwnProfile !== 'function') return;
+    container.querySelectorAll<HTMLElement>('.profile-pane-item-btn').forEach(btn => {
+      btn.onclick = () => {
+        const targetDomId = btn.getAttribute('data-fb-dom-id') || '';
+        ctx.onEditOwnProfile!(matchedPlayer, 'feedback', targetDomId || undefined);
+      };
+    });
+  };
+  bindFeedbackItemClicks(fbBody);
+  bindFeedbackItemClicks(refBody);
+  bindFeedbackItemClicks(bodyEl);
+
   const openProfileBtn = document.getElementById('plsOpenOwnProfileBtn');
   if (openProfileBtn && typeof ctx.onEditOwnProfile === 'function') {
     openProfileBtn.onclick = () => {

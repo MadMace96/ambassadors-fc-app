@@ -3043,18 +3043,20 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
     </div>
   </div>
 
-  <!-- Role-Based Guided Walkthrough (Sleek Non-Obstructive Corner Dock) -->
+  <!-- Role-Based Guided Walkthrough (Sleek Non-Obstructive Bottom Dock) -->
   <div id="roleOnboardingModal" class="afc-tour-layer" role="region" aria-label="Quick Guide">
     <button type="button" id="roleOnboardingMinimizedBtn" class="afc-tour-mini-pill" style="display:none;" aria-label="Expand Quick Guide">
       <span id="roleIntroMiniLabel">Guide · 1/4</span>
     </button>
-    <div id="roleOnboardingPopover" class="afc-tour-popover">
+    <div id="roleOnboardingPopover" class="afc-tour-dock">
       <div class="afc-tour-header">
         <div class="afc-tour-header-meta">
+          <select id="roleIntroSectionSelect" class="afc-tour-section-select" aria-label="Jump to guide section"></select>
           <span id="roleIntroStepBadge" class="afc-tour-step-meta">1 / 4</span>
           <select id="roleIntroRoleSelect" class="afc-tour-role-select" aria-label="Switch Role Guide" style="display:none;"></select>
         </div>
         <div class="afc-tour-header-actions">
+          <button type="button" class="afc-tour-ghost-btn" id="roleIntroDetailsBtn" style="display:none;" aria-expanded="false">Details</button>
           <button type="button" class="afc-tour-icon-btn" id="minimizeRoleOnboardingBtn" aria-label="Minimize guide" title="Minimize">&minus;</button>
           <button type="button" class="afc-tour-icon-btn" id="closeRoleOnboardingModalBtn" aria-label="Close guide" title="Close">&times;</button>
         </div>
@@ -3066,6 +3068,7 @@ Eli Elliot (GK), Clay Blaser - CB/CM</pre>
       <div class="afc-tour-footer">
         <button type="button" class="afc-tour-skip-btn" id="roleIntroAcknowledgeBtn">Skip</button>
         <div class="afc-tour-nav-group">
+          <button type="button" class="btn btn-outline btn-sm" id="roleIntroJumpPageBtn" style="display:none;">Open</button>
           <button type="button" class="btn btn-outline btn-sm" id="roleIntroPrevBtn">Back</button>
           <button type="button" class="btn btn-primary btn-sm" id="roleIntroNextBtn">Next</button>
         </div>

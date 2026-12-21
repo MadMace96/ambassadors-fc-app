@@ -82,20 +82,21 @@ function doesSubscriberMatchNotification(sub: StoredPushSubscriber, notif: Recor
   return true;
 }
 
+const PUSH_KIND_LABELS: Record<string, string> = {
+  training_scheduled: 'New Training',
+  session_plan_posted: 'Session Plan',
+  game_scheduled: 'Game Scheduled',
+  drill_comment_added: 'Player / Drill Note',
+  player_goals_updated: 'Player Goals',
+  video_posted: 'New Video',
+  drill_posted: 'New Drill',
+  player_review_added: 'Profile Review',
+  player_film_posted: 'New Player Film'
+};
+
 function buildPushTitleAndBody(notif: Record<string, any>): { title: string; body: string } {
   const kind = String(notif.kind || '');
-  const labelMap: Record<string, string> = {
-    training_scheduled: 'New Training',
-    session_plan_posted: 'Session Plan',
-    game_scheduled: 'Game Scheduled',
-    drill_comment_added: 'Player / Drill Note',
-    player_goals_updated: 'Player Goals',
-    video_posted: 'New Video',
-    drill_posted: 'New Drill',
-    player_review_added: 'Profile Review',
-    player_film_posted: 'New Player Film'
-  };
-  const prefix = labelMap[kind] || 'Team Update';
+  const prefix = PUSH_KIND_LABELS[kind] || 'Team Update';
   const teamSuffix = notif.teamName ? ` • ${String(notif.teamName).trim()}` : '';
   const bodyParts = [String(notif.title || 'New update in Ambassadors FC').trim()];
   if (notif.eventDate) bodyParts.push(String(notif.eventDate).trim());
@@ -142,13 +143,20 @@ export function registerPushRoutes(app: Express): void {
       return;
     }
 
+    const verifiedRole = authUser.role || String(body.role || '').trim().slice(0, 64);
+    const verifiedAdmin = Boolean(authUser.isClubAdmin);
+    const safeRole = verifiedAdmin ? verifiedRole : (verifiedRole === 'Club Admin' ? '' : verifiedRole);
+    const verifiedTeams = Array.isArray(authUser.teams) && authUser.teams.length > 0
+      ? authUser.teams
+      : normalizeStringArray(body.teams, 30);
+
     subscribersByEndpoint.set(rawEndpoint, {
       endpoint: rawEndpoint,
       ownerUid: authUser.uid,
       email: resolvedEmail,
-      role: String(body.role || '').trim().slice(0, 64),
-      isClubAdmin: Boolean(body.isClubAdmin),
-      teams: normalizeStringArray(body.teams, 30),
+      role: safeRole,
+      isClubAdmin: verifiedAdmin,
+      teams: verifiedTeams,
       libraryAccess: { drills: Boolean(body.libraryAccess?.drills), videos: Boolean(body.libraryAccess?.videos) },
       playerNames: normalizeStringArray(body.playerNames, 10),
       subscription: {
@@ -186,23 +194,29 @@ export function registerPushRoutes(app: Express): void {
     const authUser = (req as Request & { firebaseUser: VerifiedFirebaseUser }).firebaseUser;
     const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
     const notif = body.notification;
-    if (!notif || typeof notif !== 'object' || !notif.id || !notif.kind || !notif.title) {
+    const notifKind = String(notif?.kind || '').trim();
+    const notifTitle = String(notif?.title || '').trim();
+    if (!notif || typeof notif !== 'object' || !notif.id || !notifKind || !notifTitle) {
       res.status(400).json({ ok: false, error: 'Invalid notification payload.' });
+      return;
+    }
+    if (!Object.prototype.hasOwnProperty.call(PUSH_KIND_LABELS, notifKind)) {
+      res.status(400).json({ ok: false, error: 'Unsupported notification kind.' });
       return;
     }
 
     const sanitizedActorEmail = sanitizeEmail(authUser.email);
     const normalizedNotif = {
       id: String(notif.id).slice(0, 120),
-      kind: String(notif.kind).slice(0, 64),
+      kind: notifKind,
       teamName: String(notif.teamName || '').slice(0, 120),
       entityId: String(notif.entityId || '').slice(0, 160),
       entityType: String(notif.entityType || '').slice(0, 48),
-      title: String(notif.title || '').slice(0, 220),
+      title: notifTitle.slice(0, 220),
       eventDate: String(notif.eventDate || '').slice(0, 40),
       eventTime: String(notif.eventTime || '').slice(0, 40),
       targetRoles: normalizeStringArray(notif.targetRoles, 15),
-      targetEmails: normalizeStringArray(notif.targetEmails, 25).map(e => e.toLowerCase()),
+      targetEmails: normalizeStringArray(notif.targetEmails, 25).map(sanitizeEmail).filter(Boolean),
       targetPlayerName: String(notif.targetPlayerName || '').slice(0, 120),
       requiredLibraryAccess: notif.requiredLibraryAccess === 'videos' || notif.requiredLibraryAccess === 'drills'
         ? notif.requiredLibraryAccess

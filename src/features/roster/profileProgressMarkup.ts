@@ -17,7 +17,7 @@ import {
 import { escapeHtml, formatPlayerShortName, validateAndFormatDob } from '../../shared/utils/text.ts';
 import { renderRichTextDisplayHtml } from '../session-builder/bulletEditor.ts';
 import type { PlayerLearningSuiteContext } from './playerLearningSuite.ts';
-import { renderSeasonGoalsCardHtml } from './profileProgressDropdowns.ts';
+import { feedbackItemDomId, renderSeasonGoalsCardHtml } from './profileProgressDropdowns.ts';
 
 export function isWindowGatedForViewer(doc: any, viewerRole: string): boolean {
   if (viewerRole !== 'Player') return false;
@@ -270,20 +270,21 @@ export function renderMyProgressViewHtml(
           ' (' + feedbackLogs.length + ')</strong>' +
         (feedbackLogs.length === 0
           ? '<div style="font-size:0.78rem;color:#64748b;">No coaching notes or reflections logged yet.</div>'
-          : '<div style="display:flex;flex-direction:column;gap:6px;">' +
+          : '<div class="profile-pane-list">' +
             feedbackLogs
               .slice(0, 8)
               .map(
-                fb =>
-                  '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;">' +
-                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px;">' +
+                (fb, idx) =>
+                  '<button type="button" class="profile-pane-item profile-pane-item-btn" data-fb-dom-id="' + escapeHtml(feedbackItemDomId(fb, idx)) + '" data-fb-id="' + escapeHtml(String(fb.id || '')) + '">' +
+                    '<div class="profile-pane-item-meta">' +
                       '<span class="badge ' +
                       (fb.category === 'Player Reflection' ? 'badge-amber' : fb.category === 'Game Evaluation' ? 'badge-emerald' : 'badge-navy') +
                       '">' + escapeHtml(fb.category || 'Note') + '</span>' +
-                      '<span style="font-size:0.7rem;color:#64748b;font-weight:700;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
+                      '<span class="profile-pane-item-date">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
+                      '<span class="profile-pane-item-open" aria-hidden="true">View &rarr;</span>' +
                     '</div>' +
-                    '<div style="font-size:0.79rem;color:#1e293b;line-height:1.4;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
-                  '</div>'
+                    '<div class="profile-pane-item-note">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
+                  '</button>'
               )
               .join('') +
             '</div>') +

@@ -5,6 +5,8 @@ import { getNoteAssociatedPlayers } from '../gameday/playerNameMatcher.ts';
 import { isMatchNoteLinkedToPlayer, linkMatchNoteToPlayerFeedback } from '../gameday/matchNoteFeedbackLink.ts';
 import { mountTextareaVoiceDictation } from '../../shared/utils/voiceDictation.ts';
 import { syncProfileDropdownLabels } from './profilePagesController.ts';
+import { feedbackItemDomId } from './profileProgressDropdowns.ts';
+import { openFeedbackDetailModal } from './feedbackDetailModal.ts';
 import {
   mountRichTextTextarea,
   renderRichTextDisplayHtml,
@@ -89,26 +91,45 @@ export function bindAndRenderPlayerFeedbackAndAttendanceTabs(deps: PlayerLogsTab
             : fb.category === '1-on-1 Check-In' || fb.category === 'Player Reflection'
               ? 'badge-amber'
               : 'badge-navy';
+        const rowId = feedbackItemDomId(fb, fIdx);
         return (
-          '<div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">' +
-              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">' +
+          '<div id="' + escapeHtml(rowId) + '" class="profile-pane-item profile-pane-item-btn pf-log-item" data-fidx="' + fIdx + '" role="button" tabindex="0">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;width:100%;">' +
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;">' +
                 '<span class="badge ' + catBadge + '">' + escapeHtml(fb.category || 'Training Note') + '</span>' +
-                '<span style="font-size:0.72rem;font-weight:700;color:#64748b;">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
+                '<span class="profile-pane-item-date">' + escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') + '</span>' +
               '</div>' +
-              (!isReadOnlyForPlayer
-                ? '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>'
-                : '') +
+              '<div style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">' +
+                '<span class="profile-pane-item-open" aria-hidden="true">Open</span>' +
+                (!isReadOnlyForPlayer
+                  ? '<button type="button" class="remove-feedback-entry-btn" data-fidx="' + fIdx + '" style="background:none;border:none;color:#dc2626;font-weight:900;font-size:0.95rem;cursor:pointer;padding:0 4px;" title="Delete note">&times;</button>'
+                  : '') +
+              '</div>' +
             '</div>' +
-            '<div style="font-size:0.82rem;color:#1e293b;line-height:1.45;">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
+            '<div class="profile-pane-item-note">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
           '</div>'
         );
       })
       .join('');
 
+    fbListEl.querySelectorAll<HTMLElement>('.pf-log-item').forEach(row => {
+      const openRow = () => {
+        const idx = parseInt(row.getAttribute('data-fidx') || '-1', 10);
+        if (idx >= 0 && logs[idx]) openFeedbackDetailModal(logs[idx], String(player.name || 'Player'));
+      };
+      row.onclick = openRow;
+      row.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openRow();
+        }
+      };
+    });
+
     fbListEl.querySelectorAll('.remove-feedback-entry-btn').forEach(node => {
       const btn = node as HTMLButtonElement;
-      btn.onclick = () => {
+      btn.onclick = e => {
+        e.stopPropagation();
         if (isReadOnlyForPlayer) return;
         const fIdx = parseInt(btn.getAttribute('data-fidx') || '0', 10);
         player.feedbackLog.splice(fIdx, 1);

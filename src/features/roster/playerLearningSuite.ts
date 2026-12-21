@@ -67,7 +67,7 @@ export interface PlayerLearningSuiteContext {
     note: string;
   }) => Promise<void> | void;
   onOpenRoleGuide?: () => void;
-  onEditOwnProfile?: (player: PlayerRecord | null) => void;
+  onEditOwnProfile?: (player: PlayerRecord | null, initialTab?: string, focusFieldId?: string) => void;
   candidatePlayerNames?: string[];
   personalGoals?: Array<{ id?: string; text: string; achieved?: boolean }>;
   onUpdateOwnGoals?: (params: {

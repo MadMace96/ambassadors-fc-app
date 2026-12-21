@@ -11,17 +11,30 @@ interface BucketEntry {
   resetAt: number;
 }
 
+const MAX_BUCKETS = 5000;
 const buckets = new Map<string, BucketEntry>();
 let lastPruneAt = Date.now();
 
-function pruneExpiredBuckets(now: number): void {
-  if (now - lastPruneAt < 60_000) return;
+function pruneExpiredBuckets(now: number, force = false): void {
+  if (!force && now - lastPruneAt < 60_000) return;
   lastPruneAt = now;
   for (const [key, entry] of buckets.entries()) {
     if (entry.resetAt <= now) {
       buckets.delete(key);
     }
   }
+}
+
+function setBucketEntry(key: string, entry: BucketEntry, now: number): void {
+  if (!buckets.has(key) && buckets.size >= MAX_BUCKETS) {
+    pruneExpiredBuckets(now, true);
+    while (buckets.size >= MAX_BUCKETS) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
+    }
+  }
+  buckets.set(key, entry);
 }
 
 export function createRateLimiter(options: RateLimitOptions) {
@@ -40,7 +53,7 @@ export function createRateLimiter(options: RateLimitOptions) {
 
     const existing = buckets.get(bucketKey);
     if (!existing || existing.resetAt <= now) {
-      buckets.set(bucketKey, { count: 1, resetAt: now + windowMs });
+      setBucketEntry(bucketKey, { count: 1, resetAt: now + windowMs }, now);
       next();
       return;
     }

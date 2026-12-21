@@ -233,6 +233,11 @@ export function splitProfileFeedbackLogs(feedbackLogs: Array<Record<string, any>
   };
 }
 
+export function feedbackItemDomId(fb: Record<string, any> | null | undefined, fallbackIdx: number): string {
+  const raw = String(fb?.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  return raw ? 'pfLogItem_' + raw : 'pfLogItem_idx_' + fallbackIdx;
+}
+
 export function renderFeedbackPaneListHtml(
   items: Array<Record<string, any>>,
   emptyCopy: string
@@ -244,23 +249,25 @@ export function renderFeedbackPaneListHtml(
     '<div class="profile-pane-list">' +
     items
       .slice(0, 24)
-      .map(fb => {
+      .map((fb, idx) => {
         const catBadge =
           fb.category === 'Player Reflection'
             ? 'badge-amber'
             : fb.category === 'Game Evaluation'
               ? 'badge-emerald'
               : 'badge-navy';
+        const targetDomId = feedbackItemDomId(fb, idx);
         return (
-          '<div class="profile-pane-item">' +
+          '<button type="button" class="profile-pane-item profile-pane-item-btn" data-fb-dom-id="' + escapeHtml(targetDomId) + '" data-fb-id="' + escapeHtml(String(fb.id || '')) + '">' +
             '<div class="profile-pane-item-meta">' +
               '<span class="badge ' + catBadge + '">' + escapeHtml(fb.category || 'Note') + '</span>' +
               '<span class="profile-pane-item-date">' +
                 escapeHtml(fb.date || '') + ' • ' + escapeHtml(fb.author || 'Coach') +
               '</span>' +
+              '<span class="profile-pane-item-open" aria-hidden="true">View &rarr;</span>' +
             '</div>' +
             '<div class="profile-pane-item-note">' + renderRichTextDisplayHtml(fb.note || '') + '</div>' +
-          '</div>'
+          '</button>'
         );
       })
       .join('') +

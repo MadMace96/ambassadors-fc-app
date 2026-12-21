@@ -14,6 +14,9 @@ export interface VerifiedFirebaseUser {
   uid: string;
   email: string;
   isAnonymous: boolean;
+  isClubAdmin?: boolean;
+  role?: string;
+  teams?: string[];
 }
 
 let cachedCerts: Record<string, string> = {};
@@ -108,7 +111,12 @@ async function verifyFirebaseIdTokenString(rawToken: string): Promise<VerifiedFi
   const signInProvider = String(payload.firebase?.sign_in_provider || '');
   const isAnonymous = signInProvider === 'anonymous' || !payload.email;
   const email = String(payload.email || '').trim().toLowerCase();
-  return { uid, email, isAnonymous };
+  const isClubAdmin = payload.isClubAdmin === true || payload.admin === true;
+  const role = typeof payload.role === 'string' ? payload.role.trim().slice(0, 64) : undefined;
+  const teams = Array.isArray(payload.teams)
+    ? payload.teams.slice(0, 30).map((t: unknown) => String(t || '').trim()).filter(Boolean)
+    : undefined;
+  return { uid, email, isAnonymous, isClubAdmin, role, teams };
 }
 
 export async function verifyFirebaseBearerToken(req: Request): Promise<VerifiedFirebaseUser> {

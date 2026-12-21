@@ -63,6 +63,9 @@ async function startServer() {
   app.use('/api/bulk-import-links', createRateLimiter({ windowMs: 60_000, max: 20, keyPrefix: 'bulk' }));
   app.use('/api/drive-folder-files', createRateLimiter({ windowMs: 60_000, max: 30, keyPrefix: 'drive-list' }));
   app.use('/api/drive-media-proxy', createRateLimiter({ windowMs: 60_000, max: 180, keyPrefix: 'drive-media' }));
+  app.use('/api/youtube-meta', createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: 'yt-meta' }));
+  app.use('/api/media-meta', createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: 'media-meta' }));
+  app.use('/api/local-drill-files', createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: 'local-drills' }));
 
   registerDrillMediaUploadRoutes(app);
 

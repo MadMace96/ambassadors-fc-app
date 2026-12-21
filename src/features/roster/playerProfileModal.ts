@@ -436,12 +436,20 @@ export function openPlayerProfileModalController(ctx: PlayerProfileModalContext)
 
   if (focusFieldId) {
     setTimeout(() => {
-      const target = document.getElementById(focusFieldId) as HTMLInputElement | null;
-      if (target && !target.disabled) {
-        try { target.focus({ preventScroll: true }); } catch { target.focus(); }
-        if (typeof target.select === 'function') target.select();
+      const target = document.getElementById(focusFieldId) as HTMLElement | null;
+      if (focusFieldId.startsWith('pfLogItem_') && target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('is-highlighted-item');
+        target.click();
+        setTimeout(() => target.classList.remove('is-highlighted-item'), 2200);
+        return;
+      }
+      const inp = target as HTMLInputElement | null;
+      if (inp && !inp.disabled) {
+        try { inp.focus({ preventScroll: true }); } catch { inp.focus(); }
+        if (typeof inp.select === 'function') inp.select();
       }
       resetTopScroll();
-    }, 60);
+    }, 80);
   }
 }

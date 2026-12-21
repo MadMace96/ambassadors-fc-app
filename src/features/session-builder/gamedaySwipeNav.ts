@@ -8,7 +8,7 @@ export interface GamedaySwipeNavOptions {
 }
 
 const GAMEDAY_IGNORE_SELECTOR =
-  '#gamePitch, #largeFieldPitchSurface, #largeGamePitchCanvas, #statPitchInteractiveSurface, .scrimmage-large-sidebar, .scrimmage-large-pitch-stage, .pitch-token, .bench-chip, .lf-game-bench-chip, .lf-gd-bench-card, .lf-assigned-row, .pitch-wrapper, .gd-squad-row, .gd-lineup-actions-menu, .gd-attendance-actions-menu, .film-subtab-dropdown-menu, #gameVoiceSheet, #gameVoicePeekHandle';
+  '.pitch-token, .bench-chip, .lf-game-bench-chip, .lf-gd-bench-card, .lf-assigned-row, #statPitchInteractiveSurface, .gd-lineup-actions-menu, .gd-attendance-actions-menu, .film-subtab-dropdown-menu, #gameVoiceSheet, #gameVoicePeekHandle';
 
 export function bindGamedaySwipeNavigation(opts: GamedaySwipeNavOptions): void {
   if (typeof document === 'undefined') return;
@@ -29,6 +29,7 @@ export function bindGamedaySwipeNavigation(opts: GamedaySwipeNavOptions): void {
     getAvailable: opts.getAvailablePages,
     getCurrent: opts.getCurrentPage,
     extraIgnoreSelector: GAMEDAY_IGNORE_SELECTOR,
+    allowButtonSwipe: true,
     onStep: handleStep
   });
 
@@ -39,6 +40,7 @@ export function bindGamedaySwipeNavigation(opts: GamedaySwipeNavOptions): void {
       getAvailable: opts.getAvailablePages,
       getCurrent: opts.getCurrentPage,
       extraIgnoreSelector: GAMEDAY_IGNORE_SELECTOR,
+      allowButtonSwipe: true,
       isEnabled: () =>
         isGamedayFullscreen() &&
         largeFieldModal.classList.contains('open') &&

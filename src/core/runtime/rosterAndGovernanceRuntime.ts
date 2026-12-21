@@ -241,7 +241,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
     playerPreview.bindPreviewButton(playerIdx);
   }
 
-  function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null, returnTab = 'calendar') {
+  function openMatchedPlayerOwnProfile(initialTab = 'idp', explicitPlayer?: Record<string, any> | null, returnTab = 'calendar', focusFieldId?: string) {
     const email = String((state.currentUser && state.currentUser.email) || '').trim().toLowerCase();
     const dispName = String((state.currentUser && state.currentUser.displayName) || '').trim();
     const regProf = email && state.userAccessRegistry ? state.userAccessRegistry[email] : null;
@@ -289,7 +289,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
       showToast('No roster players are loaded on this team yet.');
       return;
     }
-    openPlayerAttendanceModal(idx, initialTab, undefined, returnTab);
+    openPlayerAttendanceModal(idx, initialTab, focusFieldId, returnTab);
   }
 
   function buildPlayerLearningSuiteContext(): PlayerLearningSuiteContext {
@@ -389,7 +389,7 @@ export function createRosterAndGovernanceRuntime(state: AppState, deps: RosterAn
         showToast('Reflection sent to your coach and added to your 360° log!');
       },
       onOpenRoleGuide: () => openRoleOnboardingGuide('Player'),
-      onEditOwnProfile: matched => openMatchedPlayerOwnProfile('idp', matched as any, state.activeTabKey === 'profile' ? 'profile' : 'calendar'),
+      onEditOwnProfile: (matched, initialTab, focusFieldId) => openMatchedPlayerOwnProfile(initialTab || 'idp', matched as any, state.activeTabKey === 'profile' ? 'profile' : 'calendar', focusFieldId),
       onConnectGoogleDrive: typeof deps.connectAndSyncGoogleDrive === 'function' ? deps.connectAndSyncGoogleDrive : undefined,
       showToast
     };
